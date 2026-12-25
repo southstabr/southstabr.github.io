@@ -112,7 +112,7 @@ document.querySelector("#register-form").addEventListener("submit", async (event
   const button = document.querySelector("#register-submit");
   button.disabled = true;
   try {
-    const result = await api("/auth/register", {
+    const result = await api("/checkout/create", {
       method: "POST",
       body: JSON.stringify({
         username: form.get("username"),
