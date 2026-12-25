@@ -56,7 +56,7 @@ async function submitRegistration() {
     }
 
     setFormMessage("Your account request is saved. Preparing your payment…", "success");
-    window.location.assign("/payment/");
+    window.location.assign("/account/?payment=pending");
   } catch (error) {
     const message = error.message || "Your account could not be created. Please try again.";
     setFormMessage(message, "error");
