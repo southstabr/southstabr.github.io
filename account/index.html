@@ -44,7 +44,7 @@
         <section class="access-option" id="create-account" aria-labelledby="register-title">
           <div class="option-number">02 / NEW ACCOUNT</div>
           <h2 id="register-title">Create an account</h2>
-          <p class="form-intro">Choose a subscription and submit your Pix transaction reference for manual review.</p>
+          <p class="form-intro">Choose a subscription, create your account, and complete payment securely through InfinitePay.</p>
           <form id="register-form" novalidate>
             <fieldset id="register-fields" disabled>
               <label for="register-plan">Subscription plan</label>
@@ -55,9 +55,7 @@
               <input id="register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" required>
               <label for="register-password">Password</label>
               <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
-              <label for="register-pix">Pix transaction reference</label>
-              <input id="register-pix" name="pixTransactionId" type="text" autocomplete="off" maxlength="150" required>
-              <button class="submit-button" id="register-submit" type="submit">Submit for review <span aria-hidden="true">→</span></button>
+              <button class="submit-button" id="register-submit" type="submit">Continue to secure payment <span aria-hidden="true">→</span></button>
             </fieldset>
             <p class="form-message" id="register-message" role="status" aria-live="polite"></p>
           </form>
@@ -74,7 +72,7 @@
 
       <div class="notice" id="payment-notice">
         <span class="notice-mark">i</span>
-        <p><strong>Registration is not open yet.</strong> Subscription plans and the Pix payment instructions have not been configured. The registration form will become available when those details are ready. A submitted transaction reference is never treated as proof of payment.</p>
+        <p><strong>Secure checkout by InfinitePay.</strong> Your account remains inactive until the payment is independently confirmed by InfinitePay. You can pay by Pix or credit card.</p>
       </div>
       <a class="return-link" href="/">Return to the ecosystem <span aria-hidden="true">↗</span></a>
     </section>
