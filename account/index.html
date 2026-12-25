@@ -6,7 +6,9 @@
 <meta name="theme-color" content="#090a0c">
 <meta name="description" content="Sign in to your SOUTHSTAR HUB account.">
 <title>Sign in — SOUTHSTAR HUB</title>
-<link rel="icon" href="../assets/brand/mark.svg" type="image/svg+xml">
+<link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
+<link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,7 +17,6 @@
 const paymentParams=new URLSearchParams(window.location.search);
 if(paymentParams.get("payment")==="pending"){
   document.title="Complete payment — SOUTHSTAR HUB";
-  document.querySelector(".access-hero").hidden=true;
   document.querySelector("#service-status").hidden=true;
   document.querySelector("#signin-view").hidden=true;
   document.querySelector("#payment-return").hidden=true;
@@ -115,19 +116,7 @@ if(paymentParams.get("payment")==="pending"){
 <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>SOUTHSTAR</span></a>
 <a class="back-link" href="/">Back to SOUTHSTAR <span aria-hidden="true">↗</span></a>
 </header>
-<section class="access-hero" aria-labelledby="page-title">
-<div class="hero-copy">
-<div class="eyebrow"><span></span> SOUTHSTAR HUB / YOUR DIGITAL SPACE</div>
-<h1 id="page-title">Welcome<br><span>back.</span></h1>
-<p class="intro">A considered home for the tools you use every day. Sign in to pick up where you left off.</p>
-<div class="hero-footnote"><span class="pulse-dot"></span> ONE ACCOUNT. A CONNECTED ECOSYSTEM.</div>
-</div>
-<div class="hero-art" aria-hidden="true">
-<div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-orbit orbit-c"></div>
-<div class="hero-core"><img src="../assets/brand/mark.svg" alt=""></div>
-<span class="art-label art-label-top">THOUGHTFUL</span><span class="art-label art-label-bottom">BY DESIGN</span>
-</div>
-</section>
+
 <div class="service-status" id="service-status" role="status" aria-live="polite"><span class="status-indicator"></span><span id="service-status-text">Connecting to SOUTHSTAR services…</span></div>
 <section class="auth-stage" id="signin-view" aria-labelledby="signin-title">
 <div class="stage-copy">
