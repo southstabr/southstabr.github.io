@@ -1,0 +1,15 @@
+.access-hero{position:relative;min-height:315px;margin-top:65px;display:flex;align-items:center;overflow:hidden}
+.hero-copy{position:relative;z-index:2;max-width:590px}
+.eyebrow,.stage-index{display:flex;align-items:center;gap:10px;color:#8f99a2;font:9px var(--mono);letter-spacing:.15em}
+.eyebrow>span{width:21px;height:1px;background:#9ba4ac}
+h1{margin:22px 0 16px;font-size:clamp(52px,7vw,88px);line-height:.98;letter-spacing:-.085em;font-weight:600}
+h1 span{color:#737d86}
+.intro{max-width:450px;margin:0;color:#aab1b7;font-size:12px;line-height:1.9}
+.hero-footnote{display:flex;align-items:center;gap:10px;margin-top:28px;color:#737d85;font:8px var(--mono);letter-spacing:.13em}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:#a3c2a9;box-shadow:0 0 12px rgba(163,194,169,.5)}
+.hero-art{position:absolute;width:360px;aspect-ratio:1;right:7%;top:50%;transform:translateY(-50%);opacity:.78}
+.hero-orbit{position:absolute;inset:10%;border:1px solid rgba(225,232,236,.14);border-radius:50%}
+.orbit-a{transform:rotate(25deg) scaleY(.72)}.orbit-b{transform:rotate(-43deg) scaleY(.72)}.orbit-c{inset:28%;border-color:rgba(225,232,236,.24)}
+.hero-core{position:absolute;inset:41%;display:grid;place-items:center;background:radial-gradient(circle,rgba(225,232,236,.11),transparent 72%);border:1px solid rgba(255,255,255,.2)}
+.hero-core img{width:42%}
+.art-label{position:absolute;color:#69747d;font:8px var(--mono);letter-spacing:.16em}.art-label-top{top:4%;left:44%}.art-label-bottom{bottom:4%;left:43%}
