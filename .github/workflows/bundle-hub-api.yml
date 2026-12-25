@@ -76,15 +76,22 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.HUB_API_URL;
-          const me = await fetch(base + "/auth/me");
-          if (me.status !== 401) throw new Error("Unauthenticated profile access should return 401; got " + me.status);
+          const access = await fetch(base + "/access/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ systemCode: "DICTIONARY" })
+          });
+          const denied = await access.json();
+          if (access.status !== 401 || denied.authorized !== false || denied.reason !== "login_required" || !denied.redirectUrl?.endsWith("/account/")) {
+            throw new Error("HUB should deny unauthenticated product access and direct the user to sign in.");
+          }
           const renew = await fetch(base + "/subscriptions/renew", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ planId: "not-a-valid-plan" })
           });
           if (renew.status !== 401) throw new Error("Unauthenticated renewal should return 401; got " + renew.status);
-          console.log("Profile and renewal endpoints reject unauthenticated requests.");
+          console.log("HUB product access and renewal endpoints reject unauthenticated requests with the expected login route.");
           NODE
       - name: Smoke-test published SOUTHSTAR pages
         run: |
