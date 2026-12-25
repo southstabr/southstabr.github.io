@@ -49,7 +49,7 @@ function renderMembership(subscription){
  status.textContent=isValid?"Active":subscription.status==="active"?"Expired":subscription.status;
  cycle.textContent=subscription.billing_interval==="yearly"?"Yearly":"Monthly";
  end.textContent=fmtDate(subscription.current_period_end);
- note.textContent=isValid?"Your plan is active. InfinitePay Checkout payments are currently one-time payments, so each renewal must be completed manually.":"Your plan is not currently active. Contact SOUTHSTAR support for help with renewal.";
+ note.textContent=isValid?"Your monthly membership stays active until the date shown. To continue after that date, complete the next payment from the renewal page.":"Your membership has ended. Complete the next monthly payment to restore access.";
  heroPlan.textContent=subscription.plan_name||"SOUTHSTAR";heroPeriod.textContent=period.toUpperCase();
 }
 function renderSystems(profile){
@@ -72,6 +72,10 @@ function renderSystems(profile){
  if(!token()){window.location.replace("/account/");return;}
  try{
   const profile=await api("/auth/me");
+  if(profile.access?.status!=="active"){
+   window.location.replace("/renewal/");
+   return;
+  }
   const username=profile.user?.username||"there";
   document.querySelector("#header-username").textContent=username.toUpperCase();
   const hour=new Date().getHours();
