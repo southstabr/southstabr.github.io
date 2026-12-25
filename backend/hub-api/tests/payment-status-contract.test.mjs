@@ -18,7 +18,7 @@ test("new registration checkout uses the shared fixed ten-minute deadline", asyn
   assert.ok(registrationSource.includes('"HUB10-" + randomUUID()'));
 });
 
-test("renewal checkout uses a ten-minute deadline and never resumes a legacy link", () => {
+test("renewal checkout uses a ten-minute deadline and never resumes a legacy link", async () => {
   assert.ok(indexSource.includes("createRenewalHandler"));
   const renewalSource = await readFile(new URL("../modules/renewal-flow.mjs", import.meta.url), "utf8");
   assert.ok(renewalSource.includes("clock_timestamp()+($1::int*INTERVAL '1 minute')"));
