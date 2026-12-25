@@ -42,7 +42,7 @@ if(paymentParams.get("payment")==="pending"){
   const stop=()=>{if(tick)clearInterval(tick);if(poll)clearInterval(poll);};
   const retry=(url,message)=>{
     finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href=url||"/register/";
-    title.textContent="Payment window closed";copy.textContent=message||"The five-minute payment window has expired. Start again to create a fresh checkout.";
+    title.textContent="Payment window closed";copy.textContent=message||"The ten-minute payment window has expired. Start again to create a fresh checkout.";
     instructions.hidden=true;setState("A new payment link is required.","error");
   };
   const approved=()=>{
