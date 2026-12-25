@@ -88,3 +88,8 @@ From `backend/hub-api`:
 - `npm run build` produces the deployable bundle in `dist/index.mjs`.
 
 Never test a live checkout with a real customer account unless the purchase is intentionally authorised. InfinitePay does not provide a payment sandbox for this Checkout API.
+
+
+## Complimentary membership grants
+
+The HUB can grant time-bounded access without inventing a provider payment. The database records these in `subscription_grants`, while the shared `subscription_has_valid_entitlement(subscription_id)` function recognises either a verified approved payment or a live, non-revoked grant. Product access, profile status, activity tracking, and renewal blocking all use that same database rule. A grant does not create a payment row or appear as collected revenue.

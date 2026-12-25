@@ -45,7 +45,7 @@ export function createRenewalHandler(dependencies) {
       }
 
       const current = await client.query(
-        "SELECT sub.id FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND EXISTS (SELECT 1 FROM public.payments pay WHERE pay.subscription_id=sub.id AND pay.status='approved') ORDER BY sub.current_period_end DESC LIMIT 1",
+        "SELECT sub.id FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
         [user.id]
       );
       if (current.rowCount) {

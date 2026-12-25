@@ -21,6 +21,7 @@ function renderActivity(items){
   const systemCode=item.details?.system_code;
   if(item.event_type==="system_opened"){title.textContent="Opened "+(systemCode||"a SOUTHSTAR system");detail.textContent="SYSTEM ACCESS";}
   else if(item.event_type==="user_signed_in"){title.textContent="Signed in to SOUTHSTAR HUB";detail.textContent="ACCOUNT SESSION";}
+  else if(item.event_type==="membership_complimentary_granted"){title.textContent="Complimentary membership activated";detail.textContent="30-DAY PRODUCT TEST";}
   else{title.textContent=item.event_type.replaceAll("_"," ");detail.textContent=item.entity_type||"ACCOUNT ACTIVITY";}
   copy.append(title,detail);
   const time=document.createElement("time");time.className="activity-time";time.textContent=fmtTime(item.created_at);time.dateTime=item.created_at||"";
@@ -38,7 +39,12 @@ function renderMembership(subscription){
  status.textContent=isValid?"Active":subscription.status==="active"?"Expired":subscription.status;
  cycle.textContent=subscription.billing_interval==="yearly"?"Yearly":"Monthly";
  end.textContent=fmtDate(subscription.current_period_end);
- note.textContent=isValid?"Your monthly membership stays active until the date shown. To continue after that date, complete the next payment from the renewal page.":"Your membership has ended. Complete the next monthly payment to restore access.";
+ note.classList.toggle("is-complimentary",isValid&&subscription.grant_type==="complimentary");
+ note.textContent=isValid
+  ?subscription.grant_type==="complimentary"
+    ?"Complimentary test access is active until the date shown. No payment has been collected; renew manually after the trial period."
+    :"Your monthly membership stays active until the date shown. To continue after that date, complete the next payment from the renewal page."
+  :"Your membership has ended. Complete the next monthly payment to restore access.";
  heroPlan.textContent=subscription.plan_name||"SOUTHSTAR";heroPeriod.textContent=period.toUpperCase();
 }
 function configureSystem(cardId,statusId,systemCode,path,allowed){

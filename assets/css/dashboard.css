@@ -53,7 +53,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:4px}
 .membership-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 0;border-top:1px solid rgba(255,255,255,.09);border-bottom:1px solid rgba(255,255,255,.09)}
 .membership-details div{min-width:0}.membership-details span{display:block;color:#78848c;font:7px var(--mono);letter-spacing:.07em}
 .membership-details strong{display:block;margin-top:7px;color:#dce1e3;font-size:9px;overflow-wrap:anywhere}
-.membership-note{margin:13px 0 0;color:#8c969e;font-size:8px;line-height:1.7}
+.membership-note{margin:13px 0 0;color:#8c969e;font-size:8px;line-height:1.7}.membership-note.is-complimentary{color:#a9b7c0}
 .systems-section{padding:58px 0 32px}
 .systems-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;margin-bottom:20px}
 .systems-heading h2{margin:11px 0 0;font-size:clamp(25px,3.2vw,36px);letter-spacing:-.065em;font-weight:600}
@@ -87,3 +87,5 @@ a.system-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.33
 @media(max-width:850px){.welcome-panel{grid-template-columns:1fr .7fr;padding:35px 26px}.welcome-visual{width:300px;margin-right:-25px}.overview-grid{grid-template-columns:1fr}.dashboard-nav{gap:15px}.header-account{gap:10px}.membership-details{max-width:520px}}
 @media(max-width:620px){.dashboard-header{grid-template-columns:1fr auto;gap:7px;padding:12px 18px}.dashboard-nav{grid-column:1/-1;grid-row:2;justify-content:center;gap:27px;padding-top:7px}.header-account{grid-column:2;grid-row:1}.header-account>span{display:none}.dashboard-main{width:calc(100% - 32px)}.welcome-panel{display:block;min-height:435px;margin-top:20px;padding:28px 20px}.welcome-copy h1{font-size:45px}.welcome-visual{position:absolute;width:245px;right:-35px;bottom:-55px;opacity:.36}.floating-note{right:18%;bottom:22%}.welcome-description{max-width:330px}.overview-grid{gap:11px}.content-panel{padding:20px 17px}.systems-section{padding-top:42px}.systems-heading{display:block}.systems-heading>p{margin-top:10px}.system-grid{grid-template-columns:1fr;gap:12px}.system-art{height:165px}.dashboard-footer{flex-wrap:wrap}.dashboard-footer>span:nth-child(2){display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.membership-note.is-complimentary{color:#a9b7c0}

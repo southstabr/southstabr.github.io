@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const indexSource = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
+const renewalSource = await readFile(new URL("../modules/renewal-flow.mjs", import.meta.url), "utf8");
+const migrationSource = await readFile(new URL("../migrations/2026_12_25_003_subscription_grants.sql", import.meta.url), "utf8");
+
+test("one database entitlement rule recognises paid payments and live non-revoked grants", () => {
+  assert.match(migrationSource, /CREATE OR REPLACE FUNCTION public\.subscription_has_valid_entitlement/);
+  assert.match(migrationSource, /pay\.status = 'approved'/);
+  assert.match(migrationSource, /grant_record\.revoked_at IS NULL/);
+  assert.match(migrationSource, /grant_record\.starts_at <= NOW\(\)/);
+  assert.match(migrationSource, /grant_record\.ends_at > NOW\(\)/);
+});
+
+test("complimentary grants never masquerade as provider payments", () => {
+  assert.match(migrationSource, /CREATE TABLE IF NOT EXISTS public\.subscription_grants/);
+  assert.match(migrationSource, /UNIQUE \(subscription_id\)/);
+  assert.doesNotMatch(migrationSource, /INSERT INTO public\.payments/);
+});
+
+test("all HUB product access and profile queries use the shared entitlement rule", () => {
+  const calls = [...indexSource.matchAll(/subscription_has_valid_entitlement\(sub\.id\)/g)].length;
+  assert.equal(calls, 4);
+});
+
+test("renewal blocks while a valid complimentary or paid entitlement remains active", () => {
+  assert.match(renewalSource, /subscription_has_valid_entitlement\(sub\.id\)/);
+  assert.doesNotMatch(renewalSource, /EXISTS \(SELECT 1 FROM public\.payments pay WHERE pay\.subscription_id=sub\.id AND pay\.status='approved'\)/);
+});
+
+test("the account profile identifies an active complimentary grant for its dashboard copy", () => {
+  assert.match(indexSource, /grant_record\.grant_type/);
+  assert.match(indexSource, /grant_record\.ends_at AS grant_ends_at/);
+});
