@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../modules/payment-flow.mjs", import.meta.url), "utf8");
+
+test("an already approved order authenticates only with its exact provider references",()=>{
+  assert.match(source,/payment\.provider_transaction_id !== transactionNsu/);
+  assert.match(source,/payment\.provider_invoice_slug !== invoiceSlug/);
+  assert.match(source,/return \{ok:true,alreadyConfirmed:true,userId:payment\.user_id\}/);
+});
+
+test("webhook approval uses an independent InfinitePay status check",()=>{
+  assert.match(source,/requestInfinitePayStatus\(orderNsu,transactionNsu,invoiceSlug\)/);
+  assert.match(source,/result\.success !== true \|\| result\.paid !== true/);
+  assert.match(source,/Number\(result\.amount\) !== Number\(payment\.amount_cents\)/);
+});
+
+test("negative webhook changes entitlements only after provider verification",()=>{
+  assert.match(source,/result\.success !== true \|\| result\.paid !== false/);
+  assert.match(source,/UPDATE public\.subscriptions SET status='canceled'/);
+  assert.match(source,/processing_status/);
+});
