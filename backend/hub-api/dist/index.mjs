@@ -5480,7 +5480,7 @@ function createRegistrationHandler(dependencies) {
         [user.id]
       );
       const pending = pendingResult.rows[0] || null;
-      if (pending && pending.plan_id === planId && pending.due_at && new Date(pending.due_at).getTime() > Date.now()) {
+      if (pending && pending.provider_order_id.startsWith("HUB10-") && pending.plan_id === planId && pending.due_at && new Date(pending.due_at).getTime() > Date.now()) {
         payment = pending;
         if (pending.checkout_url) existingCheckout = pending.checkout_url;
       } else {
@@ -5494,13 +5494,13 @@ function createRegistrationHandler(dependencies) {
             [pending.subscription_id]
           );
         }
-        const orderNsu2 = "HUB-" + randomUUID2().replace(/-/g, "").toUpperCase();
+        const orderNsu2 = "HUB10-" + randomUUID2().replace(/-/g, "").toUpperCase();
         const subscription = await client.query(
           "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency) VALUES($1,$2,'pending_review',$3,$4) RETURNING id",
           [user.id, planId, plan.price_cents, plan.currency]
         );
         const insertedPayment = await client.query(
-          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '5 minutes') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
+          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '10 minutes') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
           [user.id, subscription.rows[0].id, orderNsu2, plan.price_cents, plan.currency]
         );
         payment = { ...insertedPayment.rows[0], plan_id: planId, user_id: user.id };
@@ -5891,7 +5891,7 @@ function createPaymentStatusHandler(dependencies) {
         planName: payment.plan_name,
         amountCents: Number(payment.amount_cents),
         retryUrl,
-        message: "The five-minute payment window has expired. Create a new checkout to try again."
+        message: "The ten-minute payment window has expired. Create a new checkout to try again."
       }, 200, origin);
     }
     if (payment.status === "pending_review") {
@@ -6154,11 +6154,11 @@ async function createRenewalCheckout(req, origin) {
   if (current.rowCount)
     return json({ error: "subscription_still_active", message: "Your current membership is still active. You can renew after its end date." }, 409, origin);
   const pending = await pool.query(
-    "SELECT pay.id,pay.checkout_url,pay.due_at,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1",
+    "SELECT pay.id,pay.provider_order_id,pay.checkout_url,pay.due_at,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1",
     [user.id]
   );
   const pendingPayment = pending.rows[0];
-  if (pendingPayment?.checkout_url && (!pendingPayment.due_at || new Date(pendingPayment.due_at).getTime() > Date.now())) {
+  if (pendingPayment?.provider_order_id?.startsWith("HUB-RENEW10-") && pendingPayment.checkout_url && (!pendingPayment.due_at || new Date(pendingPayment.due_at).getTime() > Date.now())) {
     return json({
       ok: true,
       status: "awaiting_payment",
@@ -6177,8 +6177,8 @@ async function createRenewalCheckout(req, origin) {
       [pendingPayment.id]
     );
   }
-  const orderNsu = "HUB-RENEW-" + randomUUID().replace(/-/g, "").toUpperCase();
-  const expiryResult = await pool.query("SELECT NOW()+INTERVAL '5 minutes' AS due_at");
+  const orderNsu = "HUB-RENEW10-" + randomUUID().replace(/-/g, "").toUpperCase();
+  const expiryResult = await pool.query("SELECT NOW()+INTERVAL '10 minutes' AS due_at");
   const dueAt = expiryResult.rows[0].due_at;
   const validUntil = new Date(dueAt).toISOString();
   const payload = buildInfinitePayCheckoutPayload({
