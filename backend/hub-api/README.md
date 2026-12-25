@@ -1,0 +1,72 @@
+# SOUTHSTAR HUB API
+
+Backend HTTP service for SOUTHSTAR HUB. The GitHub Pages front end contains no database credentials or InfinitePay secrets. All account, checkout, access and payment decisions are made by this Neon Function.
+
+## Runtime
+
+- Runtime: Node.js 24 on Neon Functions.
+- Database: the existing `neondb` PostgreSQL database.
+- Database URL: injected by Neon Functions.
+- Required environment configuration: `INFINITEPAY_API_KEY` (secret) and `INFINITEPAY_HANDLE` (configuration).
+- Public function URL: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/`
+- InfinitePay webhook: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/infinitepay`
+
+Never place environment values in the Pages repository or browser code.
+
+## Main routes
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/health` | API and database health |
+| GET | `/plans` | Active plans and server-owned prices |
+| POST | `/checkout/create` | Create or resume a pending username registration and a unique checkout |
+| POST | `/auth/login` | Username/password authentication |
+| GET | `/auth/me` | Session, membership and product entitlements |
+| POST | `/auth/logout` | Revoke the current session |
+| POST | `/subscriptions/renew` | Create or resume a one-time manual renewal checkout |
+| POST | `/payments/verify` | Independently verify the payment and finish a browser session |
+| POST | `/webhooks/infinitepay` | Receive and deduplicate provider events |
+| POST | `/access/check` | Central authorization decision for DICTIONARY and MONETA |
+
+The payment return parameters are never treated as proof. The server calls InfinitePay `payment_check` and checks the order, transaction, invoice slug and original `amount` against the saved payment. The browser's checkout-session cookie must match the account before the return can sign the browser in.
+
+## Session model
+
+Sessions are opaque random values. Only their SHA-256 digests are stored in PostgreSQL. The browser receives a host-only, `Secure`, `HttpOnly`, `SameSite=None`, `Partitioned` cookie from the API origin. A pending registration receives a short-lived 48-hour session bound to the account that created its checkout. Once payment is verified in that browser, the same session is extended to 30 days. Successful sign-in also creates a 30-day persistent session. `/auth/me` renews the expiry while the session is active. Logout revokes the database session and expires the cookie.
+
+The cookie uses CHIPS partitioning because the Pages origin and Neon Function origin differ. The browser must support partitioned cookies and credentialed CORS. A browser that blocks the session cookie can still have its payment confirmed by the server, but must sign in manually afterwards.
+
+## Registration and payment invariants
+
+1. The browser sends a plan ID, not a price.
+2. The server reads the current plan and price from PostgreSQL.
+3. The pending user, subscription and payment order are written in one database transaction before calling InfinitePay.
+4. The saved amount and order NSU are reused if a registration request is retried.
+5. An attempt claim prevents concurrent duplicate link creation.
+6. The returned checkout URL and invoice slug are stored before the browser is redirected.
+7. Only a valid `payment_check` result can approve a payment.
+8. Webhook event IDs are deduplicated. The event payload is stored as a hash, not raw customer data.
+9. Ambiguous negative events go to manual review. A notification alone never revokes access.
+
+InfinitePay's Checkout API creates one-time payments. Monthly memberships are renewed manually; this implementation does not claim to provide automatic recurring collection.
+
+## Modules
+
+- `modules/registration-flow.mjs`: username registration, transactional pending records, checkout claim and link creation.
+- `modules/payment-flow.mjs`: `payment_check`, browser return, webhook event processing and idempotency.
+- `modules/session-cookie.mjs`: opaque cookie parsing, issuing and revocation.
+- `modules/security-identifiers.mjs`: login-rate-limit keys and webhook event identifiers.
+- `modules/checkout-payload.mjs`: validated InfinitePay one-time checkout payload.
+- `modules/audit-sql.mjs`: typed audit-event SQL.
+- `index.mjs`: route wiring, session identity, CORS, plans, authorization and renewal.
+
+## Database migrations and tests
+
+Apply numbered migrations in ascending order. Applied versions are recorded in `public.schema_migrations`. Migration `2026_12_25_001` is additive and does not remove existing users, subscriptions, payments or sessions.
+
+From `backend/hub-api`:
+
+- `npm test` runs the backend contract/unit tests.
+- `npm run build` produces the deployable bundle in `dist/index.mjs`.
+
+Never test a live checkout with a real customer account unless the purchase is intentionally authorised. InfinitePay does not provide a payment sandbox for this Checkout API.
