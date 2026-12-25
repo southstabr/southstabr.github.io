@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/account.css?v=payment-20261225">
+<link rel="stylesheet" href="../assets/css/account.css?v=payment-window-10m-v2">
 <script type="module">
 const paymentParams=new URLSearchParams(window.location.search);
 if(paymentParams.get("payment")==="pending"){
@@ -63,6 +63,9 @@ if(paymentParams.get("payment")==="pending"){
     const dueAt=Date.parse(data.dueAt),serverNow=Date.parse(data.serverNow);
     if(!Number.isFinite(dueAt)||!Number.isFinite(serverNow)){setState("The payment timer could not be verified. Reload this page to reconnect.","error");return;}
     totalWindow=Math.max(1000,dueAt-serverNow);deadline=Date.now()+totalWindow;amount.textContent=money(data.amountCents);
+    const createdAt=Date.parse(data.createdAt);
+    const resumed=Number.isFinite(createdAt)&&(Date.now()-createdAt)>15000;
+    if(resumed)copy.textContent="You are resuming an existing checkout. Its original expiry is unchanged; reopening it does not restart the payment window.";
     checkoutLink.href=data.checkoutUrl;checkoutLink.hidden=false;retryLink.hidden=true;instructions.hidden=false;
     title.textContent="Complete your payment";copy.textContent="Open the secure InfinitePay checkout in a new tab. Keep this page open to follow the payment window and confirmation.";
     setState("Waiting for payment confirmation…");updateTimer();if(!tick)tick=window.setInterval(updateTimer,1000);
@@ -85,7 +88,7 @@ if(paymentParams.get("payment")==="pending"){
   };
   void refresh();poll=window.setInterval(()=>void refresh(),4000);
 }else{
-  await import("../assets/js/account.js?v=payment-20261225");
+  await import("../assets/js/account.js?v=payment-window-10m-v2");
 }
 </script>
 <style>

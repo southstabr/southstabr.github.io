@@ -201,7 +201,7 @@ jobs:
           node --input-type=module <<'NODE'
           const base = "https://southstabr.github.io";
           const routes = [
-            ["/", "SOUTHSTAR — Thoughtful tools"],
+            ["/", "SouthStabr"],
             ["/account/", "payment-pending"],
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
