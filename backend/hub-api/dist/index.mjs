@@ -5294,6 +5294,64 @@ var export_escapeIdentifier = ct.escapeIdentifier;
 var export_escapeLiteral = ct.escapeLiteral;
 var export_types = ct.types;
 
+// modules/audit-sql.mjs
+var AUDIT_SQL = Object.freeze({
+  registrationCreated: `
+    INSERT INTO public.audit_log(event_type,entity_type,entity_id,details)
+    VALUES('checkout_created','user',$1,
+      jsonb_build_object('plan_id',$2::text,'provider','infinitepay','order_nsu',$3::text))
+  `,
+  renewalCheckoutCreated: `
+    INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details)
+    VALUES($1,'membership_renewal_checkout_created','subscription',$2,
+      jsonb_build_object('plan_id',$3::text,'provider','infinitepay','order_nsu',$4::text))
+  `,
+  paymentConfirmed: `
+    INSERT INTO public.audit_log(event_type,entity_type,entity_id,details)
+    VALUES('infinitepay_payment_confirmed','payment',$1,
+      jsonb_build_object('order_nsu',$2::text,'transaction_nsu',$3::text,
+        'invoice_slug',$4::text,'amount',$5::bigint))
+  `,
+  systemOpened: `
+    INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details)
+    VALUES($1,'system_opened','system',$2,
+      jsonb_build_object('system_code',$3::text))
+  `
+});
+
+// modules/checkout-payload.mjs
+var INFINITEPAY_WEBHOOK_URL = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/infinitepay";
+function buildInfinitePayCheckoutPayload({
+  handle,
+  orderNsu,
+  redirectUrl,
+  description,
+  priceCents,
+  validUntil
+}) {
+  if (!handle || !orderNsu || !redirectUrl || !description) {
+    throw new TypeError("A complete InfinitePay checkout configuration is required.");
+  }
+  if (!Number.isSafeInteger(Number(priceCents)) || Number(priceCents) < 100) {
+    throw new RangeError("The checkout amount must be a valid integer in cents.");
+  }
+  return {
+    handle,
+    order_nsu: orderNsu,
+    redirect_url: redirectUrl,
+    webhook: {
+      url: INFINITEPAY_WEBHOOK_URL,
+      events: ["paid", "settled", "refunded", "canceled", "payment_failed"]
+    },
+    items: [{ quantity: 1, price: Number(priceCents), description }],
+    options: {
+      single_payment: true,
+      valid_until: validUntil,
+      payment_methods_enabled: ["pix", "credit_card"]
+    }
+  };
+}
+
 // index.mjs
 var scrypt = promisify(scryptCallback);
 var pool = new On({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
@@ -5443,17 +5501,14 @@ async function createCheckout(req, origin) {
   if (exists.rowCount) return json({ error: "username_taken", message: "That username is already in use." }, 409, origin);
   const orderNsu = "HUB-" + randomUUID().replace(/-/g, "").toUpperCase();
   const validUntil = new Date(Date.now() + 48 * 60 * 60 * 1e3).toISOString();
-  const payload = {
+  const payload = buildInfinitePayCheckoutPayload({
     handle,
-    order_nsu: orderNsu,
-    redirect_url: SITE_RETURN_URL,
-    webhook: {
-      url: "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/infinitepay",
-      events: ["paid", "settled", "refunded", "canceled", "payment_failed"]
-    },
-    items: [{ quantity: 1, price: Number(plan.price_cents), description: "SOUTHSTAR HUB \u2014 " + plan.name }],
-    options: { single_payment: true, valid_until: validUntil, payment_methods_enabled: ["pix", "credit_card"] }
-  };
+    orderNsu,
+    redirectUrl: SITE_RETURN_URL,
+    description: `SOUTHSTAR HUB \u2014 ${plan.name}`,
+    priceCents: Number(plan.price_cents),
+    validUntil
+  });
   let checkout;
   try {
     const response = await fetch(INFINITEPAY_API + "/links", {
@@ -5489,10 +5544,7 @@ async function createCheckout(req, origin) {
       "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,provider_invoice_slug,checkout_url,amount_cents,currency,status) VALUES($1,$2,'infinitepay',$3,$3,$4,$5,$6,$7,'pending_review')",
       [user.id, subResult.rows[0].id, orderNsu, checkout.invoice_slug || null, checkout.url, plan.price_cents, plan.currency]
     );
-    await client.query(
-      "INSERT INTO public.audit_log(event_type,entity_type,entity_id,details) VALUES('checkout_created','user',$1,jsonb_build_object('plan_id',$2::text,'provider','infinitepay','order_nsu',$3))",
-      [user.id, planId, orderNsu]
-    );
+    await client.query(AUDIT_SQL.registrationCreated, [user.id, planId, orderNsu]);
     await client.query("COMMIT");
     return json({ ok: true, status: "awaiting_payment", checkoutUrl: checkout.url, orderNsu }, 201, origin);
   } catch (error) {
@@ -5554,17 +5606,14 @@ async function createRenewalCheckout(req, origin) {
   }
   const orderNsu = "HUB-RENEW-" + randomUUID().replace(/-/g, "").toUpperCase();
   const validUntil = new Date(Date.now() + 48 * 60 * 60 * 1e3).toISOString();
-  const payload = {
+  const payload = buildInfinitePayCheckoutPayload({
     handle,
-    order_nsu: orderNsu,
-    redirect_url: RENEWAL_RETURN_URL,
-    webhook: {
-      url: "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/infinitepay",
-      events: ["paid", "settled", "refunded", "canceled", "payment_failed"]
-    },
-    items: [{ quantity: 1, price: Number(plan.price_cents), description: "SOUTHSTAR HUB \u2014 " + plan.name + " monthly renewal" }],
-    options: { single_payment: true, valid_until: validUntil, payment_methods_enabled: ["pix", "credit_card"] }
-  };
+    orderNsu,
+    redirectUrl: RENEWAL_RETURN_URL,
+    description: `SOUTHSTAR HUB \u2014 ${plan.name} monthly renewal`,
+    priceCents: Number(plan.price_cents),
+    validUntil
+  });
   let checkout;
   try {
     const response = await fetch(INFINITEPAY_API + "/links", {
@@ -5603,10 +5652,7 @@ async function createRenewalCheckout(req, origin) {
       "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,provider_invoice_slug,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,$4,$5,$6,$7,'pending_review',NOW()+INTERVAL '48 hours')",
       [user.id, subResult.rows[0].id, orderNsu, checkout.invoice_slug || null, checkout.url, plan.price_cents, plan.currency]
     );
-    await client.query(
-      "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'membership_renewal_checkout_created','subscription',$2,jsonb_build_object('plan_id',$3::text,'provider','infinitepay','order_nsu',$4))",
-      [user.id, subResult.rows[0].id, planId, orderNsu]
-    );
+    await client.query(AUDIT_SQL.renewalCheckoutCreated, [user.id, subResult.rows[0].id, planId, orderNsu]);
     await client.query("COMMIT");
     return json({ ok: true, status: "awaiting_payment", checkoutUrl: checkout.url, orderNsu }, 201, origin);
   } catch (error) {
@@ -5670,10 +5716,7 @@ async function confirmInfinitePayPayment(orderNsu, transactionNsu, invoiceSlug, 
       [row.subscription_id]
     );
     await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1 AND status='pending'", [row.user_id]);
-    await client.query(
-      "INSERT INTO public.audit_log(event_type,entity_type,entity_id,details) VALUES('infinitepay_payment_confirmed','payment',$1,jsonb_build_object('order_nsu',$2,'transaction_nsu',$3,'invoice_slug',$4,'amount', $5))",
-      [row.id, orderNsu, transactionNsu, invoiceSlug, Number(result.amount)]
-    );
+    await client.query(AUDIT_SQL.paymentConfirmed, [row.id, orderNsu, transactionNsu, invoiceSlug, Number(result.amount)]);
     await client.query("COMMIT");
     return { ok: true, alreadyConfirmed: false };
   } catch (error) {
@@ -5796,10 +5839,7 @@ async function trackAccess(req, origin) {
   );
   if (!allowed.rowCount)
     return json({ error: "access_not_included", message: "This system is not currently included in your active subscription." }, 403, origin);
-  await pool.query(
-    "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'system_opened','system',$2,jsonb_build_object('system_code',$3))",
-    [user.id, allowed.rows[0].id, allowed.rows[0].code]
-  );
+  await pool.query(AUDIT_SQL.systemOpened, [user.id, allowed.rows[0].id, allowed.rows[0].code]);
   return json({ ok: true, system: { code: allowed.rows[0].code, name: allowed.rows[0].name } }, 201, origin);
 }
 async function logout(req, origin) {
