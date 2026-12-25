@@ -69,14 +69,14 @@ async function identity(req) {
   const token = bearer(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT u.id,u.username,u.role,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
+    "SELECT u.id,u.username,u.role,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
     [digest(token)]
   );
   return result.rows[0] || null;
 }
 async function plans(origin) {
   const result = await pool.query(
-    "SELECT p.id,p.code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,COALESCE(json_agg(json_build_object('code',s.code,'name',s.name)) FILTER (WHERE s.id IS NOT NULL),'[]'::json) AS systems FROM public.plans p LEFT JOIN public.plan_system_access psa ON psa.plan_id=p.id LEFT JOIN public.systems s ON s.id=psa.system_id AND s.is_active=TRUE WHERE p.is_active=TRUE GROUP BY p.id ORDER BY p.sort_order,p.price_cents"
+    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
   );
   return json({ plans: result.rows }, 200, origin);
 }
@@ -294,7 +294,39 @@ async function me(req, origin) {
     "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.payments pay ON pay.subscription_id=sub.id JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=$1 AND sub.status='active' AND pay.status='approved' AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) AND s.is_active=TRUE ORDER BY s.name",
     [user.id]
   );
-  return json({ user:{id:user.id,username:user.username,role:user.role},systems:access.rows },200,origin);
+  const subscription = await pool.query(
+    "SELECT sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id WHERE sub.user_id=$1 ORDER BY sub.created_at DESC LIMIT 1",
+    [user.id]
+  );
+  const activity = await pool.query(
+    "SELECT event_type,entity_type,details,created_at FROM public.audit_log WHERE actor_user_id=$1 ORDER BY created_at DESC LIMIT 8",
+    [user.id]
+  );
+  return json({
+    user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at},
+    subscription:subscription.rows[0] || null,
+    systems:access.rows,
+    recentActivity:activity.rows
+  },200,origin);
+}
+async function trackAccess(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({error:"unauthorized",message:"Your session is invalid or has expired."},401,origin);
+  const body = await bodyOf(req);
+  const systemCode = typeof body.systemCode==="string" ? body.systemCode.trim().toUpperCase() : "";
+  if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode))
+    return json({error:"invalid_system",message:"Choose a valid SOUTHSTAR system."},400,origin);
+  const allowed = await pool.query(
+    "SELECT s.id,s.code,s.name FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id JOIN public.payments pay ON pay.subscription_id=sub.id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND pay.status='approved' AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) LIMIT 1",
+    [systemCode,user.id]
+  );
+  if (!allowed.rowCount)
+    return json({error:"access_not_included",message:"This system is not currently included in your active subscription."},403,origin);
+  await pool.query(
+    "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'system_opened','system',$2,jsonb_build_object('system_code',$3))",
+    [user.id,allowed.rows[0].id,allowed.rows[0].code]
+  );
+  return json({ok:true,system:{code:allowed.rows[0].code,name:allowed.rows[0].name}},201,origin);
 }
 async function logout(req, origin) {
   const token = bearer(req);
@@ -324,6 +356,7 @@ export default {
       if (req.method==="POST" && path==="/webhooks/infinitepay") return await infinitePayWebhook(req);
       if (req.method==="POST" && path==="/auth/login") return await login(req,origin);
       if (req.method==="GET" && path==="/auth/me") return await me(req,origin);
+      if (req.method==="POST" && path==="/activity/access") return await trackAccess(req,origin);
       if (req.method==="POST" && path==="/auth/logout") return await logout(req,origin);
       return json({error:"not_found"},404,origin);
     } catch (error) {
