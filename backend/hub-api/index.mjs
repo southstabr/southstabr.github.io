@@ -367,3 +367,5 @@ export default {
     }
   }
 };
+
+// Rebuild trigger: Neon Functions deployments use the generated, self-contained dist/index.mjs bundle.
