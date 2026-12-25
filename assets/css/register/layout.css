@@ -1,0 +1,25 @@
+.register-shell{width:min(100% - 48px,1120px)}
+.register-header{padding-bottom:2px}
+.register-header .back-link{color:#d7dde0;font-weight:700}
+.register-stage{display:block;margin:clamp(40px,7vh,76px) auto 42px;padding:0;border:0;background:transparent;box-shadow:none}
+.register-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}
+.register-heading .stage-index{margin-bottom:8px}
+.register-heading h1{margin:0;font-size:clamp(30px,4.2vw,48px);line-height:1.05;letter-spacing:-.07em;font-weight:650}
+.register-panel{width:100%;max-width:none;justify-self:stretch;padding:clamp(18px,3vw,30px);background:rgba(10,13,16,.82);border-color:rgba(255,255,255,.13)}
+.register-panel form{margin-top:18px}
+.register-panel fieldset{display:block}
+.registration-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(260px,.95fr);gap:clamp(22px,4vw,50px);align-items:start}
+.registration-plans,.registration-fields{min-width:0}
+.registration-fields{display:flex;flex-direction:column}
+.registration-fields label:first-child{margin-top:0}
+.registration-fields input{min-height:48px}
+.register-panel .plan-grid{margin-top:13px}
+.register-panel .plan-card{min-height:175px;padding:15px}
+.register-panel .plan-card-title{align-items:center}
+.register-panel .plan-card-price{margin-top:18px;font-size:clamp(20px,2.4vw,28px)}
+.register-panel .plan-card-desc{min-height:36px;font-size:9px}
+.register-panel .plan-card-foot{margin-top:16px;padding-top:12px}
+.register-panel .field-heading label{margin:0}
+.register-panel .submit-button{margin-top:22px;min-height:51px}
+.register-panel .panel-note{margin-top:22px}
+.register-signin-mobile{display:none}
