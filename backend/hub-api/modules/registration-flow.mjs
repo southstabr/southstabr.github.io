@@ -1,3 +1,5 @@
+import { PAYMENT_WINDOW_MINUTES, CHECKOUT_ATTEMPT_RETRY_SECONDS } from "./payment-window.mjs";
+
 export function createRegistrationHandler(dependencies) {
   const {
     pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
@@ -63,34 +65,49 @@ export function createRegistrationHandler(dependencies) {
         }
     
         const pendingResult = await client.query(
-          "SELECT pay.id,pay.user_id,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+          "SELECT pay.id,pay.user_id,pay.status,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
           [user.id]
         );
         const pending = pendingResult.rows[0] || null;
-    
-        if (pending && pending.provider_order_id.startsWith("HUB10-") && pending.plan_id === planId && pending.due_at && new Date(pending.due_at).getTime() > Date.now()) {
+
+        if (pending && !pending.due_at) {
+          await client.query("ROLLBACK");
+          return json({error:"legacy_payment_requires_review",message:"An earlier payment link has no recorded expiry. It must be reviewed before another checkout can be created, to prevent duplicate charges."},409,origin);
+        }
+
+        if (pending) {
+          // Keep an issued provider link until its own deadline. A plan or NSU-prefix change cannot invalidate it.
+          if (pending.status === "expired") {
+            await client.query("UPDATE public.payments SET status='pending_review' WHERE id=$1 AND status='expired'",[pending.id]);
+            await client.query("UPDATE public.subscriptions SET status='pending_review',updated_at=NOW() WHERE id=$1 AND status='expired'",[pending.subscription_id]);
+          }
           payment = pending;
           if (pending.checkout_url) existingCheckout = pending.checkout_url;
         } else {
-          if (pending) {
+          const expired = await client.query(
+            "UPDATE public.payments SET status='expired' WHERE user_id=$1 AND provider='infinitepay' AND status='pending_review' AND due_at IS NOT NULL AND due_at<=NOW() RETURNING subscription_id",
+            [user.id]
+          );
+          if (expired.rowCount) {
             await client.query(
-              "UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'",
-              [pending.id]
-            );
-            await client.query(
-              "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=$1 AND status='pending_review'",
-              [pending.subscription_id]
+              "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=ANY($1::uuid[]) AND status='pending_review'",
+              [expired.rows.map(row => row.subscription_id)]
             );
           }
-    
+
+          const expiryResult = await client.query(
+            "SELECT clock_timestamp()+($1::int*INTERVAL '1 minute') AS due_at",
+            [PAYMENT_WINDOW_MINUTES]
+          );
+          const dueAt = expiryResult.rows[0].due_at;
           const orderNsu = "HUB10-" + randomUUID().replace(/-/g,"").toUpperCase();
           const subscription = await client.query(
             "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency) VALUES($1,$2,'pending_review',$3,$4) RETURNING id",
             [user.id,planId,plan.price_cents,plan.currency]
           );
           const insertedPayment = await client.query(
-            "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '10 minutes') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
-            [user.id,subscription.rows[0].id,orderNsu,plan.price_cents,plan.currency]
+            "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',$6) RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
+            [user.id,subscription.rows[0].id,orderNsu,plan.price_cents,plan.currency,dueAt]
           );
           payment = {...insertedPayment.rows[0],plan_id:planId,user_id:user.id};
           await client.query(AUDIT_SQL.registrationCreated,[user.id,planId,orderNsu]);
@@ -120,8 +137,8 @@ export function createRegistrationHandler(dependencies) {
     
       // Claim the persisted order before calling InfinitePay. Retries reuse the same order NSU and payload.
       const claim = await pool.query(
-        "UPDATE public.payments SET checkout_attempted_at=NOW() WHERE id=$1 AND status='pending_review' AND checkout_url IS NULL AND (checkout_attempted_at IS NULL OR checkout_attempted_at<NOW()-INTERVAL '90 seconds') RETURNING id",
-        [payment.id]
+        "UPDATE public.payments SET checkout_attempted_at=NOW() WHERE id=$1 AND status='pending_review' AND checkout_url IS NULL AND due_at>NOW() AND (checkout_attempted_at IS NULL OR checkout_attempted_at<NOW()-($2::int*INTERVAL '1 second')) RETURNING id",
+        [payment.id,CHECKOUT_ATTEMPT_RETRY_SECONDS]
       );
       if (!claim.rowCount) {
         const current = await pool.query("SELECT checkout_url,provider_order_id FROM public.payments WHERE id=$1",[payment.id]);

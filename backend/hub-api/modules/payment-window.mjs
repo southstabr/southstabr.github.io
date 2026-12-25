@@ -1,0 +1,2 @@
+export const PAYMENT_WINDOW_MINUTES = 10;
+export const CHECKOUT_ATTEMPT_RETRY_SECONDS = 90;

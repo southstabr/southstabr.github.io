@@ -51,11 +51,13 @@ The InfinitePay webhook is unsigned. Positive `paid` / `settled` notifications a
 4. The saved amount and order NSU are reused if a registration request is retried.
 5. An attempt claim prevents concurrent duplicate link creation.
 6. The returned checkout URL and invoice slug are stored before the browser is redirected.
-7. New checkout links expire after ten minutes through InfinitePay `options.valid_until`; `single_payment` prevents link reuse.
-8. Only a valid `payment_check` result can approve a payment.
-9. Webhook event IDs are deduplicated. The event payload is stored as a hash, not raw customer data.
-10. Ambiguous negative events go to manual review. A notification alone never revokes access.
-11. A provider-confirmed payment is honoured even if confirmation arrives just after the local expiry transition, so the HUB does not discard a captured payment.
+7. Every new checkout receives one immutable ten-minute deadline. Retries reuse the same order and provider link; reopening a checkout never resets its clock.
+8. An existing provider link is never superseded merely because its NSU prefix or selected plan differs. InfinitePay does not support shortening or cancelling a created link; its original `valid_until` remains authoritative.
+9. Renewal creation is serialized by locking the account row, preventing concurrent tabs from creating overlapping active payment orders.
+10. Only a valid `payment_check` result can approve a payment.
+11. Webhook event IDs are deduplicated. The event payload is stored as a hash, not raw customer data.
+12. Ambiguous negative events go to manual review. A notification alone never revokes access.
+13. A provider-confirmed payment is honoured even if confirmation arrives just after the local expiry transition, so the HUB does not discard a captured payment.
 
 InfinitePay's Checkout API creates one-time payments. Monthly memberships are renewed manually; this implementation does not claim to provide automatic recurring collection.
 
@@ -67,7 +69,9 @@ InfinitePay's Checkout API always leaves credit card available. `payment_methods
 
 - `modules/registration-flow.mjs`: username registration, transactional pending records, checkout claim and link creation.
 - `modules/payment-flow.mjs`: `payment_check`, browser return, webhook event processing and idempotency.
-- `modules/payment-status.mjs`: authenticated payment status, ten-minute expiry and session restoration.
+- `modules/payment-status.mjs`: authenticated payment status, deadline reconciliation and session restoration.
+- `modules/payment-window.mjs`: shared ten-minute checkout policy and retry-claim interval.
+- `modules/renewal-flow.mjs`: serialized renewal-order creation and provider-link reuse.
 - `modules/session-cookie.mjs`: opaque cookie parsing, issuing and revocation.
 - `modules/security-identifiers.mjs`: login-rate-limit keys and webhook event identifiers.
 - `modules/checkout-payload.mjs`: validated InfinitePay one-time checkout payload.

@@ -17,9 +17,11 @@ test("new registration checkout records a ten-minute expiry", () => {
 });
 
 test("renewal checkout uses a ten-minute deadline and never resumes a legacy link", () => {
-  assert.ok(indexSource.includes("NOW()+INTERVAL '10 minutes'"));
-  assert.ok(indexSource.includes('pendingPayment?.provider_order_id?.startsWith("HUB-RENEW10-")'));
-  assert.ok(indexSource.includes('"HUB-RENEW10-" + randomUUID()'));
+  assert.ok(indexSource.includes("createRenewalHandler"));
+  const renewalSource = await readFile(new URL("../modules/renewal-flow.mjs", import.meta.url), "utf8");
+  assert.ok(renewalSource.includes("clock_timestamp()+($1::int*INTERVAL '1 minute')"));
+  assert.ok(renewalSource.includes("PAYMENT_WINDOW_MINUTES"));
+  assert.doesNotMatch(renewalSource,/provider_order_id\.startsWith/);
 });
 
 test("current payment status is authenticated and scoped to the session owner", () => {
@@ -40,4 +42,15 @@ test("the waiting page opens the hosted checkout separately and explains Pix", (
   assert.ok(clientSource.includes('api("/payments/current")'));
   assert.ok(clientSource.includes("paymentParams.get(\"payment\")===\"pending\""));
   assert.ok(clientSource.includes('Date.parse(data.dueAt)'));
+});
+
+
+test("a legacy link is restored while its original provider deadline remains in the future", () => {
+  assert.match(statusSource, /payment\.status === "expired" && payment\.checkout_url && deadline > serverNow/);
+  assert.match(statusSource, /SET status='pending_review' WHERE id=\$1 AND status='expired'/);
+});
+
+test("payment status returns the creation time for resumed-checkout messaging", () => {
+  assert.match(statusSource, /pay\.created_at/);
+  assert.match(statusSource, /createdAt: payment\.created_at/);
 });

@@ -35,7 +35,7 @@ export function createPaymentHandlers(dependencies) {
         return {ok:false,reason:"payment_reference_mismatch"};
       return {ok:true,alreadyConfirmed:true,userId:payment.user_id};
     }
-    // A verified payment is honoured even if its local five-minute deadline has just passed.
+    // A verified payment is honoured even if its local ten-minute deadline has just passed.
     if (!["pending_review","expired"].includes(payment.status))
       return {ok:false,reason:"payment_not_pending"};
     if (payment.provider_invoice_slug && payment.provider_invoice_slug !== invoiceSlug)

@@ -38,3 +38,19 @@ test("signup does not disclose whether an existing username belongs to an accoun
   assert.doesNotMatch(registrationRoute,/username_taken/);
   assert.match(registrationRoute,/existingPasswordMatches/);
 });
+
+
+test("a live checkout is reused regardless of plan selection or historical NSU prefix", () => {
+  assert.match(registrationRoute, /pay\.status IN \('pending_review','expired'\)/);
+  assert.match(registrationRoute, /pay\.due_at IS NULL OR pay\.due_at>NOW\(\)/);
+  assert.match(registrationRoute, /pending\.status === "expired"/);
+  assert.match(registrationRoute, /pending\.checkout_url/);
+  assert.doesNotMatch(registrationRoute, /pending\.plan_id === planId/);
+  assert.doesNotMatch(registrationRoute, /provider_order_id\.startsWith\("HUB10-"\)/);
+});
+
+test("new registration orders use the shared ten-minute window", async () => {
+  const windowSource = await readFile(new URL("../modules/payment-window.mjs", import.meta.url), "utf8");
+  assert.match(windowSource, /PAYMENT_WINDOW_MINUTES = 10/);
+  assert.match(registrationRoute, /clock_timestamp\(\)\+\(\$1::int\*INTERVAL '1 minute'\)/);
+});
