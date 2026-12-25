@@ -5462,9 +5462,10 @@ function createRegistrationHandler(dependencies) {
       );
       let user = existingUserResult.rows[0] || null;
       if (user) {
-        if (user.status !== "pending" || !await passwordMatches2(password, user.password_hash)) {
+        const existingPasswordMatches = await passwordMatches2(password, user.password_hash);
+        if (user.status !== "pending" || !existingPasswordMatches) {
           await client.query("ROLLBACK");
-          return json2({ error: "username_taken", message: "That username is unavailable. Sign in or choose another one." }, 409, origin);
+          return json2({ error: "registration_unavailable", message: "We could not complete registration with those details. Sign in or try different credentials." }, 409, origin);
         }
       } else {
         const created = await client.query(
@@ -5509,7 +5510,7 @@ function createRegistrationHandler(dependencies) {
       await client.query("ROLLBACK").catch(() => {
       });
       if (error.code === "23505")
-        return json2({ error: "username_taken", message: "That username is already in use." }, 409, origin);
+        return json2({ error: "registration_unavailable", message: "We could not complete registration with those details. Sign in or try different credentials." }, 409, origin);
       const reference = randomUUID2().slice(0, 8).toUpperCase();
       console.error("[hub-api] registration persistence failed", { reference, code: error.code || "unknown", constraint: error.constraint || null });
       return json2({
@@ -5725,62 +5726,17 @@ function createPaymentHandlers(dependencies) {
       message: "Payment confirmed. Your account is active and you are now signed in."
     }, 200, origin, { "Set-Cookie": buildSessionCookie2(browserSession.token, SESSION_MAX_AGE2) });
   }
-  async function applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, checked) {
-    const result = checked?.result || {};
-    if (checked?.httpOk !== true || result.success !== true || result.paid !== false || Number(result.amount) !== Number(payment.amount_cents))
-      return { applied: false, reason: "negative_event_not_independently_verified" };
-    const client = await pool2.connect();
-    try {
-      await client.query("BEGIN");
-      const locked = await client.query(
-        "SELECT id,status,user_id,subscription_id,amount_cents,provider_transaction_id,provider_invoice_slug FROM public.payments WHERE id=$1 FOR UPDATE",
-        [payment.id]
-      );
-      const row = locked.rows[0];
-      if (!row) {
-        await client.query("ROLLBACK");
-        return { applied: false, reason: "payment_disappeared" };
-      }
-      if (row.status === "approved" && row.provider_transaction_id && row.provider_transaction_id !== transactionNsu) {
-        await client.query("ROLLBACK");
-        return { applied: false, reason: "transaction_reference_mismatch" };
-      }
-      if (row.provider_invoice_slug && row.provider_invoice_slug !== invoiceSlug) {
-        await client.query("ROLLBACK");
-        return { applied: false, reason: "invoice_reference_mismatch" };
-      }
-      if (eventType === "refunded") {
-        await client.query(
-          "UPDATE public.payments SET status='refunded',reviewed_at=NOW(),rejection_reason='Refund independently reflected by InfinitePay payment_check.' WHERE id=$1 AND status IN ('pending_review','approved')",
-          [row.id]
-        );
-        await client.query(
-          "UPDATE public.subscriptions SET status='canceled',updated_at=NOW() WHERE id=$1 AND status IN ('pending_review','active','past_due')",
-          [row.subscription_id]
-        );
-      } else {
-        await client.query(
-          "UPDATE public.payments SET status='rejected',reviewed_at=NOW(),rejection_reason=$2 WHERE id=$1 AND status='pending_review'",
-          [row.id, "InfinitePay event: " + eventType]
-        );
-        await client.query(
-          "UPDATE public.subscriptions SET status='canceled',updated_at=NOW() WHERE id=$1 AND status='pending_review'",
-          [row.subscription_id]
-        );
-      }
-      await client.query(
-        "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,$2,'payment',$3,jsonb_build_object('provider','infinitepay','event_type',$2,'order_nsu',$4::text,'transaction_nsu',$5::text))",
-        [row.user_id, "infinitepay_" + eventType, row.id, payment.provider_order_id, transactionNsu]
-      );
-      await client.query("COMMIT");
-      return { applied: true };
-    } catch (error) {
-      await client.query("ROLLBACK").catch(() => {
-      });
-      throw error;
-    } finally {
-      client.release();
-    }
+  async function reviewNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug) {
+    const checked = await requestInfinitePayStatus(payment.provider_order_id, transactionNsu, invoiceSlug);
+    const result = checked.result || {};
+    const referencesMatch = checked.httpOk === true && result.success === true && Number(result.amount) === Number(payment.amount_cents);
+    return {
+      reason: referencesMatch ? "negative_event_requires_manual_review" : "negative_event_not_independently_verified",
+      providerCheck: referencesMatch ? "references_match_paid_false_or_nonfinal" : "reference_or_provider_check_failed",
+      providerSuccess: result.success === true,
+      providerPaid: result.paid === true,
+      eventType
+    };
   }
   async function infinitePayWebhook2(req) {
     const body = await bodyOf2(req);
@@ -5822,14 +5778,12 @@ function createPaymentHandlers(dependencies) {
       return json2({ ok: true, manualReview: true }, 200);
     }
     if (negativeEvent) {
-      const checked = await requestInfinitePayStatus(orderNsu, transactionNsu, invoiceSlug);
-      const applied = await applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, checked);
-      const state = applied.applied ? "processed" : "manual_review";
+      const reviewed = await reviewNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug);
       await pool2.query(
-        "UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
-        [eventRowId, state, JSON.stringify({ reason: applied.reason || null, providerSuccess: checked.result.success === true, providerPaid: checked.result.paid === true })]
+        "UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+        [eventRowId, JSON.stringify(reviewed)]
       );
-      return json2({ ok: true, processed: applied.applied, manualReview: !applied.applied }, 200);
+      return json2({ ok: true, processed: false, manualReview: true }, 200);
     }
     const confirmed = await confirmInfinitePayPayment(
       orderNsu,
@@ -5928,6 +5882,7 @@ async function passwordMatches(password, stored) {
     return false;
   }
 }
+var DUMMY_PASSWORD_HASH = "scrypt$32768$8$1$2e8ae4ecf79aedd5fd757d01d24ddc73$0684431ddb428d4a013090296eca53423f78cce0bddaa15222888e00f4dbf2f673c075e2693cc554722c9882d779f30f035a47c5dc650aa10402773b618505a9";
 var digest = (value) => createHash2("sha256").update(value).digest("hex");
 function bearer(req) {
   const match = /^Bearer ([A-Za-z0-9_-]{40,100})$/.exec(req.headers.get("authorization") || "");
@@ -6207,7 +6162,7 @@ async function login(req, origin) {
     [username]
   );
   const user = result.rows[0];
-  const passwordValid = user ? await passwordMatches(password, user.password_hash) : false;
+  const passwordValid = await passwordMatches(password, user?.password_hash || DUMMY_PASSWORD_HASH);
   if (!user || !passwordValid || user.status !== "active") {
     await recordLoginFailure(attemptKey);
     return json({ error: "invalid_credentials", message: "Your username or password is incorrect." }, 401, origin);
