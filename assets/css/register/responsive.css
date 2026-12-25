@@ -1,0 +1,19 @@
+@media(max-width:760px){
+ .register-shell{width:calc(100% - 36px)}
+ .register-stage{margin-top:42px}
+ .register-heading{align-items:flex-start}
+ .registration-grid{grid-template-columns:1fr;gap:24px}
+ .register-panel .plan-card{min-height:150px}
+ .register-panel .form-panel{max-width:none}
+ .register-panel .plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:500px){
+ .register-stage{margin-top:32px}
+ .register-heading{margin-bottom:16px}
+ .register-heading h1{font-size:34px}
+ .register-panel{padding:18px 15px}
+ .register-panel .plan-grid{grid-template-columns:1fr}
+ .register-panel .plan-card{min-height:0}
+ .register-panel .plan-card-desc{min-height:0}
+ .access-footer{padding-top:18px}
+}
