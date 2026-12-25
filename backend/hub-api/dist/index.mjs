@@ -5471,7 +5471,7 @@ function createRegistrationHandler(dependencies) {
         user = created.rows[0];
       }
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.provider_order_id,pay.checkout_url,pay.due_at,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+        "SELECT pay.id,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
         [user.id]
       );
       const pending = pendingResult.rows[0] || null;
@@ -5495,7 +5495,7 @@ function createRegistrationHandler(dependencies) {
           [user.id, planId, plan.price_cents, plan.currency]
         );
         const insertedPayment = await client.query(
-          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '48 hours') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id",
+          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '48 hours') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
           [user.id, subscription.rows[0].id, orderNsu2, plan.price_cents, plan.currency]
         );
         payment = { ...insertedPayment.rows[0], plan_id: planId };
@@ -5536,8 +5536,8 @@ function createRegistrationHandler(dependencies) {
       handle,
       orderNsu,
       redirectUrl: SITE_RETURN_URL2,
-      description: `SOUTHSTAR HUB \u2014 ${plan.name}`,
-      priceCents: Number(plan.price_cents),
+      description: "SOUTHSTAR HUB monthly access",
+      priceCents: Number(payment.amount_cents),
       validUntil
     });
     let checkout;
