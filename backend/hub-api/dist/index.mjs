@@ -5691,8 +5691,9 @@ function createPaymentHandlers(dependencies) {
       message: "Payment confirmed. Your account is active and you are now signed in."
     }, 200, origin, { "Set-Cookie": buildSessionCookie2(token, SESSION_MAX_AGE2) });
   }
-  async function applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, result) {
-    if (result.success !== true || result.paid !== false || Number(result.amount) !== Number(payment.amount_cents))
+  async function applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, checked) {
+    const result = checked?.result || {};
+    if (checked?.httpOk !== true || result.success !== true || result.paid !== false || Number(result.amount) !== Number(payment.amount_cents))
       return { applied: false, reason: "negative_event_not_independently_verified" };
     const client = await pool2.connect();
     try {
@@ -5788,7 +5789,7 @@ function createPaymentHandlers(dependencies) {
     }
     if (negativeEvent) {
       const checked = await requestInfinitePayStatus(orderNsu, transactionNsu, invoiceSlug);
-      const applied = await applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, checked.result);
+      const applied = await applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, checked);
       const state = applied.applied ? "processed" : "manual_review";
       await pool2.query(
         "UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
