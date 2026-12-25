@@ -60,7 +60,7 @@ function renderPlans(){
  if(preferredButton)selectPlan(preferred,preferredButton);
 }
 function showPendingCheckout(){
- window.location.replace("/payment/");
+ window.location.replace("/account/?payment=pending");
 }
 async function verifyRenewalPayment(){
  paymentResult.hidden=false;
@@ -114,7 +114,7 @@ async function renew(){
   const result=await api("/subscriptions/renew",{method:"POST",body:JSON.stringify({planId:selectedPlanId.value})});
   if(result.status!=="awaiting_payment")throw new Error("The payment service did not prepare a checkout session.");
   setStatus("Opening your payment window…","online");
-  window.location.assign("/payment/");
+  window.location.assign("/account/?payment=pending");
  }catch(error){
   setStatus(error.message,"error");
   button.disabled=false;
