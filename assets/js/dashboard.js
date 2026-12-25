@@ -52,20 +52,29 @@ function renderMembership(subscription){
  note.textContent=isValid?"Your monthly membership stays active until the date shown. To continue after that date, complete the next payment from the renewal page.":"Your membership has ended. Complete the next monthly payment to restore access.";
  heroPlan.textContent=subscription.plan_name||"SOUTHSTAR";heroPeriod.textContent=period.toUpperCase();
 }
+function configureSystem(cardId,statusId,systemCode,path,allowed){
+ const card=document.querySelector(cardId),status=document.querySelector(statusId);
+ if(!card||!status)return;
+ const hasAccess=allowed.has(systemCode);
+ status.textContent=hasAccess?"ACCESS INCLUDED":"PLAN ACCESS REQUIRED";
+ if(!hasAccess){
+  card.classList.add("is-locked");
+  card.setAttribute("aria-disabled","true");
+  card.removeAttribute("href");
+  card.tabIndex=-1;
+  return;
+ }
+ card.addEventListener("click",async event=>{
+  event.preventDefault();
+  try{await api("/activity/access",{method:"POST",body:JSON.stringify({systemCode})});}
+  catch(error){console.warn("Could not record system access.",error.message);}
+  window.location.assign(path);
+ });
+}
 function renderSystems(profile){
  const allowed=new Set((profile.systems||[]).map(system=>system.code));
- const card=document.querySelector("#dictionary-card"),status=document.querySelector("#dictionary-status");
- const hasAccess=allowed.has("DICTIONARY");
- status.textContent=hasAccess?"ACCESS INCLUDED":"PLAN ACCESS REQUIRED";
- if(!hasAccess){card.classList.add("is-locked");card.setAttribute("aria-disabled","true");card.removeAttribute("href");card.tabIndex=-1;}
- else{
-  card.addEventListener("click",async event=>{
-   event.preventDefault();
-   try{await api("/activity/access",{method:"POST",body:JSON.stringify({systemCode:"DICTIONARY"})});}
-   catch(error){console.warn("Could not record system access.",error.message);}
-   window.location.assign("/dictionary/");
-  });
- }
+ configureSystem("#dictionary-card","#dictionary-status","DICTIONARY","/dictionary/",allowed);
+ configureSystem("#moneta-card","#moneta-status","MONETA","/moneta/",allowed);
 }
 (async()=>{
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
