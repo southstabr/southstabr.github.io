@@ -1,0 +1,174 @@
+export function createRegistrationHandler(dependencies) {
+  const {
+    pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
+    buildInfinitePayCheckoutPayload,SITE_RETURN_URL,AUDIT_SQL,INFINITEPAY_API
+  } = dependencies;
+
+  return async function createCheckout(req, origin) {
+      const body = await bodyOf(req);
+      const username = usernameOf(body.username);
+      const password = typeof body.password === "string" ? body.password : "";
+      const passwordConfirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
+      const planId = typeof body.planId === "string" ? body.planId : "";
+    
+      if (!/^[A-Za-z0-9._-]{3,50}$/.test(username))
+        return json({error:"invalid_username",message:"Use 3–50 characters: letters, numbers, full stops, underscores, or hyphens."},400,origin);
+      if (password.length < 10 || password.length > 128)
+        return json({error:"invalid_password",message:"Your password must contain 10–128 characters."},400,origin);
+      if (password !== passwordConfirmation)
+        return json({error:"password_confirmation_mismatch",message:"Your password confirmation does not match."},400,origin);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId))
+        return json({error:"invalid_plan",message:"Choose an available subscription plan."},400,origin);
+    
+      const apiKey = process.env.INFINITEPAY_API_KEY;
+      const handle = process.env.INFINITEPAY_HANDLE;
+      if (!apiKey || !handle)
+        return json({error:"payment_unavailable",message:"Online payments are temporarily unavailable. Your account has not been charged."},503,origin);
+    
+      const planResult = await pool.query(
+        "SELECT id,name,price_cents,currency,billing_interval FROM public.plans WHERE id=$1 AND is_active=TRUE LIMIT 1",
+        [planId]
+      );
+      const plan = planResult.rows[0];
+      if (!plan || plan.billing_interval !== "monthly" || plan.currency !== "BRL" || Number(plan.price_cents) < 100)
+        return json({error:"plan_unavailable",message:"Choose a valid available monthly plan."},409,origin);
+    
+      const newPasswordHash = await passwordHash(password);
+      const client = await pool.connect();
+      let payment = null;
+      let existingCheckout = null;
+      try {
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",[username.toLowerCase()]);
+    
+        const existingUserResult = await client.query(
+          "SELECT id,username,password_hash,status FROM public.users WHERE LOWER(username)=LOWER($1) FOR UPDATE",
+          [username]
+        );
+        let user = existingUserResult.rows[0] || null;
+    
+        if (user) {
+          if (user.status !== "pending" || !(await passwordMatches(password,user.password_hash))) {
+            await client.query("ROLLBACK");
+            return json({error:"username_taken",message:"That username is unavailable. Sign in or choose another one."},409,origin);
+          }
+        } else {
+          const created = await client.query(
+            "INSERT INTO public.users(username,password_hash,status) VALUES($1,$2,'pending') RETURNING id,username,status",
+            [username,newPasswordHash]
+          );
+          user = created.rows[0];
+        }
+    
+        const pendingResult = await client.query(
+          "SELECT pay.id,pay.provider_order_id,pay.checkout_url,pay.due_at,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+          [user.id]
+        );
+        const pending = pendingResult.rows[0] || null;
+    
+        if (pending && pending.plan_id === planId && pending.due_at && new Date(pending.due_at).getTime() > Date.now()) {
+          payment = pending;
+          if (pending.checkout_url) existingCheckout = pending.checkout_url;
+        } else {
+          if (pending) {
+            await client.query(
+              "UPDATE public.payments SET status='rejected',reviewed_at=NOW(),rejection_reason='Registration checkout replaced or expired.' WHERE id=$1 AND status='pending_review'",
+              [pending.id]
+            );
+            await client.query(
+              "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=$1 AND status='pending_review'",
+              [pending.subscription_id]
+            );
+          }
+    
+          const orderNsu = "HUB-" + randomUUID().replace(/-/g,"").toUpperCase();
+          const subscription = await client.query(
+            "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency) VALUES($1,$2,'pending_review',$3,$4) RETURNING id",
+            [user.id,planId,plan.price_cents,plan.currency]
+          );
+          const insertedPayment = await client.query(
+            "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '48 hours') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id",
+            [user.id,subscription.rows[0].id,orderNsu,plan.price_cents,plan.currency]
+          );
+          payment = {...insertedPayment.rows[0],plan_id:planId};
+          await client.query(AUDIT_SQL.registrationCreated,[user.id,planId,orderNsu]);
+        }
+    
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(()=>{});
+        if (error.code === "23505")
+          return json({error:"username_taken",message:"That username is already in use."},409,origin);
+        const reference = randomUUID().slice(0,8).toUpperCase();
+        console.error("[hub-api] registration persistence failed",{reference,code:error.code||"unknown",constraint:error.constraint||null});
+        return json({
+          error:"account_record_failed",
+          reference,
+          message:"We could not save your account request. No checkout was opened and no payment should be made. Contact support with reference " + reference + "."
+        },500,origin);
+      } finally {
+        client.release();
+      }
+    
+      if (existingCheckout) {
+        return json({ok:true,status:"awaiting_payment",existing:true,checkoutUrl:existingCheckout,orderNsu:payment.provider_order_id},200,origin);
+      }
+    
+      // Claim the persisted order before calling InfinitePay. Retries reuse the same order NSU and payload.
+      const claim = await pool.query(
+        "UPDATE public.payments SET checkout_attempted_at=NOW() WHERE id=$1 AND status='pending_review' AND checkout_url IS NULL AND (checkout_attempted_at IS NULL OR checkout_attempted_at<NOW()-INTERVAL '90 seconds') RETURNING id",
+        [payment.id]
+      );
+      if (!claim.rowCount) {
+        const current = await pool.query("SELECT checkout_url,provider_order_id FROM public.payments WHERE id=$1",[payment.id]);
+        if (current.rows[0]?.checkout_url)
+          return json({ok:true,status:"awaiting_payment",existing:true,checkoutUrl:current.rows[0].checkout_url,orderNsu:current.rows[0].provider_order_id},200,origin);
+        return json({error:"checkout_in_progress",message:"Your account request is saved and the secure checkout is being prepared. Please wait briefly and try again."},409,origin);
+      }
+    
+      const validUntil = new Date(payment.due_at).toISOString();
+      const orderNsu = payment.provider_order_id;
+      const payload = buildInfinitePayCheckoutPayload({
+        handle,
+        orderNsu,
+        redirectUrl:SITE_RETURN_URL,
+        description:`SOUTHSTAR HUB — ${plan.name}`,
+        priceCents:Number(plan.price_cents),
+        validUntil,
+      });
+    
+      let checkout;
+      try {
+        const response = await fetch(INFINITEPAY_API + "/links",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","X-Api-Key":apiKey},
+          body:JSON.stringify(payload),
+          signal:AbortSignal.timeout(15000)
+        });
+        const result = await response.json().catch(()=>({}));
+        if (!response.ok || typeof result.url !== "string" || !/^https:\/\//.test(result.url)) {
+          await pool.query("UPDATE public.payments SET checkout_attempted_at=NULL WHERE id=$1 AND checkout_url IS NULL",[payment.id]);
+          console.error("[hub-api] InfinitePay link creation failed",{status:response.status,providerError:typeof result.error==="string"?result.error.slice(0,100):"unknown"});
+          return json({error:"checkout_creation_failed",message:"Your account request is safely saved, but the payment link could not be created. Submit again to retry; you will not need to choose a new username."},502,origin);
+        }
+        checkout = result;
+      } catch (error) {
+        await pool.query("UPDATE public.payments SET checkout_attempted_at=NULL WHERE id=$1 AND checkout_url IS NULL",[payment.id]).catch(()=>{});
+        console.error("[hub-api] InfinitePay link request failed",error.message);
+        return json({error:"checkout_unavailable",message:"Your account request is saved, but the payment service did not respond. Please retry shortly."},502,origin);
+      }
+    
+      try {
+        const saved = await pool.query(
+          "UPDATE public.payments SET checkout_url=$2,provider_invoice_slug=$3 WHERE id=$1 AND status='pending_review' RETURNING id",
+          [payment.id,checkout.url,checkout.invoice_slug || null]
+        );
+        if (!saved.rowCount) throw new Error("The persisted payment order changed before checkout was saved.");
+      } catch (error) {
+        console.error("[hub-api] checkout link persistence failed",{paymentId:payment.id,error:error.message});
+        return json({error:"checkout_link_save_failed",message:"The account request is saved, but its checkout link could not be attached. Do not pay from another link. Retry the registration with the same username and password."},500,origin);
+      }
+    
+      return json({ok:true,status:"awaiting_payment",checkoutUrl:checkout.url,orderNsu},201,origin);
+  };
+}
