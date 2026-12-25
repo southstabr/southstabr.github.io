@@ -73,7 +73,7 @@ export function createPaymentStatusHandler(dependencies) {
         planName: payment.plan_name,
         amountCents: Number(payment.amount_cents),
         retryUrl,
-        message: "The five-minute payment window has expired. Create a new checkout to try again."
+        message: "The ten-minute payment window has expired. Create a new checkout to try again."
       }, 200, origin);
     }
 
