@@ -12,6 +12,14 @@ const clientSource = pageSource;
 test("new registration checkout records a ten-minute expiry", () => {
   assert.ok(registrationSource.includes("NOW()+INTERVAL '10 minutes'"));
   assert.ok(registrationSource.includes("const validUntil = new Date(payment.due_at).toISOString()"));
+  assert.ok(registrationSource.includes('pending.provider_order_id.startsWith("HUB10-")'));
+  assert.ok(registrationSource.includes('"HUB10-" + randomUUID()'));
+});
+
+test("renewal checkout uses a ten-minute deadline and never resumes a legacy link", () => {
+  assert.ok(indexSource.includes("NOW()+INTERVAL '10 minutes'"));
+  assert.ok(indexSource.includes('pendingPayment?.provider_order_id?.startsWith("HUB-RENEW10-")'));
+  assert.ok(indexSource.includes('"HUB-RENEW10-" + randomUUID()'));
 });
 
 test("current payment status is authenticated and scoped to the session owner", () => {
