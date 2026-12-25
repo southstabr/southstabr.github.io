@@ -76,6 +76,26 @@ function renderSystems(profile){
  configureSystem("#dictionary-card","#dictionary-status","DICTIONARY","/dictionary/",allowed);
  configureSystem("#moneta-card","#moneta-status","MONETA","/moneta/",allowed);
 }
+let membershipCheckRunning=false;
+async function recheckMembership(){
+ if(membershipCheckRunning||document.visibilityState==="hidden")return;
+ membershipCheckRunning=true;
+ try{
+  const profile=await api("/auth/me");
+  if(profile.access?.status!=="active"){
+   window.location.replace("/renewal/");
+  }
+ }catch(error){
+  if(error.status===401){
+   sessionStorage.removeItem(TOKEN_KEY);
+   window.location.replace("/account/");
+  }else{
+   window.location.replace("/renewal/");
+  }
+ }finally{
+  membershipCheckRunning=false;
+ }
+}
 (async()=>{
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
  if(!token()){window.location.replace("/account/");return;}
@@ -93,6 +113,9 @@ function renderSystems(profile){
   document.querySelector("#account-state").textContent="ACCOUNT CONNECTED";
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);
+  window.setInterval(recheckMembership,60000);
+  window.addEventListener("focus",recheckMembership);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void recheckMembership();});
  }catch(error){
   sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/");
  }
