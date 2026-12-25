@@ -26,3 +26,7 @@
 
 .register-panel .field-heading .field-label{color:#c2c9ce;font:700 10px var(--font);letter-spacing:0}
 .register-panel .field-heading>span:not(.field-label){color:#859099;font:7px var(--mono);letter-spacing:.09em}
+
+.registration-fields{gap:0}
+.registration-fields label:not(:first-child){margin-top:15px}
+.registration-fields input{min-height:46px}

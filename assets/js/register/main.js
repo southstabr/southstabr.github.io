@@ -1,26 +1,28 @@
-import { HUB_SESSION_KEY } from "./config.js";
 import { hubRequest } from "./api.js";
 import { elements, updateCopyrightYear, setFormMessage } from "./dom.js";
 import { loadPlans } from "./plans.js";
 import { bindRegistrationForm } from "./submit.js";
 
 async function redirectExistingSession() {
-  if (!sessionStorage.getItem(HUB_SESSION_KEY)) return false;
-
   try {
     const profile = await hubRequest("/auth/me");
     const destination = profile.access?.status === "active" ? "/dashboard/" : "/renewal/";
     window.location.replace(destination);
     return true;
-  } catch {
-    sessionStorage.removeItem(HUB_SESSION_KEY);
-    return false;
+  } catch (error) {
+    if (error.status === 401) return false;
+    throw error;
   }
 }
 
 async function startRegistrationPage() {
   updateCopyrightYear();
-  if (await redirectExistingSession()) return;
+  try {
+    if (await redirectExistingSession()) return;
+  } catch (error) {
+    setFormMessage(error.message || "The HUB could not verify your account session.", "error");
+    return;
+  }
 
   bindRegistrationForm();
   try {

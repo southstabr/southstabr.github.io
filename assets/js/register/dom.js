@@ -7,6 +7,7 @@ export const elements = {
   message: document.querySelector("#register-message"),
   username: document.querySelector("#register-username"),
   password: document.querySelector("#register-password"),
+  passwordConfirmation: document.querySelector("#register-password-confirmation"),
   year: document.querySelector("#year"),
 };
 

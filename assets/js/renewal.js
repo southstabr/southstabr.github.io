@@ -1,5 +1,4 @@
-const API_BASE="https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
-const TOKEN_KEY="southstar_hub_session";
+import { hubRequest as api } from "./shared/hub-api.js";
 const params=new URLSearchParams(window.location.search);
 const status=document.querySelector("#service-status");
 const statusText=document.querySelector("#service-status-text");
@@ -13,16 +12,6 @@ const setStatus=(message,kind="")=>{
  statusText.textContent=message;
  status.classList.remove("is-online","is-error");
  if(kind)status.classList.add("is-"+kind);
-};
-const api=async(path,options={})=>{
- const headers=new Headers(options.headers||{});
- if(options.body)headers.set("Content-Type","application/json");
- const token=sessionStorage.getItem(TOKEN_KEY);
- if(token)headers.set("Authorization","Bearer "+token);
- const response=await fetch(API_BASE+path,{...options,headers,mode:"cors",cache:"no-store",credentials:"omit"});
- let data={};try{data=await response.json();}catch{}
- if(!response.ok){const error=new Error(data.message||"The request could not be completed.");error.status=response.status;error.code=data.error||"request_failed";throw error;}
- return data;
 };
 const money=value=>new Intl.NumberFormat("en-CA",{style:"currency",currency:"BRL"}).format(Number(value)/100);
 const date=value=>{
@@ -127,13 +116,10 @@ document.querySelector("#renew-button").addEventListener("click",renew);
 document.querySelector("#retry-verification").addEventListener("click",verifyRenewalPayment);
 document.querySelector("#signout-button").addEventListener("click",async()=>{
  try{await api("/auth/logout",{method:"POST"});}catch{}
- sessionStorage.removeItem(TOKEN_KEY);
  window.location.replace("/account/");
 });
 (async()=>{
  const year=new Date().getFullYear(); 
- const token=sessionStorage.getItem(TOKEN_KEY);
- if(!token){window.location.replace("/account/");return;}
  document.querySelector("#service-status-text").textContent="Checking your membership…";
  document.querySelector("#year")?.replaceChildren(document.createTextNode(String(year)));
  try{

@@ -1,15 +1,4 @@
-const API_BASE="https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
-const TOKEN_KEY="southstar_hub_session";
-const token=()=>sessionStorage.getItem(TOKEN_KEY);
-const api=async(path,options={})=>{
- const headers=new Headers(options.headers||{});
- if(options.body)headers.set("Content-Type","application/json");
- if(token())headers.set("Authorization","Bearer "+token());
- const response=await fetch(API_BASE+path,{...options,headers,mode:"cors",cache:"no-store",credentials:"omit"});
- let data={};try{data=await response.json();}catch{}
- if(!response.ok){const error=new Error(data.message||"The request could not be completed.");error.status=response.status;throw error;}
- return data;
-};
+import { hubRequest as api } from "./shared/hub-api.js";
 const fmtDate=value=>{
  if(!value)return "Not set";
  const date=new Date(value);if(Number.isNaN(date.getTime()))return "Not set";
@@ -87,7 +76,7 @@ async function recheckMembership(){
   }
  }catch(error){
   if(error.status===401){
-   sessionStorage.removeItem(TOKEN_KEY);
+   
    window.location.replace("/account/");
   }else{
    window.location.replace("/renewal/");
@@ -98,8 +87,7 @@ async function recheckMembership(){
 }
 (async()=>{
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
- if(!token()){window.location.replace("/account/");return;}
- try{
+  try{
   const profile=await api("/auth/me");
   if(profile.access?.status!=="active"){
    window.location.replace("/renewal/");
@@ -117,10 +105,10 @@ async function recheckMembership(){
   window.addEventListener("focus",recheckMembership);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void recheckMembership();});
  }catch(error){
-  sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/");
+  window.location.replace("/account/");
  }
 })();
 document.querySelector("#signout-button").addEventListener("click",async()=>{
  try{await api("/auth/logout",{method:"POST"});}catch{}
- sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/");
+ window.location.replace("/account/");
 });
