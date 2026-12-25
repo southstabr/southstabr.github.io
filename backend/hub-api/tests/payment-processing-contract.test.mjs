@@ -17,7 +17,8 @@ test("webhook approval uses an independent InfinitePay status check",()=>{
 });
 
 test("negative webhook changes entitlements only after provider verification",()=>{
-  assert.match(source,/result\.success !== true \|\| result\.paid !== false/);
+  assert.match(source,/checked\?\.httpOk !== true \|\| result\.success !== true \|\| result\.paid !== false/);
+  assert.match(source,/invoiceSlug,checked\)/);
   assert.match(source,/UPDATE public\.subscriptions SET status='canceled'/);
   assert.match(source,/processing_status/);
 });
