@@ -54,6 +54,16 @@ form.addEventListener("submit",async event=>{
   }
 });
 
+async function showPendingPayment(){
+  document.querySelector(".access-hero").hidden=true;
+  document.querySelector("#service-status").hidden=true;
+  document.querySelector("#signin-view").hidden=true;
+  paymentReturn.hidden=true;
+  document.querySelector("#payment-pending").hidden=false;
+  const paymentModule=await import("./payment.js");
+  paymentModule.startPaymentStatus();
+}
+
 async function verifyCheckoutReturn(){
   document.querySelector("#signin-view").hidden=true;
   paymentReturn.hidden=false;
@@ -104,6 +114,7 @@ async function verifyCheckoutReturn(){
   const year=document.querySelector("#year");
   if(year)year.textContent=String(new Date().getFullYear());
   if(params.get("mode")==="register"){window.location.replace("/register/");return;}
+  if(params.get("payment")==="pending"){await showPendingPayment();return;}
   if(params.get("payment")==="return"){await verifyCheckoutReturn();return;}
   try{
     const profile=await api("/auth/me");
