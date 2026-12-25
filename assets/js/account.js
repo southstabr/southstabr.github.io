@@ -1,176 +1,150 @@
-const API_BASE = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
-const TOKEN_KEY = "southstar_hub_session";
-const year = document.querySelector("#year");
-if (year) year.textContent = String(new Date().getFullYear());
-
-const serviceStatus = document.querySelector("#service-status");
-const serviceStatusText = document.querySelector("#service-status-text");
-const registerFields = document.querySelector("#register-fields");
-const registerPlan = document.querySelector("#register-plan");
-const paymentNotice = document.querySelector("#payment-notice");
-const signInMessage = document.querySelector("#signin-message");
-const registerMessage = document.querySelector("#register-message");
-const accountResult = document.querySelector("#account-result");
-const accountResultTitle = document.querySelector("#account-result-title");
-const accountResultCopy = document.querySelector("#account-result-copy");
-const systemAccess = document.querySelector("#system-access");
-
-function setMessage(element, message, type = "") {
-  element.textContent = message;
-  element.className = "form-message" + (type ? " is-" + type : "");
+const API_BASE="https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+const TOKEN_KEY="southstar_hub_session";
+const params=new URLSearchParams(window.location.search);
+const mode=params.get("mode")==="register"?"register":"login";
+const serviceStatus=document.querySelector("#service-status");
+const serviceStatusText=document.querySelector("#service-status-text");
+const signInView=document.querySelector("#signin-view");
+const registerView=document.querySelector("#register-view");
+const planGrid=document.querySelector("#plan-grid");
+const registerFields=document.querySelector("#register-fields");
+const selectedPlanInput=document.querySelector("#register-plan");
+const registerSubmit=document.querySelector("#register-submit");
+const paymentReturn=document.querySelector("#payment-return");
+const year=document.querySelector("#year");
+if(year)year.textContent=String(new Date().getFullYear());
+signInView.hidden=mode!=="login";
+registerView.hidden=mode!=="register";
+document.querySelector("#page-title").innerHTML=mode==="register"?"New here?<br><span>Welcome in.</span>":"Welcome<br><span>back.</span>";
+document.querySelector("#page-intro").textContent=mode==="register"
+?"Start with one account for the tools and experiences in the SOUTHSTAR ecosystem."
+:"A considered home for the tools you use every day. Sign in to pick up where you left off.";
+function setMessage(element,message,type=""){element.textContent=message;element.className="form-message"+(type?" is-"+type:"");}
+function setStatus(message,type=""){serviceStatusText.textContent=message;serviceStatus.classList.remove("is-online","is-error");if(type)serviceStatus.classList.add("is-"+type);}
+async function api(path,options={}){
+ const headers=new Headers(options.headers||{});
+ if(options.body)headers.set("Content-Type","application/json");
+ const token=sessionStorage.getItem(TOKEN_KEY);
+ if(token)headers.set("Authorization","Bearer "+token);
+ const response=await fetch(API_BASE+path,{...options,headers,mode:"cors",cache:"no-store",credentials:"omit"});
+ let data={};try{data=await response.json();}catch{}
+ if(!response.ok){const error=new Error(data.message||"The request could not be completed.");error.code=data.error||"request_failed";error.status=response.status;throw error;}
+ return data;
 }
-async function api(path, options = {}) {
-  const headers = new Headers(options.headers || {});
-  if (options.body) headers.set("Content-Type", "application/json");
-  const token = sessionStorage.getItem(TOKEN_KEY);
-  if (token) headers.set("Authorization", "Bearer " + token);
-  const response = await fetch(API_BASE + path, {
-    ...options, headers, mode: "cors", cache: "no-store", credentials: "omit"
-  });
-  let data = {};
-  try { data = await response.json(); } catch {}
-  if (!response.ok) {
-    const error = new Error(data.message || "The request could not be completed.");
-    error.code = data.error || "request_failed";
-    error.status = response.status;
-    throw error;
+function formatPrice(plan){
+ if(plan.price_cents===null||plan.price_cents===undefined)return "Pricing to be announced";
+ return (Number(plan.price_cents)/100).toLocaleString("en-CA",{style:"currency",currency:plan.currency||"BRL"});
+}
+function selectPlan(plan,button,card){
+ selectedPlanInput.value=plan.id;
+ planGrid.querySelectorAll(".plan-price-button").forEach(item=>item.setAttribute("aria-pressed","false"));
+ button.setAttribute("aria-pressed","true");
+ planGrid.querySelectorAll(".plan-card").forEach(item=>item.classList.remove("is-selected"));
+ card.classList.add("is-selected");
+ registerSubmit.disabled=false;
+}
+function renderPlans(plans){
+ planGrid.replaceChildren();
+ const ordered=["essential","plus","professional","premium","complete"];
+ const names={essential:"Essential",plus:"Plus",professional:"Professional",premium:"Premium",complete:"Complete"};
+ const descriptions={
+  essential:"Everyday tools, including LEXORA and SPANTIAL.",
+  plus:"A broader set of tools as the ecosystem grows.",
+  professional:"More room to work across SOUTHSTAR.",
+  premium:"A more extensive collection of digital systems.",
+  complete:"The most comprehensive SOUTHSTAR experience."
+ };
+ for(const tierCode of ordered){
+  const variants=plans.filter(plan=>plan.tier_code===tierCode);
+  const card=document.createElement("article");
+  card.className="plan-card"+(variants.some(plan=>plan.is_active)?" is-available":" is-locked");
+  const header=document.createElement("div");header.className="plan-card-title";
+  const title=document.createElement("strong");title.textContent=names[tierCode];
+  const state=document.createElement("span");state.className="plan-card-state";state.textContent=variants.some(plan=>plan.is_active)?"AVAILABLE":"COMING SOON";
+  header.append(title,state);card.append(header);
+  const desc=document.createElement("p");desc.className="plan-card-desc";desc.textContent=descriptions[tierCode];card.append(desc);
+  if(variants.some(plan=>plan.is_active)){
+   const choices=document.createElement("div");choices.className="plan-price-options";
+   for(const plan of variants.filter(item=>item.is_active)){
+    const button=document.createElement("button");button.type="button";button.className="plan-price-button";
+    button.setAttribute("aria-pressed","false");
+    const strong=document.createElement("strong");strong.textContent=formatPrice(plan);
+    const caption=document.createElement("span");caption.textContent=plan.billing_interval==="yearly"?"per year":"per month";
+    button.append(strong,caption);
+    button.addEventListener("click",()=>selectPlan(plan,button,card));
+    choices.append(button);
+   }
+   card.append(choices);
+  }else{
+   const price=variants.find(item=>item.price_cents!==null);
+   const priceLine=document.createElement("div");priceLine.className="plan-unavailable-price";
+   priceLine.textContent=price?formatPrice(price)+" / month":"Pricing to be announced";
+   card.append(priceLine);
   }
-  return data;
+  planGrid.append(card);
+ }
+ const first=plans.find(plan=>plan.tier_code==="essential"&&plan.is_active&&plan.billing_interval==="monthly");
+ if(first){const card=planGrid.querySelector(".plan-card.is-available");const button=card?.querySelector(".plan-price-button");if(button)selectPlan(first,button,card);}
+ if(!first){registerFields.disabled=true;setStatus("HUB is connected, but the Essential plan is not available.", "error");}
 }
-function showAccount(data) {
-  accountResult.hidden = false;
-  accountResultTitle.textContent = "Welcome, " + data.user.username;
-  const systems = Array.isArray(data.systems) ? data.systems : [];
-  accountResultCopy.textContent = systems.length
-    ? "Your account is active. These systems are currently included in your approved subscription:"
-    : "Your account is active, but no system access is currently assigned to its subscription.";
-  systemAccess.replaceChildren();
-  for (const system of systems) {
-    const chip = document.createElement("span");
-    chip.className = "system-chip";
-    chip.textContent = system.name || system.code;
-    systemAccess.append(chip);
-  }
-  document.querySelector("#sign-in").hidden = true;
-  document.querySelector("#create-account").hidden = true;
-  paymentNotice.hidden = true;
+async function loadPlans(){
+ try{
+  const result=await api("/plans");
+  if(!Array.isArray(result.plans)||!result.plans.length)throw new Error("No subscription plans have been published yet.");
+  renderPlans(result.plans);
+  registerFields.disabled=false;
+  registerSubmit.disabled=!selectedPlanInput.value;
+  setStatus("Connected to SOUTHSTAR account services.","online");
+ }catch(error){
+  registerFields.disabled=true;
+  setStatus(error.message||"SOUTHSTAR account services are unavailable.","error");
+ }
 }
-async function loadPlans() {
-  try {
-    const result = await api("/plans");
-    registerPlan.replaceChildren();
-    if (!result.plans.length) {
-      registerPlan.add(new Option("No subscription plans are available yet", ""));
-      registerFields.disabled = true;
-      serviceStatus.classList.add("is-online");
-      serviceStatusText.textContent = "HUB is connected, but no subscription plans have been published yet.";
-      return;
-    }
-    registerPlan.add(new Option("Choose a plan", ""));
-    for (const plan of result.plans) {
-      const price = (Number(plan.price_cents) / 100).toLocaleString("en-CA", {
-        style: "currency", currency: plan.currency || "BRL"
-      });
-      const interval = plan.billing_interval === "yearly" ? "year" : "month";
-      registerPlan.add(new Option(plan.name + " · " + price + " / " + interval, plan.id));
-    }
-    registerFields.disabled = false;
-    paymentNotice.hidden = true;
-    serviceStatus.classList.add("is-online");
-    serviceStatusText.textContent = "Connected to HUB account services.";
-  } catch (error) {
-    registerFields.disabled = true;
-    serviceStatus.classList.add("is-error");
-    serviceStatusText.textContent = error.message || "HUB account service is currently unavailable.";
-  }
-}
-document.querySelector("#signin-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  setMessage(signInMessage, "");
-  const form = new FormData(event.currentTarget);
-  const button = event.currentTarget.querySelector("button[type=submit]");
-  button.disabled = true;
-  try {
-    const result = await api("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ username: form.get("username"), password: form.get("password") })
-    });
-    sessionStorage.setItem(TOKEN_KEY, result.accessToken);
-    const profile = await api("/auth/me");
-    showAccount(profile);
-  } catch (error) {
-    if (error.code === "account_pending") setMessage(signInMessage, error.message, "error");
-    else setMessage(signInMessage, error.message, "error");
-    if (error.status === 401) sessionStorage.removeItem(TOKEN_KEY);
-  } finally { button.disabled = false; }
+document.querySelector("#signin-form").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget;const message=document.querySelector("#signin-message");setMessage(message,"");
+ if(!form.reportValidity())return;
+ const button=form.querySelector("button[type=submit]");button.disabled=true;
+ try{
+  const result=await api("/auth/login",{method:"POST",body:JSON.stringify({username:form.elements.username.value,password:form.elements.password.value})});
+  sessionStorage.setItem(TOKEN_KEY,result.accessToken);
+  window.location.replace("/dashboard/");
+ }catch(error){setMessage(message,error.message,"error");if(error.status===401)sessionStorage.removeItem(TOKEN_KEY);}
+ finally{button.disabled=false;}
 });
-document.querySelector("#register-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  setMessage(registerMessage, "");
-  if (registerFields.disabled) return;
-  const form = new FormData(event.currentTarget);
-  const button = document.querySelector("#register-submit");
-  button.disabled = true;
-  try {
-    const result = await api("/checkout/create", {
-      method: "POST",
-      body: JSON.stringify({
-        username: form.get("username"),
-        password: form.get("password"),
-        planId: form.get("planId")
-      })
-    });
-    if (!result.checkoutUrl) throw new Error("The payment service did not return a checkout link.");
-    setMessage(registerMessage, "Your secure checkout is ready. Redirecting to InfinitePay…", "success");
-    window.location.assign(result.checkoutUrl);
-  } catch (error) {
-    setMessage(registerMessage, error.message, "error");
-  } finally { button.disabled = false; }
+document.querySelector("#register-form").addEventListener("submit",async event=>{
+ event.preventDefault();const form=event.currentTarget;const message=document.querySelector("#register-message");setMessage(message,"");
+ if(registerFields.disabled||!selectedPlanInput.value||!form.reportValidity())return;
+ const button=registerSubmit;button.disabled=true;
+ try{
+  const result=await api("/checkout/create",{method:"POST",body:JSON.stringify({username:form.elements.username.value,password:form.elements.password.value,planId:selectedPlanInput.value})});
+  if(!result.checkoutUrl)throw new Error("InfinitePay did not return a checkout link.");
+  setMessage(message,"Your secure checkout is ready. Opening InfinitePay…","success");
+  window.location.assign(result.checkoutUrl);
+ }catch(error){setMessage(message,error.message,"error");button.disabled=false;}
 });
-document.querySelector("#signout-button").addEventListener("click", async () => {
-  try { await api("/auth/logout", { method: "POST" }); } catch {}
-  sessionStorage.removeItem(TOKEN_KEY);
-  accountResult.hidden = true;
-  document.querySelector("#sign-in").hidden = false;
-  document.querySelector("#create-account").hidden = false;
-  paymentNotice.hidden = false;
-});
-const mode = new URLSearchParams(window.location.search).get("mode");
-const target = mode === "register" ? document.querySelector("#create-account") : document.querySelector("#sign-in");
-if (target) target.scrollIntoView({ block: "nearest", behavior: "smooth" });
-
-
-async function verifyCheckoutReturn() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("payment") !== "return") return;
-  const order_nsu = params.get("order_nsu") || "";
-  const transaction_nsu = params.get("transaction_nsu") || "";
-  const slug = params.get("slug") || "";
-  const receipt_url = params.get("receipt_url") || "";
-  const capture_method = params.get("capture_method") || "";
-  serviceStatus.classList.remove("is-error");
-  serviceStatusText.textContent = "Checking your payment directly with InfinitePay…";
-  try {
-    const result = await api("/payments/verify", {
-      method: "POST",
-      body: JSON.stringify({ order_nsu, transaction_nsu, slug, receipt_url, capture_method })
-    });
-    serviceStatus.classList.add("is-online");
-    serviceStatusText.textContent = result.message || "Payment confirmed. You can now sign in.";
-    setMessage(registerMessage, result.message || "Payment confirmed. You can now sign in.", "success");
-  } catch (error) {
-    serviceStatus.classList.add("is-error");
-    serviceStatusText.textContent = error.message || "Payment is not confirmed yet. The HUB will update automatically when InfinitePay confirms it.";
-  } finally {
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
+async function verifyCheckoutReturn(){
+ if(params.get("payment")!=="return")return;
+ paymentReturn.hidden=false;signInView.hidden=true;registerView.hidden=true;
+ const title=document.querySelector("#return-title"),copy=document.querySelector("#return-copy");
+ setStatus("Checking your payment directly with InfinitePay…");
+ try{
+  const result=await api("/payments/verify",{method:"POST",body:JSON.stringify({
+   order_nsu:params.get("order_nsu")||"",transaction_nsu:params.get("transaction_nsu")||"",
+   slug:params.get("slug")||"",receipt_url:params.get("receipt_url")||"",capture_method:params.get("capture_method")||""
+  })});
+  title.textContent="Payment confirmed";copy.textContent=result.message||"Your account is active. You can now sign in.";
+  setStatus("Your payment has been confirmed.","online");
+ }catch(error){
+  title.textContent="Payment is being checked";copy.textContent=error.message||"Your account will be activated automatically once InfinitePay confirms the payment.";
+  setStatus(copy.textContent,"error");
+ }finally{window.history.replaceState({},document.title,window.location.pathname);}
 }
-
-(async () => {
-  await loadPlans();
-  await verifyCheckoutReturn();
-  if (sessionStorage.getItem(TOKEN_KEY)) {
-    try { showAccount(await api("/auth/me")); }
-    catch { sessionStorage.removeItem(TOKEN_KEY); }
-  }
+(async()=>{
+ if(sessionStorage.getItem(TOKEN_KEY)){
+  try{await api("/auth/me");window.location.replace("/dashboard/");return;}
+  catch{sessionStorage.removeItem(TOKEN_KEY);}
+ }
+ if(mode==="register")await loadPlans();
+ else setStatus("Enter your account details to continue.");
+ await verifyCheckoutReturn();
 })();
