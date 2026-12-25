@@ -2,7 +2,7 @@ import { webhookEventType, webhookEventId, webhookPayloadHash } from "./security
 
 export function createPaymentHandlers(dependencies) {
   const {
-    pool,bodyOf,json,INFINITEPAY_API,createPersistentSession,
+    pool,bodyOf,json,INFINITEPAY_API,getSessionForRequest,extendSession,
     SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL
   } = dependencies;
 

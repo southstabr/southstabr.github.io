@@ -1,3 +1,4 @@
+import { createPaymentHandlers } from "../modules/payment-flow.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -28,4 +29,11 @@ test("negative webhook changes entitlements only after provider verification",()
   assert.match(source,/invoiceSlug,checked\)/);
   assert.match(source,/UPDATE public\.subscriptions SET status='canceled'/);
   assert.match(source,/processing_status/);
+});
+
+
+test("payment handler factory binds the browser session dependencies it calls",()=>{
+  assert.match(source,/getSessionForRequest,extendSession/);
+  assert.match(source,/const browserSession = await getSessionForRequest\(req\)/);
+  assert.match(source,/await extendSession\(browserSession\.id\)/);
 });
