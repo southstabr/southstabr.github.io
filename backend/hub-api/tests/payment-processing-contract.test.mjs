@@ -16,6 +16,13 @@ test("webhook approval uses an independent InfinitePay status check",()=>{
   assert.match(source,/Number\(result\.amount\) !== Number\(payment\.amount_cents\)/);
 });
 
+test("payment return parameters cannot create a browser session without a matching checkout session",()=>{
+  assert.match(source,/const browserSession = await getSessionForRequest\(req\)/);
+  assert.match(source,/if \(!browserSession\)/);
+  assert.match(source,/browserSession\.user_id !== result\.userId/);
+  assert.match(source,/extendSession\(browserSession\.id\)/);
+});
+
 test("negative webhook changes entitlements only after provider verification",()=>{
   assert.match(source,/checked\?\.httpOk !== true \|\| result\.success !== true \|\| result\.paid !== false/);
   assert.match(source,/invoiceSlug,checked\)/);

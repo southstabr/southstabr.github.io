@@ -15,6 +15,7 @@ pool.on("error", (error) => console.error("[hub-api] database client error", err
 const ALLOWED_ORIGIN = "https://southstabr.github.io";
 const SESSION_DAYS = 30;
 const SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
+const PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 const INFINITEPAY_API = "https://api.checkout.infinitepay.io";
 const SITE_RETURN_URL = "https://southstabr.github.io/account/?payment=return";
 const RENEWAL_RETURN_URL = "https://southstabr.github.io/renewal/?payment=return";
@@ -100,6 +101,33 @@ async function createPersistentSession(userId) {
   return token;
 }
 
+async function createPendingRegistrationSession(userId) {
+  const token = randomBytes(32).toString("base64url");
+  await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL",[userId]);
+  await pool.query(
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '48 hours')",
+    [userId,digest(token)]
+  );
+  return token;
+}
+
+async function getSessionForRequest(req) {
+  const token = sessionToken(req);
+  if (!token) return null;
+  const result = await pool.query(
+    "SELECT id,user_id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+    [digest(token)]
+  );
+  return result.rows[0] ? {...result.rows[0],token} : null;
+}
+
+async function extendSession(sessionId) {
+  await pool.query(
+    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '30 days' WHERE id=$1 AND revoked_at IS NULL",
+    [sessionId]
+  );
+}
+
 function clientAddress(req) {
   const forwarded = req.headers.get("x-forwarded-for") || "";
   return (req.headers.get("cf-connecting-ip") || forwarded.split(",")[0] || "unknown").trim().slice(0,100) || "unknown";
@@ -179,7 +207,8 @@ async function plans(origin) {
 }
 const createCheckout = createRegistrationHandler({
   pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
-  buildInfinitePayCheckoutPayload,SITE_RETURN_URL,AUDIT_SQL,INFINITEPAY_API
+  buildInfinitePayCheckoutPayload,SITE_RETURN_URL,AUDIT_SQL,INFINITEPAY_API,
+  createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE
 });
 
 async function createRenewalCheckout(req, origin) {
@@ -304,7 +333,7 @@ async function createRenewalCheckout(req, origin) {
 }
 
 const {verifyPayment,infinitePayWebhook} = createPaymentHandlers({
-  pool,bodyOf,json,INFINITEPAY_API,createPersistentSession,
+  pool,bodyOf,json,INFINITEPAY_API,getSessionForRequest,extendSession,
   SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL
 });
 

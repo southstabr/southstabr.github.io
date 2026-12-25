@@ -91,6 +91,7 @@ export function createPaymentHandlers(dependencies) {
   
   async function verifyPayment(req, origin) {
     const body = await bodyOf(req);
+    const browserSession = await getSessionForRequest(req);
     const result = await confirmInfinitePayPayment(
       typeof body.order_nsu === "string" ? body.order_nsu : "",
       typeof body.transaction_nsu === "string" ? body.transaction_nsu : "",
@@ -100,17 +101,24 @@ export function createPaymentHandlers(dependencies) {
     );
     if (!result.ok)
       return json({ok:false,status:"pending",reason:result.reason,message:"The payment is not yet confirmed. Access will be enabled only after InfinitePay verifies the transaction."},409,origin);
-  
-    const token = await createPersistentSession(result.userId);
+
+    // The InfinitePay return parameters confirm payment, but cannot by themselves authenticate a browser.
+    if (!browserSession)
+      return json({ok:true,status:"approved",signedIn:false,
+        message:"Payment confirmed and your account is active. Sign in with your username and password to continue."},200,origin);
+    if (browserSession.user_id !== result.userId)
+      return json({error:"checkout_session_mismatch",message:"This payment belongs to a different account session. Sign in with the account used to create the checkout."},403,origin);
+
+    await extendSession(browserSession.id);
     await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'",[result.userId]);
     await pool.query(
       "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'user_signed_in_after_payment','user',$1,jsonb_build_object('provider','infinitepay'))",
       [result.userId]
     );
     return json({
-      ok:true,status:"approved",alreadyConfirmed:!!result.alreadyConfirmed,
+      ok:true,status:"approved",signedIn:true,alreadyConfirmed:!!result.alreadyConfirmed,
       message:"Payment confirmed. Your account is active and you are now signed in."
-    },200,origin,{"Set-Cookie":buildSessionCookie(token,SESSION_MAX_AGE)});
+    },200,origin,{"Set-Cookie":buildSessionCookie(browserSession.token,SESSION_MAX_AGE)});
   }
   
   async function applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, checked) {

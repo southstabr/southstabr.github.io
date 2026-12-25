@@ -1,7 +1,8 @@
 export function createRegistrationHandler(dependencies) {
   const {
     pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
-    buildInfinitePayCheckoutPayload,SITE_RETURN_URL,AUDIT_SQL,INFINITEPAY_API
+    buildInfinitePayCheckoutPayload,SITE_RETURN_URL,AUDIT_SQL,INFINITEPAY_API,
+    createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE
   } = dependencies;
 
   return async function createCheckout(req, origin) {
@@ -61,7 +62,7 @@ export function createRegistrationHandler(dependencies) {
         }
     
         const pendingResult = await client.query(
-          "SELECT pay.id,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+          "SELECT pay.id,pay.user_id,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
           [user.id]
         );
         const pending = pendingResult.rows[0] || null;
@@ -90,7 +91,7 @@ export function createRegistrationHandler(dependencies) {
             "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '48 hours') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
             [user.id,subscription.rows[0].id,orderNsu,plan.price_cents,plan.currency]
           );
-          payment = {...insertedPayment.rows[0],plan_id:planId};
+          payment = {...insertedPayment.rows[0],plan_id:planId,user_id:user.id};
           await client.query(AUDIT_SQL.registrationCreated,[user.id,planId,orderNsu]);
         }
     
@@ -169,6 +170,8 @@ export function createRegistrationHandler(dependencies) {
         return json({error:"checkout_link_save_failed",message:"The account request is saved, but its checkout link could not be attached. Do not pay from another link. Retry the registration with the same username and password."},500,origin);
       }
     
-      return json({ok:true,status:"awaiting_payment",checkoutUrl:checkout.url,orderNsu},201,origin);
+      const pendingToken = await createPendingRegistrationSession(payment.user_id);
+    return json({ok:true,status:"awaiting_payment",checkoutUrl:checkout.url,orderNsu},201,origin,
+      {"Set-Cookie":buildSessionCookie(pendingToken,PENDING_SESSION_MAX_AGE)});
   };
 }

@@ -23,6 +23,8 @@ test("the pending account and payment order are committed before InfinitePay is 
   assert.ok(commit >= 0 && providerCall > commit, "checkout must be created only after the pending order is persisted");
   assert.match(registrationRoute, /checkout_attempted_at/);
   assert.match(registrationRoute, /same order NSU and payload/);
+  assert.match(registrationRoute, /createPendingRegistrationSession\(payment\.user_id\)/);
+  assert.match(registrationRoute, /Set-Cookie/);
 });
 
 test("failed persistence explicitly prevents an unrecorded payment", () => {
