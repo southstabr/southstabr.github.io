@@ -63,7 +63,7 @@ async function loadPlans() {
       registerPlan.add(new Option("No subscription plans are available yet", ""));
       registerFields.disabled = true;
       serviceStatus.classList.add("is-online");
-      serviceStatusText.textContent = "Connected to HUB. Subscription plans are not configured yet.";
+      serviceStatusText.textContent = "HUB is connected, but no subscription plans have been published yet.";
       return;
     }
     registerPlan.add(new Option("Choose a plan", ""));
@@ -117,12 +117,12 @@ document.querySelector("#register-form").addEventListener("submit", async (event
       body: JSON.stringify({
         username: form.get("username"),
         password: form.get("password"),
-        planId: form.get("planId"),
-        pixTransactionId: form.get("pixTransactionId")
+        planId: form.get("planId")
       })
     });
-    setMessage(registerMessage, result.message, "success");
-    event.currentTarget.reset();
+    if (!result.checkoutUrl) throw new Error("The payment service did not return a checkout link.");
+    setMessage(registerMessage, "Your secure checkout is ready. Redirecting to InfinitePay…", "success");
+    window.location.assign(result.checkoutUrl);
   } catch (error) {
     setMessage(registerMessage, error.message, "error");
   } finally { button.disabled = false; }
@@ -139,8 +139,36 @@ const mode = new URLSearchParams(window.location.search).get("mode");
 const target = mode === "register" ? document.querySelector("#create-account") : document.querySelector("#sign-in");
 if (target) target.scrollIntoView({ block: "nearest", behavior: "smooth" });
 
+
+async function verifyCheckoutReturn() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("payment") !== "return") return;
+  const order_nsu = params.get("order_nsu") || "";
+  const transaction_nsu = params.get("transaction_nsu") || "";
+  const slug = params.get("slug") || "";
+  const receipt_url = params.get("receipt_url") || "";
+  const capture_method = params.get("capture_method") || "";
+  serviceStatus.classList.remove("is-error");
+  serviceStatusText.textContent = "Checking your payment directly with InfinitePay…";
+  try {
+    const result = await api("/payments/verify", {
+      method: "POST",
+      body: JSON.stringify({ order_nsu, transaction_nsu, slug, receipt_url, capture_method })
+    });
+    serviceStatus.classList.add("is-online");
+    serviceStatusText.textContent = result.message || "Payment confirmed. You can now sign in.";
+    setMessage(registerMessage, result.message || "Payment confirmed. You can now sign in.", "success");
+  } catch (error) {
+    serviceStatus.classList.add("is-error");
+    serviceStatusText.textContent = error.message || "Payment is not confirmed yet. The HUB will update automatically when InfinitePay confirms it.";
+  } finally {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
+
 (async () => {
   await loadPlans();
+  await verifyCheckoutReturn();
   if (sessionStorage.getItem(TOKEN_KEY)) {
     try { showAccount(await api("/auth/me")); }
     catch { sessionStorage.removeItem(TOKEN_KEY); }
