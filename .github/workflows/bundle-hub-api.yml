@@ -204,7 +204,7 @@ jobs:
           const base = "https://southstabr.github.io";
           const routes = [
             ["/", "SOUTHSTAR — Thoughtful tools"],
-            ["/account/", "signin-form"],
+            ["/account/", "payment-pending"],
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
             ["/dashboard/", "moneta-card"],
@@ -232,8 +232,8 @@ jobs:
             if (registrationHtml.includes(retiredCopy)) throw new Error("Retired registration introduction is still published: " + retiredCopy);
           }
           const assets = [
-            ["/assets/js/payment.js", "startPaymentStatus"],
             ["/assets/css/account/payment.css", "payment-wait"],
+            ["/assets/js/account.js?v=payment-20261225", "startPendingPayment"],
             ["/assets/css/register.css", "account/base.css"],
             ["/assets/css/account/base.css", ".access-shell"],
             ["/assets/css/register/layout.css", ".registration-grid"],
