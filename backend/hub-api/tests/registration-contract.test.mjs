@@ -31,3 +31,10 @@ test("failed persistence explicitly prevents an unrecorded payment", () => {
   assert.match(registrationRoute, /No checkout was opened and no payment should be made/);
   assert.match(registrationRoute, /reference/);
 });
+
+
+test("signup does not disclose whether an existing username belongs to an account",()=>{
+  assert.match(registrationRoute,/registration_unavailable/);
+  assert.doesNotMatch(registrationRoute,/username_taken/);
+  assert.match(registrationRoute,/existingPasswordMatches/);
+});

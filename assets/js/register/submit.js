@@ -73,9 +73,7 @@ async function submitRegistration() {
     setFormMessage("Your account request is saved. Opening secure payment…", "success");
     window.location.assign(result.checkoutUrl);
   } catch (error) {
-    const message = error.code === "username_taken"
-      ? "That username is already in use. Choose another one."
-      : error.message || "Your account could not be created. Please try again.";
+    const message = error.message || "Your account could not be created. Please try again.";
     setFormMessage(message, "error");
     setSubmitting(false);
   }

@@ -121,62 +121,24 @@ export function createPaymentHandlers(dependencies) {
     },200,origin,{"Set-Cookie":buildSessionCookie(browserSession.token,SESSION_MAX_AGE)});
   }
   
-  async function applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, checked) {
-    const result = checked?.result || {};
-    if (checked?.httpOk !== true || result.success !== true || result.paid !== false || Number(result.amount) !== Number(payment.amount_cents))
-      return {applied:false,reason:"negative_event_not_independently_verified"};
-  
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const locked = await client.query(
-        "SELECT id,status,user_id,subscription_id,amount_cents,provider_transaction_id,provider_invoice_slug FROM public.payments WHERE id=$1 FOR UPDATE",
-        [payment.id]
-      );
-      const row = locked.rows[0];
-      if (!row) {
-        await client.query("ROLLBACK");
-        return {applied:false,reason:"payment_disappeared"};
-      }
-      if (row.status === "approved" && row.provider_transaction_id && row.provider_transaction_id !== transactionNsu) {
-        await client.query("ROLLBACK");
-        return {applied:false,reason:"transaction_reference_mismatch"};
-      }
-      if (row.provider_invoice_slug && row.provider_invoice_slug !== invoiceSlug) {
-        await client.query("ROLLBACK");
-        return {applied:false,reason:"invoice_reference_mismatch"};
-      }
-      if (eventType === "refunded") {
-        await client.query(
-          "UPDATE public.payments SET status='refunded',reviewed_at=NOW(),rejection_reason='Refund independently reflected by InfinitePay payment_check.' WHERE id=$1 AND status IN ('pending_review','approved')",
-          [row.id]
-        );
-        await client.query(
-          "UPDATE public.subscriptions SET status='canceled',updated_at=NOW() WHERE id=$1 AND status IN ('pending_review','active','past_due')",
-          [row.subscription_id]
-        );
-      } else {
-        await client.query(
-          "UPDATE public.payments SET status='rejected',reviewed_at=NOW(),rejection_reason=$2 WHERE id=$1 AND status='pending_review'",
-          [row.id,"InfinitePay event: "+eventType]
-        );
-        await client.query(
-          "UPDATE public.subscriptions SET status='canceled',updated_at=NOW() WHERE id=$1 AND status='pending_review'",
-          [row.subscription_id]
-        );
-      }
-      await client.query(
-        "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,$2,'payment',$3,jsonb_build_object('provider','infinitepay','event_type',$2,'order_nsu',$4::text,'transaction_nsu',$5::text))",
-        [row.user_id,"infinitepay_"+eventType,row.id,payment.provider_order_id,transactionNsu]
-      );
-      await client.query("COMMIT");
-      return {applied:true};
-    } catch (error) {
-      await client.query("ROLLBACK").catch(()=>{});
-      throw error;
-    } finally { client.release(); }
+  async function reviewNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug) {
+    const checked = await requestInfinitePayStatus(payment.provider_order_id,transactionNsu,invoiceSlug);
+    const result = checked.result || {};
+    const referencesMatch = checked.httpOk === true &&
+      result.success === true &&
+      Number(result.amount) === Number(payment.amount_cents);
+
+    // InfinitePay exposes only paid=true/false in payment_check; its unsigned webhook cannot prove refund/cancellation.
+    // Record negative events for review. Never change payment or entitlement state based only on paid=false.
+    return {
+      reason:referencesMatch ? "negative_event_requires_manual_review" : "negative_event_not_independently_verified",
+      providerCheck:referencesMatch ? "references_match_paid_false_or_nonfinal" : "reference_or_provider_check_failed",
+      providerSuccess:result.success === true,
+      providerPaid:result.paid === true,
+      eventType
+    };
   }
-  
+
   async function infinitePayWebhook(req) {
     const body = await bodyOf(req);
     const orderNsu = typeof body.order_nsu === "string" ? body.order_nsu : "";
@@ -218,12 +180,10 @@ export function createPaymentHandlers(dependencies) {
     }
   
     if (negativeEvent) {
-      const checked = await requestInfinitePayStatus(orderNsu,transactionNsu,invoiceSlug);
-      const applied = await applyNegativeInfinitePayEvent(payment,eventType,transactionNsu,invoiceSlug,checked);
-      const state = applied.applied ? "processed" : "manual_review";
-      await pool.query("UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
-        [eventRowId,state,JSON.stringify({reason:applied.reason || null,providerSuccess:checked.result.success===true,providerPaid:checked.result.paid===true})]);
-      return json({ok:true,processed:applied.applied,manualReview:!applied.applied},200);
+      const reviewed = await reviewNegativeInfinitePayEvent(payment,eventType,transactionNsu,invoiceSlug);
+      await pool.query("UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+        [eventRowId,JSON.stringify(reviewed)]);
+      return json({ok:true,processed:false,manualReview:true},200);
     }
   
     const confirmed = await confirmInfinitePayPayment(

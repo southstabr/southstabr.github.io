@@ -37,3 +37,11 @@ test("payment handler factory binds the browser session dependencies it calls",(
   assert.match(source,/const browserSession = await getSessionForRequest\(req\)/);
   assert.match(source,/await extendSession\(browserSession\.id\)/);
 });
+
+
+test("unsigned negative webhook events never revoke access based only on paid=false",()=>{
+  assert.match(source,/negative_event_requires_manual_review/);
+  assert.match(source,/processing_status='manual_review'/);
+  assert.doesNotMatch(source,/applyNegativeInfinitePayEvent/);
+  assert.doesNotMatch(source,/UPDATE public\\.subscriptions SET status='canceled'/);
+});

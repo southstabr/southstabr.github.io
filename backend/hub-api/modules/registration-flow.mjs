@@ -49,9 +49,10 @@ export function createRegistrationHandler(dependencies) {
         let user = existingUserResult.rows[0] || null;
     
         if (user) {
-          if (user.status !== "pending" || !(await passwordMatches(password,user.password_hash))) {
+          const existingPasswordMatches = await passwordMatches(password,user.password_hash);
+          if (user.status !== "pending" || !existingPasswordMatches) {
             await client.query("ROLLBACK");
-            return json({error:"username_taken",message:"That username is unavailable. Sign in or choose another one."},409,origin);
+            return json({error:"registration_unavailable",message:"We could not complete registration with those details. Sign in or try different credentials."},409,origin);
           }
         } else {
           const created = await client.query(
@@ -99,7 +100,7 @@ export function createRegistrationHandler(dependencies) {
       } catch (error) {
         await client.query("ROLLBACK").catch(()=>{});
         if (error.code === "23505")
-          return json({error:"username_taken",message:"That username is already in use."},409,origin);
+          return json({error:"registration_unavailable",message:"We could not complete registration with those details. Sign in or try different credentials."},409,origin);
         const reference = randomUUID().slice(0,8).toUpperCase();
         console.error("[hub-api] registration persistence failed",{reference,code:error.code||"unknown",constraint:error.constraint||null});
         return json({

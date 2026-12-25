@@ -73,6 +73,9 @@ async function passwordMatches(password, stored) {
     return actual.length === expected.length && timingSafeEqual(actual, expected);
   } catch { return false; }
 }
+
+// Equalise the expensive password check for usernames that are not registered.
+const DUMMY_PASSWORD_HASH = "scrypt$32768$8$1$2e8ae4ecf79aedd5fd757d01d24ddc73$0684431ddb428d4a013090296eca53423f78cce0bddaa15222888e00f4dbf2f673c075e2693cc554722c9882d779f30f035a47c5dc650aa10402773b618505a9";
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 function bearer(req) {
   const match = /^Bearer ([A-Za-z0-9_-]{40,100})$/.exec(req.headers.get("authorization") || "");
@@ -356,7 +359,7 @@ async function login(req, origin) {
     [username]
   );
   const user = result.rows[0];
-  const passwordValid = user ? await passwordMatches(password,user.password_hash) : false;
+  const passwordValid = await passwordMatches(password,user?.password_hash || DUMMY_PASSWORD_HASH);
   if (!user || !passwordValid || user.status !== "active") {
     await recordLoginFailure(attemptKey);
     return json({error:"invalid_credentials",message:"Your username or password is incorrect."},401,origin);
