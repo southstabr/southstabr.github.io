@@ -22,7 +22,8 @@ export function createRegistrationHandler(dependencies) {
         return json({error:"invalid_plan",message:"Choose an available subscription plan."},400,origin);
     
       const apiKey = process.env.INFINITEPAY_API_KEY;
-      if (!apiKey)
+      const handle = process.env.INFINITEPAY_HANDLE;
+      if (!apiKey || !handle)
         return json({error:"payment_unavailable",message:"Online payments are temporarily unavailable. Your account has not been charged."},503,origin);
     
       const planResult = await pool.query(
@@ -135,6 +136,7 @@ export function createRegistrationHandler(dependencies) {
       const validUntil = new Date(payment.due_at).toISOString();
       const orderNsu = payment.provider_order_id;
       const payload = buildInfinitePayCheckoutPayload({
+        handle,
         orderNsu,
         redirectUrl:SITE_RETURN_URL,
         description:"SOUTHSTAR HUB monthly access",
