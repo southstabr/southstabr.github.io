@@ -5551,8 +5551,18 @@ async function createCheckout(req, origin) {
     await client.query("ROLLBACK").catch(() => {
     });
     if (error.code === "23505") return json({ error: "username_taken", message: "That username is already in use." }, 409, origin);
-    console.error("[hub-api] checkout record failed", error.message);
-    return json({ error: "checkout_record_failed", message: "The checkout was created, but we could not save the account request. Please contact support before paying." }, 500, origin);
+    const reference = randomUUID().slice(0, 8).toUpperCase();
+    console.error("[hub-api] checkout record failed", {
+      reference,
+      code: error.code || "unknown",
+      constraint: error.constraint || null,
+      message: error.message
+    });
+    return json({
+      error: "checkout_record_failed",
+      reference,
+      message: "We could not safely save your account. Do not complete the payment link. Try creating the account again; contact support with reference " + reference + " if the problem continues."
+    }, 500, origin);
   } finally {
     client.release();
   }
@@ -5658,8 +5668,18 @@ async function createRenewalCheckout(req, origin) {
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {
     });
-    console.error("[hub-api] renewal record failed", error.message);
-    return json({ error: "renewal_record_failed", message: "The renewal checkout was created, but we could not save it. Please contact support before paying." }, 500, origin);
+    const reference = randomUUID().slice(0, 8).toUpperCase();
+    console.error("[hub-api] renewal record failed", {
+      reference,
+      code: error.code || "unknown",
+      constraint: error.constraint || null,
+      message: error.message
+    });
+    return json({
+      error: "renewal_record_failed",
+      reference,
+      message: "We could not safely record this renewal. Do not complete the payment link. Try again; contact support with reference " + reference + " if the problem continues."
+    }, 500, origin);
   } finally {
     client.release();
   }
