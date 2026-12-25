@@ -74,7 +74,7 @@ export function createRegistrationHandler(dependencies) {
         } else {
           if (pending) {
             await client.query(
-              "UPDATE public.payments SET status='rejected',reviewed_at=NOW(),rejection_reason='Registration checkout replaced or expired.' WHERE id=$1 AND status='pending_review'",
+              "UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'",
               [pending.id]
             );
             await client.query(
@@ -89,7 +89,7 @@ export function createRegistrationHandler(dependencies) {
             [user.id,planId,plan.price_cents,plan.currency]
           );
           const insertedPayment = await client.query(
-            "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '48 hours') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
+            "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '5 minutes') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
             [user.id,subscription.rows[0].id,orderNsu,plan.price_cents,plan.currency]
           );
           payment = {...insertedPayment.rows[0],plan_id:planId,user_id:user.id};
