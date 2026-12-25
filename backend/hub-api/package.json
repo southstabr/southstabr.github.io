@@ -2,7 +2,13 @@
   "name": "southstar-hub-api",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "esbuild index.mjs --bundle --platform=node --target=node24 --format=esm --banner:js=\"import{createRequire as ___cr}from'node:module';import{fileURLToPath as ___f}from'node:url';import{dirname as ___d}from'node:path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(import.meta.url);\" --outfile=dist/index.mjs"
+  },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
   }
 }
