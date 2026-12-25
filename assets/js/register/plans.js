@@ -31,7 +31,7 @@ function createPlanCard(plan) {
 
   const description = document.createElement("span");
   description.className = "plan-card-desc";
-  description.textContent = plan.description || "Monthly access to SOUTHSTAR systems.";
+  description.textContent = "Includes DICTIONARY and MONETA.";
 
   const footer = document.createElement("span");
   footer.className = "plan-card-foot";
