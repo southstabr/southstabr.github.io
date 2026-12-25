@@ -32,7 +32,7 @@ if(paymentParams.get("payment")==="pending"){
   const stateText=document.querySelector("#payment-state-text");
   const instructions=document.querySelector("#payment-instructions");
   const retryLink=document.querySelector("#retry-link");
-  let deadline=0,totalWindow=300000,tick=null,poll=null,polling=false,finished=false;
+  let deadline=0,totalWindow=600000,tick=null,poll=null,polling=false,finished=false;
   const money=cents=>new Intl.NumberFormat("en-CA",{style:"currency",currency:"BRL"}).format(Number(cents)/100);
   const trustedUrl=value=>{
     try{const url=new URL(value),host=url.hostname.toLowerCase();return url.protocol==="https:"&&(host==="infinitepay.com.br"||host.endsWith(".infinitepay.com.br")||host==="infinitepay.io"||host.endsWith(".infinitepay.io"));}
@@ -150,7 +150,7 @@ if(paymentParams.get("payment")==="pending"){
 <p id="payment-copy">Your checkout is being prepared. Keep this page open while you complete payment.</p>
 <div class="payment-wait-summary">
 <div><span>AMOUNT DUE</span><strong id="payment-amount">—</strong></div>
-<div class="payment-wait-time"><span>TIME REMAINING</span><strong id="payment-countdown">05:00</strong></div>
+<div class="payment-wait-time"><span>TIME REMAINING</span><strong id="payment-countdown">10:00</strong></div>
 </div>
 <div class="payment-progress" aria-hidden="true"><span id="payment-progress-fill"></span></div>
 <a id="checkout-link" class="submit-button" href="#" target="_blank" rel="noopener noreferrer" hidden>
