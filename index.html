@@ -4,156 +4,215 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090a0c">
-  <meta name="description" content="SOUTHSTAR is an independent digital ecosystem creating thoughtful tools, learning experiences, and original games.">
-  <meta property="og:title" content="SOUTHSTAR — Independent digital products">
-  <meta property="og:description" content="Thoughtful tools. Built with purpose.">
+  <meta name="description" content="SOUTHSTAR is an independent digital ecosystem from South America, Brazil. Explore thoughtful tools, learning experiences, and original games.">
+  <meta property="og:title" content="SOUTHSTAR — Independent digital ecosystem">
+  <meta property="og:description" content="Independent projects. Thoughtfully made in South America, Brazil.">
   <meta property="og:type" content="website">
-  <title>SOUTHSTAR — Thoughtful tools, built with purpose</title>
+  <title>SOUTHSTAR — Independent digital ecosystem</title>
   <link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/main.css">
   <script src="assets/js/main.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+
   <header class="site-header">
     <a class="brand" href="#top" aria-label="SOUTHSTAR home">
-      <img src="assets/brand/mark.svg" alt="" width="30" height="30">
-      <span>SOUTHSTAR</span>
+      <img src="assets/brand/mark.svg" alt="" width="32" height="32">
+      <span class="brand-name">SOUTHSTAR</span>
+      <span class="brand-divider" aria-hidden="true"></span>
+      <span class="brand-edition">INDEPENDENT DIGITAL</span>
     </a>
-    <nav class="main-nav" aria-label="Main navigation">
-      <a class="nav-link is-current" href="#top">Overview</a>
-      <a class="nav-link" href="#projects">Projects</a>
-      <a class="nav-link" href="#about">About</a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+      <span></span><span></span><span class="sr-only">Toggle navigation</span>
+    </button>
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
+      <a href="#projects">Projects</a>
+      <a href="#approach">Approach</a>
+      <a href="#origin">Origin</a>
     </nav>
-    <a class="header-link" href="#projects">Explore the ecosystem <span aria-hidden="true">↗</span></a>
+    <a class="header-cta" href="#projects">Explore the ecosystem <span aria-hidden="true">↗</span></a>
   </header>
 
   <main id="main">
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero-grid" aria-hidden="true"></div>
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-line"></span> AN INDEPENDENT DIGITAL ECOSYSTEM</div>
-        <h1 id="hero-title">Thoughtful tools.<br><span>Built with purpose.</span></h1>
-        <p class="hero-description">A growing collection of digital products designed to make everyday experiences clearer, more capable, and more considered.</p>
-        <div class="hero-actions">
-          <a class="button button-light" href="#projects">Discover our projects <span aria-hidden="true">↘</span></a>
-          <a class="text-link" href="#about">Get to know SOUTHSTAR <span aria-hidden="true">→</span></a>
+      <div class="hero-noise" aria-hidden="true"></div>
+      <div class="hero-topline">
+        <span class="micro-label"><i class="live-dot"></i> AN INDEPENDENT DIGITAL ECOSYSTEM</span>
+        <span class="micro-label hero-location">SOUTH AMERICA <b>/</b> BRAZIL</span>
+      </div>
+
+      <div class="hero-layout">
+        <div class="hero-copy">
+          <p class="hero-index">01 <span>/</span> A PLACE FOR IDEAS</p>
+          <h1 id="hero-title">Made with<br><em>intention.</em></h1>
+          <p class="hero-lede">A growing constellation of independent digital projects, each built around a clear purpose and the freedom to do it well.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#projects">Discover the projects <span aria-hidden="true">↘</span></a>
+            <a class="button-text" href="#approach">What guides us <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Abstract geographic illustration representing South America and Brazil">
+          <div class="visual-coordinate coordinate-top">05° S / 37° W</div>
+          <div class="visual-coordinate coordinate-bottom">SOUTH AMERICA · BR</div>
+          <div class="map-frame">
+            <div class="map-grid"></div>
+            <svg class="continent-art" viewBox="0 0 360 480" role="img" aria-label="Abstract outline of South America with Brazil highlighted">
+              <defs>
+                <linearGradient id="continentFill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#e6e8e5" stop-opacity=".20"/>
+                  <stop offset="1" stop-color="#e6e8e5" stop-opacity=".025"/>
+                </linearGradient>
+                <linearGradient id="brazilFill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f2f3ef" stop-opacity=".9"/>
+                  <stop offset="1" stop-color="#aab4ad" stop-opacity=".35"/>
+                </linearGradient>
+                <filter id="softGlow"><feGaussianBlur stdDeviation="12"/></filter>
+              </defs>
+              <path class="map-glow" d="M111 30 160 43 192 69 224 83 239 112 278 126 295 165 276 199 284 235 258 269 247 305 226 338 214 383 188 423 168 454 150 427 145 391 124 361 119 326 95 295 85 261 66 231 78 194 65 164 78 130 68 97 87 68Z" fill="#e8ede8" opacity=".17" filter="url(#softGlow)"/>
+              <path d="M111 30 160 43 192 69 224 83 239 112 278 126 295 165 276 199 284 235 258 269 247 305 226 338 214 383 188 423 168 454 150 427 145 391 124 361 119 326 95 295 85 261 66 231 78 194 65 164 78 130 68 97 87 68Z" fill="url(#continentFill)" stroke="#c7d0ca" stroke-opacity=".72" stroke-width="1.4"/>
+              <path d="m174 101 34-5 34 22 25 37-12 37-25 22-12 34-29 20-29-18-15-34-26-20 8-36 20-29Z" fill="url(#brazilFill)" stroke="#edf0eb" stroke-opacity=".75" stroke-width="1.2"/>
+              <path d="M174 101 208 96 242 118 267 155 255 192 230 214 218 248" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="1" stroke-dasharray="3 6"/>
+              <path d="M185 172 213 157 235 167 229 190 206 202 184 190Z" fill="#fff" opacity=".12"/>
+              <circle cx="218" cy="177" r="4" fill="#f5f5ef"/>
+              <circle cx="218" cy="177" r="13" fill="none" stroke="#f5f5ef" stroke-opacity=".38"/>
+              <path d="M218 177 294 119" stroke="#e7ebe6" stroke-opacity=".45" stroke-width="1"/>
+              <circle cx="294" cy="119" r="2.5" fill="#f5f5ef"/>
+              <text x="301" y="114" fill="#e4e8e2" font-size="9" font-family="DM Mono, monospace" letter-spacing="1">BR</text>
+              <path d="M43 350h65M43 358h38" stroke="#aeb8b1" stroke-opacity=".45"/>
+              <text x="43" y="340" fill="#89958d" font-size="8" font-family="DM Mono, monospace" letter-spacing="1.5">SOUTH</text>
+            </svg>
+            <div class="map-cross cross-one"></div><div class="map-cross cross-two"></div>
+            <div class="map-caption"><span>ORIGIN MARKER</span><strong>BR<span> / </span>SA</strong></div>
+          </div>
+          <div class="visual-side-note">INDEPENDENT BY NATURE<br>CONNECTED BY PURPOSE</div>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div>
-        <div class="orbit orbit-two"></div>
-        <div class="orbit orbit-three"></div>
-        <div class="orbit-core">
-          <img src="assets/brand/mark.svg" alt="">
-        </div>
-        <span class="orbit-label label-top">IDEAS</span>
-        <span class="orbit-label label-right">DESIGN</span>
-        <span class="orbit-label label-bottom">UTILITY</span>
-        <span class="orbit-label label-left">CRAFT</span>
-        <span class="orbit-dot dot-one"></span>
-        <span class="orbit-dot dot-two"></span>
-        <span class="orbit-dot dot-three"></span>
-      </div>
-      <div class="hero-foot">
-        <span>DESIGNED TO BE USEFUL</span>
-        <span class="hero-foot-right">INDEPENDENT BY DESIGN <span aria-hidden="true">↓</span></span>
+
+      <div class="hero-bottomline">
+        <span>THOUGHTFUL DIGITAL WORK</span>
+        <span class="scroll-cue">SCROLL TO EXPLORE <i aria-hidden="true">↓</i></span>
+        <span>EST. 2026</span>
       </div>
     </section>
 
-    <section class="projects-section section-wrap" id="projects" aria-labelledby="projects-title">
-      <div class="section-heading">
-        <div>
-          <div class="eyebrow dark-eyebrow"><span class="eyebrow-line"></span> THE ECOSYSTEM</div>
-          <h2 id="projects-title">A place for good ideas<br>to become useful things.</h2>
+    <section class="projects-section" id="projects" aria-labelledby="projects-title">
+      <div class="section-shell">
+        <div class="section-top">
+          <div>
+            <p class="section-index">02 <span>/</span> THE ECOSYSTEM</p>
+            <h2 id="projects-title">Different ideas.<br><em>Distinct worlds.</em></h2>
+          </div>
+          <p class="section-intro">Four independent directions, brought together under one roof. Each project has its own identity, its own tools, and room to evolve.</p>
         </div>
-        <p class="section-intro">Each project has its own purpose, identity, and space to grow. Explore what is available today and what is taking shape next.</p>
+
+        <div class="project-list">
+          <a class="project-row project-row-live" href="https://southstabr.github.io/dictionary/" aria-label="Open Dictionary">
+            <div class="project-number">01</div>
+            <div class="project-art art-dictionary" aria-hidden="true">
+              <div class="book-shape"><span>Aa</span><i></i><b></b></div>
+              <div class="art-orbit"></div>
+            </div>
+            <div class="project-info">
+              <div class="project-meta"><span>LANGUAGE / KNOWLEDGE</span><span class="project-status is-live"><i></i> AVAILABLE</span></div>
+              <h3>Dictionary</h3>
+              <p>A considered space for collecting vocabulary, shaping personal references, and exploring language in depth.</p>
+              <span class="project-link">Explore Dictionary <b aria-hidden="true">↗</b></span>
+            </div>
+            <div class="row-arrow" aria-hidden="true">↗</div>
+          </a>
+
+          <article class="project-row">
+            <div class="project-number">02</div>
+            <div class="project-art art-spantial" aria-hidden="true">
+              <div class="finance-bars"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="finance-ring"></div>
+            </div>
+            <div class="project-info">
+              <div class="project-meta"><span>FINANCE / PLANNING</span><span class="project-status"><i></i> IN DEVELOPMENT</span></div>
+              <h3>SPANTIAL</h3>
+              <p>A personal finance environment for understanding, organising, and planning the movement of money.</p>
+              <span class="project-link is-muted">Taking shape</span>
+            </div>
+            <div class="row-arrow is-muted" aria-hidden="true">⌁</div>
+          </article>
+
+          <article class="project-row">
+            <div class="project-number">03</div>
+            <div class="project-art art-learning" aria-hidden="true">
+              <div class="learning-pages"><i></i><i></i><i></i></div><span>∑</span>
+            </div>
+            <div class="project-info">
+              <div class="project-meta"><span>EDUCATION / DISCOVERY</span><span class="project-status"><i></i> IN DEVELOPMENT</span></div>
+              <h3>Learning</h3>
+              <p>A structured environment for learning resources, ideas, and the steady development of knowledge.</p>
+              <span class="project-link is-muted">Taking shape</span>
+            </div>
+            <div class="row-arrow is-muted" aria-hidden="true">⌁</div>
+          </article>
+
+          <article class="project-row">
+            <div class="project-number">04</div>
+            <div class="project-art art-games" aria-hidden="true">
+              <div class="game-tile tile-a">✳</div><div class="game-tile tile-b">◇</div><div class="game-tile tile-c">＋</div><div class="game-tile tile-d">✦</div>
+            </div>
+            <div class="project-info">
+              <div class="project-meta"><span>GAMES / INTERACTIVE</span><span class="project-status"><i></i> IN DEVELOPMENT</span></div>
+              <h3>Games</h3>
+              <p>Original interactive experiences shaped by inventive mechanics, experimentation, and play.</p>
+              <span class="project-link is-muted">Taking shape</span>
+            </div>
+            <div class="row-arrow is-muted" aria-hidden="true">⌁</div>
+          </article>
+        </div>
+
+        <div class="projects-summary"><span><i class="summary-dot"></i> 01 PROJECT AVAILABLE</span><span>03 IN DEVELOPMENT</span><span>ALL PROJECTS INDEPENDENTLY MAINTAINED</span></div>
       </div>
-
-      <div class="project-grid">
-        <a class="project-card project-card-featured" href="/dictionary/" aria-label="Open Dictionary">
-          <div class="card-topline"><span class="project-index">01 / KNOWLEDGE</span><span class="status status-live"><span></span> AVAILABLE</span></div>
-          <div class="project-visual visual-dictionary" aria-hidden="true">
-            <div class="dictionary-sheet sheet-back"></div>
-            <div class="dictionary-sheet sheet-front"><span class="sheet-small">A PERSONAL REFERENCE</span><strong>Dictionary</strong><span class="sheet-rule"></span><i>Words, carefully collected.</i></div>
-            <span class="visual-glyph">Aa</span>
-          </div>
-          <div class="card-content">
-            <div class="card-title-row"><h3>Dictionary</h3><span class="card-arrow" aria-hidden="true">↗</span></div>
-            <p>A personal vocabulary workspace for collecting, organising, and understanding words in greater depth.</p>
-            <span class="card-action">Explore Dictionary <span aria-hidden="true">→</span></span>
-          </div>
-        </a>
-
-        <article class="project-card" aria-label="SPANTIAL, in development">
-          <div class="card-topline"><span class="project-index">02 / FINANCE</span><span class="status status-building"><span></span> IN DEVELOPMENT</span></div>
-          <div class="project-visual visual-spantial" aria-hidden="true">
-            <div class="finance-orbit orbit-a"></div><div class="finance-orbit orbit-b"></div><div class="finance-orbit orbit-c"></div>
-            <div class="finance-mark"><span></span><span></span><span></span><span></span></div>
-            <span class="visual-caption">CLARITY IN EVERY FIGURE</span>
-          </div>
-          <div class="card-content">
-            <div class="card-title-row"><h3>SPANTIAL</h3><span class="card-arrow muted-arrow" aria-hidden="true">⌁</span></div>
-            <p>A personal finance platform focused on clear records, thoughtful planning, and control over your money.</p>
-            <span class="card-action card-action-muted">Coming into focus</span>
-          </div>
-        </article>
-
-        <article class="project-card" aria-label="Learning, in development">
-          <div class="card-topline"><span class="project-index">03 / LEARNING</span><span class="status status-building"><span></span> IN DEVELOPMENT</span></div>
-          <div class="project-visual visual-learning" aria-hidden="true">
-            <div class="learning-frame frame-one"></div><div class="learning-frame frame-two"></div><div class="learning-frame frame-three"></div>
-            <span class="learning-symbol">∑</span><span class="visual-caption">MAKE ROOM TO UNDERSTAND</span>
-          </div>
-          <div class="card-content">
-            <div class="card-title-row"><h3>Learning</h3><span class="card-arrow muted-arrow" aria-hidden="true">⌁</span></div>
-            <p>A dedicated space for structured learning, useful resources, and steady intellectual growth.</p>
-            <span class="card-action card-action-muted">Taking shape</span>
-          </div>
-        </article>
-
-        <article class="project-card" aria-label="Games, in development">
-          <div class="card-topline"><span class="project-index">04 / PLAY</span><span class="status status-building"><span></span> IN DEVELOPMENT</span></div>
-          <div class="project-visual visual-games" aria-hidden="true">
-            <div class="game-board"><span>✳</span><span>◇</span><span>＋</span><span>◈</span><span>○</span><span>✦</span><span>△</span><span>⌁</span><span>✳</span></div>
-            <span class="visual-caption">PLAY WITH POSSIBILITY</span>
-          </div>
-          <div class="card-content">
-            <div class="card-title-row"><h3>Games</h3><span class="card-arrow muted-arrow" aria-hidden="true">⌁</span></div>
-            <p>Original interactive experiences built around playful ideas, considered mechanics, and discovery.</p>
-            <span class="card-action card-action-muted">In the works</span>
-          </div>
-        </article>
-      </div>
-      <div class="projects-footnote"><span class="footnote-mark">✳</span><span>Independent projects, connected by a shared standard of care.</span><span class="footnote-count">01 AVAILABLE <i></i> 03 IN DEVELOPMENT</span></div>
     </section>
 
-    <section class="about-section" id="about" aria-labelledby="about-title">
-      <div class="about-inner">
-        <div class="about-kicker">A LITTLE ABOUT US <span>—</span> SOUTHSTAR</div>
-        <div class="about-main">
-          <h2 id="about-title">Different directions.<br><span>One guiding principle.</span></h2>
-          <div class="about-copy">
-            <p>SOUTHSTAR is an independent home for digital projects with distinct purposes. We believe useful software should feel considered: clear in its structure, deliberate in its details, and dependable in everyday use.</p>
-            <p>Rather than building one product that tries to do everything, each project is developed independently and shaped around the people who use it.</p>
+    <section class="approach-section" id="approach" aria-labelledby="approach-title">
+      <div class="section-shell approach-shell">
+        <div class="approach-heading">
+          <p class="section-index">03 <span>/</span> THE APPROACH</p>
+          <h2 id="approach-title">Built separately.<br><em>Held to one standard.</em></h2>
+        </div>
+        <div class="approach-content">
+          <p class="approach-lede">SOUTHSTAR brings together projects that do not need to look or behave alike. What connects them is the care behind the work.</p>
+          <div class="principle-grid">
+            <div class="principle"><span>01</span><h3>Purpose over noise</h3><p>Every element should earn its place. Useful functionality comes before decoration.</p></div>
+            <div class="principle"><span>02</span><h3>Independent foundations</h3><p>Each project has its own repository, structure, and release cycle. No unnecessary coupling.</p></div>
+            <div class="principle"><span>03</span><h3>Care in the details</h3><p>Thoughtful interfaces, reliable behaviour, and maintainable code are part of the product.</p></div>
           </div>
         </div>
-        <div class="principles">
-          <div><span>01</span><strong>Purpose first</strong><p>Every feature should have a reason to exist.</p></div>
-          <div><span>02</span><strong>Independent by design</strong><p>Distinct projects, each free to grow in its own direction.</p></div>
-          <div><span>03</span><strong>Care in the details</strong><p>Clarity, consistency, and quality matter at every scale.</p></div>
+      </div>
+    </section>
+
+    <section class="origin-section" id="origin" aria-labelledby="origin-title">
+      <div class="origin-grid" aria-hidden="true"></div>
+      <div class="section-shell origin-shell">
+        <div class="origin-copy">
+          <p class="section-index">04 <span>/</span> ORIGIN</p>
+          <h2 id="origin-title">South America.<br><em>Brazil.</em></h2>
+          <p>SOUTHSTAR is built from Brazil, in South America. The organisation identifier <strong>southstabr</strong> carries that simple geographic reference: SOUTH + BR.</p>
+        </div>
+        <div class="origin-stamp">
+          <span class="stamp-top">SOUTH AMERICA</span>
+          <div class="stamp-star"><img src="assets/brand/mark.svg" alt=""></div>
+          <strong>BR</strong>
+          <span class="stamp-bottom">BRAZIL · DIGITAL INDEPENDENCE</span>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <a class="footer-brand" href="#top"><img src="assets/brand/mark.svg" alt="" width="24" height="24"><span>SOUTHSTAR</span></a>
-    <span class="footer-note">Independent ideas. Thoughtfully made.</span>
-    <span class="footer-copy">© <span id="current-year">2026</span> SOUTHSTAR</span>
+    <a class="footer-brand" href="#top"><img src="assets/brand/mark.svg" alt="" width="25" height="25"><span>SOUTHSTAR</span></a>
+    <p>Independent projects. Thoughtfully made.</p>
+    <div class="footer-meta"><span>SOUTH AMERICA / BRAZIL</span><span>© <span id="current-year">2026</span> SOUTHSTAR</span></div>
   </footer>
 </body>
 </html>
