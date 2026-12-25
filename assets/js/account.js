@@ -55,6 +55,7 @@ form.addEventListener("submit",async event=>{
 });
 
 async function showPendingPayment(){
+  document.title="Complete payment — SOUTHSTAR HUB";
   document.querySelector(".access-hero").hidden=true;
   document.querySelector("#service-status").hidden=true;
   document.querySelector("#signin-view").hidden=true;
