@@ -5521,7 +5521,13 @@ function createRegistrationHandler(dependencies) {
       client.release();
     }
     if (existingCheckout) {
-      return json2({ ok: true, status: "awaiting_payment", existing: true, checkoutUrl: existingCheckout, orderNsu: payment.provider_order_id }, 200, origin);
+      const pendingToken2 = await createPendingRegistrationSession2(payment.user_id);
+      return json2(
+        { ok: true, status: "awaiting_payment", existing: true, checkoutUrl: existingCheckout, orderNsu: payment.provider_order_id },
+        200,
+        origin,
+        { "Set-Cookie": buildSessionCookie2(pendingToken2, PENDING_SESSION_MAX_AGE2) }
+      );
     }
     const claim = await pool2.query(
       "UPDATE public.payments SET checkout_attempted_at=NOW() WHERE id=$1 AND status='pending_review' AND checkout_url IS NULL AND (checkout_attempted_at IS NULL OR checkout_attempted_at<NOW()-INTERVAL '90 seconds') RETURNING id",
@@ -5529,8 +5535,15 @@ function createRegistrationHandler(dependencies) {
     );
     if (!claim.rowCount) {
       const current = await pool2.query("SELECT checkout_url,provider_order_id FROM public.payments WHERE id=$1", [payment.id]);
-      if (current.rows[0]?.checkout_url)
-        return json2({ ok: true, status: "awaiting_payment", existing: true, checkoutUrl: current.rows[0].checkout_url, orderNsu: current.rows[0].provider_order_id }, 200, origin);
+      if (current.rows[0]?.checkout_url) {
+        const pendingToken2 = await createPendingRegistrationSession2(payment.user_id);
+        return json2(
+          { ok: true, status: "awaiting_payment", existing: true, checkoutUrl: current.rows[0].checkout_url, orderNsu: current.rows[0].provider_order_id },
+          200,
+          origin,
+          { "Set-Cookie": buildSessionCookie2(pendingToken2, PENDING_SESSION_MAX_AGE2) }
+        );
+      }
       return json2({ error: "checkout_in_progress", message: "Your account request is saved and the secure checkout is being prepared. Please wait briefly and try again." }, 409, origin);
     }
     const validUntil = new Date(payment.due_at).toISOString();
