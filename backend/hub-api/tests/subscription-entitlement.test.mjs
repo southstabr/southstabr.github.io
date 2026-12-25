@@ -34,3 +34,11 @@ test("the account profile identifies an active complimentary grant for its dashb
   assert.match(indexSource, /grant_record\.grant_type/);
   assert.match(indexSource, /grant_record\.ends_at AS grant_ends_at/);
 });
+
+
+test("a complimentary grant can expose entitled systems without requiring a payment join", () => {
+  const systemsQuery = indexSource.match(/SELECT DISTINCT s\.code,s\.name FROM public\.subscriptions[\s\S]*?ORDER BY s\.name/);
+  assert.ok(systemsQuery);
+  assert.doesNotMatch(systemsQuery[0], /JOIN public\.payments/);
+  assert.match(systemsQuery[0], /subscription_has_valid_entitlement\(sub\.id\)/);
+});

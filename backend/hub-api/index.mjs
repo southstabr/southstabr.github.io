@@ -271,7 +271,7 @@ async function me(req, origin) {
   await pool.query("UPDATE public.sessions SET expires_at=NOW()+INTERVAL '30 days' WHERE id=$1 AND revoked_at IS NULL",[user.session_id]);
 
   const access = await pool.query(
-    "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.payments pay ON pay.subscription_id=sub.id JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=$1 AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
+    "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=$1 AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
     [user.id]
   );
   const subscription = await pool.query(
