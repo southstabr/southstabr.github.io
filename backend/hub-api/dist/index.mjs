@@ -5391,7 +5391,8 @@ async function createCheckout(req, origin) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId))
     return json({ error: "invalid_plan", message: "Choose an available subscription plan." }, 400, origin);
   const apiKey = process.env.INFINITEPAY_API_KEY;
-  if (!apiKey) return json({ error: "payment_unavailable", message: "Online payments are temporarily unavailable." }, 503, origin);
+  const handle = process.env.INFINITEPAY_HANDLE;
+  if (!apiKey || !handle) return json({ error: "payment_unavailable", message: "Online payments are temporarily unavailable." }, 503, origin);
   const planResult = await pool.query("SELECT id,name,price_cents,currency,billing_interval FROM public.plans WHERE id=$1 AND is_active=TRUE LIMIT 1", [planId]);
   const plan = planResult.rows[0];
   if (!plan) return json({ error: "plan_unavailable", message: "That subscription plan is no longer available." }, 409, origin);
@@ -5402,6 +5403,7 @@ async function createCheckout(req, origin) {
   const orderNsu = "HUB-" + randomUUID().replace(/-/g, "").toUpperCase();
   const validUntil = new Date(Date.now() + 48 * 60 * 60 * 1e3).toISOString();
   const payload = {
+    handle,
     order_nsu: orderNsu,
     redirect_url: SITE_RETURN_URL,
     webhook: {
