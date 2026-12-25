@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090a0c">
-  <meta name="description" content="Access your SOUTHSTAR HUB account.">
+  <meta name="description" content="Your SOUTHSTAR HUB account is the home of your digital workspace.">
   <title>Account access — SOUTHSTAR HUB</title>
   <link rel="icon" href="../assets/brand/mark.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,68 +15,89 @@
 </head>
 <body>
   <main class="access-shell">
-    <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>SOUTHSTAR</span></a>
-    <a class="back-link" href="/">← Back to SOUTHSTAR</a>
-    <section class="access-panel" aria-labelledby="page-title">
-      <div class="eyebrow"><span></span> SOUTHSTAR HUB</div>
-      <h1 id="page-title">Your account.<br><span>Your access.</span></h1>
-      <p class="intro">One central account for the digital systems in the SOUTHSTAR ecosystem. Use your username and password; no email address is required.</p>
+    <header class="access-header">
+      <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>SOUTHSTAR</span></a>
+      <a class="back-link" href="/">Back to SOUTHSTAR <span aria-hidden="true">↗</span></a>
+    </header>
 
-      <div class="service-status" id="service-status" role="status" aria-live="polite">
-        <span class="status-indicator"></span><span id="service-status-text">Connecting to the account service…</span>
+    <section class="access-hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> SOUTHSTAR HUB / YOUR DIGITAL SPACE</div>
+        <h1 id="page-title">Welcome<br><span>back.</span></h1>
+        <p class="intro" id="page-intro">A considered home for the tools you use every day. Sign in to pick up where you left off.</p>
+        <div class="hero-footnote"><span class="pulse-dot"></span> ONE ACCOUNT. A CONNECTED ECOSYSTEM.</div>
       </div>
-
-      <div class="access-options">
-        <section class="access-option" id="sign-in" aria-labelledby="signin-title">
-          <div class="option-number">01 / EXISTING ACCOUNT</div>
-          <h2 id="signin-title">Sign in</h2>
-          <p class="form-intro">Access the systems included in your approved subscription.</p>
-          <form id="signin-form" novalidate>
-            <label for="signin-username">Username</label>
-            <input id="signin-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" required>
-            <label for="signin-password">Password</label>
-            <input id="signin-password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required>
-            <button class="submit-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
-            <p class="form-message" id="signin-message" role="status" aria-live="polite"></p>
-          </form>
-        </section>
-
-        <section class="access-option" id="create-account" aria-labelledby="register-title">
-          <div class="option-number">02 / NEW ACCOUNT</div>
-          <h2 id="register-title">Create an account</h2>
-          <p class="form-intro">Choose a subscription, create your account, and complete payment securely through InfinitePay.</p>
-          <form id="register-form" novalidate>
-            <fieldset id="register-fields" disabled>
-              <label for="register-plan">Subscription plan</label>
-              <select id="register-plan" name="planId" required>
-                <option value="">Loading available plans…</option>
-              </select>
-              <label for="register-username">Username</label>
-              <input id="register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" required>
-              <label for="register-password">Password</label>
-              <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
-              <button class="submit-button" id="register-submit" type="submit">Continue to secure payment <span aria-hidden="true">→</span></button>
-            </fieldset>
-            <p class="form-message" id="register-message" role="status" aria-live="polite"></p>
-          </form>
-        </section>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-orbit orbit-c"></div>
+        <div class="hero-core"><img src="../assets/brand/mark.svg" alt=""></div>
+        <span class="art-label art-label-top">THOUGHTFUL</span><span class="art-label art-label-bottom">BY DESIGN</span>
       </div>
-
-      <section class="account-result" id="account-result" hidden aria-live="polite">
-        <div class="result-kicker">ACCOUNT STATUS</div>
-        <h2 id="account-result-title">Signed in</h2>
-        <p id="account-result-copy"></p>
-        <div class="system-access" id="system-access"></div>
-        <button class="secondary-button" id="signout-button" type="button">Sign out</button>
-      </section>
-
-      <div class="notice" id="payment-notice">
-        <span class="notice-mark">i</span>
-        <p><strong>Secure checkout by InfinitePay.</strong> Your account remains inactive until the payment is independently confirmed by InfinitePay. You can pay by Pix or credit card.</p>
-      </div>
-      <a class="return-link" href="/">Return to the ecosystem <span aria-hidden="true">↗</span></a>
     </section>
-    <footer>© <span id="year">2026</span> SOUTHSTAR <span>·</span> HUB ACCESS</footer>
+
+    <div class="service-status" id="service-status" role="status" aria-live="polite">
+      <span class="status-indicator"></span><span id="service-status-text">Connecting to SOUTHSTAR services…</span>
+    </div>
+
+    <section class="auth-stage" id="signin-view" aria-labelledby="signin-title">
+      <div class="stage-copy">
+        <div class="stage-index">01 / EXISTING ACCOUNT</div>
+        <h2 id="signin-title">Your space<br><span>is waiting.</span></h2>
+        <p>Sign in with your username and password. No email address is needed.</p>
+        <a class="stage-link" href="?mode=register">New to SOUTHSTAR? Create an account <span>↗</span></a>
+      </div>
+      <div class="form-panel">
+        <div class="panel-topline"><span>ACCOUNT ACCESS</span><span>01 — 02</span></div>
+        <form id="signin-form" novalidate>
+          <label for="signin-username">Username</label>
+          <input id="signin-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" required>
+          <label for="signin-password">Password</label>
+          <input id="signin-password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required>
+          <button class="submit-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+          <p class="form-message" id="signin-message" role="status" aria-live="polite"></p>
+        </form>
+        <div class="panel-note"><span>SECURE SESSION</span><span>ENCRYPTED CREDENTIAL STORAGE</span></div>
+      </div>
+    </section>
+
+    <section class="auth-stage" id="register-view" aria-labelledby="register-title" hidden>
+      <div class="stage-copy">
+        <div class="stage-index">02 / YOUR FIRST STEP</div>
+        <h2 id="register-title">New here?<br><span>Make yourself at home.</span></h2>
+        <p>Choose the Essential plan, create a username, and set a password. Your account is activated after payment verification.</p>
+        <a class="stage-link" href="?mode=login">Already have an account? Sign in <span>↗</span></a>
+      </div>
+      <div class="form-panel register-panel">
+        <div class="panel-topline"><span>CREATE YOUR ACCOUNT</span><span>02 — 02</span></div>
+        <form id="register-form" novalidate>
+          <fieldset id="register-fields" disabled>
+            <div class="field-heading"><label>Choose your plan</label><span>ONLY ESSENTIAL IS OPEN</span></div>
+            <div class="plan-grid" id="plan-grid" aria-label="Subscription plans">
+              <p class="plans-loading">Loading the available plans…</p>
+            </div>
+            <input id="register-plan" name="planId" type="hidden" required>
+            <label for="register-username">Choose a username</label>
+            <input id="register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9._-]{3,50}" placeholder="Your username" required>
+            <label for="register-password">Create a password</label>
+            <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters" required>
+            <button class="submit-button" id="register-submit" type="submit" disabled>Continue to secure payment <span aria-hidden="true">→</span></button>
+          </fieldset>
+          <p class="form-message" id="register-message" role="status" aria-live="polite"></p>
+        </form>
+        <div class="panel-note"><span>PIX OR CREDIT CARD</span><span>VERIFIED BY INFINITEPAY</span></div>
+      </div>
+    </section>
+
+    <section class="payment-return" id="payment-return" hidden aria-live="polite">
+      <div class="return-symbol">✓</div>
+      <div><span class="stage-index">PAYMENT UPDATE</span><h2 id="return-title">Checking your payment</h2><p id="return-copy">The HUB is checking the payment directly with InfinitePay.</p></div>
+      <a class="stage-link" href="?mode=login">Return to sign in <span>↗</span></a>
+    </section>
+
+    <footer class="access-footer">
+      <a class="footer-brand" href="/"><img src="../assets/brand/mark.svg" alt="" width="22" height="22"><span>SOUTHSTAR</span></a>
+      <span>Independent ideas. Thoughtfully made.</span>
+      <span>© <span id="year">2026</span></span>
+    </footer>
   </main>
 </body>
 </html>
