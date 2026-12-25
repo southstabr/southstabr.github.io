@@ -52,7 +52,8 @@ if(paymentParams.get("payment")==="pending"){
   };
   const updateTimer=()=>{
     if(!deadline||finished)return;const remaining=Math.max(0,deadline-Date.now()),seconds=Math.max(0,Math.ceil(remaining/1000));
-    countdown.textContent=[Math.floor(seconds/60),seconds%60].map(value=>String(value).padStart(2,"0")).join(":");
+    const timeParts=seconds>=3600?[Math.floor(seconds/3600),Math.floor((seconds%3600)/60),seconds%60]:[Math.floor(seconds/60),seconds%60];
+    countdown.textContent=timeParts.map(value=>String(value).padStart(2,"0")).join(":");
     progress.style.width=(Math.max(0,Math.min(1,remaining/totalWindow))*100)+"%";
     if(remaining===0){checkoutLink.hidden=true;setState("Time reached. Checking whether your payment was completed…");}
   };
