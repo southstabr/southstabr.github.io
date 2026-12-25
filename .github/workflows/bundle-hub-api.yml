@@ -7,7 +7,12 @@ on:
       - 'backend/hub-api/index.mjs'
       - 'backend/hub-api/package.json'
       - 'account/index.html'
+      - 'register/index.html'
+      - 'dashboard/index.html'
+      - 'assets/css/account.css'
+      - 'assets/css/dashboard.css'
       - 'assets/js/account.js'
+      - 'assets/js/register.js'
       - 'assets/js/dashboard.js'
       - 'assets/js/main.js'
       - '.github/workflows/bundle-hub-api.yml'
@@ -29,7 +34,30 @@ jobs:
         run: |
           node --check assets/js/main.js
           node --check assets/js/account.js
+          node --check assets/js/register.js
           node --check assets/js/dashboard.js
+      - name: Smoke-test the live HUB API
+        env:
+          HUB_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.HUB_API_URL;
+          const healthResponse = await fetch(base + "/health");
+          if (!healthResponse.ok) throw new Error("HUB health check failed: " + healthResponse.status);
+          const health = await healthResponse.json();
+          if (health.ok !== true || health.database !== "connected") throw new Error("HUB database is not connected.");
+          const plansResponse = await fetch(base + "/plans");
+          if (!plansResponse.ok) throw new Error("HUB plan endpoint failed: " + plansResponse.status);
+          const data = await plansResponse.json();
+          const expected = new Map([["essential-monthly", 1000], ["plus-monthly", 2000]]);
+          if (!Array.isArray(data.plans) || data.plans.length !== 2) throw new Error("Expected exactly two plans.");
+          for (const plan of data.plans) {
+            if (!expected.has(plan.code) || Number(plan.price_cents) !== expected.get(plan.code) || plan.billing_interval !== "monthly" || plan.is_active !== true) {
+              throw new Error("Unexpected HUB plan configuration: " + plan.code);
+            }
+          }
+          console.log("HUB API healthy; database connected; both monthly plans verified.");
+          NODE
       - name: Install dependencies
         working-directory: backend/hub-api
         run: npm install --no-package-lock --no-audit --no-fund
