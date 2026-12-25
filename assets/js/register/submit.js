@@ -36,21 +36,6 @@ function validateCredentials() {
   return { username, password, passwordConfirmation: elements.passwordConfirmation.value };
 }
 
-function isTrustedCheckoutUrl(rawUrl) {
-  try {
-    const url = new URL(rawUrl);
-    const host = url.hostname.toLowerCase();
-    const trustedHost =
-      host === "infinitepay.com.br" ||
-      host.endsWith(".infinitepay.com.br") ||
-      host === "infinitepay.io" ||
-      host.endsWith(".infinitepay.io");
-    return url.protocol === "https:" && trustedHost;
-  } catch {
-    return false;
-  }
-}
-
 async function submitRegistration() {
   setFormMessage("");
   const credentials = validateCredentials();
@@ -66,12 +51,12 @@ async function submitRegistration() {
       }),
     });
 
-    if (!isTrustedCheckoutUrl(result.checkoutUrl)) {
-      throw new Error("The payment service returned an invalid checkout address. Please contact support.");
+    if (result.status !== "awaiting_payment") {
+      throw new Error("The payment session could not be prepared. Please try again.");
     }
 
-    setFormMessage("Your account request is saved. Opening secure payment…", "success");
-    window.location.assign(result.checkoutUrl);
+    setFormMessage("Your account request is saved. Preparing your payment…", "success");
+    window.location.assign("/payment/");
   } catch (error) {
     const message = error.message || "Your account could not be created. Please try again.";
     setFormMessage(message, "error");
