@@ -5374,6 +5374,46 @@ async function identity(req) {
   );
   return result.rows[0] || null;
 }
+var HUB_LOGIN_URL = "https://southstabr.github.io/account/";
+var HUB_RENEWAL_URL = "https://southstabr.github.io/renewal/";
+async function checkSystemAccess(req, origin) {
+  const body = await bodyOf(req);
+  const systemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
+  if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode)) {
+    return json({
+      authorized: false,
+      reason: "invalid_system",
+      message: "The requested SOUTHSTAR product is invalid."
+    }, 400, origin);
+  }
+  const user = await identity(req);
+  if (!user) {
+    return json({
+      authorized: false,
+      reason: "login_required",
+      redirectUrl: HUB_LOGIN_URL,
+      message: "Sign in to SOUTHSTAR HUB to continue."
+    }, 401, origin);
+  }
+  const access = await pool.query(
+    "SELECT s.code,s.name,sub.current_period_end FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id JOIN public.payments pay ON pay.subscription_id=sub.id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND pay.status='approved' ORDER BY sub.current_period_end DESC LIMIT 1",
+    [systemCode, user.id]
+  );
+  if (!access.rowCount) {
+    return json({
+      authorized: false,
+      reason: "payment_required",
+      redirectUrl: HUB_RENEWAL_URL,
+      message: "Your monthly SOUTHSTAR membership needs to be renewed."
+    }, 403, origin);
+  }
+  return json({
+    authorized: true,
+    reason: "membership_active",
+    system: { code: access.rows[0].code, name: access.rows[0].name },
+    validUntil: access.rows[0].current_period_end
+  }, 200, origin);
+}
 async function plans(origin) {
   const result = await pool.query(
     "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
@@ -5787,6 +5827,7 @@ var index_default = {
         await pool.query("SELECT 1");
         return json({ ok: true, service: "SOUTHSTAR HUB API", database: "connected", payments: "infinitepay" }, 200, origin);
       }
+      if (req.method === "POST" && path === "/access/check") return await checkSystemAccess(req, origin);
       if (req.method === "GET" && path === "/plans") return await plans(origin);
       if (req.method === "POST" && path === "/checkout/create") return await createCheckout(req, origin);
       if (req.method === "POST" && path === "/subscriptions/renew") return await createRenewalCheckout(req, origin);
