@@ -224,7 +224,8 @@ async function createRenewalCheckout(req, origin) {
     return json({error:"invalid_plan",message:"Choose one of the available monthly plans."},400,origin);
 
   const apiKey = process.env.INFINITEPAY_API_KEY;
-  if (!apiKey) return json({error:"payment_unavailable",message:"Online payments are temporarily unavailable."},503,origin);
+  const handle = process.env.INFINITEPAY_HANDLE;
+  if (!apiKey || !handle) return json({error:"payment_unavailable",message:"Online payments are temporarily unavailable."},503,origin);
 
   const planResult = await pool.query(
     "SELECT id,name,price_cents,currency,billing_interval FROM public.plans WHERE id=$1 AND is_active=TRUE LIMIT 1",
@@ -269,6 +270,7 @@ async function createRenewalCheckout(req, origin) {
   const dueAt = expiryResult.rows[0].due_at;
   const validUntil = new Date(dueAt).toISOString();
   const payload = buildInfinitePayCheckoutPayload({
+    handle,
     orderNsu,
     redirectUrl: RENEWAL_RETURN_URL,
     description: `SOUTHSTAR HUB — ${plan.name} monthly renewal`,
