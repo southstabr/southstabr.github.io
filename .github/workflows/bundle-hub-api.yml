@@ -95,7 +95,7 @@ jobs:
             ["/account/", "signin-form"],
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
-            ["/dashboard/", "welcome-title"],
+            ["/dashboard/", "moneta-card"],
             ["/dictionary/", "DICTIONARY — Personal Lexical Library"],
             ["/moneta/", "MONETA · 1.0"]
           ];
