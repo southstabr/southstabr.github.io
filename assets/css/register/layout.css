@@ -23,3 +23,6 @@
 .register-panel .submit-button{margin-top:22px;min-height:51px}
 .register-panel .panel-note{margin-top:22px}
 .register-signin-mobile{display:none}
+
+.register-panel .field-heading .field-label{color:#c2c9ce;font:700 10px var(--font);letter-spacing:0}
+.register-panel .field-heading>span:not(.field-label){color:#859099;font:7px var(--mono);letter-spacing:.09em}
