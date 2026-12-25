@@ -66,6 +66,33 @@ jobs:
           }
           console.log("HUB API healthy; database connected; both monthly plans verified.");
           NODE
+      - name: Smoke-test published SOUTHSTAR pages
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://southstabr.github.io";
+          const routes = [
+            ["/", "SOUTHSTAR — Thoughtful tools"],
+            ["/account/", "signin-form"],
+            ["/register/", "register-form"],
+            ["/dashboard/", "welcome-title"]
+          ];
+          for (const [path, marker] of routes) {
+            let passed = false;
+            for (let attempt = 0; attempt < 8; attempt++) {
+              try {
+                const response = await fetch(base + path, { cache: "no-store" });
+                const html = await response.text();
+                if (response.ok && html.includes(marker)) {
+                  passed = true;
+                  break;
+                }
+              } catch {}
+              await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+            if (!passed) throw new Error("Published page failed: " + path);
+          }
+          console.log("Homepage, sign-in, registration, and dashboard pages are published.");
+          NODE
       - name: Install dependencies
         working-directory: backend/hub-api
         run: npm install --no-package-lock --no-audit --no-fund
