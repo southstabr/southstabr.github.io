@@ -1,3 +1,5 @@
+import { hubRequest as api } from "./shared/hub-api.js";
+
 export function startPaymentStatus(){
   const title=document.querySelector("#payment-title");
   const copy=document.querySelector("#payment-copy");
