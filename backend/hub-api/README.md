@@ -19,7 +19,7 @@ Never place environment values in the Pages repository or browser code.
 | --- | --- | --- |
 | GET | `/health` | API and database health |
 | GET | `/plans` | Active plans and server-owned prices |
-| GET | `/payments/current` | Read the signed-in account's payment and five-minute deadline |
+| GET | `/payments/current` | Read the signed-in account's payment and ten-minute deadline |
 | POST | `/checkout/create` | Create or resume a pending username registration and a unique checkout |
 | POST | `/auth/login` | Username/password authentication |
 | GET | `/auth/me` | Session, membership and product entitlements |
@@ -51,7 +51,7 @@ The InfinitePay webhook is unsigned. Positive `paid` / `settled` notifications a
 4. The saved amount and order NSU are reused if a registration request is retried.
 5. An attempt claim prevents concurrent duplicate link creation.
 6. The returned checkout URL and invoice slug are stored before the browser is redirected.
-7. New checkout links expire after five minutes through InfinitePay `options.valid_until`; `single_payment` prevents link reuse.
+7. New checkout links expire after ten minutes through InfinitePay `options.valid_until`; `single_payment` prevents link reuse.
 8. Only a valid `payment_check` result can approve a payment.
 9. Webhook event IDs are deduplicated. The event payload is stored as a hash, not raw customer data.
 10. Ambiguous negative events go to manual review. A notification alone never revokes access.
@@ -59,13 +59,15 @@ The InfinitePay webhook is unsigned. Positive `paid` / `settled` notifications a
 
 InfinitePay's Checkout API creates one-time payments. Monthly memberships are renewed manually; this implementation does not claim to provide automatic recurring collection.
 
+Every new checkout explicitly sends `options.require_delivery_address: false` and omits both `address` and `customer`; no delivery address or customer contact details are requested by SOUTHSTAR HUB. InfinitePay may still require its own contact and one-time verification step, which the Checkout API does not let the merchant remove. Existing checkout URLs created before this configuration change cannot be retroactively modified; a fresh checkout link is required.
+
 InfinitePay's Checkout API always leaves credit card available. `payment_methods_enabled: ["pix"]` explicitly enables Pix; it does not disable the provider's card option. The customer can use Pix from any Brazilian bank or supported app by scanning the provider-hosted QR Code or copying its Pix code.
 
 ## Modules
 
 - `modules/registration-flow.mjs`: username registration, transactional pending records, checkout claim and link creation.
 - `modules/payment-flow.mjs`: `payment_check`, browser return, webhook event processing and idempotency.
-- `modules/payment-status.mjs`: authenticated payment status, five-minute expiry and session restoration.
+- `modules/payment-status.mjs`: authenticated payment status, ten-minute expiry and session restoration.
 - `modules/session-cookie.mjs`: opaque cookie parsing, issuing and revocation.
 - `modules/security-identifiers.mjs`: login-rate-limit keys and webhook event identifiers.
 - `modules/checkout-payload.mjs`: validated InfinitePay one-time checkout payload.
