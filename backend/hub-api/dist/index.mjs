@@ -5604,7 +5604,8 @@ function createPaymentHandlers(dependencies) {
     bodyOf: bodyOf2,
     json: json2,
     INFINITEPAY_API: INFINITEPAY_API2,
-    createPersistentSession: createPersistentSession2,
+    getSessionForRequest: getSessionForRequest2,
+    extendSession: extendSession2,
     SESSION_MAX_AGE: SESSION_MAX_AGE2,
     buildSessionCookie: buildSessionCookie2,
     AUDIT_SQL: AUDIT_SQL2
@@ -5691,7 +5692,7 @@ function createPaymentHandlers(dependencies) {
   }
   async function verifyPayment2(req, origin) {
     const body = await bodyOf2(req);
-    const browserSession = await getSessionForRequest(req);
+    const browserSession = await getSessionForRequest2(req);
     const result = await confirmInfinitePayPayment(
       typeof body.order_nsu === "string" ? body.order_nsu : "",
       typeof body.transaction_nsu === "string" ? body.transaction_nsu : "",
@@ -5710,7 +5711,7 @@ function createPaymentHandlers(dependencies) {
       }, 200, origin);
     if (browserSession.user_id !== result.userId)
       return json2({ error: "checkout_session_mismatch", message: "This payment belongs to a different account session. Sign in with the account used to create the checkout." }, 403, origin);
-    await extendSession(browserSession.id);
+    await extendSession2(browserSession.id);
     await pool2.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'", [result.userId]);
     await pool2.query(
       "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'user_signed_in_after_payment','user',$1,jsonb_build_object('provider','infinitepay'))",
@@ -5961,7 +5962,7 @@ async function createPendingRegistrationSession(userId) {
   );
   return token;
 }
-async function getSessionForRequest2(req) {
+async function getSessionForRequest(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
@@ -5970,7 +5971,7 @@ async function getSessionForRequest2(req) {
   );
   return result.rows[0] ? { ...result.rows[0], token } : null;
 }
-async function extendSession2(sessionId) {
+async function extendSession(sessionId) {
   await pool.query(
     "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '30 days' WHERE id=$1 AND revoked_at IS NULL",
     [sessionId]
@@ -6182,8 +6183,8 @@ var { verifyPayment, infinitePayWebhook } = createPaymentHandlers({
   bodyOf,
   json,
   INFINITEPAY_API,
-  getSessionForRequest: getSessionForRequest2,
-  extendSession: extendSession2,
+  getSessionForRequest,
+  extendSession,
   SESSION_MAX_AGE,
   buildSessionCookie,
   AUDIT_SQL
