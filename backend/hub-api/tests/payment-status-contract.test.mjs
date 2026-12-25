@@ -57,3 +57,10 @@ test("payment status returns the creation time for resumed-checkout messaging", 
   assert.match(statusSource, /pay\.created_at/);
   assert.match(statusSource, /createdAt:payment\.created_at/);
 });
+
+
+test("waiting page explicitly blocks a duplicate checkout when legacy links remain live", () => {
+  assert.match(pageSource, /result\.status==="legacy_conflict"/);
+  assert.match(pageSource, /New checkout paused to prevent duplicate payment/);
+  assert.match(pageSource, /earlier checkout may remain active until/);
+});

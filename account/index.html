@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/account.css?v=payment-window-10m-v2">
+<link rel="stylesheet" href="../assets/css/account.css?v=payment-window-10m-v3">
 <script type="module">
 const paymentParams=new URLSearchParams(window.location.search);
 if(paymentParams.get("payment")==="pending"){
@@ -75,6 +75,17 @@ if(paymentParams.get("payment")==="pending"){
     try{
       const result=await api("/payments/current");
       if(result.status==="approved"){approved();return;}
+      if(result.status==="legacy_conflict"){
+        finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=true;
+        title.textContent="Earlier checkout needs attention";
+        copy.textContent=result.message||"An earlier payment link is still active. The HUB has paused new checkout creation to prevent duplicate charges.";
+        instructions.hidden=false;
+        instructions.textContent=result.dueAt
+          ?"The earlier checkout may remain active until "+new Intl.DateTimeFormat("en-CA",{dateStyle:"medium",timeStyle:"short"}).format(new Date(result.dueAt))+". A new ten-minute payment link can be created after that link is no longer active."
+          :"The earlier checkout has no confirmed expiry. Contact the payment provider before attempting another payment.";
+        amount.textContent=money(result.amountCents);countdown.textContent="HOLD";progress.style.width="0%";
+        setState("New checkout paused to prevent duplicate payment.","error");return;
+      }
       if(result.status==="expired"||result.status==="unavailable"){retry(result.retryUrl,result.message);return;}
       if(result.status==="preparing"){amount.textContent=money(result.amountCents);setState("Your payment link is being prepared…");return;}
       if(result.status==="pending")showPending(result);
@@ -88,7 +99,7 @@ if(paymentParams.get("payment")==="pending"){
   };
   void refresh();poll=window.setInterval(()=>void refresh(),4000);
 }else{
-  await import("../assets/js/account.js?v=payment-window-10m-v2");
+  await import("../assets/js/account.js?v=payment-window-10m-v3");
 }
 </script>
 <style>
