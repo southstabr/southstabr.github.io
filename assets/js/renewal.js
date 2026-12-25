@@ -59,11 +59,8 @@ function renderPlans(){
  const preferredButton=[...grid.querySelectorAll(".plan-card")][active.indexOf(preferred)];
  if(preferredButton)selectPlan(preferred,preferredButton);
 }
-function showPendingCheckout(pending){
- planPicker.hidden=true;
- pendingPanel.hidden=false;
- document.querySelector("#pending-plan").textContent=pending.plan_name+" · "+money(pending.price_cents)+" per month";
- document.querySelector("#resume-payment").href=pending.checkout_url;
+function showPendingCheckout(){
+ window.location.replace("/payment/");
 }
 async function verifyRenewalPayment(){
  paymentResult.hidden=false;
@@ -115,11 +112,9 @@ async function renew(){
  setStatus("Creating your secure renewal checkout…");
  try{
   const result=await api("/subscriptions/renew",{method:"POST",body:JSON.stringify({planId:selectedPlanId.value})});
-  if(!result.checkoutUrl)throw new Error("The payment service did not return a checkout link.");
-  const url=new URL(result.checkoutUrl);
-  if(url.protocol!=="https:"||url.hostname!=="checkout.infinitepay.com.br")throw new Error("The payment service returned an unexpected checkout address.");
-  setStatus("Opening InfinitePay checkout…","online");
-  window.location.assign(url.href);
+  if(result.status!=="awaiting_payment")throw new Error("The payment service did not prepare a checkout session.");
+  setStatus("Opening your payment window…","online");
+  window.location.assign("/payment/");
  }catch(error){
   setStatus(error.message,"error");
   button.disabled=false;
