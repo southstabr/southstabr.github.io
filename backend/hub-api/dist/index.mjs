@@ -5347,7 +5347,7 @@ function buildInfinitePayCheckoutPayload({
     options: {
       single_payment: true,
       valid_until: validUntil,
-      payment_methods_enabled: ["pix", "credit_card"],
+      payment_methods_enabled: ["pix"],
       require_delivery_address: false
     }
   };
@@ -5486,7 +5486,7 @@ function createRegistrationHandler(dependencies) {
       } else {
         if (pending) {
           await client.query(
-            "UPDATE public.payments SET status='rejected',reviewed_at=NOW(),rejection_reason='Registration checkout replaced or expired.' WHERE id=$1 AND status='pending_review'",
+            "UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'",
             [pending.id]
           );
           await client.query(
@@ -5500,7 +5500,7 @@ function createRegistrationHandler(dependencies) {
           [user.id, planId, plan.price_cents, plan.currency]
         );
         const insertedPayment = await client.query(
-          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '48 hours') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
+          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '5 minutes') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
           [user.id, subscription.rows[0].id, orderNsu2, plan.price_cents, plan.currency]
         );
         payment = { ...insertedPayment.rows[0], plan_id: planId, user_id: user.id };
@@ -5638,6 +5638,8 @@ function createPaymentHandlers(dependencies) {
         return { ok: false, reason: "payment_reference_mismatch" };
       return { ok: true, alreadyConfirmed: true, userId: payment.user_id };
     }
+    if (!["pending_review", "expired"].includes(payment.status))
+      return { ok: false, reason: "payment_not_pending" };
     if (payment.provider_invoice_slug && payment.provider_invoice_slug !== invoiceSlug)
       return { ok: false, reason: "invoice_reference_mismatch" };
     const checked = await requestInfinitePayStatus(orderNsu, transactionNsu, invoiceSlug);
@@ -5659,6 +5661,10 @@ function createPaymentHandlers(dependencies) {
         await client.query("COMMIT");
         return sameReference ? { ok: true, alreadyConfirmed: true, userId: row.user_id } : { ok: false, reason: "payment_reference_mismatch" };
       }
+      if (!["pending_review", "expired"].includes(row.status)) {
+        await client.query("ROLLBACK");
+        return { ok: false, reason: "payment_state_changed" };
+      }
       if (row.provider_invoice_slug && row.provider_invoice_slug !== invoiceSlug) {
         await client.query("ROLLBACK");
         return { ok: false, reason: "invoice_reference_mismatch" };
@@ -5668,7 +5674,7 @@ function createPaymentHandlers(dependencies) {
         return { ok: false, reason: "amount_mismatch" };
       }
       const updated = await client.query(
-        "UPDATE public.payments SET status='approved',paid_at=NOW(),payment_confirmed_at=NOW(),provider_transaction_id=$2,provider_invoice_slug=$3,provider_capture_method=$4,provider_paid_amount_cents=$5,provider_receipt_url=$6 WHERE id=$1 AND status='pending_review' RETURNING id",
+        "UPDATE public.payments SET status='approved',paid_at=NOW(),payment_confirmed_at=NOW(),provider_transaction_id=$2,provider_invoice_slug=$3,provider_capture_method=$4,provider_paid_amount_cents=$5,provider_receipt_url=$6 WHERE id=$1 AND status IN ('pending_review','expired') RETURNING id",
         [row.id, transactionNsu, invoiceSlug, String(result.capture_method || captureMethod || "").slice(0, 40), Number(result.paid_amount || result.amount), typeof receiptUrl === "string" && /^https:\/\//.test(receiptUrl) ? receiptUrl : null]
       );
       if (!updated.rowCount) {
@@ -5809,6 +5815,113 @@ function createPaymentHandlers(dependencies) {
     return json2({ ok: true, manualReview: true }, 200);
   }
   return { verifyPayment: verifyPayment2, infinitePayWebhook: infinitePayWebhook2 };
+}
+
+// modules/payment-status.mjs
+function createPaymentStatusHandler(dependencies) {
+  const {
+    pool: pool2,
+    getSessionForRequest: getSessionForRequest2,
+    extendSession: extendSession2,
+    buildSessionCookie: buildSessionCookie2,
+    SESSION_MAX_AGE: SESSION_MAX_AGE2,
+    json: json2
+  } = dependencies;
+  return async function currentPayment2(req, origin) {
+    const browserSession = await getSessionForRequest2(req);
+    if (!browserSession) {
+      return json2({
+        error: "unauthorized",
+        message: "Your payment session has expired. Return to SOUTHSTAR HUB and sign in again."
+      }, 401, origin);
+    }
+    const client = await pool2.connect();
+    let payment = null;
+    try {
+      await client.query("BEGIN");
+      const result = await client.query(
+        "SELECT pay.id,pay.status,pay.amount_cents,pay.due_at,pay.checkout_url,pl.name AS plan_name,u.status AS user_status,NOW() AS server_now FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans pl ON pl.id=sub.plan_id JOIN public.users u ON u.id=pay.user_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+        [browserSession.user_id]
+      );
+      payment = result.rows[0] || null;
+      if (payment && payment.status === "pending_review" && payment.due_at && new Date(payment.due_at).getTime() <= new Date(payment.server_now).getTime()) {
+        await client.query(
+          "UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'",
+          [payment.id]
+        );
+        await client.query(
+          "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=(SELECT subscription_id FROM public.payments WHERE id=$1) AND status='pending_review'",
+          [payment.id]
+        );
+        payment.status = "expired";
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+    if (!payment) {
+      return json2({
+        error: "payment_not_found",
+        message: "No payment session was found for this account."
+      }, 404, origin);
+    }
+    if (payment.status === "approved") {
+      await extendSession2(browserSession.id);
+      await pool2.query(
+        "UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'",
+        [browserSession.user_id]
+      );
+      return json2({
+        ok: true,
+        status: "approved",
+        message: "Payment confirmed. Your SOUTHSTAR membership is active."
+      }, 200, origin, {
+        "Set-Cookie": buildSessionCookie2(browserSession.token, SESSION_MAX_AGE2)
+      });
+    }
+    const retryUrl = payment.user_status === "active" ? "/renewal/" : "/register/";
+    if (payment.status === "expired") {
+      return json2({
+        ok: true,
+        status: "expired",
+        planName: payment.plan_name,
+        amountCents: Number(payment.amount_cents),
+        retryUrl,
+        message: "The five-minute payment window has expired. Create a new checkout to try again."
+      }, 200, origin);
+    }
+    if (payment.status === "pending_review") {
+      if (!payment.checkout_url) {
+        return json2({
+          ok: true,
+          status: "preparing",
+          planName: payment.plan_name,
+          amountCents: Number(payment.amount_cents),
+          dueAt: payment.due_at,
+          serverNow: payment.server_now
+        }, 200, origin);
+      }
+      return json2({
+        ok: true,
+        status: "pending",
+        planName: payment.plan_name,
+        amountCents: Number(payment.amount_cents),
+        dueAt: payment.due_at,
+        serverNow: payment.server_now,
+        checkoutUrl: payment.checkout_url
+      }, 200, origin);
+    }
+    return json2({
+      ok: true,
+      status: "unavailable",
+      retryUrl,
+      message: "This payment is no longer available. Start a new checkout to continue."
+    }, 200, origin);
+  };
 }
 
 // index.mjs
@@ -6056,7 +6169,7 @@ async function createRenewalCheckout(req, origin) {
   }
   if (pendingPayment) {
     await pool.query(
-      "UPDATE public.payments SET status='rejected',reviewed_at=NOW(),rejection_reason='Checkout expired before payment.' WHERE id=$1 AND status='pending_review'",
+      "UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'",
       [pendingPayment.id]
     );
     await pool.query(
@@ -6065,7 +6178,9 @@ async function createRenewalCheckout(req, origin) {
     );
   }
   const orderNsu = "HUB-RENEW-" + randomUUID().replace(/-/g, "").toUpperCase();
-  const validUntil = new Date(Date.now() + 48 * 60 * 60 * 1e3).toISOString();
+  const expiryResult = await pool.query("SELECT NOW()+INTERVAL '5 minutes' AS due_at");
+  const dueAt = expiryResult.rows[0].due_at;
+  const validUntil = new Date(dueAt).toISOString();
   const payload = buildInfinitePayCheckoutPayload({
     handle,
     orderNsu,
@@ -6109,8 +6224,8 @@ async function createRenewalCheckout(req, origin) {
       [user.id, planId, plan.price_cents, plan.currency]
     );
     await client.query(
-      "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,provider_invoice_slug,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,$4,$5,$6,$7,'pending_review',NOW()+INTERVAL '48 hours')",
-      [user.id, subResult.rows[0].id, orderNsu, checkout.invoice_slug || null, checkout.url, plan.price_cents, plan.currency]
+      "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,provider_invoice_slug,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,$4,$5,$6,$7,'pending_review',$8)",
+      [user.id, subResult.rows[0].id, orderNsu, checkout.invoice_slug || null, checkout.url, plan.price_cents, plan.currency, dueAt]
     );
     await client.query(AUDIT_SQL.renewalCheckoutCreated, [user.id, subResult.rows[0].id, planId, orderNsu]);
     await client.query("COMMIT");
@@ -6144,6 +6259,14 @@ var { verifyPayment, infinitePayWebhook } = createPaymentHandlers({
   SESSION_MAX_AGE,
   buildSessionCookie,
   AUDIT_SQL
+});
+var currentPayment = createPaymentStatusHandler({
+  pool,
+  getSessionForRequest,
+  extendSession,
+  buildSessionCookie,
+  SESSION_MAX_AGE,
+  json
 });
 async function login(req, origin) {
   const body = await bodyOf(req);
@@ -6266,6 +6389,7 @@ var index_default = {
       if (req.method === "GET" && path === "/plans") return await plans(origin);
       if (req.method === "POST" && path === "/checkout/create") return await createCheckout(req, origin);
       if (req.method === "POST" && path === "/subscriptions/renew") return await createRenewalCheckout(req, origin);
+      if (req.method === "GET" && path === "/payments/current") return await currentPayment(req, origin);
       if (req.method === "POST" && path === "/payments/verify") return await verifyPayment(req, origin);
       if (req.method === "POST" && path === "/webhooks/infinitepay") return await infinitePayWebhook(req);
       if (req.method === "POST" && path === "/auth/login") return await login(req, origin);
