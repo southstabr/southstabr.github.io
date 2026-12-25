@@ -86,6 +86,25 @@ jobs:
           if (renew.status !== 401) throw new Error("Unauthenticated renewal should return 401; got " + renew.status);
           console.log("Existing live profile and renewal endpoints reject unauthenticated requests.");
           NODE
+      - name: Smoke-test central HUB product authorisation
+        env:
+          HUB_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+        run: |
+          node --input-type=module <<'NODE'
+          const response = await fetch(process.env.HUB_API_URL + "/access/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ systemCode: "DICTIONARY" })
+          });
+          const decision = await response.json();
+          if (response.status !== 401 ||
+              decision.authorized !== false ||
+              decision.reason !== "login_required" ||
+              decision.redirectUrl !== "https://southstabr.github.io/account/") {
+            throw new Error("HUB did not return the expected central denial decision for an unauthenticated visitor.");
+          }
+          console.log("HUB authorisation endpoint denies unauthenticated product access and returns the sign-in destination.");
+          NODE
       - name: Smoke-test published SOUTHSTAR pages
         run: |
           node --input-type=module <<'NODE'
