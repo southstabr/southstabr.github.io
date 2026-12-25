@@ -65,3 +65,17 @@ fieldset:disabled{opacity:.54}fieldset:disabled input{cursor:not-allowed}
 @media(max-width:760px){.access-shell{width:calc(100% - 36px)}.access-hero{min-height:290px;margin-top:42px}.hero-art{right:-100px;width:300px;opacity:.28}.auth-stage{grid-template-columns:1fr;gap:26px;padding:25px 19px}.form-panel{max-width:none;justify-self:stretch}.stage-copy h2{font-size:36px}.access-footer{flex-wrap:wrap}.access-footer>span:nth-child(2){display:none}}
 @media(max-width:460px){.access-hero{min-height:275px}.hero-art{right:-145px}.plan-grid{grid-template-columns:1fr}.plan-card-desc{min-height:0}.plan-price-options{grid-template-columns:repeat(2,minmax(0,1fr))}.form-panel{padding:19px 15px}.payment-return{align-items:flex-start;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Custom validation and selectable plan surfaces. */
+input.is-invalid{border-color:#d79a8e;box-shadow:0 0 0 1px rgba(215,154,142,.12)}
+.plan-card{appearance:none;width:100%;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.plan-card:hover{border-color:rgba(255,255,255,.34);transform:translateY(-2px)}
+.plan-card:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.plan-card[aria-pressed=true]{border-color:#e1e7e8;background:rgba(219,228,230,.1);box-shadow:inset 0 0 0 1px rgba(225,233,235,.12)}
+.plan-card-title strong{font-size:12px}
+.plan-card-price{display:block;margin-top:12px;color:#f0f2f0;font-size:19px;font-weight:800;letter-spacing:-.05em}
+.plan-card-price small{color:#9da7ad;font-size:8px;font-weight:500;letter-spacing:0}
+.plan-card-desc{min-height:28px;margin:7px 0 0;color:#929da4;font-size:8px;line-height:1.7}
+.plan-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09);color:#9ca7ad;font:7px var(--mono);letter-spacing:.08em}
+.plan-card-foot strong{color:#d9e0e2;font:700 8px var(--font)}
+@media(max-width:460px){.plan-grid{grid-template-columns:1fr}.plan-card-desc{min-height:0}}
