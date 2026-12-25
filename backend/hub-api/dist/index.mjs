@@ -5419,7 +5419,10 @@ function createRegistrationHandler(dependencies) {
     buildInfinitePayCheckoutPayload: buildInfinitePayCheckoutPayload2,
     SITE_RETURN_URL: SITE_RETURN_URL2,
     AUDIT_SQL: AUDIT_SQL2,
-    INFINITEPAY_API: INFINITEPAY_API2
+    INFINITEPAY_API: INFINITEPAY_API2,
+    createPendingRegistrationSession: createPendingRegistrationSession2,
+    buildSessionCookie: buildSessionCookie2,
+    PENDING_SESSION_MAX_AGE: PENDING_SESSION_MAX_AGE2
   } = dependencies;
   return async function createCheckout2(req, origin) {
     const body = await bodyOf2(req);
@@ -5471,7 +5474,7 @@ function createRegistrationHandler(dependencies) {
         user = created.rows[0];
       }
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+        "SELECT pay.id,pay.user_id,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
         [user.id]
       );
       const pending = pendingResult.rows[0] || null;
@@ -5498,7 +5501,7 @@ function createRegistrationHandler(dependencies) {
           "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '48 hours') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
           [user.id, subscription.rows[0].id, orderNsu2, plan.price_cents, plan.currency]
         );
-        payment = { ...insertedPayment.rows[0], plan_id: planId };
+        payment = { ...insertedPayment.rows[0], plan_id: planId, user_id: user.id };
         await client.query(AUDIT_SQL2.registrationCreated, [user.id, planId, orderNsu2]);
       }
       await client.query("COMMIT");
@@ -5571,7 +5574,13 @@ function createRegistrationHandler(dependencies) {
       console.error("[hub-api] checkout link persistence failed", { paymentId: payment.id, error: error.message });
       return json2({ error: "checkout_link_save_failed", message: "The account request is saved, but its checkout link could not be attached. Do not pay from another link. Retry the registration with the same username and password." }, 500, origin);
     }
-    return json2({ ok: true, status: "awaiting_payment", checkoutUrl: checkout.url, orderNsu }, 201, origin);
+    const pendingToken = await createPendingRegistrationSession2(payment.user_id);
+    return json2(
+      { ok: true, status: "awaiting_payment", checkoutUrl: checkout.url, orderNsu },
+      201,
+      origin,
+      { "Set-Cookie": buildSessionCookie2(pendingToken, PENDING_SESSION_MAX_AGE2) }
+    );
   };
 }
 
@@ -5669,6 +5678,7 @@ function createPaymentHandlers(dependencies) {
   }
   async function verifyPayment2(req, origin) {
     const body = await bodyOf2(req);
+    const browserSession = await getSessionForRequest(req);
     const result = await confirmInfinitePayPayment(
       typeof body.order_nsu === "string" ? body.order_nsu : "",
       typeof body.transaction_nsu === "string" ? body.transaction_nsu : "",
@@ -5678,7 +5688,16 @@ function createPaymentHandlers(dependencies) {
     );
     if (!result.ok)
       return json2({ ok: false, status: "pending", reason: result.reason, message: "The payment is not yet confirmed. Access will be enabled only after InfinitePay verifies the transaction." }, 409, origin);
-    const token = await createPersistentSession2(result.userId);
+    if (!browserSession)
+      return json2({
+        ok: true,
+        status: "approved",
+        signedIn: false,
+        message: "Payment confirmed and your account is active. Sign in with your username and password to continue."
+      }, 200, origin);
+    if (browserSession.user_id !== result.userId)
+      return json2({ error: "checkout_session_mismatch", message: "This payment belongs to a different account session. Sign in with the account used to create the checkout." }, 403, origin);
+    await extendSession(browserSession.id);
     await pool2.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'", [result.userId]);
     await pool2.query(
       "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'user_signed_in_after_payment','user',$1,jsonb_build_object('provider','infinitepay'))",
@@ -5687,9 +5706,10 @@ function createPaymentHandlers(dependencies) {
     return json2({
       ok: true,
       status: "approved",
+      signedIn: true,
       alreadyConfirmed: !!result.alreadyConfirmed,
       message: "Payment confirmed. Your account is active and you are now signed in."
-    }, 200, origin, { "Set-Cookie": buildSessionCookie2(token, SESSION_MAX_AGE2) });
+    }, 200, origin, { "Set-Cookie": buildSessionCookie2(browserSession.token, SESSION_MAX_AGE2) });
   }
   async function applyNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug, checked) {
     const result = checked?.result || {};
@@ -5829,6 +5849,7 @@ pool.on("error", (error) => console.error("[hub-api] database client error", err
 var ALLOWED_ORIGIN = "https://southstabr.github.io";
 var SESSION_DAYS = 30;
 var SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
+var PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 var INFINITEPAY_API = "https://api.checkout.infinitepay.io";
 var SITE_RETURN_URL = "https://southstabr.github.io/account/?payment=return";
 var RENEWAL_RETURN_URL = "https://southstabr.github.io/renewal/?payment=return";
@@ -5918,6 +5939,30 @@ async function createPersistentSession(userId) {
   );
   return token;
 }
+async function createPendingRegistrationSession(userId) {
+  const token = randomBytes(32).toString("base64url");
+  await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [userId]);
+  await pool.query(
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '48 hours')",
+    [userId, digest(token)]
+  );
+  return token;
+}
+async function getSessionForRequest2(req) {
+  const token = sessionToken(req);
+  if (!token) return null;
+  const result = await pool.query(
+    "SELECT id,user_id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+    [digest(token)]
+  );
+  return result.rows[0] ? { ...result.rows[0], token } : null;
+}
+async function extendSession2(sessionId) {
+  await pool.query(
+    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '30 days' WHERE id=$1 AND revoked_at IS NULL",
+    [sessionId]
+  );
+}
 function clientAddress(req) {
   const forwarded = req.headers.get("x-forwarded-for") || "";
   return (req.headers.get("cf-connecting-ip") || forwarded.split(",")[0] || "unknown").trim().slice(0, 100) || "unknown";
@@ -5997,7 +6042,10 @@ var createCheckout = createRegistrationHandler({
   buildInfinitePayCheckoutPayload,
   SITE_RETURN_URL,
   AUDIT_SQL,
-  INFINITEPAY_API
+  INFINITEPAY_API,
+  createPendingRegistrationSession,
+  buildSessionCookie,
+  PENDING_SESSION_MAX_AGE
 });
 async function createRenewalCheckout(req, origin) {
   const user = await identity(req);
@@ -6121,7 +6169,8 @@ var { verifyPayment, infinitePayWebhook } = createPaymentHandlers({
   bodyOf,
   json,
   INFINITEPAY_API,
-  createPersistentSession,
+  getSessionForRequest: getSessionForRequest2,
+  extendSession: extendSession2,
   SESSION_MAX_AGE,
   buildSessionCookie,
   AUDIT_SQL
