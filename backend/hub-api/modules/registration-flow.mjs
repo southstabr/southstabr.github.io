@@ -112,7 +112,9 @@ export function createRegistrationHandler(dependencies) {
       }
     
       if (existingCheckout) {
-        return json({ok:true,status:"awaiting_payment",existing:true,checkoutUrl:existingCheckout,orderNsu:payment.provider_order_id},200,origin);
+        const pendingToken = await createPendingRegistrationSession(payment.user_id);
+        return json({ok:true,status:"awaiting_payment",existing:true,checkoutUrl:existingCheckout,orderNsu:payment.provider_order_id},200,origin,
+          {"Set-Cookie":buildSessionCookie(pendingToken,PENDING_SESSION_MAX_AGE)});
       }
     
       // Claim the persisted order before calling InfinitePay. Retries reuse the same order NSU and payload.
@@ -122,8 +124,11 @@ export function createRegistrationHandler(dependencies) {
       );
       if (!claim.rowCount) {
         const current = await pool.query("SELECT checkout_url,provider_order_id FROM public.payments WHERE id=$1",[payment.id]);
-        if (current.rows[0]?.checkout_url)
-          return json({ok:true,status:"awaiting_payment",existing:true,checkoutUrl:current.rows[0].checkout_url,orderNsu:current.rows[0].provider_order_id},200,origin);
+        if (current.rows[0]?.checkout_url) {
+          const pendingToken = await createPendingRegistrationSession(payment.user_id);
+          return json({ok:true,status:"awaiting_payment",existing:true,checkoutUrl:current.rows[0].checkout_url,orderNsu:current.rows[0].provider_order_id},200,origin,
+            {"Set-Cookie":buildSessionCookie(pendingToken,PENDING_SESSION_MAX_AGE)});
+        }
         return json({error:"checkout_in_progress",message:"Your account request is saved and the secure checkout is being prepared. Please wait briefly and try again."},409,origin);
       }
     

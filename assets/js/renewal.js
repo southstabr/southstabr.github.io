@@ -79,6 +79,13 @@ async function verifyRenewalPayment(){
    receipt_url:params.get("receipt_url")||"",
    capture_method:params.get("capture_method")||""
   })});
+  if(result.signedIn===false){
+   setMessage("Payment confirmed","Your membership is active. This browser could not restore the previous session, so sign in to continue.","success");
+   setStatus("Payment verified. Sign in to continue.","online");
+   document.querySelector("#retry-verification").hidden=true;
+   window.history.replaceState({},document.title,window.location.pathname);
+   return;
+  }
   const updated=await api("/auth/me");
   if(updated.access?.status==="active"){
    setMessage("Payment confirmed","Your SOUTHSTAR membership is active again. Returning to your personal space.","success");
@@ -90,9 +97,15 @@ async function verifyRenewalPayment(){
   }
   throw new Error("The payment was confirmed, but the membership period has not appeared yet. Check again in a moment.");
  }catch(error){
-  setMessage("Payment not confirmed yet",error.message||"Your access will return once InfinitePay confirms this payment.");
-  setStatus("Access remains paused until the payment is verified.","error");
-  document.querySelector("#retry-verification").hidden=false;
+  if(error.status===403 && error.code==="checkout_session_mismatch"){
+   setMessage("Payment confirmed",error.message+" Sign in with the correct account to continue.","success");
+   setStatus("Payment verified. Account sign-in is required.","online");
+   document.querySelector("#retry-verification").hidden=true;
+  }else{
+   setMessage("Payment not confirmed yet",error.message||"Your access will return once InfinitePay confirms this payment.");
+   setStatus("Access remains paused until the payment is verified.","error");
+   document.querySelector("#retry-verification").hidden=false;
+  }
  }
 }
 async function renew(){

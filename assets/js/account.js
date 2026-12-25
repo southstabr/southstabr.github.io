@@ -68,6 +68,13 @@ async function verifyCheckoutReturn(){
       receipt_url:params.get("receipt_url")||"",
       capture_method:params.get("capture_method")||""
     })});
+    if(result.signedIn===false){
+      title.textContent="Payment confirmed";
+      copy.textContent=(result.message||"Your account is active.")+" Continue to sign in with your username and password.";
+      setStatus("Payment verified. Sign in to continue.","online");
+      window.history.replaceState({},document.title,window.location.pathname);
+      return;
+    }
     const profile=await api("/auth/me");
     if(profile.access?.status==="active"){
       title.textContent="Payment confirmed";
@@ -79,9 +86,15 @@ async function verifyCheckoutReturn(){
     }
     throw new Error("The payment is confirmed, but account access is not yet active. Please sign in again.");
   }catch(error){
-    title.textContent="Payment is being checked";
-    copy.textContent=error.message||"Your account will activate automatically once InfinitePay confirms the payment.";
-    setStatus(copy.textContent,"error");
+    if(error.status===403 && error.code==="checkout_session_mismatch"){
+      title.textContent="Payment confirmed";
+      copy.textContent=error.message+" Sign in with the correct account to continue.";
+      setStatus("Payment verified. Account sign-in is required.","online");
+    }else{
+      title.textContent="Payment is being checked";
+      copy.textContent=error.message||"Your account will activate automatically once InfinitePay confirms the payment.";
+      setStatus(copy.textContent,"error");
+    }
   }finally{
     window.history.replaceState({},document.title,window.location.pathname);
   }
