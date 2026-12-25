@@ -59,6 +59,8 @@ The InfinitePay webhook is unsigned. Positive `paid` / `settled` notifications a
 
 InfinitePay's Checkout API creates one-time payments. Monthly memberships are renewed manually; this implementation does not claim to provide automatic recurring collection.
 
+InfinitePay's Checkout API always leaves credit card available. `payment_methods_enabled: ["pix"]` explicitly enables Pix; it does not disable the provider's card option. The customer can use Pix from any Brazilian bank or supported app by scanning the provider-hosted QR Code or copying its Pix code.
+
 ## Modules
 
 - `modules/registration-flow.mjs`: username registration, transactional pending records, checkout claim and link creation.
