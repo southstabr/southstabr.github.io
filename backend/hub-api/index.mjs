@@ -10,6 +10,7 @@ const ALLOWED_ORIGIN = "https://southstabr.github.io";
 const SESSION_HOURS = 8;
 const INFINITEPAY_API = "https://api.checkout.infinitepay.io";
 const SITE_RETURN_URL = "https://southstabr.github.io/account/?payment=return";
+const RENEWAL_RETURN_URL = "https://southstabr.github.io/renewal/?payment=return";
 
 function json(body, status = 200, origin = null) {
   const headers = {
@@ -165,6 +166,123 @@ async function createCheckout(req, origin) {
     return json({error:"checkout_record_failed",message:"The checkout was created, but we could not save the account request. Please contact support before paying."},500,origin);
   } finally { client.release(); }
 }
+async function createRenewalCheckout(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({error:"unauthorized",message:"Sign in again to renew your SOUTHSTAR membership."},401,origin);
+  const body = await bodyOf(req);
+  const planId = typeof body.planId==="string" ? body.planId : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId))
+    return json({error:"invalid_plan",message:"Choose one of the available monthly plans."},400,origin);
+
+  const apiKey = process.env.INFINITEPAY_API_KEY;
+  const handle = process.env.INFINITEPAY_HANDLE;
+  if (!apiKey || !handle) return json({error:"payment_unavailable",message:"Online payments are temporarily unavailable."},503,origin);
+
+  const planResult = await pool.query(
+    "SELECT id,name,price_cents,currency,billing_interval FROM public.plans WHERE id=$1 AND is_active=TRUE LIMIT 1",
+    [planId]
+  );
+  const plan = planResult.rows[0];
+  if (!plan || plan.billing_interval!=="monthly" || plan.currency!=="BRL" || Number(plan.price_cents)<100)
+    return json({error:"plan_unavailable",message:"Choose a valid available monthly plan."},409,origin);
+
+  const current = await pool.query(
+    "SELECT sub.id FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND EXISTS (SELECT 1 FROM public.payments pay WHERE pay.subscription_id=sub.id AND pay.status='approved') ORDER BY sub.current_period_end DESC LIMIT 1",
+    [user.id]
+  );
+  if (current.rowCount)
+    return json({error:"subscription_still_active",message:"Your current membership is still active. You can renew after its end date."},409,origin);
+
+  const pending = await pool.query(
+    "SELECT pay.id,pay.checkout_url,pay.due_at,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1",
+    [user.id]
+  );
+  const pendingPayment = pending.rows[0];
+  if (pendingPayment?.checkout_url && (!pendingPayment.due_at || new Date(pendingPayment.due_at).getTime()>Date.now())) {
+    return json({
+      ok:true,status:"awaiting_payment",existing:true,checkoutUrl:pendingPayment.checkout_url,
+      pendingPlan:{id:pendingPayment.plan_id,name:pendingPayment.plan_name}
+    },200,origin);
+  }
+
+  if (pendingPayment) {
+    await pool.query(
+      "UPDATE public.payments SET status='rejected',reviewed_at=NOW(),rejection_reason='Checkout expired before payment.' WHERE id=$1 AND status='pending_review'",
+      [pendingPayment.id]
+    );
+    await pool.query(
+      "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=(SELECT subscription_id FROM public.payments WHERE id=$1)",
+      [pendingPayment.id]
+    );
+  }
+
+  const orderNsu = "HUB-RENEW-" + randomUUID().replace(/-/g,"").toUpperCase();
+  const validUntil = new Date(Date.now()+48*60*60*1000).toISOString();
+  const payload = {
+    handle,
+    order_nsu:orderNsu,
+    redirect_url:RENEWAL_RETURN_URL,
+    webhook:{
+      url:"https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/infinitepay",
+      events:["paid","settled","refunded","canceled","payment_failed"]
+    },
+    items:[{quantity:1,price:Number(plan.price_cents),description:"SOUTHSTAR HUB — "+plan.name+" monthly renewal"}],
+    options:{single_payment:true,valid_until:validUntil,payment_methods_enabled:["pix","credit_card"]}
+  };
+  let checkout;
+  try {
+    const response = await fetch(INFINITEPAY_API+"/links",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","X-Api-Key":apiKey},
+      body:JSON.stringify(payload),
+      signal:AbortSignal.timeout(15000)
+    });
+    const result = await response.json().catch(()=>({}));
+    if (!response.ok || typeof result.url!=="string" || !/^https:\/\//.test(result.url)) {
+      console.error("[hub-api] InfinitePay renewal link creation failed",response.status,JSON.stringify(result).slice(0,1000));
+      return json({error:"checkout_creation_failed",message:"We could not create your renewal payment. Please try again shortly."},502,origin);
+    }
+    checkout = result;
+  } catch (error) {
+    console.error("[hub-api] InfinitePay renewal request failed",error.message);
+    return json({error:"checkout_unavailable",message:"The payment service did not respond. Please try again shortly."},502,origin);
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT id FROM public.users WHERE id=$1 FOR UPDATE",[user.id]);
+    const activeAgain = await client.query(
+      "SELECT id FROM public.subscriptions WHERE user_id=$1 AND status='active' AND current_period_end>NOW() LIMIT 1",
+      [user.id]
+    );
+    if (activeAgain.rowCount) {
+      await client.query("ROLLBACK");
+      return json({error:"subscription_still_active",message:"Your current membership is still active."},409,origin);
+    }
+    const subResult = await client.query(
+      "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency) VALUES($1,$2,'pending_review',$3,$4) RETURNING id",
+      [user.id,planId,plan.price_cents,plan.currency]
+    );
+    await client.query(
+      "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,provider_invoice_slug,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,$4,$5,$6,$7,'pending_review',NOW()+INTERVAL '48 hours')",
+      [user.id,subResult.rows[0].id,orderNsu,checkout.invoice_slug||null,checkout.url,plan.price_cents,plan.currency]
+    );
+    await client.query(
+      "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'membership_renewal_checkout_created','subscription',$2,jsonb_build_object('plan_id',$3::text,'provider','infinitepay','order_nsu',$4))",
+      [user.id,subResult.rows[0].id,planId,orderNsu]
+    );
+    await client.query("COMMIT");
+    return json({ok:true,status:"awaiting_payment",checkoutUrl:checkout.url,orderNsu},201,origin);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(()=>{});
+    console.error("[hub-api] renewal record failed",error.message);
+    return json({error:"renewal_record_failed",message:"The renewal checkout was created, but we could not save it. Please contact support before paying."},500,origin);
+  } finally {
+    client.release();
+  }
+}
+
 async function confirmInfinitePayPayment(orderNsu, transactionNsu, invoiceSlug, receiptUrl, captureMethod) {
   if (!orderNsu || !transactionNsu || !invoiceSlug) return {ok:false,reason:"missing_payment_reference"};
   const existing = await pool.query(
@@ -292,22 +410,36 @@ async function login(req, origin) {
 async function me(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error:"unauthorized",message:"Your session is invalid or has expired." },401,origin);
+
   const access = await pool.query(
-    "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.payments pay ON pay.subscription_id=sub.id JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=$1 AND sub.status='active' AND pay.status='approved' AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) AND s.is_active=TRUE ORDER BY s.name",
+    "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.payments pay ON pay.subscription_id=sub.id JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=$1 AND sub.status='active' AND pay.status='approved' AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
     [user.id]
   );
   const subscription = await pool.query(
-    "SELECT sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id WHERE sub.user_id=$1 ORDER BY sub.created_at DESC LIMIT 1",
+    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id WHERE sub.user_id=$1 AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
+    [user.id]
+  );
+  const pending = await pool.query(
+    "SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC LIMIT 1",
+    [user.id]
+  );
+  const accessCheck = await pool.query(
+    "SELECT EXISTS (SELECT 1 FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND EXISTS (SELECT 1 FROM public.payments pay WHERE pay.subscription_id=sub.id AND pay.status='approved')) AS active",
     [user.id]
   );
   const activity = await pool.query(
     "SELECT event_type,entity_type,details,created_at FROM public.audit_log WHERE actor_user_id=$1 ORDER BY created_at DESC LIMIT 8",
     [user.id]
   );
+  const hasAccess = accessCheck.rows[0]?.active===true;
+  const pendingCheckout = pending.rows[0] || null;
+  const accessStatus = hasAccess ? "active" : pendingCheckout ? "payment_pending" : "renewal_due";
   return json({
     user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at},
+    access:{status:accessStatus,validUntil:hasAccess?subscription.rows[0]?.current_period_end??null:null},
     subscription:subscription.rows[0] || null,
-    systems:access.rows,
+    pendingCheckout,
+    systems:hasAccess?access.rows:[],
     recentActivity:activity.rows
   },200,origin);
 }
@@ -354,6 +486,7 @@ export default {
       }
       if (req.method==="GET" && path==="/plans") return await plans(origin);
       if (req.method==="POST" && path==="/checkout/create") return await createCheckout(req,origin);
+      if (req.method==="POST" && path==="/subscriptions/renew") return await createRenewalCheckout(req,origin);
       if (req.method==="POST" && path==="/payments/verify") return await verifyPayment(req,origin);
       if (req.method==="POST" && path==="/webhooks/infinitepay") return await infinitePayWebhook(req);
       if (req.method==="POST" && path==="/auth/login") return await login(req,origin);
