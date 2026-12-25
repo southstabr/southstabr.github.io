@@ -36,6 +36,12 @@ Sessions are opaque random values. Only their SHA-256 digests are stored in Post
 
 The cookie uses CHIPS partitioning because the Pages origin and Neon Function origin differ. The browser must support partitioned cookies and credentialed CORS. A browser that blocks the session cookie can still have its payment confirmed by the server, but must sign in manually afterwards.
 
+## Security and payment-event limitations
+
+Login errors use the same public response for an unknown username, a wrong password, and an inactive account. A dummy Scrypt hash makes the server perform a comparable password-verification operation when the username does not exist. Login failures are rate-limited using a SHA-256 key derived from the normalized username and client address; raw usernames, addresses, passwords and tokens are not stored in the rate-limit table.
+
+The InfinitePay webhook is unsigned. Positive `paid` / `settled` notifications are confirmed independently through `payment_check` before activation. Negative `refunded`, `canceled`, and `payment_failed` notifications are recorded in `payment_events` as `manual_review`; they do not automatically alter payment or entitlement state. The documented `payment_check` response exposes `paid: true/false`, but `paid: false` is not a specific, independently verifiable refund status. A refund or cancellation therefore requires a separate operator review before access is revoked.
+
 ## Registration and payment invariants
 
 1. The browser sends a plan ID, not a price.
