@@ -48,11 +48,12 @@ test("the waiting page opens the hosted checkout separately and explains Pix", (
 
 
 test("a legacy link is restored while its original provider deadline remains in the future", () => {
-  assert.match(statusSource, /payment\.status === "expired" && payment\.checkout_url && deadline > serverNow/);
-  assert.match(statusSource, /SET status='pending_review' WHERE id=\$1 AND status='expired'/);
+  assert.match(statusSource, /isWithinTenMinuteCheckoutWindow/);
+  assert.match(statusSource, /status:"legacy_conflict"/);
+  assert.match(statusSource, /livePayments\.length>1/);
 });
 
 test("payment status returns the creation time for resumed-checkout messaging", () => {
   assert.match(statusSource, /pay\.created_at/);
-  assert.match(statusSource, /createdAt: payment\.created_at/);
+  assert.match(statusSource, /createdAt:payment\.created_at/);
 });

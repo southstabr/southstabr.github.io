@@ -1,4 +1,4 @@
-import { PAYMENT_WINDOW_MINUTES, CHECKOUT_ATTEMPT_RETRY_SECONDS } from "./payment-window.mjs";
+import { PAYMENT_WINDOW_MINUTES, CHECKOUT_ATTEMPT_RETRY_SECONDS, isWithinTenMinuteCheckoutWindow } from "./payment-window.mjs";
 
 export function createRenewalHandler(dependencies) {
   const {
@@ -54,15 +54,20 @@ export function createRenewalHandler(dependencies) {
       }
 
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,pay.user_id,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+        "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,pay.user_id,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
         [user.id]
       );
-      const pending = pendingResult.rows[0] || null;
-
-      if (pending && !pending.due_at) {
+      const livePayments = pendingResult.rows;
+      const legacyOrDuplicateCheckout = livePayments.length > 1 ||
+        livePayments.some(row => !isWithinTenMinuteCheckoutWindow(row.created_at,row.due_at));
+      if (legacyOrDuplicateCheckout) {
         await client.query("ROLLBACK");
-        return json({error:"legacy_payment_requires_review",message:"An earlier payment link has no recorded expiry. It must be reviewed before another checkout can be created, to prevent duplicate charges."},409,origin);
+        return json({
+          error:"legacy_checkout_conflict",
+          message:"An earlier payment link is still active outside the HUB's ten-minute payment policy. InfinitePay does not let the HUB shorten or cancel an issued link. To prevent duplicate charges, a new checkout is blocked until the earlier link expires or is disabled by the payment provider."
+        },409,origin);
       }
+      const pending = livePayments[0] || null;
 
       if (pending) {
         // An issued provider link cannot be shortened or cancelled by this API. Keep one order active.

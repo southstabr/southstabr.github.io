@@ -54,3 +54,10 @@ test("new registration orders use the shared ten-minute window", async () => {
   assert.match(windowSource, /PAYMENT_WINDOW_MINUTES = 10/);
   assert.match(registrationRoute, /clock_timestamp\(\)\+\(\$1::int\*INTERVAL '1 minute'\)/);
 });
+
+
+test("registration blocks long-lived and duplicate provider links without reusing them", () => {
+  assert.match(registrationRoute, /livePayments\.length > 1/);
+  assert.match(registrationRoute, /legacy_checkout_conflict/);
+  assert.match(registrationRoute, /isWithinTenMinuteCheckoutWindow/);
+});

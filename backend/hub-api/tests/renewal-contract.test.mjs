@@ -23,3 +23,10 @@ test("a new renewal receives the shared ten-minute deadline", async () => {
   assert.match(windowSource, /PAYMENT_WINDOW_MINUTES = 10/);
   assert.match(source, /clock_timestamp\(\)\+\(\$1::int\*INTERVAL '1 minute'\)/);
 });
+
+
+test("renewal blocks long-lived and duplicate provider links without reusing them", () => {
+  assert.match(source, /livePayments\.length>1/);
+  assert.match(source, /legacy_checkout_conflict/);
+  assert.match(source, /isWithinTenMinuteCheckoutWindow/);
+});
