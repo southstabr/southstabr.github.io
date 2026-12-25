@@ -142,3 +142,12 @@ a.project-card:hover .card-arrow { transform: translate(3px, -3px); }
   .site-footer { min-height: 105px; flex-wrap: wrap; padding: 22px 20px; }.footer-note { order: 3; width: 100%; }.footer-copy { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+/* HUB account entry points */
+.account-actions { display: flex; align-items: center; gap: 18px; }
+.account-link { color: #c7cdd2; font-size: 11px; font-weight: 700; transition: color .2s ease; }
+.account-link:hover { color: #fff; }
+.account-button { display: inline-flex; align-items: center; gap: 13px; min-height: 38px; padding: 0 14px; border: 1px solid rgba(255,255,255,.42); color: #f0f1ef; font-size: 10px; font-weight: 800; transition: background .2s ease, color .2s ease, border-color .2s ease; }
+.account-button:hover { background: #f0f1ef; color: #101214; border-color: #f0f1ef; }
+.account-button span { font-size: 14px; }
+@media (max-width: 640px) { .account-actions { gap: 12px; } .account-link { font-size: 10px; } .account-button { min-height: 34px; padding: 0 10px; font-size: 9px; } }
