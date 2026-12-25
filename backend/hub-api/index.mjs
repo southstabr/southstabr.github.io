@@ -462,6 +462,7 @@ export default {
       if (req.method==="GET" && path==="/plans") return await plans(origin);
       if (req.method==="POST" && path==="/checkout/create") return await createCheckout(req,origin);
       if (req.method==="POST" && path==="/subscriptions/renew") return await createRenewalCheckout(req,origin);
+      // The account payment screen reads only the authenticated user’s latest InfinitePay order.
       if (req.method==="GET" && path==="/payments/current") return await currentPayment(req,origin);
       if (req.method==="POST" && path==="/payments/verify") return await verifyPayment(req,origin);
       if (req.method==="POST" && path==="/webhooks/infinitepay") return await infinitePayWebhook(req);
