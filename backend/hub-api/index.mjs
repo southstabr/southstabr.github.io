@@ -243,11 +243,11 @@ async function createRenewalCheckout(req, origin) {
     return json({error:"subscription_still_active",message:"Your current membership is still active. You can renew after its end date."},409,origin);
 
   const pending = await pool.query(
-    "SELECT pay.id,pay.checkout_url,pay.due_at,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1",
+    "SELECT pay.id,pay.provider_order_id,pay.checkout_url,pay.due_at,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status='pending_review' AND sub.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1",
     [user.id]
   );
   const pendingPayment = pending.rows[0];
-  if (pendingPayment?.checkout_url && (!pendingPayment.due_at || new Date(pendingPayment.due_at).getTime()>Date.now())) {
+  if (pendingPayment?.provider_order_id?.startsWith("HUB-RENEW10-") && pendingPayment.checkout_url && (!pendingPayment.due_at || new Date(pendingPayment.due_at).getTime()>Date.now())) {
     return json({
       ok:true,status:"awaiting_payment",existing:true,checkoutUrl:pendingPayment.checkout_url,
       pendingPlan:{id:pendingPayment.plan_id,name:pendingPayment.plan_name}
@@ -265,7 +265,7 @@ async function createRenewalCheckout(req, origin) {
     );
   }
 
-  const orderNsu = "HUB-RENEW-" + randomUUID().replace(/-/g,"").toUpperCase();
+  const orderNsu = "HUB-RENEW10-" + randomUUID().replace(/-/g,"").toUpperCase();
   const expiryResult = await pool.query("SELECT NOW()+INTERVAL '10 minutes' AS due_at");
   const dueAt = expiryResult.rows[0].due_at;
   const validUntil = new Date(dueAt).toISOString();
