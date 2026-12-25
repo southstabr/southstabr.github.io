@@ -65,7 +65,7 @@ export function createRegistrationHandler(dependencies) {
         }
     
         const pendingResult = await client.query(
-          "SELECT pay.id,pay.user_id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
+          "SELECT pay.id,pay.user_id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
           [user.id]
         );
         const livePayments = pendingResult.rows;
@@ -79,6 +79,14 @@ export function createRegistrationHandler(dependencies) {
           },409,origin);
         }
         const pending = livePayments[0] || null;
+
+        if (pending && pending.plan_id !== planId) {
+          await client.query("ROLLBACK");
+          return json({
+            error:"checkout_plan_locked",
+            message:"An existing " + pending.plan_name + " checkout is still active. Complete it or wait for its original expiry before choosing another plan."
+          },409,origin);
+        }
 
         if (pending) {
           // Keep an issued provider link until its own deadline. A plan or NSU-prefix change cannot invalidate it.

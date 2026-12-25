@@ -30,3 +30,9 @@ test("renewal blocks long-lived and duplicate provider links without reusing the
   assert.match(source, /legacy_checkout_conflict/);
   assert.match(source, /isWithinTenMinuteCheckoutWindow/);
 });
+
+
+test("renewal cannot silently reuse a live checkout for a different plan", () => {
+  assert.match(source, /pending\.plan_id !== planId/);
+  assert.match(source, /checkout_plan_locked/);
+});

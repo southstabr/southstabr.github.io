@@ -61,3 +61,9 @@ test("registration blocks long-lived and duplicate provider links without reusin
   assert.match(registrationRoute, /legacy_checkout_conflict/);
   assert.match(registrationRoute, /isWithinTenMinuteCheckoutWindow/);
 });
+
+
+test("registration cannot silently reuse a live checkout for a different plan", () => {
+  assert.match(registrationRoute, /pending\.plan_id !== planId/);
+  assert.match(registrationRoute, /checkout_plan_locked/);
+});

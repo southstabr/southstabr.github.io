@@ -69,6 +69,14 @@ export function createRenewalHandler(dependencies) {
       }
       const pending = livePayments[0] || null;
 
+      if (pending && pending.plan_id !== planId) {
+        await client.query("ROLLBACK");
+        return json({
+          error:"checkout_plan_locked",
+          message:"An existing " + pending.plan_name + " checkout is still active. Complete it or wait for its original expiry before choosing another plan."
+        },409,origin);
+      }
+
       if (pending) {
         // An issued provider link cannot be shortened or cancelled by this API. Keep one order active.
         if (pending.status === "expired") {
