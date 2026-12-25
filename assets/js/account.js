@@ -52,8 +52,14 @@ form.addEventListener("submit",async event=>{
  try{
   const result=await api("/auth/login",{method:"POST",body:JSON.stringify({username,password})});
   sessionStorage.setItem(TOKEN_KEY,result.accessToken);
-  setStatus("Signed in. Opening your personal space…","online");
-  window.location.replace("/dashboard/");
+  const profile=await api("/auth/me");
+  if(profile.access?.status==="active"){
+   setStatus("Signed in. Opening your personal space…","online");
+   window.location.replace("/dashboard/");
+  }else{
+   setStatus("Your membership needs renewal. Opening the renewal page…","error");
+   window.location.replace("/renewal/");
+  }
  }catch(error){
   if(error.code==="account_pending")setMessage("Your payment is still awaiting confirmation. Your account will become available once InfinitePay verifies it.","error");
   else setMessage(error.message,"error");
@@ -95,8 +101,11 @@ async function verifyCheckoutReturn(){
  if(params.get("mode")==="register"){window.location.replace("/register/");return;}
  if(params.get("payment")==="return"){await verifyCheckoutReturn();return;}
  if(sessionStorage.getItem(TOKEN_KEY)){
-  try{await api("/auth/me");window.location.replace("/dashboard/");return;}
-  catch{sessionStorage.removeItem(TOKEN_KEY);}
+  try{
+   const profile=await api("/auth/me");
+   window.location.replace(profile.access?.status==="active"?"/dashboard/":"/renewal/");
+   return;
+  }catch{sessionStorage.removeItem(TOKEN_KEY);}
  }
  setStatus("Your account is ready when you are.");
 })();
