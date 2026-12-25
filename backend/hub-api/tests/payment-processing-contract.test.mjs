@@ -24,11 +24,12 @@ test("payment return parameters cannot create a browser session without a matchi
   assert.match(source,/extendSession\(browserSession\.id\)/);
 });
 
-test("negative webhook changes entitlements only after provider verification",()=>{
-  assert.match(source,/checked\?\.httpOk !== true \|\| result\.success !== true \|\| result\.paid !== false/);
-  assert.match(source,/invoiceSlug,checked\)/);
-  assert.match(source,/UPDATE public\.subscriptions SET status='canceled'/);
-  assert.match(source,/processing_status/);
+test("negative webhook events are recorded for review without changing entitlements",()=>{
+  assert.match(source,/reviewNegativeInfinitePayEvent/);
+  assert.match(source,/requestInfinitePayStatus\(payment\.provider_order_id,transactionNsu,invoiceSlug\)/);
+  assert.match(source,/negative_event_requires_manual_review/);
+  assert.match(source,/processing_status='manual_review'/);
+  assert.doesNotMatch(source,/UPDATE public\.subscriptions SET status='canceled'/);
 });
 
 
@@ -39,9 +40,3 @@ test("payment handler factory binds the browser session dependencies it calls",(
 });
 
 
-test("unsigned negative webhook events never revoke access based only on paid=false",()=>{
-  assert.match(source,/negative_event_requires_manual_review/);
-  assert.match(source,/processing_status='manual_review'/);
-  assert.doesNotMatch(source,/applyNegativeInfinitePayEvent/);
-  assert.doesNotMatch(source,/UPDATE public\\.subscriptions SET status='canceled'/);
-});
