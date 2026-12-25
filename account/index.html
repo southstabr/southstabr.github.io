@@ -58,6 +58,24 @@
 <div><span class="stage-index">PAYMENT UPDATE</span><h2 id="return-title">Checking your payment</h2><p id="return-copy">The HUB is checking the payment directly with InfinitePay.</p></div>
 <a class="stage-link" href="/account/">Continue to sign in <span>↗</span></a>
 </section>
+<section class="payment-return payment-wait" id="payment-pending" hidden aria-live="polite">
+<div class="payment-wait-content">
+<span class="stage-index">SOUTHSTAR HUB / SECURE PAYMENT</span>
+<h2 id="payment-title">Complete your payment</h2>
+<p id="payment-copy">Your checkout is being prepared. Keep this page open while you complete payment.</p>
+<div class="payment-wait-summary">
+<div><span>AMOUNT DUE</span><strong id="payment-amount">—</strong></div>
+<div class="payment-wait-time"><span>TIME REMAINING</span><strong id="payment-countdown">05:00</strong></div>
+</div>
+<div class="payment-progress" aria-hidden="true"><span id="payment-progress-fill"></span></div>
+<a id="checkout-link" class="submit-button" href="#" target="_blank" rel="noopener noreferrer" hidden>
+<span>Open InfinitePay checkout</span><span aria-hidden="true">↗</span>
+</a>
+<p class="payment-instructions" id="payment-instructions">On the InfinitePay page, choose Pix. Scan its QR Code or copy the Pix code into any banking app that supports Pix.</p>
+<div class="payment-state" id="payment-state" role="status" aria-live="polite"><span class="state-dot"></span><span id="payment-state-text">Connecting to the payment service…</span></div>
+<a id="retry-link" class="stage-link" href="/register/" hidden>Start a new payment <span>↗</span></a>
+</div>
+</section>
 <footer class="access-footer">
 <a class="footer-brand" href="/"><img src="../assets/brand/mark.svg" alt="" width="22" height="22"><span>SOUTHSTAR</span></a>
 <span>Independent ideas. Thoughtfully made.</span><span>© <span id="year">2026</span></span>
