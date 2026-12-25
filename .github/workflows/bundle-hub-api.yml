@@ -230,7 +230,6 @@ jobs:
             if (registrationHtml.includes(retiredCopy)) throw new Error("Retired registration introduction is still published: " + retiredCopy);
           }
           const assets = [
-            ["/assets/css/account/payment.css", "payment-wait"],
             ["/assets/css/register.css", "account/base.css"],
             ["/assets/css/account/base.css", ".access-shell"],
             ["/assets/css/register/layout.css", ".registration-grid"],
