@@ -35,6 +35,9 @@ export function createPaymentHandlers(dependencies) {
         return {ok:false,reason:"payment_reference_mismatch"};
       return {ok:true,alreadyConfirmed:true,userId:payment.user_id};
     }
+    // A verified payment is honoured even if its local five-minute deadline has just passed.
+    if (!["pending_review","expired"].includes(payment.status))
+      return {ok:false,reason:"payment_not_pending"};
     if (payment.provider_invoice_slug && payment.provider_invoice_slug !== invoiceSlug)
       return {ok:false,reason:"invoice_reference_mismatch"};
   
@@ -58,6 +61,10 @@ export function createPaymentHandlers(dependencies) {
         await client.query("COMMIT");
         return sameReference ? {ok:true,alreadyConfirmed:true,userId:row.user_id} : {ok:false,reason:"payment_reference_mismatch"};
       }
+      if (!["pending_review","expired"].includes(row.status)) {
+        await client.query("ROLLBACK");
+        return {ok:false,reason:"payment_state_changed"};
+      }
       if (row.provider_invoice_slug && row.provider_invoice_slug !== invoiceSlug) {
         await client.query("ROLLBACK");
         return {ok:false,reason:"invoice_reference_mismatch"};
@@ -67,7 +74,7 @@ export function createPaymentHandlers(dependencies) {
         return {ok:false,reason:"amount_mismatch"};
       }
       const updated = await client.query(
-        "UPDATE public.payments SET status='approved',paid_at=NOW(),payment_confirmed_at=NOW(),provider_transaction_id=$2,provider_invoice_slug=$3,provider_capture_method=$4,provider_paid_amount_cents=$5,provider_receipt_url=$6 WHERE id=$1 AND status='pending_review' RETURNING id",
+        "UPDATE public.payments SET status='approved',paid_at=NOW(),payment_confirmed_at=NOW(),provider_transaction_id=$2,provider_invoice_slug=$3,provider_capture_method=$4,provider_paid_amount_cents=$5,provider_receipt_url=$6 WHERE id=$1 AND status IN ('pending_review','expired') RETURNING id",
         [row.id,transactionNsu,invoiceSlug,String(result.capture_method || captureMethod || "").slice(0,40),Number(result.paid_amount || result.amount),typeof receiptUrl==="string" && /^https:\/\//.test(receiptUrl)?receiptUrl:null]
       );
       if (!updated.rowCount) {
