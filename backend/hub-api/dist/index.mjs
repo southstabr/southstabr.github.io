@@ -5410,6 +5410,12 @@ function webhookPayloadHash(body) {
 // modules/payment-window.mjs
 var PAYMENT_WINDOW_MINUTES = 10;
 var CHECKOUT_ATTEMPT_RETRY_SECONDS = 90;
+var PAYMENT_WINDOW_TOLERANCE_MS = 5e3;
+function isWithinTenMinuteCheckoutWindow(createdAt, dueAt) {
+  const start = new Date(createdAt).getTime();
+  const end = new Date(dueAt).getTime();
+  return Number.isFinite(start) && Number.isFinite(end) && end > start && end - start <= PAYMENT_WINDOW_MINUTES * 6e4 + PAYMENT_WINDOW_TOLERANCE_MS;
+}
 
 // modules/registration-flow.mjs
 function createRegistrationHandler(dependencies) {
@@ -5480,14 +5486,19 @@ function createRegistrationHandler(dependencies) {
         user = created.rows[0];
       }
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.user_id,pay.status,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+        "SELECT pay.id,pay.user_id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
         [user.id]
       );
-      const pending = pendingResult.rows[0] || null;
-      if (pending && !pending.due_at) {
+      const livePayments = pendingResult.rows;
+      const legacyOrDuplicateCheckout = livePayments.length > 1 || livePayments.some((row) => !isWithinTenMinuteCheckoutWindow(row.created_at, row.due_at));
+      if (legacyOrDuplicateCheckout) {
         await client.query("ROLLBACK");
-        return json2({ error: "legacy_payment_requires_review", message: "An earlier payment link has no recorded expiry. It must be reviewed before another checkout can be created, to prevent duplicate charges." }, 409, origin);
+        return json2({
+          error: "legacy_checkout_conflict",
+          message: "An earlier payment link is still active outside the HUB's ten-minute payment policy. InfinitePay does not let the HUB shorten or cancel an issued link. To prevent duplicate charges, a new checkout is blocked until the earlier link expires or is disabled by the payment provider."
+        }, 409, origin);
       }
+      const pending = livePayments[0] || null;
       if (pending) {
         if (pending.status === "expired") {
           await client.query("UPDATE public.payments SET status='pending_review' WHERE id=$1 AND status='expired'", [pending.id]);
@@ -5854,36 +5865,52 @@ function createPaymentStatusHandler(dependencies) {
     }
     const client = await pool2.connect();
     let payment = null;
+    let legacyConflict = null;
     try {
       await client.query("BEGIN");
-      const result = await client.query(
-        "SELECT pay.id,pay.status,pay.amount_cents,pay.created_at,pay.checkout_attempted_at,pay.due_at,pay.checkout_url,pl.name AS plan_name,u.status AS user_status,NOW() AS server_now FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans pl ON pl.id=sub.plan_id JOIN public.users u ON u.id=pay.user_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+      const liveResult = await client.query(
+        "SELECT pay.id,pay.status,pay.amount_cents,pay.created_at,pay.due_at,pay.checkout_url,pl.name AS plan_name,u.status AS user_status,NOW() AS server_now FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans pl ON pl.id=sub.plan_id JOIN public.users u ON u.id=pay.user_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
         [browserSession.user_id]
       );
-      payment = result.rows[0] || null;
-      const deadline = payment?.due_at ? new Date(payment.due_at).getTime() : 0;
-      const serverNow = payment?.server_now ? new Date(payment.server_now).getTime() : 0;
-      if (payment && payment.status === "expired" && payment.checkout_url && deadline > serverNow) {
-        await client.query(
-          "UPDATE public.payments SET status='pending_review' WHERE id=$1 AND status='expired'",
-          [payment.id]
+      const livePayments = liveResult.rows;
+      const inconsistent = livePayments.length > 1 || livePayments.some((row) => !isWithinTenMinuteCheckoutWindow(row.created_at, row.due_at));
+      if (inconsistent) {
+        const latestExpiry = livePayments.reduce((latest, row) => {
+          const value = row.due_at ? new Date(row.due_at).getTime() : Number.POSITIVE_INFINITY;
+          return Math.max(latest, value);
+        }, 0);
+        const representative = livePayments.find((row) => !row.due_at || new Date(row.due_at).getTime() === latestExpiry) || livePayments[0];
+        legacyConflict = {
+          planName: representative.plan_name,
+          amountCents: Number(representative.amount_cents),
+          dueAt: Number.isFinite(latestExpiry) ? new Date(latestExpiry).toISOString() : null,
+          activeLinkCount: livePayments.length,
+          serverNow: representative.server_now
+        };
+      } else if (livePayments.length === 1) {
+        payment = livePayments[0];
+        if (payment.status === "expired") {
+          await client.query(
+            "UPDATE public.payments SET status='pending_review' WHERE id=$1 AND status='expired'",
+            [payment.id]
+          );
+          await client.query(
+            "UPDATE public.subscriptions SET status='pending_review',updated_at=NOW() WHERE id=(SELECT subscription_id FROM public.payments WHERE id=$1) AND status='expired'",
+            [payment.id]
+          );
+          payment.status = "pending_review";
+        }
+      } else {
+        const latest = await client.query(
+          "SELECT pay.id,pay.status,pay.amount_cents,pay.created_at,pay.due_at,pay.checkout_url,pl.name AS plan_name,u.status AS user_status,NOW() AS server_now FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans pl ON pl.id=sub.plan_id JOIN public.users u ON u.id=pay.user_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+          [browserSession.user_id]
         );
-        await client.query(
-          "UPDATE public.subscriptions SET status='pending_review',updated_at=NOW() WHERE id=(SELECT subscription_id FROM public.payments WHERE id=$1) AND status='expired'",
-          [payment.id]
-        );
-        payment.status = "pending_review";
-      }
-      if (payment && payment.status === "pending_review" && payment.due_at && deadline <= serverNow) {
-        await client.query(
-          "UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'",
-          [payment.id]
-        );
-        await client.query(
-          "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=(SELECT subscription_id FROM public.payments WHERE id=$1) AND status='pending_review'",
-          [payment.id]
-        );
-        payment.status = "expired";
+        payment = latest.rows[0] || null;
+        if (payment && payment.status === "pending_review" && payment.due_at && new Date(payment.due_at).getTime() <= new Date(payment.server_now).getTime()) {
+          await client.query("UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'", [payment.id]);
+          await client.query("UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=(SELECT subscription_id FROM public.payments WHERE id=$1) AND status='pending_review'", [payment.id]);
+          payment.status = "expired";
+        }
       }
       await client.query("COMMIT");
     } catch (error) {
@@ -5893,23 +5920,24 @@ function createPaymentStatusHandler(dependencies) {
     } finally {
       client.release();
     }
-    if (!payment) {
+    if (legacyConflict) {
       return json2({
-        error: "payment_not_found",
-        message: "No payment session was found for this account."
-      }, 404, origin);
+        ok: true,
+        status: "legacy_conflict",
+        planName: legacyConflict.planName,
+        amountCents: legacyConflict.amountCents,
+        dueAt: legacyConflict.dueAt,
+        activeLinkCount: legacyConflict.activeLinkCount,
+        message: "An earlier checkout is still active outside the HUB's ten-minute payment policy. It cannot be shortened or cancelled through InfinitePay's API. The HUB has paused new payment links to prevent duplicate charges."
+      }, 200, origin);
+    }
+    if (!payment) {
+      return json2({ error: "payment_not_found", message: "No payment session was found for this account." }, 404, origin);
     }
     if (payment.status === "approved") {
       await extendSession2(browserSession.id);
-      await pool2.query(
-        "UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'",
-        [browserSession.user_id]
-      );
-      return json2({
-        ok: true,
-        status: "approved",
-        message: "Payment confirmed. Your SOUTHSTAR membership is active."
-      }, 200, origin, {
+      await pool2.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'", [browserSession.user_id]);
+      return json2({ ok: true, status: "approved", message: "Payment confirmed. Your SOUTHSTAR membership is active." }, 200, origin, {
         "Set-Cookie": buildSessionCookie2(browserSession.token, SESSION_MAX_AGE2)
       });
     }
@@ -5931,7 +5959,6 @@ function createPaymentStatusHandler(dependencies) {
           status: "preparing",
           planName: payment.plan_name,
           amountCents: Number(payment.amount_cents),
-          createdAt: payment.created_at,
           dueAt: payment.due_at,
           serverNow: payment.server_now
         }, 200, origin);
@@ -5947,12 +5974,7 @@ function createPaymentStatusHandler(dependencies) {
         checkoutUrl: payment.checkout_url
       }, 200, origin);
     }
-    return json2({
-      ok: true,
-      status: "unavailable",
-      retryUrl,
-      message: "This payment is no longer available. Start a new checkout to continue."
-    }, 200, origin);
+    return json2({ ok: true, status: "unavailable", retryUrl, message: "This payment is no longer available. Start a new checkout to continue." }, 200, origin);
   };
 }
 
@@ -6010,14 +6032,19 @@ function createRenewalHandler(dependencies) {
         return json2({ error: "subscription_still_active", message: "Your current membership is still active. You can renew after its end date." }, 409, origin);
       }
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,pay.user_id,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
+        "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,pay.user_id,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
         [user.id]
       );
-      const pending = pendingResult.rows[0] || null;
-      if (pending && !pending.due_at) {
+      const livePayments = pendingResult.rows;
+      const legacyOrDuplicateCheckout = livePayments.length > 1 || livePayments.some((row) => !isWithinTenMinuteCheckoutWindow(row.created_at, row.due_at));
+      if (legacyOrDuplicateCheckout) {
         await client.query("ROLLBACK");
-        return json2({ error: "legacy_payment_requires_review", message: "An earlier payment link has no recorded expiry. It must be reviewed before another checkout can be created, to prevent duplicate charges." }, 409, origin);
+        return json2({
+          error: "legacy_checkout_conflict",
+          message: "An earlier payment link is still active outside the HUB's ten-minute payment policy. InfinitePay does not let the HUB shorten or cancel an issued link. To prevent duplicate charges, a new checkout is blocked until the earlier link expires or is disabled by the payment provider."
+        }, 409, origin);
       }
+      const pending = livePayments[0] || null;
       if (pending) {
         if (pending.status === "expired") {
           await client.query("UPDATE public.payments SET status='pending_review' WHERE id=$1 AND status='expired'", [pending.id]);
