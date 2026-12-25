@@ -1,0 +1,90 @@
+const API_BASE="https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+const TOKEN_KEY="southstar_hub_session";
+const token=()=>sessionStorage.getItem(TOKEN_KEY);
+const api=async(path,options={})=>{
+ const headers=new Headers(options.headers||{});
+ if(options.body)headers.set("Content-Type","application/json");
+ if(token())headers.set("Authorization","Bearer "+token());
+ const response=await fetch(API_BASE+path,{...options,headers,mode:"cors",cache:"no-store",credentials:"omit"});
+ let data={};try{data=await response.json();}catch{}
+ if(!response.ok){const error=new Error(data.message||"The request could not be completed.");error.status=response.status;throw error;}
+ return data;
+};
+const fmtDate=value=>{
+ if(!value)return "Not set";
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return "Not set";
+ return new Intl.DateTimeFormat("en-CA",{dateStyle:"medium",timeZone:"America/Fortaleza"}).format(date);
+};
+const fmtTime=value=>{
+ if(!value)return "";
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return "";
+ return new Intl.DateTimeFormat("en-CA",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Fortaleza"}).format(date);
+};
+function renderActivity(items){
+ const container=document.querySelector("#activity-list");container.replaceChildren();
+ if(!Array.isArray(items)||!items.length){
+  const empty=document.createElement("div");empty.className="empty-state";empty.textContent="Your recent activity will appear here as you explore SOUTHSTAR.";container.append(empty);return;
+ }
+ for(const item of items){
+  const row=document.createElement("div");row.className="activity-item";
+  const icon=document.createElement("span");icon.className="activity-icon";icon.textContent=item.event_type==="system_opened"?"↗":"·";
+  const copy=document.createElement("div");const title=document.createElement("strong");const detail=document.createElement("small");
+  const systemCode=item.details?.system_code;
+  if(item.event_type==="system_opened"){title.textContent="Opened "+(systemCode||"a SOUTHSTAR system");detail.textContent="SYSTEM ACCESS";}
+  else if(item.event_type==="user_signed_in"){title.textContent="Signed in to SOUTHSTAR HUB";detail.textContent="ACCOUNT SESSION";}
+  else{title.textContent=item.event_type.replaceAll("_"," ");detail.textContent=item.entity_type||"ACCOUNT ACTIVITY";}
+  copy.append(title,detail);
+  const time=document.createElement("time");time.className="activity-time";time.textContent=fmtTime(item.created_at);time.dateTime=item.created_at||"";
+  row.append(icon,copy,time);container.append(row);
+ }
+}
+function renderMembership(subscription){
+ const name=document.querySelector("#membership-name"),price=document.querySelector("#membership-price"),status=document.querySelector("#membership-status"),cycle=document.querySelector("#membership-cycle"),end=document.querySelector("#membership-end"),note=document.querySelector("#membership-note");
+ const heroPlan=document.querySelector("#hero-plan"),heroPeriod=document.querySelector("#hero-plan-period");
+ if(!subscription){name.textContent="No active plan";price.textContent="Choose a plan to begin.";status.textContent="Not subscribed";cycle.textContent="—";end.textContent="—";note.textContent="Your subscription details will appear here once your first payment is confirmed.";heroPlan.textContent="No plan";heroPeriod.textContent="MEMBERSHIP";return;}
+ const amount=(Number(subscription.price_cents||0)/100).toLocaleString("en-CA",{style:"currency",currency:subscription.currency||"BRL"});
+ const period=subscription.billing_interval==="yearly"?"per year":"per month";
+ const isValid=subscription.status==="active"&&(!subscription.current_period_end||new Date(subscription.current_period_end)>new Date());
+ name.textContent=subscription.plan_name||"SOUTHSTAR plan";price.textContent=amount+" "+period;
+ status.textContent=isValid?"Active":subscription.status==="active"?"Expired":subscription.status;
+ cycle.textContent=subscription.billing_interval==="yearly"?"Yearly":"Monthly";
+ end.textContent=fmtDate(subscription.current_period_end);
+ note.textContent=isValid?"Your plan is active. InfinitePay Checkout payments are currently one-time payments, so each renewal must be completed manually.":"Your plan is not currently active. Contact SOUTHSTAR support for help with renewal.";
+ heroPlan.textContent=subscription.plan_name||"SOUTHSTAR";heroPeriod.textContent=period.toUpperCase();
+}
+function renderSystems(profile){
+ const allowed=new Set((profile.systems||[]).map(system=>system.code));
+ const card=document.querySelector("#lexora-card"),status=document.querySelector("#lexora-status");
+ const hasAccess=allowed.has("LEXORA");
+ status.textContent=hasAccess?"ACCESS INCLUDED":"PLAN ACCESS REQUIRED";
+ if(!hasAccess){card.classList.add("is-locked");card.setAttribute("aria-disabled","true");card.removeAttribute("href");card.tabIndex=-1;}
+ else{
+  card.addEventListener("click",async event=>{
+   event.preventDefault();
+   try{await api("/activity/access",{method:"POST",body:JSON.stringify({systemCode:"LEXORA"})});}
+   catch(error){console.warn("Could not record system access.",error.message);}
+   window.location.assign("/dictionary/");
+  });
+ }
+}
+(async()=>{
+ const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
+ if(!token()){window.location.replace("/account/?mode=login");return;}
+ try{
+  const profile=await api("/auth/me");
+  const username=profile.user?.username||"there";
+  document.querySelector("#header-username").textContent=username.toUpperCase();
+  const hour=new Date().getHours();
+  document.querySelector("#welcome-time").textContent=(hour<12?"GOOD MORNING":hour<18?"GOOD AFTERNOON":"GOOD EVENING")+", "+username.toUpperCase();
+  document.querySelector("#welcome-title").innerHTML="Welcome back,<br><span>"+username.replace(/[&<>"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char]))+".</span>";
+  document.querySelector("#account-state").textContent="ACCOUNT CONNECTED";
+  document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
+  renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);
+ }catch(error){
+  sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/?mode=login");
+ }
+})();
+document.querySelector("#signout-button").addEventListener("click",async()=>{
+ try{await api("/auth/logout",{method:"POST"});}catch{}
+ sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/?mode=login");
+});
