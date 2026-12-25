@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a0c">
+<meta name="description" content="Complete your SOUTHSTAR HUB payment securely with InfinitePay.">
+<title>Complete payment — SOUTHSTAR HUB</title>
+<link rel="icon" href="../assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/payment.css">
+<script type="module" src="../assets/js/payment.js"></script>
+</head>
+<body>
+<main class="access-shell payment-shell">
+<header class="access-header">
+<a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>SOUTHSTAR</span></a>
+<a class="back-link" href="/account/">Account <span aria-hidden="true">↗</span></a>
+</header>
+<section class="payment-stage" aria-labelledby="payment-title">
+<div class="payment-heading">
+<div class="eyebrow"><span></span> SOUTHSTAR HUB / SECURE PAYMENT</div>
+<h1 id="payment-title">Complete your<br><span>payment.</span></h1>
+<p id="payment-copy">Your checkout is being prepared. Keep this page open while you complete payment.</p>
+</div>
+<div class="payment-card">
+<div class="payment-summary">
+<div><span class="payment-label">AMOUNT DUE</span><strong id="payment-amount">—</strong></div>
+<div class="payment-window"><span class="payment-label">TIME REMAINING</span><strong id="payment-countdown">05:00</strong></div>
+</div>
+<div class="payment-progress" aria-hidden="true"><span id="payment-progress-fill"></span></div>
+<a id="checkout-link" class="submit-button" href="#" target="_blank" rel="noopener noreferrer" hidden>
+<span>Open InfinitePay checkout</span><span aria-hidden="true">↗</span>
+</a>
+<p class="payment-instructions" id="payment-instructions">On the InfinitePay page, choose Pix. You can scan its QR Code or copy the Pix code into any banking app that supports Pix.</p>
+<div class="payment-state" id="payment-state" role="status" aria-live="polite">
+<span class="state-dot"></span><span id="payment-state-text">Connecting to the payment service…</span>
+</div>
+<a id="retry-link" class="stage-link" href="/register/" hidden>Start a new payment <span>↗</span></a>
+</div>
+<p class="payment-footnote">Your membership is activated only after the payment is independently confirmed by InfinitePay.</p>
+</section>
+<footer class="access-footer">
+<a class="footer-brand" href="/"><img src="../assets/brand/mark.svg" alt="" width="22" height="22"><span>SOUTHSTAR</span></a>
+<span>Independent ideas. Thoughtfully made.</span><span>© <span id="year">2026</span></span>
+</footer>
+</main>
+</body>
+</html>
