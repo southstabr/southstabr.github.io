@@ -27,6 +27,8 @@ on:
       - 'assets/js/main.js'
       - '.github/workflows/bundle-hub-api.yml'
 
+  workflow_dispatch:
+
 permissions:
   contents: write
 
@@ -97,6 +99,67 @@ jobs:
           });
           if (renew.status !== 401) throw new Error("Unauthenticated renewal should return 401; got " + renew.status);
           console.log("Existing live profile and renewal endpoints reject unauthenticated requests.");
+          NODE
+      - name: Smoke-test registration, payment and cookie safety boundaries
+        env:
+          HUB_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.HUB_API_URL;
+          const origin = "https://southstabr.github.io";
+          const headers = { "Origin": origin, "Content-Type": "application/json" };
+
+          const invalidRegistration = await fetch(base + "/checkout/create", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              username: "!",
+              password: "a-long-enough-password",
+              passwordConfirmation: "a-long-enough-password",
+              planId: "00000000-0000-4000-8000-000000000000"
+            })
+          });
+          const invalidRegistrationBody = await invalidRegistration.json();
+          if (invalidRegistration.status !== 400 || invalidRegistrationBody.error !== "invalid_username") {
+            throw new Error("Invalid registration input was not rejected before persistence.");
+          }
+
+          const unknownPayment = await fetch(base + "/payments/verify", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              order_nsu: "HUB-SMOKE-NOT-A-REAL-ORDER",
+              transaction_nsu: "SMOKE-NOT-A-REAL-TRANSACTION",
+              slug: "smoke-not-a-real-invoice"
+            })
+          });
+          const unknownPaymentBody = await unknownPayment.json();
+          if (unknownPayment.status !== 409 || unknownPaymentBody.reason !== "unknown_order") {
+            throw new Error("Unknown payment references were not rejected.");
+          }
+
+          const malformedWebhook = await fetch(base + "/webhooks/infinitepay", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({})
+          });
+          if (malformedWebhook.status !== 400) {
+            throw new Error("Malformed webhook payload was not rejected.");
+          }
+
+          const logout = await fetch(base + "/auth/logout", {
+            method: "POST",
+            headers
+          });
+          if (!logout.ok) throw new Error("Logout endpoint did not accept an unauthenticated cleanup request.");
+          const cookieHeaders = typeof logout.headers.getSetCookie === "function"
+            ? logout.headers.getSetCookie().join(";")
+            : (logout.headers.get("set-cookie") || "");
+          if (cookieHeaders && (!cookieHeaders.includes("HttpOnly") || !cookieHeaders.includes("Secure") || !cookieHeaders.includes("Max-Age=0"))) {
+            throw new Error("Logout did not expire the secure HttpOnly session cookie.");
+          }
+
+          console.log("Invalid registration, unknown payment, malformed webhook and logout boundaries passed without creating test accounts or charges.");
           NODE
       - name: Smoke-test central HUB product authorisation
         env:
