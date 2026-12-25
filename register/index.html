@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a0c">
+<meta name="description" content="Create your SOUTHSTAR HUB account.">
+<title>Create an account — SOUTHSTAR HUB</title>
+<link rel="icon" href="../assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/account.css">
+<script src="../assets/js/register.js" defer></script>
+</head>
+<body>
+<main class="access-shell">
+<header class="access-header">
+<a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>SOUTHSTAR</span></a>
+<a class="back-link" href="/">Back to SOUTHSTAR <span aria-hidden="true">↗</span></a>
+</header>
+<section class="access-hero" aria-labelledby="page-title">
+<div class="hero-copy">
+<div class="eyebrow"><span></span> SOUTHSTAR HUB / YOUR NEXT CHAPTER</div>
+<h1 id="page-title">A space<br><span>of your own.</span></h1>
+<p class="intro">Bring your SOUTHSTAR tools together in one personal account, built around the things you want to create and manage.</p>
+<div class="hero-footnote"><span class="pulse-dot"></span> START WITH THE PLAN THAT SUITS YOU.</div>
+</div>
+<div class="hero-art" aria-hidden="true">
+<div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-orbit orbit-c"></div>
+<div class="hero-core"><img src="../assets/brand/mark.svg" alt=""></div>
+<span class="art-label art-label-top">YOUR TOOLS</span><span class="art-label art-label-bottom">YOUR SPACE</span>
+</div>
+</section>
+<div class="service-status" id="service-status" role="status" aria-live="polite"><span class="status-indicator"></span><span id="service-status-text">Loading available plans…</span></div>
+<section class="auth-stage" aria-labelledby="register-title">
+<div class="stage-copy">
+<div class="stage-index">ACCOUNT / CREATE</div>
+<h2 id="register-title">New here?<br><span>Make yourself at home.</span></h2>
+<p>Choose a monthly plan, create your username and password, then complete payment through InfinitePay. Your account is activated after payment verification.</p>
+<a class="stage-link" href="/account/">Already have an account? Sign in <span>↗</span></a>
+</div>
+<div class="form-panel register-panel">
+<div class="panel-topline"><span>CREATE YOUR ACCOUNT</span><span>MONTHLY PLANS</span></div>
+<form id="register-form" novalidate>
+<fieldset id="register-fields" disabled>
+<div class="field-heading"><label>Choose your plan</label><span>2 OPTIONS</span></div>
+<div class="plan-grid" id="plan-grid" aria-label="Monthly subscription plans"><p class="plans-loading">Loading the available plans…</p></div>
+<input id="register-plan" name="planId" type="hidden">
+<label for="register-username">Choose a username</label>
+<input id="register-username" name="username" type="text" autocomplete="username" maxlength="50" placeholder="3–50 characters" aria-describedby="register-message">
+<label for="register-password">Create a password</label>
+<input id="register-password" name="password" type="password" autocomplete="new-password" maxlength="128" placeholder="At least 10 characters" aria-describedby="register-message">
+<button class="submit-button" id="register-submit" type="submit" disabled>Continue to secure payment <span aria-hidden="true">→</span></button>
+</fieldset>
+<p class="form-message" id="register-message" role="status" aria-live="polite"></p>
+</form>
+<div class="panel-note"><span>PIX OR CREDIT CARD</span><span>VERIFIED BY INFINITEPAY</span></div>
+</div>
+</section>
+<footer class="access-footer">
+<a class="footer-brand" href="/"><img src="../assets/brand/mark.svg" alt="" width="22" height="22"><span>SOUTHSTAR</span></a>
+<span>Independent ideas. Thoughtfully made.</span><span>© <span id="year">2026</span></span>
+</footer>
+</main>
+</body>
+</html>
