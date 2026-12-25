@@ -19,7 +19,15 @@ test("registration persists user, subscription, payment, and audit event in one 
   assert.match(registrationRoute, /await client\.query\("ROLLBACK"\)/);
 });
 
-test("failed persistence tells the visitor not to pay an unrecorded checkout", () => {
-  assert.match(registrationRoute, /Do not complete the payment link/);
+test("the pending account and payment order are committed before InfinitePay is called", () => {
+  const commit = registrationRoute.indexOf('await client.query("COMMIT")');
+  const providerCall = registrationRoute.indexOf('fetch(INFINITEPAY_API + "/links"');
+  assert.ok(commit >= 0 && providerCall > commit, "checkout must be created only after the pending order is persisted");
+  assert.match(registrationRoute, /checkout_attempted_at/);
+  assert.match(registrationRoute, /same order NSU and payload/);
+});
+
+test("failed persistence explicitly prevents an unrecorded payment", () => {
+  assert.match(registrationRoute, /No checkout was opened and no payment should be made/);
   assert.match(registrationRoute, /reference/);
 });
