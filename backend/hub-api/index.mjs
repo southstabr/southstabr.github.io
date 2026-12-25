@@ -266,7 +266,7 @@ async function createRenewalCheckout(req, origin) {
   }
 
   const orderNsu = "HUB-RENEW-" + randomUUID().replace(/-/g,"").toUpperCase();
-  const expiryResult = await pool.query("SELECT NOW()+INTERVAL '5 minutes' AS due_at");
+  const expiryResult = await pool.query("SELECT NOW()+INTERVAL '10 minutes' AS due_at");
   const dueAt = expiryResult.rows[0].due_at;
   const validUntil = new Date(dueAt).toISOString();
   const payload = buildInfinitePayCheckoutPayload({
