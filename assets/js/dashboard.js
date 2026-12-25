@@ -54,14 +54,14 @@ function renderMembership(subscription){
 }
 function renderSystems(profile){
  const allowed=new Set((profile.systems||[]).map(system=>system.code));
- const card=document.querySelector("#lexora-card"),status=document.querySelector("#lexora-status");
- const hasAccess=allowed.has("LEXORA");
+ const card=document.querySelector("#dictionary-card"),status=document.querySelector("#dictionary-status");
+ const hasAccess=allowed.has("DICTIONARY");
  status.textContent=hasAccess?"ACCESS INCLUDED":"PLAN ACCESS REQUIRED";
  if(!hasAccess){card.classList.add("is-locked");card.setAttribute("aria-disabled","true");card.removeAttribute("href");card.tabIndex=-1;}
  else{
   card.addEventListener("click",async event=>{
    event.preventDefault();
-   try{await api("/activity/access",{method:"POST",body:JSON.stringify({systemCode:"LEXORA"})});}
+   try{await api("/activity/access",{method:"POST",body:JSON.stringify({systemCode:"DICTIONARY"})});}
    catch(error){console.warn("Could not record system access.",error.message);}
    window.location.assign("/dictionary/");
   });
@@ -69,7 +69,7 @@ function renderSystems(profile){
 }
 (async()=>{
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
- if(!token()){window.location.replace("/account/?mode=login");return;}
+ if(!token()){window.location.replace("/account/");return;}
  try{
   const profile=await api("/auth/me");
   const username=profile.user?.username||"there";
@@ -81,10 +81,10 @@ function renderSystems(profile){
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);
  }catch(error){
-  sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/?mode=login");
+  sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/");
  }
 })();
 document.querySelector("#signout-button").addEventListener("click",async()=>{
  try{await api("/auth/logout",{method:"POST"});}catch{}
- sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/?mode=login");
+ sessionStorage.removeItem(TOKEN_KEY);window.location.replace("/account/");
 });
