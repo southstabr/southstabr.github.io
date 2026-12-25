@@ -68,7 +68,7 @@ export function createRegistrationHandler(dependencies) {
         );
         const pending = pendingResult.rows[0] || null;
     
-        if (pending && pending.plan_id === planId && pending.due_at && new Date(pending.due_at).getTime() > Date.now()) {
+        if (pending && pending.provider_order_id.startsWith("HUB10-") && pending.plan_id === planId && pending.due_at && new Date(pending.due_at).getTime() > Date.now()) {
           payment = pending;
           if (pending.checkout_url) existingCheckout = pending.checkout_url;
         } else {
@@ -83,7 +83,7 @@ export function createRegistrationHandler(dependencies) {
             );
           }
     
-          const orderNsu = "HUB-" + randomUUID().replace(/-/g,"").toUpperCase();
+          const orderNsu = "HUB10-" + randomUUID().replace(/-/g,"").toUpperCase();
           const subscription = await client.query(
             "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency) VALUES($1,$2,'pending_review',$3,$4) RETURNING id",
             [user.id,planId,plan.price_cents,plan.currency]
