@@ -27,8 +27,6 @@ export function updateCopyrightYear() {
 
 export function setSubmitting(isSubmitting) {
   elements.submitButton.disabled = isSubmitting || !elements.planInput.value;
-  elements.submitButton.dataset.originalLabel ||= elements.submitButton.textContent.trim();
-  elements.submitButton.firstChild.textContent = isSubmitting
-    ? "Creating secure checkout… "
-    : elements.submitButton.dataset.originalLabel + " ";
+  const label = elements.submitButton.querySelector(".submit-label");
+  if (label) label.textContent = isSubmitting ? "Creating secure checkout…" : "Continue to secure payment";
 }
