@@ -655,7 +655,7 @@ async function infinitePayWebhook(req) {
   }
 
   if (eventType === "created") {
-    await pool.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result='{"recorded":true}'::jsonb WHERE id=$1",[eventRowId]);
+    await pool.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=jsonb_build_object('recorded',true) WHERE id=$1",[eventRowId]);
     return json({ok:true,recorded:true,event:"created"},200);
   }
 
