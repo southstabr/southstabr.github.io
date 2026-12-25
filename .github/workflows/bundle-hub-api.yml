@@ -7,7 +7,11 @@ on:
       - 'backend/hub-api/index.mjs'
       - 'backend/hub-api/package.json'
       - 'backend/hub-api/modules/**'
+      - 'backend/hub-api/migrations/**'
       - 'backend/hub-api/tests/**'
+      - 'payment/**'
+      - 'assets/css/payment.css'
+      - 'assets/js/payment.js'
       - 'account/index.html'
       - 'register/index.html'
       - 'renewal/index.html'
@@ -49,6 +53,9 @@ jobs:
         run: |
           test -f account/index.html
           test -f register/index.html
+          test -f payment/index.html
+          test -f assets/css/payment.css
+          test -f assets/js/payment.js
           test -f assets/css/register.css
           test -f assets/css/account/base.css
           test -f assets/css/register/layout.css
@@ -203,6 +210,7 @@ jobs:
             ["/", "SOUTHSTAR — Thoughtful tools"],
             ["/account/", "signin-form"],
             ["/register/", "register-form"],
+            ["/payment/", "payment-title"],
             ["/renewal/", "renewal-title"],
             ["/dashboard/", "moneta-card"],
             ["/dictionary/", "DICTIONARY — Personal Lexical Library"],
@@ -229,6 +237,8 @@ jobs:
             if (registrationHtml.includes(retiredCopy)) throw new Error("Retired registration introduction is still published: " + retiredCopy);
           }
           const assets = [
+            ["/assets/css/payment.css", "payment-card"],
+            ["/assets/js/payment.js", "/payments/current"],
             ["/assets/css/register.css", "account/base.css"],
             ["/assets/css/account/base.css", ".access-shell"],
             ["/assets/css/register/layout.css", ".registration-grid"],
