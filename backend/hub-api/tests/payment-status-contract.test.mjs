@@ -9,8 +9,8 @@ const paymentSource = await readFile(new URL("../modules/payment-flow.mjs", impo
 const pageSource = await readFile(new URL("../../../account/index.html", import.meta.url), "utf8");
 const clientSource = pageSource;
 
-test("new registration checkout records a five-minute expiry", () => {
-  assert.ok(registrationSource.includes("NOW()+INTERVAL '5 minutes'"));
+test("new registration checkout records a ten-minute expiry", () => {
+  assert.ok(registrationSource.includes("NOW()+INTERVAL '10 minutes'"));
   assert.ok(registrationSource.includes("const validUntil = new Date(payment.due_at).toISOString()"));
 });
 
