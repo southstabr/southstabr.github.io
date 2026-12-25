@@ -20,24 +20,61 @@
     <section class="access-panel" aria-labelledby="page-title">
       <div class="eyebrow"><span></span> SOUTHSTAR HUB</div>
       <h1 id="page-title">Your account.<br><span>Your access.</span></h1>
-      <p class="intro">One central account for the digital systems in the SOUTHSTAR ecosystem.</p>
-      <div class="access-options">
-        <article class="access-option" id="sign-in">
-          <div class="option-number">01 / EXISTING ACCOUNT</div>
-          <h2>Sign in</h2>
-          <p>Access the systems included in your approved subscription.</p>
-          <div class="option-status"><span></span> Authentication is being configured</div>
-        </article>
-        <article class="access-option" id="create-account">
-          <div class="option-number">02 / NEW ACCOUNT</div>
-          <h2>Create an account</h2>
-          <p>Choose a subscription plan and submit your Pix payment details for manual review.</p>
-          <div class="option-status"><span></span> Registration is being configured</div>
-        </article>
+      <p class="intro">One central account for the digital systems in the SOUTHSTAR ecosystem. Use your username and password; no email address is required.</p>
+
+      <div class="service-status" id="service-status" role="status" aria-live="polite">
+        <span class="status-indicator"></span><span id="service-status-text">Connecting to the account service…</span>
       </div>
-      <div class="notice" role="status">
+
+      <div class="access-options">
+        <section class="access-option" id="sign-in" aria-labelledby="signin-title">
+          <div class="option-number">01 / EXISTING ACCOUNT</div>
+          <h2 id="signin-title">Sign in</h2>
+          <p class="form-intro">Access the systems included in your approved subscription.</p>
+          <form id="signin-form" novalidate>
+            <label for="signin-username">Username</label>
+            <input id="signin-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" required>
+            <label for="signin-password">Password</label>
+            <input id="signin-password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required>
+            <button class="submit-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+            <p class="form-message" id="signin-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="access-option" id="create-account" aria-labelledby="register-title">
+          <div class="option-number">02 / NEW ACCOUNT</div>
+          <h2 id="register-title">Create an account</h2>
+          <p class="form-intro">Choose a subscription and submit your Pix transaction reference for manual review.</p>
+          <form id="register-form" novalidate>
+            <fieldset id="register-fields" disabled>
+              <label for="register-plan">Subscription plan</label>
+              <select id="register-plan" name="planId" required>
+                <option value="">Loading available plans…</option>
+              </select>
+              <label for="register-username">Username</label>
+              <input id="register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" required>
+              <label for="register-password">Password</label>
+              <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+              <label for="register-pix">Pix transaction reference</label>
+              <input id="register-pix" name="pixTransactionId" type="text" autocomplete="off" maxlength="150" required>
+              <button class="submit-button" id="register-submit" type="submit">Submit for review <span aria-hidden="true">→</span></button>
+            </fieldset>
+            <p class="form-message" id="register-message" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
+
+      <section class="account-result" id="account-result" hidden aria-live="polite">
+        <div class="result-kicker">ACCOUNT STATUS</div>
+        <h2 id="account-result-title">Signed in</h2>
+        <p id="account-result-copy"></p>
+        <div class="system-access" id="system-access"></div>
+        <button class="secondary-button" id="signout-button" type="button">Sign out</button>
+      </section>
+
+      <div class="notice" id="payment-notice">
         <span class="notice-mark">i</span>
-        <p><strong>Account services are not active yet.</strong> The secure backend and manual payment-review process are still being connected. No password or payment information is requested or stored on this page.</p>
+        <p><strong>Registration is not open yet.</strong> Subscription plans and the Pix payment instructions have not been configured. The registration form will become available when those details are ready. A submitted transaction reference is never treated as proof of payment.</p>
       </div>
       <a class="return-link" href="/">Return to the ecosystem <span aria-hidden="true">↗</span></a>
     </section>
