@@ -95,7 +95,9 @@ jobs:
             ["/account/", "signin-form"],
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
-            ["/dashboard/", "welcome-title"]
+            ["/dashboard/", "welcome-title"],
+            ["/dictionary/", "DICTIONARY — Personal Lexical Library"],
+            ["/moneta/", "MONETA · 1.0"]
           ];
           for (const [path, marker] of routes) {
             let passed = false;
@@ -112,7 +114,7 @@ jobs:
             }
             if (!passed) throw new Error("Published page failed: " + path);
           }
-          console.log("Homepage, sign-in, registration, renewal, and dashboard pages are published.");
+          console.log("Homepage, account, renewal, dashboard, DICTIONARY, and MONETA pages are published.");
           NODE
       - name: Install dependencies
         working-directory: backend/hub-api
