@@ -89,7 +89,7 @@ export function createRegistrationHandler(dependencies) {
             [user.id,planId,plan.price_cents,plan.currency]
           );
           const insertedPayment = await client.query(
-            "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '5 minutes') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
+            "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',NOW()+INTERVAL '10 minutes') RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
             [user.id,subscription.rows[0].id,orderNsu,plan.price_cents,plan.currency]
           );
           payment = {...insertedPayment.rows[0],plan_id:planId,user_id:user.id};
