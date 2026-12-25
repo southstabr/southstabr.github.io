@@ -9,7 +9,6 @@ on:
       - 'backend/hub-api/modules/**'
       - 'backend/hub-api/migrations/**'
       - 'backend/hub-api/tests/**'
-      - 'assets/js/payment.js'
       - 'account/index.html'
       - 'register/index.html'
       - 'renewal/index.html'
@@ -51,7 +50,6 @@ jobs:
         run: |
           test -f account/index.html
           test -f register/index.html
-          test -f assets/js/payment.js
           test -f assets/css/register.css
           test -f assets/css/account/base.css
           test -f assets/css/register/layout.css
