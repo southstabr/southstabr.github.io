@@ -1,21 +1,27 @@
 # SOUTHSTAR
 
-The official SOUTHSTAR hub.
+The public home of the SOUTHSTAR digital ecosystem.
 
-This repository contains the public landing page for the SOUTHSTAR ecosystem, published through GitHub Pages at https://southstabr.github.io/.
+The organisation identifier **southstabr** is a geographic shorthand: **SOUTH** (South America) + **BR** (Brazil). It describes the project's origin, not a separate product name.
 
-## Structure
+## Live site
 
-- `index.html` — page content and metadata
-- `assets/css/main.css` — responsive visual system and layout
-- `assets/js/main.js` — small progressive enhancements
-- `assets/brand/mark.svg` — SOUTHSTAR brand mark
+https://southstabr.github.io/
 
 ## Projects
 
-- Dictionary — https://southstabr.github.io/dictionary/
-- SPANTIAL — in development
-- Learning — in development
-- Games — in development
+- **Dictionary** — https://southstabr.github.io/dictionary/
+- **SPANTIAL** — in development
+- **Learning** — in development
+- **Games** — in development
 
-Each project is maintained in its own repository.
+Each project is maintained independently in its own repository and deployment.
+
+## Structure
+
+- `index.html` — semantic page content and metadata
+- `assets/css/main.css` — responsive visual system
+- `assets/js/main.js` — accessible navigation and small enhancements
+- `assets/brand/mark.svg` — compact brand symbol
+
+The site is a lightweight static page deployed through GitHub Pages.
