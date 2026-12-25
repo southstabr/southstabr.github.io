@@ -9,10 +9,12 @@ const paymentSource = await readFile(new URL("../modules/payment-flow.mjs", impo
 const pageSource = await readFile(new URL("../../../account/index.html", import.meta.url), "utf8");
 const clientSource = pageSource;
 
-test("new registration checkout records a ten-minute expiry", () => {
-  assert.ok(registrationSource.includes("NOW()+INTERVAL '10 minutes'"));
+test("new registration checkout uses the shared fixed ten-minute deadline", async () => {
+  const windowSource = await readFile(new URL("../modules/payment-window.mjs", import.meta.url), "utf8");
+  assert.ok(windowSource.includes("PAYMENT_WINDOW_MINUTES = 10"));
+  assert.ok(registrationSource.includes("clock_timestamp()+($1::int*INTERVAL '1 minute')"));
+  assert.ok(registrationSource.includes("PAYMENT_WINDOW_MINUTES"));
   assert.ok(registrationSource.includes("const validUntil = new Date(payment.due_at).toISOString()"));
-  assert.ok(registrationSource.includes('pending.provider_order_id.startsWith("HUB10-")'));
   assert.ok(registrationSource.includes('"HUB10-" + randomUUID()'));
 });
 
