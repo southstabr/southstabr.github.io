@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a0c">
+<meta name="description" content="Renew your SOUTHSTAR HUB membership.">
+<title>Renew your membership — SOUTHSTAR HUB</title>
+<link rel="icon" href="../assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/renewal.css">
+<script src="../assets/js/renewal.js" defer></script>
+</head>
+<body>
+<main class="renewal-shell">
+<header class="renewal-header">
+<a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/mark.svg" alt="" width="29" height="29"><span>SOUTHSTAR</span></a>
+<div class="header-meta"><span id="renewal-username">YOUR MEMBERSHIP</span><button id="signout-button" type="button">Sign out <span aria-hidden="true">↗</span></button></div>
+</header>
+
+<section class="renewal-hero">
+<div class="hero-copy">
+<div class="eyebrow"><span></span> SOUTHSTAR HUB / MEMBERSHIP</div>
+<p class="hero-overline">YOUR ACCESS IS PAUSED</p>
+<h1 id="renewal-title">Your space<br><span>is ready when you are.</span></h1>
+<p class="hero-description" id="renewal-description">Your monthly membership has reached its end date. Complete your next payment to unlock your SOUTHSTAR systems again.</p>
+<div class="hero-note"><span class="status-dot"></span> PAYMENT IS VERIFIED BEFORE ACCESS IS RESTORED.</div>
+</div>
+<div class="hero-art" aria-hidden="true">
+<div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
+<div class="orbit-core"><img src="../assets/brand/mark.svg" alt=""></div>
+<span class="art-caption caption-top">MEMBERSHIP</span><span class="art-caption caption-bottom">ACCESS CONTROL</span>
+</div>
+</section>
+
+<div class="service-status" id="service-status" role="status" aria-live="polite"><span class="status-indicator"></span><span id="service-status-text">Checking your membership…</span></div>
+
+<section class="renewal-layout" id="renewal-layout">
+<div class="renewal-context">
+<span class="section-index">01 / YOUR MEMBERSHIP</span>
+<h2>One payment<br><span>opens everything again.</span></h2>
+<p>Your account stays yours. Your saved work is not deleted when the month ends. Only access to the SOUTHSTAR products is paused until the next payment is confirmed.</p>
+<div class="membership-summary">
+<div><span>LAST PLAN</span><strong id="previous-plan">—</strong></div>
+<div><span>LAST PERIOD ENDED</span><strong id="previous-end">—</strong></div>
+<div><span>PAYMENT METHOD</span><strong>PIX OR CREDIT CARD</strong></div>
+</div>
+<div class="product-locks">
+<div><span class="lock-icon">◈</span><div><strong>DICTIONARY</strong><small>Locked until renewal</small></div><span class="lock-state">PAUSED</span></div>
+<div><span class="lock-icon">◉</span><div><strong>MONETA</strong><small>Locked until renewal</small></div><span class="lock-state">PAUSED</span></div>
+</div>
+</div>
+
+<div class="payment-panel">
+<div class="panel-topline"><span>02 / RESTORE YOUR ACCESS</span><span>MONTHLY MEMBERSHIP</span></div>
+<div id="plan-picker">
+<h2>Choose your plan</h2>
+<p class="panel-description">Select one of the available monthly memberships. Your next period begins when InfinitePay confirms payment.</p>
+<div id="plan-grid" class="plan-grid"><div class="loading-card">Loading available plans…</div></div>
+<button id="renew-button" class="pay-button" type="button" disabled>Continue to secure payment <span aria-hidden="true">→</span></button>
+</div>
+<div id="pending-payment" class="pending-payment" hidden>
+<div class="pending-symbol">◷</div>
+<h2>Payment awaiting completion</h2>
+<p>A renewal checkout is already open for your account. Continue with the existing payment to avoid creating duplicate orders.</p>
+<div class="pending-plan" id="pending-plan"></div>
+<a id="resume-payment" class="pay-button" href="#">Continue to payment <span aria-hidden="true">→</span></a>
+</div>
+<div class="payment-footnote"><span>SECURE CHECKOUT</span><span>PAYMENT VERIFIED BY INFINITEPAY</span></div>
+</div>
+</section>
+
+<section class="payment-result" id="payment-result" hidden aria-live="polite">
+<div class="result-symbol" id="result-symbol">◷</div>
+<div class="result-copy"><span class="section-index">PAYMENT VERIFICATION</span><h2 id="result-title">Checking your payment</h2><p id="result-description">InfinitePay is being asked directly whether this payment was approved.</p></div>
+<button class="retry-button" id="retry-verification" type="button" hidden>Check payment again</button>
+</section>
+
+<footer class="renewal-footer">
+<a class="footer-brand" href="/"><img src="../assets/brand/mark.svg" alt="" width="22" height="22"><span>SOUTHSTAR</span></a>
+<span>Your account and saved work remain yours.</span>
+<a href="/account/">Account sign in <span aria-hidden="true">↗</span></a>
+</footer>
+</main>
+</body>
+</html>
