@@ -28,6 +28,7 @@ export function buildInfinitePayCheckoutPayload({
       single_payment: true,
       valid_until: validUntil,
       payment_methods_enabled: ["pix", "credit_card"],
+      require_delivery_address: false,
     },
   };
 }

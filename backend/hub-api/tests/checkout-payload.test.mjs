@@ -22,6 +22,7 @@ test("builds a one-time checkout with the expected amount and return route", () 
     description: input.description,
   }]);
   assert.equal(payload.options.single_payment, true);
+  assert.equal(payload.options.require_delivery_address, false);
   assert.equal(payload.options.valid_until, input.validUntil);
   assert.deepEqual(payload.options.payment_methods_enabled, ["pix", "credit_card"]);
   assert.equal(payload.webhook.events.includes("paid"), true);
