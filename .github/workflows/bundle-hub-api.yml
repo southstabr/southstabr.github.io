@@ -91,9 +91,24 @@ jobs:
           HUB_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
         run: |
           node --input-type=module <<'NODE'
-          const response = await fetch(process.env.HUB_API_URL + "/access/check", {
+          const origin = "https://southstabr.github.io";
+          const base = process.env.HUB_API_URL;
+          const preflight = await fetch(base + "/access/check", {
+            method: "OPTIONS",
+            headers: {
+              "Origin": origin,
+              "Access-Control-Request-Method": "POST",
+              "Access-Control-Request-Headers": "content-type,authorization"
+            }
+          });
+          if (preflight.status !== 204 ||
+              preflight.headers.get("access-control-allow-origin") !== origin ||
+              !preflight.headers.get("access-control-allow-headers")?.toLowerCase().includes("authorization")) {
+            throw new Error("HUB CORS preflight did not allow the product request.");
+          }
+          const response = await fetch(base + "/access/check", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Origin": origin, "Content-Type": "application/json" },
             body: JSON.stringify({ systemCode: "DICTIONARY" })
           });
           const decision = await response.json();
