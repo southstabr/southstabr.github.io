@@ -1,0 +1,11 @@
+:root{color-scheme:dark;--bg:#090a0c;--panel:#111519;--line:rgba(255,255,255,.13);--text:#f1f2f0;--muted:#a0a8af;--soft:#747e87;--mono:"DM Mono",ui-monospace,monospace;--font:"Manrope","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 78% 15%,rgba(100,111,122,.13),transparent 34%),linear-gradient(130deg,#090a0c,#0d1013 60%,#090a0c);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:4px}
+[hidden]{display:none!important}
+.access-shell{width:min(100% - 48px,1220px);min-height:100vh;margin:0 auto;padding:27px 0 22px;display:flex;flex-direction:column}
+.access-header{display:flex;align-items:center;justify-content:space-between}
+.brand,.footer-brand{display:inline-flex;align-items:center;gap:11px;font-size:12px;font-weight:800;letter-spacing:.19em}
+.back-link{color:#aeb6bd;font-size:10px}.back-link span{margin-left:7px;color:#7e8790}
