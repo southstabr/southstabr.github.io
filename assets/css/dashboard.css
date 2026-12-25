@@ -64,7 +64,7 @@ a.system-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.33
 .system-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#819099;font:7px var(--mono);letter-spacing:.1em}
 .system-status{color:#a7c7ac;font:7px var(--mono);letter-spacing:.07em}.system-status.status-building{color:#87929a}
 .system-art{height:185px;position:relative;display:grid;place-items:center;overflow:hidden;margin:14px 0 15px;background:radial-gradient(ellipse at 50% 45%,#293137,#11161a 74%)}
-.lexora-art:before{content:"";position:absolute;width:70%;height:1px;background:rgba(255,255,255,.12);transform:rotate(-24deg)}
+.dictionary-art:before{content:"";position:absolute;width:70%;height:1px;background:rgba(255,255,255,.12);transform:rotate(-24deg)}
 .book-page{position:absolute;width:28%;height:68%;top:16%;background:#dfe3df;box-shadow:0 15px 30px rgba(0,0,0,.34)}
 .page-back{left:37%;transform:translate(12px,-7px) rotate(8deg);background:#99a4a2}
 .page-front{left:34%;display:flex;flex-direction:column;padding:13px 12px;color:#171c1e;transform:rotate(-5deg)}
@@ -72,7 +72,7 @@ a.system-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.33
 .page-front strong{margin:auto 0;font-size:36px;letter-spacing:-.08em}
 .page-front small{font:6px var(--mono);letter-spacing:.1em}
 .art-orbit{position:absolute;width:130px;height:130px;border:1px solid rgba(221,230,231,.19);border-radius:50%;transform:scaleX(1.6) rotate(30deg)}
-.spantial-art{background:radial-gradient(ellipse at 50% 45%,#273238,#111619 74%)}
+.moneta-art{background:radial-gradient(ellipse at 50% 45%,#273238,#111619 74%)}
 .finance-lines{display:flex;align-items:flex-end;gap:8px;height:90px;border-bottom:1px solid rgba(223,231,228,.42);padding:0 10px 8px}
 .finance-lines i{display:block;width:10px;background:#c4ceca}.finance-lines i:nth-child(1){height:24px}.finance-lines i:nth-child(2){height:43px}.finance-lines i:nth-child(3){height:59px}.finance-lines i:nth-child(4){height:79px}
 .finance-orbit{position:absolute;width:155px;height:155px;border:1px solid rgba(223,231,228,.15);border-radius:50%;transform:scaleX(1.7) rotate(-38deg)}
