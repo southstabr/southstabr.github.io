@@ -7,6 +7,7 @@ import { readSessionCookie, buildSessionCookie, clearSessionCookie } from "./mod
 import { loginAttemptKey } from "./modules/security-identifiers.mjs";
 import { createRegistrationHandler } from "./modules/registration-flow.mjs";
 import { createPaymentHandlers } from "./modules/payment-flow.mjs";
+import { createPaymentStatusHandler } from "./modules/payment-status.mjs";
 
 const scrypt = promisify(scryptCallback);
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 10000, connectionTimeoutMillis: 8000 });
@@ -255,7 +256,7 @@ async function createRenewalCheckout(req, origin) {
 
   if (pendingPayment) {
     await pool.query(
-      "UPDATE public.payments SET status='rejected',reviewed_at=NOW(),rejection_reason='Checkout expired before payment.' WHERE id=$1 AND status='pending_review'",
+      "UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'",
       [pendingPayment.id]
     );
     await pool.query(
@@ -265,7 +266,9 @@ async function createRenewalCheckout(req, origin) {
   }
 
   const orderNsu = "HUB-RENEW-" + randomUUID().replace(/-/g,"").toUpperCase();
-  const validUntil = new Date(Date.now()+48*60*60*1000).toISOString();
+  const expiryResult = await pool.query("SELECT NOW()+INTERVAL '5 minutes' AS due_at");
+  const dueAt = expiryResult.rows[0].due_at;
+  const validUntil = new Date(dueAt).toISOString();
   const payload = buildInfinitePayCheckoutPayload({
     handle,
     orderNsu,
@@ -310,8 +313,8 @@ async function createRenewalCheckout(req, origin) {
       [user.id,planId,plan.price_cents,plan.currency]
     );
     await client.query(
-      "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,provider_invoice_slug,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,$4,$5,$6,$7,'pending_review',NOW()+INTERVAL '48 hours')",
-      [user.id,subResult.rows[0].id,orderNsu,checkout.invoice_slug||null,checkout.url,plan.price_cents,plan.currency]
+      "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,provider_invoice_slug,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,$4,$5,$6,$7,'pending_review',$8)",
+      [user.id,subResult.rows[0].id,orderNsu,checkout.invoice_slug||null,checkout.url,plan.price_cents,plan.currency,dueAt]
     );
     await client.query(AUDIT_SQL.renewalCheckoutCreated,[user.id,subResult.rows[0].id,planId,orderNsu]);
     await client.query("COMMIT");
@@ -338,6 +341,9 @@ async function createRenewalCheckout(req, origin) {
 const {verifyPayment,infinitePayWebhook} = createPaymentHandlers({
   pool,bodyOf,json,INFINITEPAY_API,getSessionForRequest,extendSession,
   SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL
+});
+const currentPayment = createPaymentStatusHandler({
+  pool,getSessionForRequest,extendSession,buildSessionCookie,SESSION_MAX_AGE,json
 });
 
 async function login(req, origin) {
@@ -456,6 +462,7 @@ export default {
       if (req.method==="GET" && path==="/plans") return await plans(origin);
       if (req.method==="POST" && path==="/checkout/create") return await createCheckout(req,origin);
       if (req.method==="POST" && path==="/subscriptions/renew") return await createRenewalCheckout(req,origin);
+      if (req.method==="GET" && path==="/payments/current") return await currentPayment(req,origin);
       if (req.method==="POST" && path==="/payments/verify") return await verifyPayment(req,origin);
       if (req.method==="POST" && path==="/webhooks/infinitepay") return await infinitePayWebhook(req);
       if (req.method==="POST" && path==="/auth/login") return await login(req,origin);
