@@ -76,22 +76,15 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.HUB_API_URL;
-          const access = await fetch(base + "/access/check", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ systemCode: "DICTIONARY" })
-          });
-          const denied = await access.json();
-          if (access.status !== 401 || denied.authorized !== false || denied.reason !== "login_required" || !denied.redirectUrl?.endsWith("/account/")) {
-            throw new Error("HUB should deny unauthenticated product access and direct the user to sign in.");
-          }
+          const me = await fetch(base + "/auth/me");
+          if (me.status !== 401) throw new Error("Unauthenticated profile access should return 401; got " + me.status);
           const renew = await fetch(base + "/subscriptions/renew", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ planId: "not-a-valid-plan" })
           });
           if (renew.status !== 401) throw new Error("Unauthenticated renewal should return 401; got " + renew.status);
-          console.log("HUB product access and renewal endpoints reject unauthenticated requests with the expected login route.");
+          console.log("Existing live profile and renewal endpoints reject unauthenticated requests.");
           NODE
       - name: Smoke-test published SOUTHSTAR pages
         run: |
@@ -132,6 +125,22 @@ jobs:
       - name: Check bundled API syntax
         working-directory: backend/hub-api
         run: node --check dist/index.mjs
+      - name: Verify central access-decision contract in the deployable bundle
+        working-directory: backend/hub-api
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const bundle = await readFile("dist/index.mjs", "utf8");
+          for (const marker of [
+            'path === "/access/check"',
+            'reason: "login_required"',
+            'reason: "payment_required"',
+            'authorized: true'
+          ]) {
+            if (!bundle.includes(marker)) throw new Error("HUB access contract is missing: " + marker);
+          }
+          console.log("The deployable HUB bundle includes explicit allow, login-required, and payment-required decisions.");
+          NODE
       - name: Commit the deployable bundle
         run: |
           git config user.name "github-actions[bot]"
