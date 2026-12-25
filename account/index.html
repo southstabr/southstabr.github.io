@@ -1,103 +1,67 @@
 <!doctype html>
 <html lang="en-CA">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090a0c">
-  <meta name="description" content="Your SOUTHSTAR HUB account is the home of your digital workspace.">
-  <title>Account access — SOUTHSTAR HUB</title>
-  <link rel="icon" href="../assets/brand/mark.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/account.css">
-  <script src="../assets/js/account.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a0c">
+<meta name="description" content="Sign in to your SOUTHSTAR HUB account.">
+<title>Sign in — SOUTHSTAR HUB</title>
+<link rel="icon" href="../assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/account.css">
+<script src="../assets/js/account.js" defer></script>
 </head>
 <body>
-  <main class="access-shell">
-    <header class="access-header">
-      <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>SOUTHSTAR</span></a>
-      <a class="back-link" href="/">Back to SOUTHSTAR <span aria-hidden="true">↗</span></a>
-    </header>
-
-    <section class="access-hero" aria-labelledby="page-title">
-      <div class="hero-copy">
-        <div class="eyebrow"><span></span> SOUTHSTAR HUB / YOUR DIGITAL SPACE</div>
-        <h1 id="page-title">Welcome<br><span>back.</span></h1>
-        <p class="intro" id="page-intro">A considered home for the tools you use every day. Sign in to pick up where you left off.</p>
-        <div class="hero-footnote"><span class="pulse-dot"></span> ONE ACCOUNT. A CONNECTED ECOSYSTEM.</div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-orbit orbit-c"></div>
-        <div class="hero-core"><img src="../assets/brand/mark.svg" alt=""></div>
-        <span class="art-label art-label-top">THOUGHTFUL</span><span class="art-label art-label-bottom">BY DESIGN</span>
-      </div>
-    </section>
-
-    <div class="service-status" id="service-status" role="status" aria-live="polite">
-      <span class="status-indicator"></span><span id="service-status-text">Connecting to SOUTHSTAR services…</span>
-    </div>
-
-    <section class="auth-stage" id="signin-view" aria-labelledby="signin-title">
-      <div class="stage-copy">
-        <div class="stage-index">01 / EXISTING ACCOUNT</div>
-        <h2 id="signin-title">Your space<br><span>is waiting.</span></h2>
-        <p>Sign in with your username and password. No email address is needed.</p>
-        <a class="stage-link" href="?mode=register">New to SOUTHSTAR? Create an account <span>↗</span></a>
-      </div>
-      <div class="form-panel">
-        <div class="panel-topline"><span>ACCOUNT ACCESS</span><span>01 — 02</span></div>
-        <form id="signin-form" novalidate>
-          <label for="signin-username">Username</label>
-          <input id="signin-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" required>
-          <label for="signin-password">Password</label>
-          <input id="signin-password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required>
-          <button class="submit-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
-          <p class="form-message" id="signin-message" role="status" aria-live="polite"></p>
-        </form>
-        <div class="panel-note"><span>SECURE SESSION</span><span>ENCRYPTED CREDENTIAL STORAGE</span></div>
-      </div>
-    </section>
-
-    <section class="auth-stage" id="register-view" aria-labelledby="register-title" hidden>
-      <div class="stage-copy">
-        <div class="stage-index">02 / YOUR FIRST STEP</div>
-        <h2 id="register-title">New here?<br><span>Make yourself at home.</span></h2>
-        <p>Choose the Essential plan, create a username, and set a password. Your account is activated after payment verification.</p>
-        <a class="stage-link" href="?mode=login">Already have an account? Sign in <span>↗</span></a>
-      </div>
-      <div class="form-panel register-panel">
-        <div class="panel-topline"><span>CREATE YOUR ACCOUNT</span><span>02 — 02</span></div>
-        <form id="register-form" novalidate>
-          <fieldset id="register-fields" disabled>
-            <div class="field-heading"><label>Choose your plan</label><span>ONLY ESSENTIAL IS OPEN</span></div>
-            <div class="plan-grid" id="plan-grid" aria-label="Subscription plans">
-              <p class="plans-loading">Loading the available plans…</p>
-            </div>
-            <input id="register-plan" name="planId" type="hidden" required>
-            <label for="register-username">Choose a username</label>
-            <input id="register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9._-]{3,50}" placeholder="Your username" required>
-            <label for="register-password">Create a password</label>
-            <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters" required>
-            <button class="submit-button" id="register-submit" type="submit" disabled>Continue to secure payment <span aria-hidden="true">→</span></button>
-          </fieldset>
-          <p class="form-message" id="register-message" role="status" aria-live="polite"></p>
-        </form>
-        <div class="panel-note"><span>PIX OR CREDIT CARD</span><span>VERIFIED BY INFINITEPAY</span></div>
-      </div>
-    </section>
-
-    <section class="payment-return" id="payment-return" hidden aria-live="polite">
-      <div class="return-symbol">✓</div>
-      <div><span class="stage-index">PAYMENT UPDATE</span><h2 id="return-title">Checking your payment</h2><p id="return-copy">The HUB is checking the payment directly with InfinitePay.</p></div>
-      <a class="stage-link" href="?mode=login">Return to sign in <span>↗</span></a>
-    </section>
-
-    <footer class="access-footer">
-      <a class="footer-brand" href="/"><img src="../assets/brand/mark.svg" alt="" width="22" height="22"><span>SOUTHSTAR</span></a>
-      <span>Independent ideas. Thoughtfully made.</span>
-      <span>© <span id="year">2026</span></span>
-    </footer>
-  </main>
+<main class="access-shell">
+<header class="access-header">
+<a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/mark.svg" alt="" width="30" height="30"><span>SOUTHSTAR</span></a>
+<a class="back-link" href="/">Back to SOUTHSTAR <span aria-hidden="true">↗</span></a>
+</header>
+<section class="access-hero" aria-labelledby="page-title">
+<div class="hero-copy">
+<div class="eyebrow"><span></span> SOUTHSTAR HUB / YOUR DIGITAL SPACE</div>
+<h1 id="page-title">Welcome<br><span>back.</span></h1>
+<p class="intro">A considered home for the tools you use every day. Sign in to pick up where you left off.</p>
+<div class="hero-footnote"><span class="pulse-dot"></span> ONE ACCOUNT. A CONNECTED ECOSYSTEM.</div>
+</div>
+<div class="hero-art" aria-hidden="true">
+<div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-orbit orbit-c"></div>
+<div class="hero-core"><img src="../assets/brand/mark.svg" alt=""></div>
+<span class="art-label art-label-top">THOUGHTFUL</span><span class="art-label art-label-bottom">BY DESIGN</span>
+</div>
+</section>
+<div class="service-status" id="service-status" role="status" aria-live="polite"><span class="status-indicator"></span><span id="service-status-text">Connecting to SOUTHSTAR services…</span></div>
+<section class="auth-stage" id="signin-view" aria-labelledby="signin-title">
+<div class="stage-copy">
+<div class="stage-index">ACCOUNT / SIGN IN</div>
+<h2 id="signin-title">Your space<br><span>is waiting.</span></h2>
+<p>Sign in with your username and password. No email address is needed.</p>
+<a class="stage-link" href="/register/">New to SOUTHSTAR? Create an account <span>↗</span></a>
+</div>
+<div class="form-panel">
+<div class="panel-topline"><span>ACCOUNT ACCESS</span><span>SECURE SESSION</span></div>
+<form id="signin-form" novalidate>
+<label for="signin-username">Username</label>
+<input id="signin-username" name="username" type="text" autocomplete="username" maxlength="50" placeholder="Your username" aria-describedby="signin-message">
+<label for="signin-password">Password</label>
+<input id="signin-password" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Your password" aria-describedby="signin-message">
+<button class="submit-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+<p class="form-message" id="signin-message" role="status" aria-live="polite"></p>
+</form>
+<div class="panel-note"><span>PRIVATE ACCOUNT</span><span>NO EMAIL REQUIRED</span></div>
+</div>
+</section>
+<section class="payment-return" id="payment-return" hidden aria-live="polite">
+<div class="return-symbol">✓</div>
+<div><span class="stage-index">PAYMENT UPDATE</span><h2 id="return-title">Checking your payment</h2><p id="return-copy">The HUB is checking the payment directly with InfinitePay.</p></div>
+<a class="stage-link" href="/account/">Continue to sign in <span>↗</span></a>
+</section>
+<footer class="access-footer">
+<a class="footer-brand" href="/"><img src="../assets/brand/mark.svg" alt="" width="22" height="22"><span>SOUTHSTAR</span></a>
+<span>Independent ideas. Thoughtfully made.</span><span>© <span id="year">2026</span></span>
+</footer>
+</main>
 </body>
 </html>
