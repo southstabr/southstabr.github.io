@@ -6,7 +6,7 @@ const statusSource = await readFile(new URL("../modules/payment-status.mjs", imp
 const registrationSource = await readFile(new URL("../modules/registration-flow.mjs", import.meta.url), "utf8");
 const indexSource = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 const paymentSource = await readFile(new URL("../modules/payment-flow.mjs", import.meta.url), "utf8");
-const pageSource = await readFile(new URL("../../../payment/index.html", import.meta.url), "utf8");
+const pageSource = await readFile(new URL("../../../account/index.html", import.meta.url), "utf8");
 const clientSource = await readFile(new URL("../../../assets/js/payment.js", import.meta.url), "utf8");
 
 test("new registration checkout records a five-minute expiry", () => {
@@ -26,6 +26,7 @@ test("a real provider confirmation is accepted even after local expiry", () => {
 });
 
 test("the waiting page opens the hosted checkout separately and explains Pix", () => {
+  assert.ok(pageSource.includes('id="payment-pending"'));
   assert.ok(pageSource.includes('target="_blank"'));
   assert.ok(pageSource.includes("copy the Pix code"));
   assert.ok(clientSource.includes('api("/payments/current")'));
