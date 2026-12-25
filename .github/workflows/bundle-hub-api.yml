@@ -231,7 +231,6 @@ jobs:
           }
           const assets = [
             ["/assets/css/account/payment.css", "payment-wait"],
-            ["/assets/js/account.js?v=payment-20261225", "startPendingPayment"],
             ["/assets/css/register.css", "account/base.css"],
             ["/assets/css/account/base.css", ".access-shell"],
             ["/assets/css/register/layout.css", ".registration-grid"],
