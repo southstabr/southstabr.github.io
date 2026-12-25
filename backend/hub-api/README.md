@@ -19,6 +19,7 @@ Never place environment values in the Pages repository or browser code.
 | --- | --- | --- |
 | GET | `/health` | API and database health |
 | GET | `/plans` | Active plans and server-owned prices |
+| GET | `/payments/current` | Read the signed-in account's payment and five-minute deadline |
 | POST | `/checkout/create` | Create or resume a pending username registration and a unique checkout |
 | POST | `/auth/login` | Username/password authentication |
 | GET | `/auth/me` | Session, membership and product entitlements |
@@ -50,9 +51,11 @@ The InfinitePay webhook is unsigned. Positive `paid` / `settled` notifications a
 4. The saved amount and order NSU are reused if a registration request is retried.
 5. An attempt claim prevents concurrent duplicate link creation.
 6. The returned checkout URL and invoice slug are stored before the browser is redirected.
-7. Only a valid `payment_check` result can approve a payment.
-8. Webhook event IDs are deduplicated. The event payload is stored as a hash, not raw customer data.
-9. Ambiguous negative events go to manual review. A notification alone never revokes access.
+7. New checkout links expire after five minutes through InfinitePay `options.valid_until`; `single_payment` prevents link reuse.
+8. Only a valid `payment_check` result can approve a payment.
+9. Webhook event IDs are deduplicated. The event payload is stored as a hash, not raw customer data.
+10. Ambiguous negative events go to manual review. A notification alone never revokes access.
+11. A provider-confirmed payment is honoured even if confirmation arrives just after the local expiry transition, so the HUB does not discard a captured payment.
 
 InfinitePay's Checkout API creates one-time payments. Monthly memberships are renewed manually; this implementation does not claim to provide automatic recurring collection.
 
@@ -60,6 +63,7 @@ InfinitePay's Checkout API creates one-time payments. Monthly memberships are re
 
 - `modules/registration-flow.mjs`: username registration, transactional pending records, checkout claim and link creation.
 - `modules/payment-flow.mjs`: `payment_check`, browser return, webhook event processing and idempotency.
+- `modules/payment-status.mjs`: authenticated payment status, five-minute expiry and session restoration.
 - `modules/session-cookie.mjs`: opaque cookie parsing, issuing and revocation.
 - `modules/security-identifiers.mjs`: login-rate-limit keys and webhook event identifiers.
 - `modules/checkout-payload.mjs`: validated InfinitePay one-time checkout payload.
@@ -68,7 +72,7 @@ InfinitePay's Checkout API creates one-time payments. Monthly memberships are re
 
 ## Database migrations and tests
 
-Apply numbered migrations in ascending order. Applied versions are recorded in `public.schema_migrations`. Migration `2026_12_25_001` is additive and does not remove existing users, subscriptions, payments or sessions.
+Apply numbered migrations in ascending order. Applied versions are recorded in `public.schema_migrations`. Migrations `2026_12_25_001` and `2026_12_25_002` preserve existing users, subscriptions, payments and sessions. The second migration adds an explicit expired-payment state; it does not delete or rewrite existing payment rows.
 
 From `backend/hub-api`:
 
