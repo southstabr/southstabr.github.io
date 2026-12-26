@@ -34,9 +34,9 @@
 <fieldset id="register-fields" disabled>
 <div class="registration-grid">
 <section class="registration-plans" aria-labelledby="plan-heading">
-<div class="field-heading"><span class="field-label" id="plan-heading">Choose a plan</span><span>2 OPTIONS</span></div>
+<div class="field-heading"><span class="field-label" id="plan-heading">Choose a membership</span><span>AVAILABLE PLANS</span></div>
 <div class="plan-grid" id="plan-grid" aria-label="Monthly subscription plans">
-<p class="plans-loading">Loading monthly plans…</p>
+<p class="plans-loading">Loading available memberships…</p>
 </div>
 <input id="register-plan" name="planId" type="hidden">
 </section>
@@ -49,6 +49,7 @@
 <input id="register-password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" maxlength="128" placeholder="Enter your password again" aria-describedby="register-message">
 </section>
 </div>
+<label class="terms-consent" for="terms-accepted"><input id="terms-accepted" name="termsAccepted" type="checkbox" required><span>I have read and agree to the <a href="/terms/" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener noreferrer">Privacy Notice</a>.</span></label>
 <button class="submit-button" id="register-submit" type="submit" disabled><span class="submit-label">Continue to secure payment</span><span aria-hidden="true">→</span></button>
 </fieldset>
 <p class="form-message" id="register-message" role="status" aria-live="polite"></p>
@@ -58,7 +59,7 @@
 </section>
 <footer class="access-footer">
 <a class="footer-brand" href="/"><img src="../assets/brand/star.svg" alt="" width="22" height="22"><span>SOUTHSTAR</span></a>
-<span>Independent ideas. Thoughtfully made.</span><span>© <span id="year">2026</span></span>
+<span><a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></span><span>© <span id="year">2026</span></span>
 </footer>
 </main>
 </body>
