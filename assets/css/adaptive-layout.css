@@ -21,7 +21,7 @@
 .register-shell,.access-shell,.dashboard-main{width:min(calc(100% - 2rem),90rem);min-width:0;margin-inline:auto}
 .register-panel,.form-panel,.registration-plans,.registration-fields{min-width:0;max-width:100%}
 .register-panel{container-type:inline-size}
-.register-panel .registration-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(min(100%,17rem),.92fr);gap:clamp(16px,3cqi,34px)}
+
 .register-panel .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;min-width:0}
 .register-panel .plan-card{min-width:0;width:100%;height:100%;max-width:100%;white-space:normal;overflow-wrap:break-word;word-break:normal}
 :where(.submit-button,.pay-button,.retry-button,.button,.account-button,.stage-link){min-width:0;max-width:100%;white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.4}
