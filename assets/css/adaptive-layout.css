@@ -63,7 +63,7 @@ html[data-viewport-blocked="true"] body>*:not(#viewport-compatibility-gate){visi
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
-    padding: 12px max(16px, env(safe-area-inset-left)) 12px max(16px, env(safe-area-inset-right));
+    padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right));
   }
   html[data-device-class="handheld"] .account-actions,
   html[data-device-class="handheld"] .header-account {
