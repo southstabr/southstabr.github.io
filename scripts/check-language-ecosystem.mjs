@@ -89,6 +89,10 @@ for (const file of dictionaryFiles) {
       addVisibleMarkupCopy(value);
       continue;
     }
+    // These are fragments of dynamically assembled markup, not complete UI strings.
+    if (/["']\s*\+\s*(?:[A-Za-z_$][\w$]*\s*\(|[A-Za-z_$][\w$]*)/.test(value) ||
+        /(?:class|value|name|height)\s*=\s*$/.test(value) ||
+        /\b0\s*&&\s*width\b/.test(value)) continue;
     if (!isSourceCodeFragment(value)) dictionaryUiStrings.add(value);
   }
 
