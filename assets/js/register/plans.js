@@ -33,9 +33,20 @@ function createPlanCard(plan) {
   const description = document.createElement("span");
   description.className = "plan-card-desc";
   const guestSeats=Number(plan.family_seats||0);
-  description.textContent = guestSeats>0
-    ? (plan.description || ("Includes "+guestSeats+" invited guest account"+(guestSeats===1?"":"s")+" in addition to the account owner."))
-    : (plan.description || "Includes the SOUTHSTAR products listed in your membership.");
+  description.textContent = plan.description || (guestSeats>0
+    ? ("Includes "+guestSeats+" invited guest account"+(guestSeats===1?"":"s")+" in addition to the account owner.")
+    : "Includes the SOUTHSTAR products listed in your membership.");
+
+  const features = plan.features || {};
+  const totalAreas = Number(features["areas.total_limit"] || 0);
+  const exclusiveAreas = Number(features["areas.family_exclusive_limit"] || 0);
+  const capacity = document.createElement("span");
+  capacity.className = "plan-card-meta";
+  const capacityDetails = [];
+  if (totalAreas > 0) capacityDetails.push(totalAreas + " AREAS INCLUDED");
+  if (exclusiveAreas > 0) capacityDetails.push(exclusiveAreas + " FAMILY-EXCLUSIVE");
+  if (guestSeats > 0) capacityDetails.push(guestSeats + " INVITED GUEST" + (guestSeats === 1 ? "" : "S"));
+  capacity.textContent = capacityDetails.join(" · ");
 
   const footer = document.createElement("span");
   footer.className = "plan-card-foot";
@@ -47,7 +58,7 @@ function createPlanCard(plan) {
   selection.textContent = "SELECT PLAN";
 
   footer.append(billing, selection);
-  button.append(header, price, description, footer);
+  button.append(header, price, description, capacity, footer);
 
   button.addEventListener("click", () => selectPlan(plan, button));
   return button;
