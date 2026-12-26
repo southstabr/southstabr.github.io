@@ -2,8 +2,8 @@ const GUARDED_PUBLIC_ROUTES = new Set(["/", "/account", "/register"]);
 
 export function normaliseRoute(pathname = "/") {
   const path = String(pathname || "/")
-    .replace(/\\/index\\.html?$/i, "")
-    .replace(/\\/+$/, "");
+    .replace(/\/index\.html?$/i, "")
+    .replace(/\/+$/, "");
   return path || "/";
 }
 
@@ -12,7 +12,7 @@ export function isGuardedPublicRoute(pathname = "/", search = "") {
   if (!GUARDED_PUBLIC_ROUTES.has(route)) return false;
 
   if (route === "/account") {
-    const params = new URLSearchParams(String(search || "").replace(/^\\?/, ""));
+    const params = new URLSearchParams(String(search || "").replace(/^\?/, ""));
     if (["pending", "return"].includes(params.get("payment"))) return false;
   }
   return true;
@@ -21,7 +21,8 @@ export function isGuardedPublicRoute(pathname = "/", search = "") {
 export function hasAuthenticatedProfile(profile) {
   return Boolean(
     profile?.user &&
-    (typeof profile.user.id === "string" || typeof profile.user.username === "string" && profile.user.username.trim())
+    (typeof profile.user.id === "string" ||
+      typeof profile.user.username === "string" && profile.user.username.trim())
   );
 }
 
