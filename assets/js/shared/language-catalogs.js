@@ -1,6 +1,13 @@
 export const SOUTHSTAR_LANGUAGE_CATALOGS = {
   hub: {
     "pt-BR": {
+      "Manual records and forecasts.":"Registros manuais e previsões.",
+      "Your financial position.":"Sua situação financeira.",
+      "Confirmed balances, recent activity and scheduled amounts are shown separately.":"Saldos confirmados, movimentações recentes e valores programados são apresentados separadamente.",
+      "Add a record":"Adicionar registro",
+      "Planning overview":"Visão geral do planejamento",
+      "All financial areas":"Todas as áreas financeiras",
+
       "Independent software projects, each built for a different kind of work.":"Projetos de software independentes, cada um criado para uma finalidade.",
       "DICTIONARIES FOR":"DICIONÁRIOS PARA",
       "WORDS AND MEANINGS":"PALAVRAS E SIGNIFICADOS",
@@ -328,6 +335,13 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Data-controller details require completion.":"Os dados do controlador ainda precisam ser completados."
     },
     "es-AR": {
+      "Manual records and forecasts.":"Registros manuales y previsiones.",
+      "Your financial position.":"Tu situación financiera.",
+      "Confirmed balances, recent activity and scheduled amounts are shown separately.":"Los saldos confirmados, la actividad reciente y los importes programados se muestran por separado.",
+      "Add a record":"Agregar un registro",
+      "Planning overview":"Resumen de planificación",
+      "All financial areas":"Todas las áreas financieras",
+
       "Independent software projects, each built for a different kind of work.":"Proyectos de software independientes, cada uno pensado para una tarea.",
       "DICTIONARIES FOR":"DICCIONARIOS PARA",
       "WORDS AND MEANINGS":"PALABRAS Y SIGNIFICADOS",
