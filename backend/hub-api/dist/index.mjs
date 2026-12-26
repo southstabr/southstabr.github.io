@@ -6361,7 +6361,7 @@ async function checkSystemAccess(req, origin) {
   }
   const sessionHeaders = await refreshUserSession(req, user);
   const access = await pool.query(
-    "SELECT s.code,s.name,sub.current_period_end FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    "SELECT s.code,s.name,sub.current_period_end FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
     [systemCode, user.id]
   );
   if (!access.rowCount) {
@@ -6375,10 +6375,21 @@ async function checkSystemAccess(req, origin) {
   }, 200, origin, sessionHeaders);
 }
 
+async function userHasProductEntitlement(userId, productCode) {
+  const result = await pool.query(
+    "SELECT EXISTS (SELECT 1 FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$2 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS allowed",
+    [userId, productCode]
+  );
+  return result.rows[0]?.allowed === true;
+}
+
 async function readContentDocument(req, origin, productCode) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
+  if (!await userHasProductEntitlement(user.id, productCode)) {
+    return json({ error: "product_access_required", message: "Your current membership does not include this product." }, 403, origin, sessionHeaders);
+  }
   const result = await contentPool.query(
     "SELECT schema_version,revision,payload,updated_at FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' LIMIT 1",
     [user.id, productCode]
@@ -6399,6 +6410,9 @@ async function writeContentDocument(req, origin, productCode) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
+  if (!await userHasProductEntitlement(user.id, productCode)) {
+    return json({ error: "product_access_required", message: "Your current membership does not include this product." }, 403, origin, sessionHeaders);
+  }
   const body = await bodyOf(req, 4 * 1024 * 1024);
   const payload = body && typeof body.payload === "object" && body.payload !== null && !Array.isArray(body.payload)
     ? body.payload : null;
@@ -6464,6 +6478,273 @@ async function writeContentDocument(req, origin, productCode) {
   } finally {
     client.release();
   }
+}
+
+async function activeFamilyPlan(db, ownerUserId) {
+  const result = await db.query(
+    "SELECT sub.id,sub.current_period_end,p.name AS plan_name,p.family_seats FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND p.family_seats>0 AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    [ownerUserId]
+  );
+  return result.rows[0] || null;
+}
+
+async function getFamilyOverview(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized" }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const membership = await pool.query(
+    "SELECT m.owner_user_id,owner.username AS owner_username FROM public.account_memberships m JOIN public.users owner ON owner.id=m.owner_user_id WHERE m.member_user_id=$1 AND m.status='active' LIMIT 1",
+    [user.id]
+  );
+  if (membership.rowCount) {
+    const ownerId = membership.rows[0].owner_user_id;
+    const plan = await activeFamilyPlan(pool, ownerId);
+    return json({
+      role: "guest",
+      owner: { username: membership.rows[0].owner_username },
+      plan: plan ? { name: plan.plan_name, guestSeats: Number(plan.family_seats), validUntil: plan.current_period_end } : null,
+      access: plan ? "active" : "suspended"
+    }, 200, origin, sessionHeaders);
+  }
+  const plan = await activeFamilyPlan(pool, user.id);
+  if (!plan) return json({ role: "owner", enabled: false, guestSeats: 0, guests: [], invitations: [] }, 200, origin, sessionHeaders);
+  const [guests, invitations] = await Promise.all([
+    pool.query(
+      "SELECT m.id,m.status,m.joined_at,u.username FROM public.account_memberships m JOIN public.users u ON u.id=m.member_user_id WHERE m.owner_user_id=$1 AND m.status='active' ORDER BY m.joined_at DESC NULLS LAST",
+      [user.id]
+    ),
+    pool.query(
+      "SELECT id,status,created_at,expires_at FROM public.account_invitations WHERE owner_user_id=$1 AND status='pending' AND expires_at>NOW() ORDER BY created_at DESC",
+      [user.id]
+    )
+  ]);
+  return json({
+    role: "owner",
+    enabled: true,
+    plan: { name: plan.plan_name, guestSeats: Number(plan.family_seats), validUntil: plan.current_period_end },
+    guests: guests.rows,
+    invitations: invitations.rows
+  }, 200, origin, sessionHeaders);
+}
+
+async function createFamilyInvitation(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized" }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const existingMembership = await pool.query(
+    "SELECT 1 FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",
+    [user.id]
+  );
+  if (existingMembership.rowCount) {
+    return json({ error: "family_guest_cannot_invite", message: "A guest account cannot create invitations for another Family membership." }, 403, origin, sessionHeaders);
+  }
+  const client = await pool.connect();
+  const token = randomBytes(32).toString("base64url");
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('family-seats'))", [user.id]);
+    const plan = await activeFamilyPlan(client, user.id);
+    if (!plan) {
+      await client.query("ROLLBACK");
+      return json({ error: "family_plan_required", message: "An active Family membership is required to invite guests." }, 403, origin, sessionHeaders);
+    }
+    const counts = await client.query(
+      "SELECT (SELECT count(*) FROM public.account_memberships WHERE owner_user_id=$1 AND status='active')::int AS active_guests,(SELECT count(*) FROM public.account_invitations WHERE owner_user_id=$1 AND status='pending' AND expires_at>NOW())::int AS pending_invitations",
+      [user.id]
+    );
+    const occupied = Number(counts.rows[0].active_guests) + Number(counts.rows[0].pending_invitations);
+    if (occupied >= Number(plan.family_seats)) {
+      await client.query("ROLLBACK");
+      return json({ error: "family_seats_full", message: "All guest places included in this membership are already in use." }, 409, origin, sessionHeaders);
+    }
+    const inserted = await client.query(
+      "INSERT INTO public.account_invitations(owner_user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '7 days') RETURNING id,expires_at",
+      [user.id, digest(token)]
+    );
+    await client.query("COMMIT");
+    return json({
+      ok: true,
+      invitation: { id: inserted.rows[0].id, expiresAt: inserted.rows[0].expires_at },
+      invitationUrl: "https://southstabr.github.io/invite/?code=" + encodeURIComponent(token)
+    }, 201, origin, sessionHeaders);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function revokeFamilyGuest(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized" }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const body = await bodyOf(req);
+  const membershipId = typeof body.membershipId === "string" ? body.membershipId : "";
+  if (!membershipId) return json({ error: "invalid_membership" }, 400, origin, sessionHeaders);
+  const result = await pool.query(
+    "UPDATE public.account_memberships SET status='removed',removed_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='active' RETURNING id",
+    [membershipId, user.id]
+  );
+  if (!result.rowCount) return json({ error: "guest_not_found", message: "This guest is no longer linked to your account." }, 404, origin, sessionHeaders);
+  return json({ ok: true }, 200, origin, sessionHeaders);
+}
+
+async function revokeFamilyInvitation(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized" }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const body = await bodyOf(req);
+  const invitationId = typeof body.invitationId === "string" ? body.invitationId : "";
+  if (!invitationId) return json({ error: "invalid_invitation" }, 400, origin, sessionHeaders);
+  const result = await pool.query(
+    "UPDATE public.account_invitations SET status='revoked',revoked_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='pending' RETURNING id",
+    [invitationId, user.id]
+  );
+  if (!result.rowCount) return json({ error: "invitation_not_found", message: "This invitation is no longer available." }, 404, origin, sessionHeaders);
+  return json({ ok: true }, 200, origin, sessionHeaders);
+}
+
+async function verifyFamilyInvitation(req, origin) {
+  const code = new URL(req.url).searchParams.get("code") || "";
+  if (code.length < 32 || code.length > 128) {
+    return json({ valid: false, message: "This invitation link is invalid or incomplete." }, 400, origin);
+  }
+  const result = await pool.query(
+    "SELECT i.id,i.expires_at,u.username AS owner_username,p.name AS plan_name,p.family_seats FROM public.account_invitations i JOIN public.users u ON u.id=i.owner_user_id JOIN public.subscriptions sub ON sub.user_id=i.owner_user_id JOIN public.plans p ON p.id=sub.plan_id WHERE i.token_hash=$1 AND i.status='pending' AND i.expires_at>NOW() AND sub.status='active' AND sub.current_period_end>NOW() AND p.family_seats>0 AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    [digest(code)]
+  );
+  if (!result.rowCount) {
+    return json({ valid: false, message: "This invitation has expired, been revoked or is no longer eligible." }, 404, origin);
+  }
+  return json({
+    valid: true,
+    ownerUsername: result.rows[0].owner_username,
+    planName: result.rows[0].plan_name,
+    expiresAt: result.rows[0].expires_at,
+    guestSeats: Number(result.rows[0].family_seats)
+  }, 200, origin);
+}
+
+async function acceptFamilyInvitationForUser(client, userId, code) {
+  const invitation = await client.query(
+    "SELECT id,owner_user_id,expires_at,status FROM public.account_invitations WHERE token_hash=$1 FOR UPDATE",
+    [digest(code)]
+  );
+  const invite = invitation.rows[0];
+  if (!invite || invite.status !== "pending" || new Date(invite.expires_at) <= new Date()) {
+    throw Object.assign(new Error("This invitation has expired or is no longer available."), { status: 410 });
+  }
+  if (invite.owner_user_id === userId) {
+    throw Object.assign(new Error("You cannot accept your own invitation."), { status: 409 });
+  }
+  await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('family-seats'))", [invite.owner_user_id]);
+  const plan = await activeFamilyPlan(client, invite.owner_user_id);
+  if (!plan) throw Object.assign(new Error("The owner's Family membership is no longer active."), { status: 409 });
+  const count = await client.query(
+    "SELECT count(*)::int AS active_guests FROM public.account_memberships WHERE owner_user_id=$1 AND status='active'",
+    [invite.owner_user_id]
+  );
+  if (Number(count.rows[0].active_guests) >= Number(plan.family_seats)) {
+    throw Object.assign(new Error("This Family membership has no free guest places."), { status: 409 });
+  }
+  const existing = await client.query(
+    "SELECT id,status FROM public.account_memberships WHERE member_user_id=$1 LIMIT 1",
+    [userId]
+  );
+  if (existing.rows[0]?.status === "active") {
+    throw Object.assign(new Error("This account is already linked to a Family membership."), { status: 409 });
+  }
+  const owned = await client.query(
+    "SELECT 1 FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND p.family_seats>0 LIMIT 1",
+    [userId]
+  );
+  if (owned.rowCount) {
+    throw Object.assign(new Error("An account that owns an active Family membership cannot join another Family membership as a guest."), { status: 409 });
+  }
+  if (existing.rowCount) {
+    await client.query(
+      "UPDATE public.account_memberships SET owner_user_id=$1,role='guest',status='active',invited_at=NOW(),joined_at=NOW(),removed_at=NULL WHERE id=$2",
+      [invite.owner_user_id, existing.rows[0].id]
+    );
+  } else {
+    await client.query(
+      "INSERT INTO public.account_memberships(owner_user_id,member_user_id,role,status,joined_at) VALUES($1,$2,'guest','active',NOW())",
+      [invite.owner_user_id,userId]
+    );
+  }
+  await client.query(
+    "UPDATE public.account_invitations SET status='accepted',accepted_by_user_id=$2,accepted_at=NOW() WHERE id=$1",
+    [invite.id,userId]
+  );
+}
+
+async function acceptFamilyInvitation(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized", message: "Sign in before accepting a Family invitation." }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const body = await bodyOf(req);
+  const code = typeof body.code === "string" ? body.code.trim() : "";
+  if (code.length < 32 || code.length > 128) {
+    return json({ error: "invalid_invitation_code", message: "The invitation code is invalid." }, 400, origin, sessionHeaders);
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await acceptFamilyInvitationForUser(client, user.id, code);
+    await client.query("COMMIT");
+    return json({ ok: true, message: "Your account has joined the Family membership." }, 200, origin, sessionHeaders);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    return json({ error: "invitation_not_accepted", message: error.message || "The invitation could not be accepted." }, error.status || 500, origin, sessionHeaders);
+  } finally {
+    client.release();
+  }
+}
+
+async function registerFamilyInvitation(req, origin) {
+  const body = await bodyOf(req);
+  const code = typeof body.code === "string" ? body.code.trim() : "";
+  const username = usernameOf(body.username);
+  const password = typeof body.password === "string" ? body.password : "";
+  const confirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
+  if (code.length < 32 || code.length > 128) return json({ error: "invalid_invitation_code" }, 400, origin);
+  if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) return json({ error: "invalid_username" }, 400, origin);
+  if (password.length < 10 || password.length > 128) return json({ error: "invalid_password" }, 400, origin);
+  if (password !== confirmation) return json({ error: "password_confirmation_mismatch" }, 400, origin);
+  if (body.termsAccepted !== true) return json({ error: "terms_acceptance_required" }, 400, origin);
+  const passwordHashValue = await passwordHash(password);
+  const client = await pool.connect();
+  let createdUser;
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [username.toLowerCase()]);
+    const existing = await client.query("SELECT id FROM public.users WHERE LOWER(username)=LOWER($1) FOR UPDATE", [username]);
+    if (existing.rowCount) {
+      await client.query("ROLLBACK");
+      return json({ error: "username_unavailable", message: "That username is already registered. Sign in to the existing account, then reopen the invitation." }, 409, origin);
+    }
+    const created = await client.query(
+      "INSERT INTO public.users(username,password_hash,status) VALUES($1,$2,'active') RETURNING id,username,role",
+      [username,passwordHashValue]
+    );
+    createdUser = created.rows[0];
+    await client.query(
+      "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'2026-12-26','2026-12-26','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+      [createdUser.id]
+    );
+    await acceptFamilyInvitationForUser(client, createdUser.id, code);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    return json({ error: "invitation_registration_failed", message: error.message || "The invited account could not be created." }, error.status || 500, origin);
+  } finally {
+    client.release();
+  }
+  const token = await createPersistentSession(createdUser.id);
+  await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [createdUser.id]);
+  return json({ ok: true, user: { id: createdUser.id, username: createdUser.username }, status: "active" }, 201, origin,
+    { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) });
 }
 
 async function plans(origin) {
@@ -6561,11 +6842,11 @@ async function me(req, origin) {
   const activeToken = sessionToken(req);
   await pool.query("UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL", [user.session_id]);
   const access = await pool.query(
-    "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=$1 AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
+    "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
     [user.id]
   );
   const subscription = await pool.query(
-    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=$1 AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
+    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
     [user.id]
   );
   const pending = await pool.query(
@@ -6573,7 +6854,7 @@ async function me(req, origin) {
     [user.id]
   );
   const accessCheck = await pool.query(
-    "SELECT EXISTS (SELECT 1 FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS active",
+    "SELECT EXISTS (SELECT 1 FROM public.subscriptions sub WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS active",
     [user.id]
   );
   const activity = await pool.query(
@@ -6600,7 +6881,7 @@ async function trackAccess(req, origin) {
   if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode))
     return json({ error: "invalid_system", message: "Choose a valid SOUTHSTAR system." }, 400, origin);
   const allowed = await pool.query(
-    "SELECT s.id,s.code,s.name FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) LIMIT 1",
+    "SELECT s.id,s.code,s.name FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) LIMIT 1",
     [systemCode, user.id]
   );
   if (!allowed.rowCount)
@@ -6639,6 +6920,13 @@ var index_default = {
       if (req.method === "PUT" && path === "/content/moneta") return await writeContentDocument(req, origin, "MONETA");
       if (req.method === "GET" && path === "/content/dictionary") return await readContentDocument(req, origin, "DICTIONARY");
       if (req.method === "PUT" && path === "/content/dictionary") return await writeContentDocument(req, origin, "DICTIONARY");
+      if (req.method === "GET" && path === "/account/family") return await getFamilyOverview(req, origin);
+      if (req.method === "POST" && path === "/account/family/invitations") return await createFamilyInvitation(req, origin);
+      if (req.method === "POST" && path === "/account/family/remove") return await revokeFamilyGuest(req, origin);
+      if (req.method === "POST" && path === "/account/family/invitations/revoke") return await revokeFamilyInvitation(req, origin);
+      if (req.method === "GET" && path === "/account/invitations/verify") return await verifyFamilyInvitation(req, origin);
+      if (req.method === "POST" && path === "/account/invitations/accept") return await acceptFamilyInvitation(req, origin);
+      if (req.method === "POST" && path === "/account/invitations/register") return await registerFamilyInvitation(req, origin);
       if (req.method === "POST" && path === "/access/check") return await checkSystemAccess(req, origin);
       if (req.method === "GET" && path === "/plans") return await plans(origin);
       if (req.method === "POST" && path === "/checkout/create") return await createCheckout(req, origin);
