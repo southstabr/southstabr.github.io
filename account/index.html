@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090a0c">
 <meta name="description" content="Sign in to your SOUTHSTAR HUB account.">
-<title>Sign in — SOUTHSTAR HUB</title>
+<title>Account access | SOUTHSTABR</title>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -124,11 +124,13 @@ if(paymentParams.get("payment")==="pending"){
 @media(max-width:560px){.payment-wait{padding:20px 16px}.payment-wait-summary{margin:19px 0 13px}}
 </style>
 
+<link rel="stylesheet" href="../assets/css/access-pages.css">
 <link rel="stylesheet" href="../assets/css/global-compatibility.css">
 <script type="module" src="../assets/js/global-compatibility.js"></script>
 </head>
 <body>
-<main class="access-shell">
+<main id="main" class="access-shell">
+<a class="skip-link" href="#signin-form">Skip to main form</a>
 <header class="access-header">
 <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/star.svg" alt="" width="30" height="30"><span>SOUTHSTABR</span></a>
 <a class="back-link" href="/">Back to SOUTHSTAR <span aria-hidden="true">↗</span></a>
