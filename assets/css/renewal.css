@@ -78,3 +78,5 @@ h1 span{color:#737f88}
 @media(max-width:780px){.renewal-hero{min-height:290px;margin-top:39px}.hero-art{right:-75px;width:300px;opacity:.3}.renewal-layout{grid-template-columns:1fr;gap:26px;padding:24px 20px}.renewal-context>p{max-width:560px}}
 @media(max-width:480px){.renewal-shell{width:calc(100% - 34px);padding-top:21px}.header-meta{gap:9px}.header-meta>span{display:none}.renewal-hero{min-height:300px}.hero-art{right:-130px}.renewal-layout{padding:21px 15px}.payment-panel{padding:17px 14px}.plan-grid{grid-template-columns:1fr}.product-locks{grid-template-columns:1fr 1fr}.payment-result{align-items:flex-start;flex-wrap:wrap}.retry-button{margin-left:57px}.renewal-footer{flex-wrap:wrap}.renewal-footer>span:nth-child(2){display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition-duration:.01ms!important}}
+
+.plan-card-meta{display:block;min-height:18px;margin-top:5px;color:#aeb8bd;font:7px/1.5 var(--mono);letter-spacing:.04em}
