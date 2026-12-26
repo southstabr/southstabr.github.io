@@ -251,6 +251,11 @@ async function saveRemote() {
     signedIn = result.authenticated === true; syncPending = false; return true;
   } catch { syncPending = true; return false; }
 }
+function publishLanguageChange() {
+  if (globalThis.window && typeof CustomEvent === "function") {
+    window.dispatchEvent(new CustomEvent("southstar:languagechange", { detail: { language: locale } }));
+  }
+}
 export async function setLanguage(value) {
   const next = normaliseLanguage(value);
   if (!next) throw new TypeError("Unsupported SOUTHSTAR language.");
@@ -258,6 +263,7 @@ export async function setLanguage(value) {
   locale = next;
   persistLocal(next,"manual");
   apply();
+  publishLanguageChange();
   return signedIn ? saveRemote() : true;
 }
 async function reconcile(revision) {
@@ -311,6 +317,7 @@ export function initialiseLanguage(initialCatalogs = {}) {
     } else if (accountLocale) {
       locale = accountLocale;
       persistLocal(locale, "account");
+      publishLanguageChange();
     } else if (stored) {
       locale = stored.locale;
       if (signedIn) await saveRemote();
@@ -338,6 +345,7 @@ export function initialiseLanguage(initialCatalogs = {}) {
         if (next) {
           locale = next;
           apply();
+          publishLanguageChange();
         }
       } catch {}
     });
