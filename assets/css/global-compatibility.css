@@ -35,8 +35,8 @@ html {
   width: 100%;
   max-width: 100%;
   scroll-padding-top: 6rem;
-  text-size-adjust: 100%;
-  -webkit-text-size-adjust: 100%;
+  text-size-adjust: auto;
+  -webkit-text-size-adjust: auto;
   font-size: 100%;
 }
 body {
@@ -45,7 +45,7 @@ body {
   max-width: 100%;
   font-size: var(--compat-text);
   line-height: 1.65;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 *, *::before, *::after { box-sizing: border-box; }
 :where(main, header, footer, nav, section, article, aside, form, fieldset, div, ul, ol, li) { min-width: 0; }
