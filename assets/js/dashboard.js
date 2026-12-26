@@ -134,7 +134,21 @@ async function initialiseDashboard(){
  }
 }
 void initialiseDashboard();
-document.querySelector("#signout-button").addEventListener("click",async()=>{
- try{await api("/auth/logout",{method:"POST"});}catch{}
- window.location.replace("/account/");
+const signOutButton=document.querySelector("#signout-button");
+signOutButton?.addEventListener("click",async()=>{
+ if(signOutButton.disabled)return;
+ signOutButton.disabled=true;
+ signOutButton.setAttribute("aria-busy","true");
+ signOutButton.textContent="Signing out…";
+ try{
+  await api("/auth/logout",{method:"POST"});
+  window.location.replace("/");
+ }catch(error){
+  signOutButton.disabled=false;
+  signOutButton.removeAttribute("aria-busy");
+  signOutButton.textContent="Sign out";
+  const state=document.querySelector("#account-state");
+  if(state)state.textContent="SIGN OUT FAILED · CHECK YOUR CONNECTION";
+  console.warn("Could not end the SOUTHSTAR session.",error.message);
+ }
 });
