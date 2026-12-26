@@ -42,7 +42,7 @@ function updateAdaptiveProfile() {
   const viewportScale = Number(window.visualViewport?.scale || 1);
   const touch = Boolean(coarsePointerQuery?.matches || Number(navigator.maxTouchPoints || 0) > 0);
   const userAgent = String(navigator.userAgent || "");
-  const phoneUserAgent = /iPhone|iPod|Android.*Mobile|Mobile/i.test(userAgent);
+  const phoneUserAgent = /iPhone|iPod|Android.*Mobile|Mobile/i.test(userAgent) && !/iPad/i.test(userAgent);
   const handheld = phoneUserAgent || (touch && shortEdge < 600);
   const landscape = layoutWidth > layoutHeight;
   const profileWidth = handheld && landscape ? Math.min(effectiveWidth, shortEdge) : effectiveWidth;
