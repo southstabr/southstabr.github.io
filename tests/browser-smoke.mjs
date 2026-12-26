@@ -106,6 +106,7 @@ async function openPage({ authenticated = false, logoutStatus = 200, viewport = 
     }
     await route.fulfill({ status, headers, body: JSON.stringify(body) });
   });
+  page.setMockSession = value => { session = Boolean(value); };
   return page;
 }
 
@@ -140,6 +141,31 @@ try {
     await page.waitForURL("**/dashboard/");
     await page.locator("#account-state").waitFor();
     assert.equal(new URL(page.url()).pathname, "/dashboard/");
+    await page.close();
+  }
+
+  // Browser back/forward and fragment navigation must re-check the authoritative session.
+  {
+    const page = await openPage();
+    await page.goto(origin + "/");
+    await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    await page.goto(origin + "/terms/");
+    page.setMockSession(true);
+    await page.goBack();
+    await page.waitForURL("**/dashboard/");
+    await page.goForward();
+    await page.waitForURL("**/terms/");
+    await page.goBack();
+    await page.waitForURL("**/dashboard/");
+    await page.close();
+  }
+  {
+    const page = await openPage();
+    await page.goto(origin + "/");
+    await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    page.setMockSession(true);
+    await page.evaluate(() => { window.location.hash = "projects"; });
+    await page.waitForURL("**/dashboard/");
     await page.close();
   }
 
