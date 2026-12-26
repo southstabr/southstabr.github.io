@@ -1,7 +1,7 @@
 export const SOUTHSTAR_LANGUAGE_CATALOGS = {
   hub: {
     "pt-BR": {
-      "Personal Dictionary":"Dicionário pessoal","Explore Personal Dictionary":"Conheça o dicionário pessoal",
+      "Personal Dictionary":"Dicionário pessoal","Farewell":"Despedidas","Explore Personal Dictionary":"Conheça o dicionário pessoal",
       "A personal finance environment for clear records, deliberate planning, and a more complete understanding of your money.":"Um ambiente financeiro pessoal para manter registros claros, planejar com consciência e compreender melhor o seu dinheiro.",
       "Learning":"Aprendizagem","A dedicated space for structured learning, useful resources, and steady intellectual growth.":"Um espaço dedicado à aprendizagem estruturada, a recursos úteis e ao desenvolvimento intelectual contínuo.",
       "Games":"Jogos","Original interactive experiences built around playful ideas, considered mechanics, and discovery.":"Experiências interativas originais, desenvolvidas com ideias lúdicas, mecânicas cuidadosas e espírito de descoberta.",
@@ -303,7 +303,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Data-controller details require completion.":"Os dados do controlador ainda precisam ser completados."
     },
     "es-AR": {
-      "Personal Dictionary":"Diccionario personal","Explore Personal Dictionary":"Conocé el diccionario personal",
+      "Personal Dictionary":"Diccionario personal","Farewell":"Despedidas","Explore Personal Dictionary":"Conocé el diccionario personal",
       "A personal finance environment for clear records, deliberate planning, and a more complete understanding of your money.":"Un entorno financiero personal para llevar registros claros, planificar con intención y comprender mejor tu dinero.",
       "Learning":"Aprendizaje","A dedicated space for structured learning, useful resources, and steady intellectual growth.":"Un espacio dedicado al aprendizaje estructurado, a recursos útiles y al crecimiento intelectual continuo.",
       "Games":"Juegos","Original interactive experiences built around playful ideas, considered mechanics, and discovery.":"Experiencias interactivas originales basadas en ideas lúdicas, mecánicas bien pensadas y descubrimiento.",
