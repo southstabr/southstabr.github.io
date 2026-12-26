@@ -92,8 +92,12 @@ export async function detectLanguage(environment = globalThis) {
   const browserLanguages = Array.isArray(nav.languages) && nav.languages.length ? nav.languages : [nav.language || ""];
   let timeZone = "";
   try { timeZone = environment.Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  const hasBrowserPreference = browserLanguages.some((value) => normaliseLanguage(value));
+  const hasRegionalTimezone = Boolean(timezoneSignal(timeZone));
   let countryCode = "";
-  try { countryCode = await countryLookup(); } catch {}
+  if (!hasBrowserPreference && !hasRegionalTimezone) {
+    try { countryCode = await countryLookup(); } catch {}
+  }
   return resolveLanguageFromSignals({browserLanguages,timeZone,countryCode});
 }
 
