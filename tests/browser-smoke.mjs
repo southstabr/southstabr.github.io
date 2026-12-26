@@ -182,7 +182,10 @@ try {
   }
 
   // Legal documents expose the shared language preference in their own navigation.
-  for (const [path, expectedHeading] of [["/terms/","Termos de Serviço."],["/privacy/","Aviso de Privacidade."]]) {
+  for (const [path, expectedHeading, expectedTitle] of [
+    ["/terms/","Termos de Serviço.","Termos de Serviço | SOUTHSTABR"],
+    ["/privacy/","Aviso de Privacidade.","Aviso de Privacidade | SOUTHSTABR"]
+  ]) {
     const page = await openPage();
     await page.goto(origin + path);
     await waitForLanguage(page);
@@ -194,6 +197,16 @@ try {
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, expectedHeading);
+    await page.waitForFunction(expected => document.title === expected, expectedTitle);
+    const sourceLead = path === "/terms/"
+      ? "These terms explain how SOUTHSTAR accounts, memberships, digital products, invited guest access, payments and saved content work. Please read them before creating an account or purchasing a membership."
+      : "This notice describes what information SOUTHSTAR processes, why it is used, where it is stored, and the choices available to account holders.";
+    assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy follows the selected locale");
+    await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
+    await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
+    await page.waitForFunction(() => document.documentElement.lang === "es-AR");
+    await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
+    assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy updates when the locale changes again");
     await page.close();
   }
   {
