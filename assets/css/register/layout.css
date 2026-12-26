@@ -38,3 +38,5 @@
 .terms-consent input{width:17px;height:17px;flex:0 0 17px;margin:1px 0 0;accent-color:#e4e8e7}
 .terms-consent a{color:#f0f3f2;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:720px){.register-panel .plan-grid{grid-template-columns:1fr}.terms-consent{font-size:10px}}
+
+.register-panel .plan-card-meta{display:block;margin-top:8px;color:#aeb8bd;font:8px/1.5 "DM Mono",monospace;letter-spacing:.04em}
