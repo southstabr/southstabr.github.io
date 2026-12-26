@@ -254,3 +254,25 @@ body :is(
 ) {
   font-size: max(.75rem, 1em) !important;
 }
+
+/* Project-specific supporting labels that were historically undersized. */
+body :is(
+  .boot-check__label, .boot-check__detail, .boot-message, .boot-clock,
+  .boot-failure__eyebrow, .boot-failure__description, .boot-failure__diagnostic,
+  .boot-retry, .header-context span, .local-status, .balance-panel label,
+  .balance-panel footer, .overview-card > span, .overview-card > small,
+  .quick-capture p, .quick-action small, .activity-row small,
+  .attention-panel > div > span, .directory-group header p,
+  .directory-group > header > span, .workspace-link small, .app-footer,
+  .content-panel p, .metric span, .metric small, .plan-row small,
+  .visit-row small, .bill-info small, .forecast-row small,
+  .timeline-event small, .subscription-row small, .income-source-card label,
+  .info-strip, .stat-card .stat-label, .text-link, .hero-copy p,
+  .hero-foot, .entry-preview, .reader-pronunciation,
+  .mobile-nav .nav-item [data-layout-text], .settings-category__copy small,
+  .settings-group__heading, .select-field > span, .settings-field > span,
+  .type-preview__sample small, .dictionary-main small, .collection-card__description
+) {
+  font-size: max(.75rem, 1em) !important;
+  line-height: 1.5;
+}
