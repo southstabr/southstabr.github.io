@@ -46,16 +46,6 @@ a:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
 .text-link { color: #c1c6cb; font-size: 11px; font-weight: 600; }
 .text-link span { margin-left: 7px; color: #8f969d; }
 .hero-art { position: absolute; width: min(43vw, 560px); aspect-ratio: 1; right: clamp(12px, 8vw, 130px); top: 50%; transform: translateY(-48%); opacity: .9; }
-.orbit { position: absolute; border: 1px solid rgba(208,215,220,.14); border-radius: 50%; inset: 9%; }
-.orbit-one { transform: rotate(-28deg) scaleY(.66); }
-.orbit-two { transform: rotate(49deg) scaleY(.7); }
-.orbit-three { inset: 22%; border-color: rgba(208,215,220,.2); }
-.orbit-core { position: absolute; inset: 39%; border: 1px solid rgba(255,255,255,.25); display: grid; place-items: center; background: radial-gradient(circle, rgba(226,231,235,.13), rgba(12,14,17,.5) 70%); box-shadow: 0 0 80px rgba(205,214,221,.08), inset 0 0 35px rgba(255,255,255,.04); }
-.orbit-core img { width: 42%; opacity: .92; }
-.orbit-label { position: absolute; color: #737b83; font: 9px var(--mono); letter-spacing: .16em; }
-.label-top { top: 5%; left: 48%; }.label-right { right: 0; top: 49%; }.label-bottom { bottom: 4%; left: 47%; }.label-left { left: 0; top: 49%; }
-.orbit-dot { position: absolute; width: 6px; height: 6px; background: #d4d9dd; border-radius: 50%; box-shadow: 0 0 16px rgba(255,255,255,.5); }
-.dot-one { top: 21%; left: 25%; }.dot-two { top: 68%; right: 18%; }.dot-three { bottom: 19%; left: 37%; }
 .hero-foot { position: absolute; left: clamp(22px, 10.5vw, 170px); right: clamp(22px, 10.5vw, 170px); bottom: 27px; display: flex; justify-content: space-between; color: #69717a; font: 9px var(--mono); letter-spacing: .12em; }
 .hero-foot-right span { margin-left: 14px; color: #c0c6cb; font-size: 14px; }
 .section-wrap { padding-left: clamp(22px, 9.5vw, 150px); padding-right: clamp(22px, 9.5vw, 150px); }
