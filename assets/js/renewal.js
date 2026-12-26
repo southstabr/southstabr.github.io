@@ -1,3 +1,4 @@
+await window.SouthstarLanguage?.ready;
 import { hubRequest as api } from "./shared/hub-api.js";
 const params=new URLSearchParams(window.location.search);
 const status=document.querySelector("#service-status");
@@ -13,11 +14,12 @@ const setStatus=(message,kind="")=>{
  status.classList.remove("is-online","is-error");
  if(kind)status.classList.add("is-"+kind);
 };
-const money=value=>new Intl.NumberFormat("en-CA",{style:"currency",currency:"BRL"}).format(Number(value)/100);
+const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
+const money=value=>new Intl.NumberFormat(interfaceLocale(),{style:"currency",currency:"BRL"}).format(Number(value)/100);
 const date=value=>{
  if(!value)return "Not recorded";
  const parsed=new Date(value);
- return Number.isNaN(parsed.getTime())?"Not recorded":new Intl.DateTimeFormat("en-CA",{dateStyle:"medium",timeZone:"America/Fortaleza"}).format(parsed);
+ return Number.isNaN(parsed.getTime())?"Not recorded":new Intl.DateTimeFormat(interfaceLocale(),{dateStyle:"medium",timeZone:"America/Fortaleza"}).format(parsed);
 };
 function setMessage(title,description,kind=""){
  document.querySelector("#result-title").textContent=title;
