@@ -16,6 +16,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/landing-editorial.css">
+  <link rel="stylesheet" href="assets/css/global-compatibility.css">
+  <script type="module" src="assets/js/global-compatibility.js"></script>
   <script type="module" src="assets/js/main.js"></script>
 </head>
 <body>
@@ -46,19 +49,12 @@
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div>
-        <div class="orbit orbit-two"></div>
-        <div class="orbit orbit-three"></div>
-        <div class="orbit-core">
-          <img src="assets/brand/star.svg" alt="">
-        </div>
-        <span class="orbit-label label-top">IDEAS</span>
-        <span class="orbit-label label-right">DESIGN</span>
-        <span class="orbit-label label-bottom">UTILITY</span>
-        <span class="orbit-label label-left">CRAFT</span>
-        <span class="orbit-dot dot-one"></span>
-        <span class="orbit-dot dot-two"></span>
-        <span class="orbit-dot dot-three"></span>
+        <div class="hero-art-frame"></div>
+        <div class="hero-art-topline"><span>ST / 01</span><span>INDEPENDENT SOFTWARE</span></div>
+        <div class="hero-art-wordmark">S<span>/</span><br>STABR</div>
+        <div class="hero-art-mark"><img src="assets/brand/star.svg" alt=""></div>
+        <div class="hero-art-rail"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="hero-art-index"><span>01—04</span><span>PRODUCTS WITH PURPOSE</span></div>
       </div>
       <div class="hero-foot">
         <span>DESIGNED TO BE USEFUL</span>
@@ -75,59 +71,56 @@
         <p class="section-intro">Each project has its own purpose, identity, and space to grow. Explore what is available today and what is taking shape next.</p>
       </div>
 
-      <div class="project-grid">
-        <a class="project-card project-card-featured" href="/register/" aria-label="Create an account to access DICTIONARY">
-          <div class="card-topline"><span class="project-index">01 / VOCABULARY</span><span class="status status-live"><span></span> AVAILABLE</span></div>
-          <div class="project-visual visual-dictionary" aria-hidden="true">
-            <div class="dictionary-sheet sheet-back"></div>
-            <div class="dictionary-sheet sheet-front"><span class="sheet-small">A PERSONAL REFERENCE</span><strong>DICTIONARY</strong><span class="sheet-rule"></span><i>Words, carefully collected.</i></div>
-            <span class="visual-glyph">Aa</span>
+      <div class="ecosystem-feature">
+        <div class="ecosystem-feature-copy">
+          <div class="feature-meta"><span>01 / AVAILABLE NOW</span><span class="feature-availability">● LIVE PROJECT</span></div>
+          <h3>DICTIONARY<span class="feature-subtitle">Words, with room to think.</span></h3>
+          <p>A personal vocabulary workspace designed for collecting, organising, and understanding language in greater depth. A place for ideas to become precise, connected knowledge.</p>
+          <div class="feature-facts"><span>COLLECT</span><span>CONNECT</span><span>UNDERSTAND</span></div>
+          <a class="feature-link" href="/register/">Explore DICTIONARY <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="feature-visual" aria-hidden="true">
+          <span class="feature-visual-index">LEXICON / 001</span>
+          <div class="dictionary-object">
+            <span class="dictionary-object-top">A PERSONAL REFERENCE</span>
+            <span class="dictionary-object-glyph">Aa</span>
+            <span class="dictionary-object-title">DICTIONARY</span>
+            <span class="dictionary-object-bottom">WORDS, CAREFULLY COLLECTED.</span>
           </div>
-          <div class="card-content">
-            <div class="card-title-row"><h3>DICTIONARY</h3><span class="card-arrow" aria-hidden="true">↗</span></div>
-            <p>A personal vocabulary workspace for collecting, organising, and understanding words in greater depth.</p>
-            <span class="card-action">Create an account to access DICTIONARY <span aria-hidden="true">→</span></span>
-          </div>
-        </a>
+          <span class="feature-visual-caption">A MORE CONSIDERED WAY<br>TO BUILD YOUR VOCABULARY</span>
+        </div>
+      </div>
 
-        <article class="project-card" aria-label="MONETA, in development">
-          <div class="card-topline"><span class="project-index">02 / FINANCE</span><span class="status status-building"><span></span> IN DEVELOPMENT</span></div>
-          <div class="project-visual visual-moneta" aria-hidden="true">
-            <div class="finance-orbit orbit-a"></div><div class="finance-orbit orbit-b"></div><div class="finance-orbit orbit-c"></div>
-            <div class="finance-mark"><span></span><span></span><span></span><span></span></div>
-            <span class="visual-caption">CLARITY IN EVERY FIGURE</span>
+      <div class="ecosystem-index" aria-label="Projects in development">
+        <article class="ecosystem-item">
+          <span class="ecosystem-number">02</span>
+          <div class="ecosystem-item-copy">
+            <span>FINANCE / PERSONAL PLANNING</span>
+            <h3>MONETA</h3>
+            <p>A personal finance environment for clear records, deliberate planning, and a more complete understanding of your money.</p>
           </div>
-          <div class="card-content">
-            <div class="card-title-row"><h3>MONETA</h3><span class="card-arrow muted-arrow" aria-hidden="true">⌁</span></div>
-            <p>A personal finance platform focused on clear records, thoughtful planning, and control over your money.</p>
-            <span class="card-action card-action-muted">Coming into focus</span>
-          </div>
+          <span class="ecosystem-item-state">IN DEVELOPMENT</span>
+          <span class="ecosystem-item-symbol" aria-hidden="true">⌁</span>
         </article>
-
-        <article class="project-card" aria-label="Learning, in development">
-          <div class="card-topline"><span class="project-index">03 / LEARNING</span><span class="status status-building"><span></span> IN DEVELOPMENT</span></div>
-          <div class="project-visual visual-learning" aria-hidden="true">
-            <div class="learning-frame frame-one"></div><div class="learning-frame frame-two"></div><div class="learning-frame frame-three"></div>
-            <span class="learning-symbol">∑</span><span class="visual-caption">MAKE ROOM TO UNDERSTAND</span>
-          </div>
-          <div class="card-content">
-            <div class="card-title-row"><h3>Learning</h3><span class="card-arrow muted-arrow" aria-hidden="true">⌁</span></div>
+        <article class="ecosystem-item">
+          <span class="ecosystem-number">03</span>
+          <div class="ecosystem-item-copy">
+            <span>LEARNING / KNOWLEDGE</span>
+            <h3>Learning</h3>
             <p>A dedicated space for structured learning, useful resources, and steady intellectual growth.</p>
-            <span class="card-action card-action-muted">Taking shape</span>
           </div>
+          <span class="ecosystem-item-state">IN DEVELOPMENT</span>
+          <span class="ecosystem-item-symbol" aria-hidden="true">∑</span>
         </article>
-
-        <article class="project-card" aria-label="Games, in development">
-          <div class="card-topline"><span class="project-index">04 / PLAY</span><span class="status status-building"><span></span> IN DEVELOPMENT</span></div>
-          <div class="project-visual visual-games" aria-hidden="true">
-            <div class="game-board"><span>✳</span><span>◇</span><span>＋</span><span>◈</span><span>○</span><span>✦</span><span>△</span><span>⌁</span><span>✳</span></div>
-            <span class="visual-caption">PLAY WITH POSSIBILITY</span>
-          </div>
-          <div class="card-content">
-            <div class="card-title-row"><h3>Games</h3><span class="card-arrow muted-arrow" aria-hidden="true">⌁</span></div>
+        <article class="ecosystem-item">
+          <span class="ecosystem-number">04</span>
+          <div class="ecosystem-item-copy">
+            <span>PLAY / INTERACTIVE EXPERIENCES</span>
+            <h3>Games</h3>
             <p>Original interactive experiences built around playful ideas, considered mechanics, and discovery.</p>
-            <span class="card-action card-action-muted">In the works</span>
           </div>
+          <span class="ecosystem-item-state">IN DEVELOPMENT</span>
+          <span class="ecosystem-item-symbol" aria-hidden="true">✳</span>
         </article>
       </div>
       <div class="projects-footnote"><span class="footnote-mark">✳</span><span>Independent projects, connected by a shared standard of care.</span><span class="footnote-count">01 AVAILABLE <i></i> 03 IN DEVELOPMENT</span></div>
