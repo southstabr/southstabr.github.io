@@ -1,7 +1,7 @@
 .register-shell{width:min(100% - 48px,1120px)}
 .register-header{padding-bottom:2px}
 .register-header .back-link{color:#d7dde0;font-weight:700}
-.register-stage{display:block;margin:clamp(40px,7vh,76px) auto 42px;padding:0;border:0;background:transparent;box-shadow:none}
+.register-stage{display:block;width:100%;margin:clamp(40px,7vh,76px) auto 42px;padding:0;border:0;background:transparent;box-shadow:none}
 .register-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}
 .register-heading .stage-index{margin-bottom:8px}
 .register-heading h1{margin:0;font-size:clamp(30px,4.2vw,48px);line-height:1.05;letter-spacing:-.07em;font-weight:650}
