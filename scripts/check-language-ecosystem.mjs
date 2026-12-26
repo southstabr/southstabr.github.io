@@ -18,7 +18,7 @@ function isTranslatable(value) {
   return value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value);
 }
 
-const monetaSource = await readFile("../moneta/src/app/localization.js", "utf8");
+const monetaSource = await readFile("moneta/src/app/localization.js", "utf8");
 const mapStart = monetaSource.indexOf("const ALL_UI_TRANSLATIONS = Object.freeze({");
 if (mapStart < 0) throw new Error("Could not find MONETA's canonical English interface catalogue.");
 const mapEnd = monetaSource.indexOf("\n});", mapStart);
@@ -47,7 +47,7 @@ async function listFiles(directory) {
   }
   return result;
 }
-const lexoraFiles = await listFiles("../dictionary/src");
+const lexoraFiles = await listFiles("dictionary/src");
 const lexoraStrings = new Set();
 for (const file of lexoraFiles) {
   const source = await readFile(file, "utf8");
