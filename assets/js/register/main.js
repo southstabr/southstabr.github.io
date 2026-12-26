@@ -3,6 +3,9 @@ import { elements, updateCopyrightYear, setFormMessage } from "./dom.js";
 import { loadPlans } from "./plans.js";
 import { bindRegistrationForm } from "./submit.js";
 
+await window.SouthstarLanguage?.ready;
+window.SouthstarLanguage?.setProduct("hub");
+
 async function redirectExistingSession() {
   try {
     const profile = await hubRequest("/auth/me");
