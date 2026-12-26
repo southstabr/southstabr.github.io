@@ -334,13 +334,14 @@ try {
 
   // iPad-class tablets retain an intermediate profile even at desktop-like widths.
   {
-    const page = await openPage({viewport:{width:1366,height:1024},hasTouch:true,deviceScaleFactor:2});
+    const page = await openPage({authenticated:true,viewport:{width:1366,height:1024},hasTouch:true,deviceScaleFactor:2});
     await page.addInitScript(() => {
       Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
       Object.defineProperty(navigator,"platform",{configurable:true,get:()=>"MacIntel"});
       Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
     });
-    await page.goto(origin + "/");
+    await page.goto(origin + "/dashboard/");
+    await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
     await waitForLanguage(page);
     const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,viewport:element.dataset.viewportProfile}));
     assert.equal(profile.device,"tablet","iPad is classified by device capability, not width alone");
