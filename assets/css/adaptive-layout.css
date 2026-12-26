@@ -1,0 +1,41 @@
+/* Shared adaptive layout contract for SOUTHSTABR pages. */
+:root{--adaptive-inline-gutter:clamp(14px,3.2vw,32px);--adaptive-card-gap:clamp(12px,1.8vw,20px)}
+:where(.plan-card,.system-card,.project-card,.content-panel,.form-panel,.registration-plans,.registration-fields,.ecosystem-item,.ecosystem-feature-copy,.welcome-panel,.membership-panel,.recent-panel){min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal;hyphens:auto}
+:where(.plan-card,.system-card,.project-card,.content-panel,.form-panel) :where(h1,h2,h3,h4,p,small,strong,span,label,a){min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal;hyphens:auto}
+:where(.site-header,.dashboard-header,.access-header,.site-footer,.access-footer,.dashboard-footer,.account-actions,.header-account,.panel-topline,.panel-note,.feature-meta,.feature-facts){min-width:0;flex-wrap:wrap;row-gap:10px}
+:where(.site-header .account-actions,.dashboard-header .header-account){display:flex;align-items:center;gap:10px}
+:where(.registration-grid,.overview-grid,.system-grid,.ecosystem-feature,.project-grid,.plan-grid){min-width:0;align-items:stretch}
+:where(.registration-grid,.overview-grid,.system-grid,.ecosystem-feature,.project-grid,.plan-grid)>*{min-width:0;max-width:100%}
+.register-shell,.access-shell,.dashboard-main{width:min(calc(100% - 2rem),90rem);min-width:0;margin-inline:auto}
+.register-panel,.form-panel,.registration-plans,.registration-fields{min-width:0;max-width:100%}
+.register-panel{container-type:inline-size}
+.register-panel .registration-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(min(100%,17rem),.92fr);gap:clamp(16px,3cqi,34px)}
+.register-panel .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;min-width:0}
+.register-panel .plan-card{min-width:0;width:100%;height:100%;max-width:100%;white-space:normal;overflow-wrap:break-word;word-break:normal}
+:where(.submit-button,.pay-button,.retry-button,.button,.account-button,.stage-link){min-width:0;max-width:100%;white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.4}
+:where(.site-header,.dashboard-header,.access-header){height:auto;max-width:100%;gap:clamp(10px,1.5vw,22px)}
+:where(.site-header .main-nav,.dashboard-nav){min-width:0;max-width:100%;flex-wrap:wrap}
+:where(.site-footer,.access-footer,.dashboard-footer){align-items:flex-start;column-gap:18px}
+:where(.ecosystem-item,.membership-details>div,.activity-item){min-width:0}
+:where(.ecosystem-item p,.hero-description,.section-intro,.feature-subtitle,.membership-note){overflow-wrap:break-word;word-break:normal;hyphens:auto}
+html[data-layout-profile="tablet"] :where(.auth-stage,.registration-grid,.overview-grid,.system-grid,.ecosystem-feature){grid-template-columns:minmax(0,1fr)}
+html[data-layout-profile="tablet"] .register-panel .plan-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
+html[data-layout-profile="compact"] :where(.site-header,.dashboard-header,.access-header){height:auto;min-height:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:12px}
+html[data-layout-profile="compact"] :where(.account-actions,.header-account){width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:10px}
+html[data-layout-profile="compact"] :where(.auth-stage,.registration-grid,.overview-grid,.system-grid,.ecosystem-feature,.project-grid){grid-template-columns:minmax(0,1fr)}
+html[data-layout-profile="compact"] .register-panel .plan-grid{grid-template-columns:minmax(0,1fr)}
+html[data-layout-profile="compact"] :where(.registration-plans,.registration-fields,.register-panel,.form-panel){width:100%;min-width:0;padding-inline:clamp(12px,4vw,20px)}
+html[data-layout-profile="compact"] :where(.site-footer,.access-footer,.dashboard-footer){display:flex;flex-wrap:wrap;gap:12px 18px}
+@media(max-width:900px){:where(.auth-stage,.registration-grid,.overview-grid,.system-grid,.ecosystem-feature){grid-template-columns:minmax(0,1fr)}.register-panel .registration-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){:where(.access-shell,.register-shell,.dashboard-main){width:calc(100% - 1.5rem)}:where(.site-header,.dashboard-header,.access-header){padding-inline:16px}.register-panel .plan-grid{grid-template-columns:minmax(0,1fr)}.ecosystem-item{grid-template-columns:32px minmax(0,1fr) 20px}.ecosystem-item-copy,.ecosystem-item p{min-width:0}}
+@media(max-height:620px){.hero{min-height:0;height:auto;max-height:none;padding-block:clamp(40px,7vh,80px) 90px}.hero-foot{position:absolute;bottom:14px}.auth-stage{padding-block:22px}.register-stage{margin-block:24px}.welcome-panel{min-height:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html[data-viewport-blocked="true"],html[data-viewport-blocked="true"] body{overflow:hidden!important}
+html[data-viewport-blocked="true"] body>*:not(#viewport-compatibility-gate){visibility:hidden!important;pointer-events:none!important}
+#viewport-compatibility-gate{position:fixed;z-index:2147483600;inset:0;display:grid;place-items:center;overflow-y:auto;padding:clamp(16px,4vw,32px);background:radial-gradient(ellipse at 75% 10%,rgba(155,171,162,.1),transparent 38%),#090b0d;color:#f1f3f1;font-family:var(--font,system-ui,sans-serif)}
+.viewport-compatibility-panel{width:min(100%,620px);padding:clamp(22px,5vw,48px);border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.035);box-shadow:0 28px 90px rgba(0,0,0,.35)}
+.viewport-compatibility-eyebrow,.viewport-compatibility-requirement{color:#aeb9b2;font:600 .75rem/1.5 var(--mono,ui-monospace,monospace);letter-spacing:.09em}
+.viewport-compatibility-panel h1{margin:22px 0 14px;font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.12;letter-spacing:-.045em}
+.viewport-compatibility-panel>p:not(.viewport-compatibility-eyebrow):not(.viewport-compatibility-requirement){color:#c1c9c4;font-size:1rem;line-height:1.75;overflow-wrap:break-word}
+.viewport-compatibility-requirement{margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12)}
+@media(max-width:360px){.viewport-compatibility-panel{padding:20px 16px}.viewport-compatibility-panel h1{font-size:1.75rem}}

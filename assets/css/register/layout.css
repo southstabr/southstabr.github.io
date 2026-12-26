@@ -40,3 +40,25 @@
 @media(max-width:720px){.register-panel .plan-grid{grid-template-columns:1fr}.terms-consent{font-size:10px}}
 
 .register-panel .plan-card-meta{display:block;margin-top:8px;color:#aeb8bd;font:8px/1.5 "DM Mono",monospace;letter-spacing:.04em}
+
+/* Registration grid integrity: content quality takes precedence over density. */
+#register-fields,.register-panel,.registration-grid,.registration-plans,.registration-fields,.register-panel .plan-grid,.register-panel .plan-card{box-sizing:border-box;min-width:0;max-width:100%}
+#register-fields{width:100%}
+.register-panel .registration-grid{grid-template-columns:minmax(0,1.12fr) minmax(min(100%,17rem),.88fr);align-items:start}
+.register-panel .plan-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px}
+.register-panel .plan-card{display:flex;min-height:0;height:100%;width:100%;flex-direction:column;align-items:stretch;gap:0;padding:clamp(14px,2cqi,20px);overflow-wrap:break-word;word-break:normal;hyphens:auto;text-align:start}
+.register-panel .plan-card>*{min-width:0;max-width:100%}
+.register-panel .plan-card-title{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;white-space:normal;overflow-wrap:break-word;word-break:normal}
+.register-panel .plan-card-title strong{min-width:0;max-width:100%;font-size:1rem;line-height:1.35;letter-spacing:normal}
+.register-panel .plan-card-state{max-width:100%;font:600 .7rem/1.45 var(--mono);letter-spacing:.045em;white-space:normal;overflow-wrap:break-word}
+.register-panel .plan-card-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;margin-top:16px;font-size:clamp(1.55rem,2.8vw,2.1rem);line-height:1.15;letter-spacing:-.045em;white-space:normal}
+.register-panel .plan-card-price small{font-size:.78rem;line-height:1.4;letter-spacing:normal;white-space:nowrap}
+.register-panel .plan-card-desc{min-height:0;margin:10px 0;color:#b2bdb7;font-size:.9rem;line-height:1.6;overflow-wrap:break-word;word-break:normal}
+.register-panel .plan-card-meta{margin-top:8px;font:500 .72rem/1.55 var(--mono);letter-spacing:.025em;white-space:normal;overflow-wrap:break-word}
+.register-panel .plan-card-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-top:16px;padding-top:12px;font:500 .72rem/1.5 var(--mono);letter-spacing:.035em}
+.register-panel .plan-card-foot strong{font:750 .8rem/1.4 var(--font);white-space:normal}
+.register-panel .field-heading{align-items:flex-start;flex-wrap:wrap;gap:6px 12px}
+.register-panel .field-heading .field-label{font-size:1rem;line-height:1.4}
+.register-panel .field-heading>span:not(.field-label){font:500 .72rem/1.45 var(--mono);letter-spacing:.045em}
+@media(max-width:900px){.register-panel .registration-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.register-panel .plan-grid{grid-template-columns:minmax(0,1fr)}.register-panel .plan-card{width:100%;min-height:0}}

@@ -208,7 +208,7 @@ function observe() {
 function switcherMarkup() {
   const label = {"pt-BR":"Idioma da interface","es-AR":"Idioma de la interfaz","en-CA":"Interface language"}[locale];
   const options = LOCALES.map(key => '<button type="button" role="menuitemradio" aria-checked="'+String(key===locale)+'" data-language="'+key+'">'+NAMES[key]+'</button>').join("");
-  return '<style>:host{position:fixed;top:12px;right:14px;z-index:2147482000;color-scheme:dark;font:12px system-ui;pointer-events:none}.wrap{position:relative;pointer-events:auto}.trigger{display:flex;min-height:34px;align-items:center;gap:8px;padding:0 11px;border:1px solid #ffffff38;border-radius:999px;background:#101215f2;color:#f2f2f2;font:600 10px system-ui;cursor:pointer;backdrop-filter:blur(14px)}.panel{position:absolute;top:calc(100% + 8px);right:0;width:224px;padding:9px;border:1px solid #ffffff24;border-radius:12px;background:#111416;box-shadow:0 18px 50px #0008}.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#9da8aa;font-size:9px;letter-spacing:.1em;text-transform:uppercase}.panel button{display:flex;width:100%;min-height:40px;align-items:center;justify-content:space-between;padding:0 10px;border:0;border-radius:7px;background:transparent;color:#e9eeed;font:500 11px system-ui;text-align:left;cursor:pointer}.panel button:hover,.panel button[aria-checked=true]{background:#ffffff17}.panel button[aria-checked=true]::after{content:"✓"}button:focus-visible{outline:2px solid #dce5e4;outline-offset:3px}@media(max-width:560px){:host{top:9px;right:9px}.trigger{min-height:31px;padding:0 9px}}</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="'+label+'"><span aria-hidden="true">◎</span><span data-code>'+locale+'</span></button><div class="panel" role="menu" hidden><div class="heading">'+label+'</div>'+options+'</div></div>';
+  return '<style>:host{position:fixed;top:calc(var(--topbar-height,0px) + 12px);right:14px;z-index:2147482000;color-scheme:dark;font:13px system-ui;pointer-events:none}:host(.is-inline){position:relative;inset:auto;z-index:10;display:inline-flex;flex:0 0 auto;align-self:center}.wrap{position:relative;pointer-events:auto}.trigger{display:flex;min-width:142px;min-height:46px;align-items:center;justify-content:center;gap:9px;padding:0 14px;border:1px solid #ffffff55;border-radius:10px;background:#101215f5;color:#f2f2f2;font:650 12px/1.25 system-ui;white-space:nowrap;cursor:pointer;backdrop-filter:blur(14px);box-shadow:0 8px 24px #0004}.trigger:hover{border-color:#ffffffa0;background:#1b2024}.panel{position:absolute;top:calc(100% + 8px);right:0;width:min(236px,calc(100vw - 24px));padding:9px;border:1px solid #ffffff30;border-radius:12px;background:#111416;box-shadow:0 18px 50px #0008}.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#aab4b7;font-size:11px;letter-spacing:.07em;text-transform:uppercase}.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#e9eeed;font:500 13px/1.3 system-ui;text-align:left;white-space:normal;cursor:pointer}.panel button:hover,.panel button[aria-checked=true]{background:#ffffff17}.panel button[aria-checked=true]::after{content:"✓";flex:0 0 auto}button:focus-visible{outline:2px solid #dce5e4;outline-offset:3px}@media(max-width:560px){:host{top:8px;right:8px}.trigger{min-width:128px;min-height:44px;padding:0 12px;font-size:12px}}</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="'+label+'"><span aria-hidden="true">◎</span><span data-code>'+locale+'</span></button><div class="panel" role="menu" hidden><div class="heading">'+label+'</div>'+options+'</div></div>';
 }
 function mountSwitcher() {
   if (switcher || !document.body) return;
@@ -231,7 +231,13 @@ function mountSwitcher() {
   document.addEventListener("pointerdown",event => {
     if (!event.composedPath().includes(switcher)) { panel.hidden=true; trigger.setAttribute("aria-expanded","false"); }
   });
-  document.body.append(switcher);
+  const host = document.querySelector(".site-header .account-actions, .access-header, .dashboard-header .header-account");
+  if (host) {
+    switcher.classList.add("is-inline");
+    host.append(switcher);
+  } else {
+    document.body.append(switcher);
+  }
   updateSwitcher();
 }
 function updateSwitcher() {

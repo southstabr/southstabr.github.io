@@ -5,11 +5,12 @@ import { readFile } from "node:fs/promises";
 const page = await readFile(new URL("../../../index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../../../assets/js/main.js", import.meta.url), "utf8");
 
-test("the public project showcase identifies LEXORA and links to its published product", () => {
+test("the public project showcase identifies Personal Dictionary and links to its published product", () => {
   assert.ok(page.includes('class="ecosystem-feature"'));
-  assert.ok(page.includes("<h3>LEXORA"));
+  assert.ok(page.includes("<h3>Personal Dictionary"));
+  assert.ok(!page.includes('class="main-nav"'));
   assert.ok(page.includes('href="/dictionary/"'));
-  assert.ok(!page.includes("DICTIONARY"));
+  assert.ok(page.includes("Explore Personal Dictionary"));
 });
 
 test("the public landing page redirects authenticated visitors to their account destination", () => {
