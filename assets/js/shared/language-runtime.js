@@ -45,8 +45,7 @@ export function resolveLanguageFromSignals(signals = {}) {
     const raw = String(value || "").trim().replaceAll("_", "-");
     const mapped = normaliseLanguage(raw);
     if (!mapped) return;
-    const exact = LOCALES.some((item) => item.toLowerCase() === raw.toLowerCase());
-    scores[mapped] += exact ? Math.max(86,110-index*7) : Math.max(55,72-index*5);
+    scores[mapped] += Math.max(60, 180 - index * 70);
   });
   const zone = timezoneSignal(String(signals.timeZone || ""));
   const country = countrySignal(signals.countryCode);
