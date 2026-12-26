@@ -30,3 +30,11 @@
 .registration-fields{gap:0}
 .registration-fields label:not(:first-child){margin-top:15px}
 .registration-fields input{min-height:46px}
+
+.register-panel .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px;align-items:stretch}
+.register-panel .plan-card{width:100%;height:100%;text-align:left}
+.register-panel .plan-card.is-family-plan{border-color:rgba(214,224,228,.34);background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+.terms-consent{display:flex;align-items:flex-start;gap:11px;margin:20px 0 0;color:#aeb8be;font-size:10px;line-height:1.7;cursor:pointer}
+.terms-consent input{width:17px;height:17px;flex:0 0 17px;margin:1px 0 0;accent-color:#e4e8e7}
+.terms-consent a{color:#f0f3f2;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:720px){.register-panel .plan-grid{grid-template-columns:1fr}.terms-consent{font-size:10px}}
