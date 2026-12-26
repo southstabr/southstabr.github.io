@@ -1,13 +1,13 @@
 /* Shared adaptive layout contract for SOUTHSTABR pages. */
 :root{--adaptive-inline-gutter:clamp(14px,3.2vw,32px);--adaptive-card-gap:clamp(12px,1.8vw,20px)}
 @media(min-width:700px) and (max-width:1079.98px){
-  html:root :where(.auth-stage,.registration-grid,.overview-grid,.system-grid,.ecosystem-feature){grid-template-columns:minmax(0,1fr)}
+  html:root :where(.auth-stage,.overview-grid,.system-grid,.ecosystem-feature){grid-template-columns:minmax(0,1fr)}
   html:root .register-panel .plan-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
 }
 @media(max-width:699.98px){
   html:root :where(.site-header,.dashboard-header,.access-header){height:auto;min-height:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:12px}
   html:root :where(.account-actions,.header-account){width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:10px}
-  html:root :where(.auth-stage,.registration-grid,.overview-grid,.system-grid,.ecosystem-feature,.project-grid){grid-template-columns:minmax(0,1fr)}
+  html:root :where(.auth-stage,.overview-grid,.system-grid,.ecosystem-feature,.project-grid){grid-template-columns:minmax(0,1fr)}
   html:root .register-panel .plan-grid{grid-template-columns:minmax(0,1fr)}
   html:root :where(.registration-plans,.registration-fields,.register-panel,.form-panel){width:100%;min-width:0;padding-inline:clamp(12px,4vw,20px)}
   html:root :where(.site-footer,.access-footer,.dashboard-footer){display:flex;flex-wrap:wrap;gap:12px 18px}
@@ -30,7 +30,7 @@
 :where(.site-footer,.access-footer,.dashboard-footer){align-items:flex-start;column-gap:18px}
 :where(.ecosystem-item,.membership-details>div,.activity-item){min-width:0}
 :where(.ecosystem-item p,.hero-description,.section-intro,.feature-subtitle,.membership-note){overflow-wrap:break-word;word-break:normal;hyphens:auto}
-@media(max-width:900px){:where(.auth-stage,.registration-grid,.overview-grid,.system-grid,.ecosystem-feature){grid-template-columns:minmax(0,1fr)}.register-panel .registration-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){:where(.auth-stage,.overview-grid,.system-grid,.ecosystem-feature){grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){:where(.access-shell,.register-shell,.dashboard-main){width:calc(100% - 1.5rem)}:where(.site-header,.dashboard-header,.access-header){padding-inline:16px}.register-panel .plan-grid{grid-template-columns:minmax(0,1fr)}.ecosystem-item{grid-template-columns:32px minmax(0,1fr) 20px}.ecosystem-item-copy,.ecosystem-item p{min-width:0}}
 @media(max-height:620px){.hero{min-height:0;height:auto;max-height:none;padding-block:clamp(40px,7vh,80px) 90px}.hero-foot{position:absolute;bottom:14px}.auth-stage{padding-block:22px}.register-stage{margin-block:24px}.welcome-panel{min-height:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -43,3 +43,10 @@ html[data-viewport-blocked="true"] body>*:not(#viewport-compatibility-gate){visi
 .viewport-compatibility-panel>p:not(.viewport-compatibility-eyebrow):not(.viewport-compatibility-requirement){color:#c1c9c4;font-size:1rem;line-height:1.75;overflow-wrap:break-word}
 .viewport-compatibility-requirement{margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12)}
 @media(max-width:360px){.viewport-compatibility-panel{padding:20px 16px}.viewport-compatibility-panel h1{font-size:1.75rem}}
+
+/* Registration columns follow the panel's usable width, not the device label. */
+@container (max-width: 760px) {
+  .register-panel .registration-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
