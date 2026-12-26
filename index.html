@@ -3,6 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(() => {
+  const parts = location.pathname.split("/").filter(Boolean);
+  if (parts.at(-1)?.toLowerCase() === "index.html") parts.pop();
+  const path = parts.length ? "/" + parts.join("/") : "/";
+  if (!["/", "/account", "/register"].includes(path)) return;
+  const payment = new URLSearchParams(location.search).get("payment");
+  if (path === "/account" && ["pending", "return"].includes(payment)) return;
+  document.documentElement.dataset.authRoutePending = "true";
+  window.setTimeout(() => {
+    if (document.documentElement.dataset.authRoutePending === "true") {
+      delete document.documentElement.dataset.authRoutePending;
+      document.documentElement.dataset.authRouteStatus = "unavailable";
+    }
+  }, 4500);
+})();
+</script>
   <meta name="theme-color" content="#090a0c">
   <meta name="description" content="SOUTHSTABR is an independent digital ecosystem creating thoughtful tools, learning experiences, and original games.">
   <meta property="og:title" content="SOUTHSTABR">
@@ -29,7 +46,7 @@
       <img src="assets/brand/star.svg" alt="" width="30" height="30">
       <span>SOUTHSTABR</span>
     </a>
-    <div class="account-actions"><a class="account-link" href="/account/">Sign in</a><a class="account-button" href="/register/">Create account <span aria-hidden="true">↗</span></a></div>
+    <div class="account-actions" aria-label="Account access"><a class="account-link" href="/account/">Sign in</a><a class="account-button" href="/register/">Create account</a></div>
   </header>
 
   <main id="main">
