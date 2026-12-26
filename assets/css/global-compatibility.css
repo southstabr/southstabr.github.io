@@ -231,7 +231,7 @@ body :is(
 /* Shared type floors. Importance is intentional: local declarations may not
    silently shrink essential text below the compatibility contract. */
 body :is(
-  p, li, label, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  p, li, label, a, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
   select, textarea, button, .nav-link, .account-link, .account-button,
   .back-link, .stage-link, .button, .primary-button, .secondary-button,
   .danger-button, .pay-button, .retry-button, .quick-action strong,
@@ -242,7 +242,7 @@ body :is(
   font-size: max(1rem, 1em) !important;
 }
 body :is(
-  small, summary, figcaption, .eyebrow, .stage-index, .project-index,
+  small, summary, figcaption, span:not([aria-hidden="true"]), strong, em, time, code, .eyebrow, .stage-index, .project-index,
   .status, .footnote-count, .about-kicker, .footer-copy, .footer-note,
   .panel-topline, .panel-note, .field-heading > span, .plan-card-state,
   .plan-card-meta, .plan-card-foot, .membership-label, .membership-details span,
