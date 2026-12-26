@@ -291,7 +291,7 @@ async function writeContentDocument(req, origin, productCode) {
 
 async function plans(origin) {
   const result = await pool.query(
-    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
+    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.family_seats FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
   );
   return json({ plans: result.rows }, 200, origin);
 }
@@ -360,7 +360,7 @@ async function me(req, origin) {
     [user.id]
   );
   const subscription = await pool.query(
-    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=$1 AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
+    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=$1 AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
     [user.id]
   );
   const pending = await pool.query(
