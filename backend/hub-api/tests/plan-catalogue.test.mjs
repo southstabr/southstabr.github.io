@@ -25,7 +25,7 @@ test("the migration defines exactly the six intended membership tiers and curren
   }
   assert.match(migrationSource, /price_cents=1500/);
   assert.match(migrationSource, /price_cents=2500/);
-  assert.match(migrationSource, /price_cents=4000/);
+  assert.match(migrationSource, /professional-monthly.*4000/);
   assert.match(migrationSource, /price_cents=4500/);
   assert.match(migrationSource, /price_cents=5000/);
   assert.match(migrationSource, /price_cents=6500/);
