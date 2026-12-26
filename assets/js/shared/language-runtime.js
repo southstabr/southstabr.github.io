@@ -237,13 +237,36 @@ function observe() {
   observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","aria-description","title","alt","content"]});
 }
 
-function switcherMarkup() {
-  const label = {"pt-BR":"Idioma da interface","es-AR":"Idioma de la interfaz","en-CA":"Interface language"}[locale];
-  const options = LOCALES.map(key => '<button type="button" role="menuitemradio" aria-checked="'+String(key===locale)+'" data-language="'+key+'">'+NAMES[key]+'</button>').join("");
-  return '<style>:host{position:fixed;top:calc(var(--topbar-height,0px) + 12px);right:14px;z-index:2147482000;color-scheme:dark;font:13px system-ui;pointer-events:none}:host(.is-inline){position:relative;inset:auto;z-index:10;display:inline-flex;flex:0 0 auto;align-self:center}.wrap{position:relative;pointer-events:auto}.trigger{display:flex;min-width:108px;min-height:36px;align-items:center;justify-content:center;gap:8px;padding:0 10px;border:1px solid #ffffff40;border-radius:2px;background:#101215;color:#e9eeed;font:650 11px/1.25 system-ui;white-space:nowrap;cursor:pointer}.trigger:hover{border-color:#ffffffa0;background:#1b2024}.panel{position:absolute;top:calc(100% + 8px);right:0;width:min(236px,calc(100vw - 24px));padding:9px;border:1px solid #ffffff30;border-radius:3px;background:#111416;box-shadow:0 18px 50px #0008}.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#aab4b7;font-size:11px;letter-spacing:.07em;text-transform:uppercase}.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#e9eeed;font:500 13px/1.3 system-ui;text-align:left;white-space:normal;cursor:pointer}.panel button:hover,.panel button[aria-checked=true]{background:#ffffff17}.panel button[aria-checked=true]::after{content:"✓";flex:0 0 auto}button:focus-visible{outline:2px solid #dce5e4;outline-offset:3px}@media(max-width:560px){:host(:not(.is-inline)){top:8px;right:8px}.trigger{min-width:104px;min-height:36px;padding:0 9px;font-size:11px}}</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="'+label+'"><span aria-hidden="true">◎</span><span data-code>'+locale+'</span></button><div class="panel" role="menu" hidden><div class="heading">'+label+'</div>'+options+'</div></div>';
+function isLegalLanguageRoute(pathname = window.location.pathname) {
+  return new Set(["/terms", "/privacy"]).has(normalisePathname(pathname));
 }
+
+function switcherMarkup() {
+  const label = "Language";
+  const options = LOCALES.map(key =>
+    '<button type="button" role="menuitemradio" aria-checked="' + String(key === locale) +
+    '" data-language="' + key + '">' + NAMES[key] + '</button>'
+  ).join("");
+  return '<style>' +
+    ':host{position:relative;z-index:20;display:inline-flex;flex:0 0 auto;align-self:center;color-scheme:dark;font:13px system-ui;pointer-events:auto}' +
+    '.wrap{position:relative}.trigger{display:inline-flex;min-width:104px;min-height:38px;align-items:center;justify-content:space-between;gap:12px;padding:0 11px;border:1px solid #ffffff40;border-radius:2px;background:#101215;color:#e9eeed;font:650 12px/1.25 system-ui;white-space:nowrap;cursor:pointer}' +
+    '.trigger:hover{border-color:#ffffffa0;background:#1b2024}.chevron{color:#aeb9b5;font-size:14px;line-height:1}' +
+    '.panel{position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:min(244px,calc(100vw - 24px));padding:9px;border:1px solid #ffffff30;border-radius:3px;background:#111416;box-shadow:0 18px 50px #0008}' +
+    '.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#aab4b7;font-size:11px;letter-spacing:.07em;text-transform:uppercase}' +
+    '.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:3px;background:transparent;color:#e9eeed;font:500 13px/1.3 system-ui;text-align:left;white-space:normal;cursor:pointer}' +
+    '.panel button:hover,.panel button[aria-checked=true]{background:#ffffff17}.panel button[aria-checked=true]::after{content:"✓";flex:0 0 auto}' +
+    'button:focus-visible{outline:2px solid #dce5e4;outline-offset:3px}' +
+    ':host(.is-legal) .trigger{min-width:98px;min-height:36px;padding-inline:10px;font-size:11px}' +
+    '@media(max-width:560px){.trigger{min-width:98px;min-height:40px;padding-inline:10px}}' +
+    '</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="' + label + '">' +
+    '<span data-label>' + label + '</span><span class="chevron" aria-hidden="true">⌄</span></button>' +
+    '<div class="panel" role="menu" aria-label="' + label + '" hidden><div class="heading">' + label + '</div>' + options + '</div></div>';
+}
+
 function syncSwitcherRoute() {
-  if (!isLanguageSwitcherRoute(window.location.pathname, window.location.search)) {
+  const allowed = isLanguageSwitcherRoute(window.location.pathname,window.location.search) ||
+    isLegalLanguageRoute(window.location.pathname);
+  if (!allowed) {
     switcher?.remove();
     switcher = null;
     return;
@@ -254,48 +277,63 @@ function syncSwitcherRoute() {
 }
 
 function mountSwitcher() {
-  if (switcher || !document.body || !isLanguageSwitcherRoute(window.location.pathname)) return;
+  if (switcher || !document.body) return;
   const route = normalisePathname(window.location.pathname);
-  const hostSelector = {
-    "/": ".site-header .account-actions",
-    "/dashboard": ".dashboard-header .header-account",
-    "/account": ".access-header",
-    "/register": ".access-header"
-  }[route];
+  const legalRoute = isLegalLanguageRoute(route);
+  if (!legalRoute && !isLanguageSwitcherRoute(route,window.location.search)) return;
+  const hostSelector = legalRoute ? ".legal-page .sitebar .navigation" : ({
+    "/":".site-header .account-actions",
+    "/dashboard":".dashboard-header .header-account",
+    "/account":".access-header",
+    "/register":".access-header"
+  }[route]);
   const host = hostSelector ? document.querySelector(hostSelector) : null;
   if (!host) return;
 
   switcher = document.createElement("div");
-  switcher.className = "language-switcher-host is-inline";
+  switcher.className = "language-switcher-host is-inline" + (legalRoute ? " is-legal" : "");
   switcher.setAttribute("data-no-translate","");
   const root = switcher.attachShadow ? switcher.attachShadow({mode:"open"}) : switcher;
   root.innerHTML = switcherMarkup();
-  const trigger = root.querySelector(".trigger"), panel = root.querySelector(".panel");
+  const trigger = root.querySelector(".trigger");
+  const panel = root.querySelector(".panel");
   trigger.addEventListener("click",() => {
-    const opening = panel.hidden; panel.hidden = !opening; trigger.setAttribute("aria-expanded",String(opening));
+    const opening = panel.hidden;
+    panel.hidden = !opening;
+    trigger.setAttribute("aria-expanded",String(opening));
   });
   root.querySelectorAll("[data-language]").forEach(button => button.addEventListener("click",() => {
     void setLanguage(button.getAttribute("data-language"));
-    panel.hidden = true; trigger.setAttribute("aria-expanded","false");
+    panel.hidden = true;
+    trigger.setAttribute("aria-expanded","false");
   }));
   root.addEventListener("keydown",event => {
-    if (event.key === "Escape") { panel.hidden=true; trigger.setAttribute("aria-expanded","false"); trigger.focus(); }
+    if (event.key === "Escape") {
+      panel.hidden = true;
+      trigger.setAttribute("aria-expanded","false");
+      trigger.focus();
+    }
   });
   document.addEventListener("pointerdown",event => {
-    if (!event.composedPath().includes(switcher)) { panel.hidden=true; trigger.setAttribute("aria-expanded","false"); }
+    if (!event.composedPath().includes(switcher)) {
+      panel.hidden = true;
+      trigger.setAttribute("aria-expanded","false");
+    }
   });
   host.append(switcher);
   updateSwitcher();
 }
+
 function updateSwitcher() {
   if (!switcher) return;
   const root = switcher.shadowRoot || switcher;
-  const labels = {"pt-BR":"Idioma da interface","es-AR":"Idioma de la interfaz","en-CA":"Interface language"};
-  const trigger = root.querySelector(".trigger"), code = root.querySelector("[data-code]"), heading = root.querySelector(".heading");
-  if (trigger) trigger.setAttribute("aria-label",labels[locale]);
-  if (code) code.textContent = locale;
-  if (heading) heading.textContent = labels[locale];
-  root.querySelectorAll("[data-language]").forEach(button => button.setAttribute("aria-checked",String(button.getAttribute("data-language")===locale)));
+  const trigger = root.querySelector(".trigger");
+  const heading = root.querySelector(".heading");
+  if (trigger) trigger.setAttribute("aria-label","Language");
+  if (heading) heading.textContent = "Language";
+  root.querySelectorAll("[data-language]").forEach(button => {
+    button.setAttribute("aria-checked",String(button.getAttribute("data-language") === locale));
+  });
 }
 
 async function saveRemote() {
