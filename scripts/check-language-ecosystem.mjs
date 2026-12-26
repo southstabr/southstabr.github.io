@@ -47,35 +47,70 @@ async function listFiles(directory) {
   }
   return result;
 }
-const lexoraFiles = await listFiles("dictionary/src");
-const lexoraStrings = new Set();
-for (const file of lexoraFiles) {
-  const source = await readFile(file, "utf8");
-  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  for (const match of withoutComments.matchAll(/(["'])(.*?)\1/g)) {
-    const value = normalise(match[2]);
-    if (isTranslatable(value) && value.includes(" ") && !/^(?:[.#:/_-]|aria-|data-|text\/|application\/)/.test(value)) {
-      lexoraStrings.add(value);
+const dictionaryFiles = (await listFiles("dictionary/src"))
+  .filter(file => !/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file));
+const dictionaryUiStrings = new Set();
+
+function addVisibleMarkupCopy(value) {
+  let found = false;
+  for (const match of value.matchAll(/>\s*([^<>]+?)\s*</g)) {
+    const text = normalise(match[1]);
+    if (isTranslatable(text) && text.includes(" ")) {
+      dictionaryUiStrings.add(text);
+      found = true;
     }
   }
+  for (const match of value.matchAll(/\b(?:placeholder|aria-label|aria-description|title|alt)\s*=\s*(["'])(.*?)\1/gi)) {
+    const text = normalise(match[2]);
+    if (isTranslatable(text) && text.includes(" ")) {
+      dictionaryUiStrings.add(text);
+      found = true;
+    }
+  }
+  return found;
+}
+
+function isSourceCodeFragment(value) {
+  return /(?:\b(?:AbortSignal|HTMLElement|HTMLInputElement|MutationObserver|ResizeObserver|Promise|RegExp)\b|class\s*=|data-[a-z-]+\s*=|aria-[a-z-]+\s*=|^\(?prefers-[a-z-]+\s*:)/i.test(value) ||
+    /^(?:[.#:/_-]|text\/|application\/)/.test(value) ||
+    /[{}<>]/.test(value);
+}
+
+for (const file of dictionaryFiles) {
+  const source = await readFile(file, "utf8");
+  const withoutComments = source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+
+  for (const match of withoutComments.matchAll(/(["'])(.*?)\1/g)) {
+    const value = normalise(match[2]);
+    if (!isTranslatable(value) || !value.includes(" ")) continue;
+    if (/[<>]/.test(value)) {
+      addVisibleMarkupCopy(value);
+      continue;
+    }
+    if (!isSourceCodeFragment(value)) dictionaryUiStrings.add(value);
+  }
+
   for (const match of withoutComments.matchAll(/>\s*([^<>{}\r\n]+?)\s*</g)) {
     const value = normalise(match[1]);
-    if (isTranslatable(value) && value.includes(" ")) lexoraStrings.add(value);
+    if (isTranslatable(value) && value.includes(" ")) dictionaryUiStrings.add(value);
   }
 }
-const spanishLexora = SOUTHSTAR_LANGUAGE_CATALOGS.lexora?.["es-AR"] ?? {};
-const missingLexora = [...lexoraStrings].filter(value => typeof spanishLexora[value] !== "string");
-if (missingLexora.length) failures.push({
-  product: "LEXORA",
-  total: lexoraStrings.size,
-  missing: missingLexora.length,
-  examples: missingLexora.slice(0, 160)
+
+const spanishDictionary = SOUTHSTAR_LANGUAGE_CATALOGS.lexora?.["es-AR"] ?? {};
+const missingDictionary = [...dictionaryUiStrings].filter(value => typeof spanishDictionary[value] !== "string");
+if (missingDictionary.length) failures.push({
+  product: "Personal Dictionary",
+  total: dictionaryUiStrings.size,
+  missing: missingDictionary.length,
+  examples: missingDictionary.slice(0, 160)
 });
 
 const status = {
   supportedLocales: Object.keys(SOUTHSTAR_LANGUAGE_CATALOGS.hub ?? {}),
   moneta: { total: englishStrings.size, translated: englishStrings.size - missingMoneta.length, missing: missingMoneta.length },
-  lexora: { scannedFiles: lexoraFiles.length, total: lexoraStrings.size, translated: lexoraStrings.size - missingLexora.length, missing: missingLexora.length }
+  personalDictionary: { scannedFiles: dictionaryFiles.length, total: dictionaryUiStrings.size, translated: dictionaryUiStrings.size - missingDictionary.length, missing: missingDictionary.length }
 };
 console.log(JSON.stringify(status, null, 2));
 if (failures.length) {
