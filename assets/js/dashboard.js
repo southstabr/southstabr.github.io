@@ -82,16 +82,17 @@ async function recheckMembership(){
   }
  }catch(error){
   if(error.status===401){
-   
    window.location.replace("/account/");
   }else{
-   window.location.replace("/renewal/");
+   const state=document.querySelector("#account-state");
+   if(state)state.textContent="HUB CONNECTION INTERRUPTED · RETRYING";
+   window.setTimeout(()=>void recheckMembership(),5000);
   }
  }finally{
   membershipCheckRunning=false;
  }
 }
-(async()=>{
+async function initialiseDashboard(){
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
   try{
   const profile=await api("/auth/me");
@@ -111,9 +112,16 @@ async function recheckMembership(){
   window.addEventListener("focus",recheckMembership);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void recheckMembership();});
  }catch(error){
-  window.location.replace("/account/");
+  if(error.status===401){
+   window.location.replace("/account/");
+   return;
+  }
+  const state=document.querySelector("#account-state");
+  if(state)state.textContent="HUB CONNECTION INTERRUPTED · RETRYING";
+  window.setTimeout(()=>void initialiseDashboard(),5000);
  }
-})();
+}
+void initialiseDashboard();
 document.querySelector("#signout-button").addEventListener("click",async()=>{
  try{await api("/auth/logout",{method:"POST"});}catch{}
  window.location.replace("/account/");
