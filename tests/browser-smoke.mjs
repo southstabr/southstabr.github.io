@@ -196,6 +196,10 @@ try {
     assert.equal(await selector.count(), 1, path);
     assert.equal(await selector.evaluate(element => element.classList.contains("is-legal")), true);
     assert.equal(await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").textContent.includes("English (Canada)")), true);
+    await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
