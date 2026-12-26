@@ -76,14 +76,26 @@ jobs:
           const plansResponse = await fetch(base + "/plans");
           if (!plansResponse.ok) throw new Error("HUB plan endpoint failed: " + plansResponse.status);
           const data = await plansResponse.json();
-          const expected = new Map([["essential-monthly", 1000], ["plus-monthly", 2000]]);
-          if (!Array.isArray(data.plans) || data.plans.length !== 2) throw new Error("Expected exactly two plans.");
+          const expected = new Map([
+            ["essential-monthly", { price: 1500, areas: 4, guests: 0 }],
+            ["start-monthly", { price: 2500, areas: 10, guests: 0 }],
+            ["professional-monthly", { price: 4000, areas: 30, guests: 0 }],
+            ["family-essential-monthly", { price: 4500, areas: 35, guests: 1 }],
+            ["family-advanced-monthly", { price: 5000, areas: 35, guests: 2 }],
+            ["family-ultimate-monthly", { price: 6500, areas: 35, guests: 5 }]
+          ]);
+          if (!Array.isArray(data.plans) || data.plans.length !== expected.size) throw new Error("Expected all six active monthly plans.");
           for (const plan of data.plans) {
-            if (!expected.has(plan.code) || Number(plan.price_cents) !== expected.get(plan.code) || plan.billing_interval !== "monthly" || plan.is_active !== true) {
-              throw new Error("Unexpected HUB plan configuration: " + plan.code);
+            const target = expected.get(plan.code);
+            if (!target || Number(plan.price_cents) !== target.price || plan.billing_interval !== "monthly" || plan.is_active !== true ||
+                Number(plan.features?.["areas.total_limit"]) !== target.areas || Number(plan.family_seats) !== target.guests) {
+              throw new Error("Unexpected HUB plan configuration or entitlement: " + plan.code);
+            }
+            if (Number(plan.features?.["areas.family_exclusive_limit"] || 0) !== (plan.code.startsWith("family-") ? 5 : 0)) {
+              throw new Error("Incorrect Family-exclusive area entitlement: " + plan.code);
             }
           }
-          console.log("HUB API healthy; database connected; both monthly plans verified.");
+          console.log("HUB API healthy; database connected; all six prices, area limits and Family guest entitlements verified.");
           NODE
       - name: Smoke-test authenticated membership boundaries
         env:
