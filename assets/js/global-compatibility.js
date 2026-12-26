@@ -1,3 +1,10 @@
+import { initialiseLanguage } from "./shared/language-runtime.js";
+import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js";
+
+await initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS);
+const pathname = window.location.pathname;
+window.SouthstarLanguage?.setProduct(pathname.startsWith("/dictionary/") ? "lexora" : pathname.startsWith("/moneta/") ? "moneta" : "hub");
+
 /* Phone-orientation guidance. The page stays mounted and its state is preserved. */
 const compactTouchScreen = () => {
   const shortSide = Math.min(Number(screen.width) || 0, Number(screen.height) || 0);
