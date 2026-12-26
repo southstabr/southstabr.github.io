@@ -193,7 +193,7 @@ try {
     await selector.locator(".trigger").click();
     await selector.locator('[data-language="pt-BR"]').click();
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
-    await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expectedHeading, expectedHeading);
+    await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, expectedHeading);
     await page.close();
   }
   {
