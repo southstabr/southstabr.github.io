@@ -1,8 +1,10 @@
+await window.SouthstarLanguage?.ready;
 import { hubRequest as api } from "./shared/hub-api.js";
+const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
  if(!value)return "Not set";
  const date=new Date(value);if(Number.isNaN(date.getTime()))return "Not set";
- return new Intl.DateTimeFormat("en-CA",{dateStyle:"medium",timeZone:"America/Fortaleza"}).format(date);
+ return new Intl.DateTimeFormat(interfaceLocale(),{dateStyle:"medium",timeZone:"America/Fortaleza"}).format(date);
 };
 const fmtTime=value=>{
  if(!value)return "";
@@ -33,7 +35,7 @@ function renderMembership(subscription){
  const heroPlan=document.querySelector("#hero-plan"),heroPeriod=document.querySelector("#hero-plan-period");
  const areas=document.querySelector("#membership-areas"),familyAreas=document.querySelector("#membership-family-areas"),guests=document.querySelector("#membership-guests"),currentPrice=document.querySelector("#membership-current-price");
  if(!subscription){name.textContent="No active plan";price.textContent="Choose a plan to begin.";status.textContent="Not subscribed";cycle.textContent="—";end.textContent="—";areas.textContent="—";familyAreas.textContent="—";guests.textContent="—";currentPrice.textContent="—";note.textContent="Your subscription details will appear here once your first payment is confirmed.";heroPlan.textContent="No plan";heroPeriod.textContent="MEMBERSHIP";return;}
- const amount=(Number(subscription.price_cents||0)/100).toLocaleString("en-CA",{style:"currency",currency:subscription.currency||"BRL"});
+ const amount=(Number(subscription.price_cents||0)/100).toLocaleString(interfaceLocale(),{style:"currency",currency:subscription.currency||"BRL"});
  const listedAmount=(Number(subscription.current_plan_price_cents??subscription.price_cents??0)/100).toLocaleString("en-CA",{style:"currency",currency:subscription.currency||"BRL"});
  const features=subscription.features||{};
  const totalAreas=Number(features["areas.total_limit"]||0);
