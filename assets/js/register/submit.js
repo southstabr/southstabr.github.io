@@ -9,6 +9,7 @@ function validateCredentials() {
   const passwordValid = password.length >= 10 && password.length <= 128;
   const confirmationValid = elements.passwordConfirmation.value === password;
   const planValid = Boolean(getSelectedPlanId());
+  const termsValid = elements.form.elements.termsAccepted?.checked === true;
 
   setInvalid(elements.username, !usernameValid);
   setInvalid(elements.password, !passwordValid);
@@ -17,6 +18,12 @@ function validateCredentials() {
   if (!planValid) {
     setFormMessage("Choose one of the monthly plans to continue.", "error");
     elements.planGrid.querySelector(".plan-card")?.focus();
+    return null;
+  }
+
+  if (!termsValid) {
+    setFormMessage("Please read and accept the Terms of Service and Privacy Notice to continue.", "error");
+    elements.form.elements.termsAccepted?.focus();
     return null;
   }
 
@@ -48,6 +55,9 @@ async function submitRegistration() {
       body: JSON.stringify({
         ...credentials,
         planId: getSelectedPlanId(),
+        termsAccepted: true,
+        termsVersion: "2026-12-26",
+        privacyVersion: "2026-12-26",
       }),
     });
 
