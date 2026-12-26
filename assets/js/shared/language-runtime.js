@@ -147,7 +147,7 @@ function translateAttrs(element) {
   if (!element || element.closest?.("[data-user-content],[data-no-translate],.language-switcher-host")) return;
   let records = attributeSources.get(element);
   if (!records) { records = new Map(); attributeSources.set(element,records); }
-  for (const name of ["placeholder","aria-label","aria-description","title","alt"]) {
+  for (const name of ["placeholder","aria-label","aria-description","title","alt","content"]) {
     if (!element.hasAttribute?.(name)) continue;
     const current = element.getAttribute(name) || "";
     let record = records.get(name);
@@ -187,7 +187,7 @@ function observe() {
       }
     }
   });
-  observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","aria-description","title","alt"]});
+  observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","aria-description","title","alt","content"]});
 }
 
 function switcherMarkup() {
