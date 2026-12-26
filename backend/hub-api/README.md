@@ -5,8 +5,9 @@ Backend HTTP service for SOUTHSTAR HUB. The GitHub Pages front end contains no d
 ## Runtime
 
 - Runtime: Node.js 24 on Neon Functions.
-- Database: the existing `neondb` PostgreSQL database.
-- Database URL: injected by Neon Functions.
+- Account and membership database: the Neon `Accounts` project, connected through server-side `DATABASE_URL`.
+- User content database: the separate Neon `Content account` project, connected through server-side `CONTENT_DATABASE_URL`.
+- Both connection URLs stay inside the Neon Function; neither is shipped to the browser.
 - Required environment configuration: `INFINITEPAY_API_KEY` (secret) and `INFINITEPAY_HANDLE` (configuration).
 - Public function URL: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/`
 - InfinitePay webhook: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/infinitepay`
@@ -80,7 +81,9 @@ InfinitePay's Checkout API always leaves credit card available. `payment_methods
 
 ## Database migrations and tests
 
-Apply numbered migrations in ascending order. Applied versions are recorded in `public.schema_migrations`. Migrations `2026_12_25_001` and `2026_12_25_002` preserve existing users, subscriptions, payments and sessions. The second migration adds an explicit expired-payment state; it does not delete or rewrite existing payment rows.
+Apply database migrations in ascending order. Account schema migrations are recorded in `public.schema_migrations`. The current migration set is `2026_12_25_001` (payment-event and login-attempt support), `2026_12_25_002` (explicit expired-payment state), `2026_12_25_003` (time-bounded subscription grants), `2026_12_26_001` (the six-tier plan catalogue), and `2026_12_26_002` (account-wide interface-language preference). The content database keeps document schema versions and revisions in `content_documents` and `content_document_revisions`; these are data-format and concurrency history, not product implementation versions.
+
+**Migration-ledger reconciliation required:** on 2026-12-26, the `users.preferred_language` and `users.preferred_language_updated_at` columns and the locale check constraint were present in the Accounts database, and one user row had a saved language preference. However, the matching `2026_12_26_002` entry was not present in `public.schema_migrations`. Do not rerun this non-idempotent SQL file blindly. Reconcile the existing schema with the migration ledger using the original application record or a clearly documented reconciliation entry before introducing automated migration execution.
 
 From `backend/hub-api`:
 
