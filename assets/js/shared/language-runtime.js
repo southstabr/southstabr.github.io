@@ -17,10 +17,22 @@ export function normaliseLanguage(value) {
 }
 
 function timezoneSignal(zone) {
-  if (/^America\\/Argentina\\//.test(zone) || zone === "America/Buenos_Aires") return "es-AR";
-  if (/^America\\/(Araguaina|Bahia|Belem|Boa_Vista|Campo_Grande|Cuiaba|Eirunepe|Fortaleza|Maceio|Manaus|Noronha|Porto_Velho|Recife|Rio_Branco|Santarem|Sao_Paulo)$/.test(zone)) return "pt-BR";
-  if (/^America\\/(Atikokan|Blanc-Sablon|Cambridge_Bay|Creston|Dawson|Dawson_Creek|Edmonton|Fort_Nelson|Glace_Bay|Goose_Bay|Halifax|Inuvik|Iqaluit|Moncton|Montreal|Nipigon|Pangnirtung|Rainy_River|Rankin_Inlet|Regina|Resolute|St_Johns|Swift_Current|Thunder_Bay|Toronto|Vancouver|Whitehorse|Winnipeg|Yellowknife)$/.test(zone)) return "en-CA";
-  return null;
+  if (zone.startsWith("America/Argentina/") || zone === "America/Buenos_Aires") return "es-AR";
+  const brazilZones = new Set([
+    "America/Araguaina","America/Bahia","America/Belem","America/Boa_Vista","America/Campo_Grande",
+    "America/Cuiaba","America/Eirunepe","America/Fortaleza","America/Maceio","America/Manaus",
+    "America/Noronha","America/Porto_Velho","America/Recife","America/Rio_Branco","America/Santarem","America/Sao_Paulo"
+  ]);
+  if (brazilZones.has(zone)) return "pt-BR";
+  const canadaZones = new Set([
+    "America/Atikokan","America/Blanc-Sablon","America/Cambridge_Bay","America/Creston","America/Dawson",
+    "America/Dawson_Creek","America/Edmonton","America/Fort_Nelson","America/Glace_Bay","America/Goose_Bay",
+    "America/Halifax","America/Inuvik","America/Iqaluit","America/Moncton","America/Montreal","America/Nipigon",
+    "America/Pangnirtung","America/Rainy_River","America/Rankin_Inlet","America/Regina","America/Resolute",
+    "America/St_Johns","America/Swift_Current","America/Thunder_Bay","America/Toronto","America/Vancouver",
+    "America/Whitehorse","America/Winnipeg","America/Yellowknife"
+  ]);
+  return canadaZones.has(zone) ? "en-CA" : null;
 }
 function countrySignal(code) {
   return ({BR:"pt-BR",AR:"es-AR",CA:"en-CA"})[String(code || "").toUpperCase()] || null;
