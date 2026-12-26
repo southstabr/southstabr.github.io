@@ -40,17 +40,17 @@ const server = createServer(async (request, response) => {
 await new Promise(resolveListen => server.listen(4173, "127.0.0.1", resolveListen));
 const browser = await chromium.launch({ headless: true });
 
-function profile() {
+function profile(accessStatus = "active") {
   return {
     user: { id: "browser-smoke-user", username: "browser-smoke", lastLoginAt: "2026-12-26T12:00:00.000Z" },
-    access: { status: "active", validUntil: "2027-12-26T12:00:00.000Z" },
+    access: { status: accessStatus, validUntil: "2027-12-26T12:00:00.000Z" },
     subscription: null,
     systems: [],
     recentActivity: []
   };
 }
 
-async function openPage({ authenticated = false, logoutStatus = 200, viewport = { width: 1280, height: 900 } } = {}) {
+async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 } } = {}) {
   let session = authenticated;
   const page = await browser.newPage({ viewport });
   await page.route(apiOrigin + "/**", async route => {
@@ -71,7 +71,7 @@ async function openPage({ authenticated = false, logoutStatus = 200, viewport = 
     let body = {};
     if (url.pathname === "/auth/me") {
       status = session ? 200 : 401;
-      body = session ? profile() : { error: "unauthorized", message: "Session expired." };
+      body = session ? profile(accessStatus) : { error: "unauthorized", message: "Session expired." };
     } else if (url.pathname === "/preferences/language") {
       status = session ? 200 : 401;
       body = session ? { language: "en-CA", supportedLanguages: ["pt-BR", "es-AR", "en-CA"] } : { error: "unauthorized" };
@@ -217,7 +217,7 @@ try {
     const page = await openPage();
     await page.goto(origin + "/");
     await waitForLanguage(page);
-    for (const width of [1440, 1024, 768, 390, 320]) {
+    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const dimensions = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -243,6 +243,18 @@ try {
     await page.close();
   }
 
+  // Renewal uses the same confirmed sign-out behaviour as the main dashboard.
+  {
+    const page = await openPage({ authenticated: true, accessStatus: "renewal_due" });
+    await page.goto(origin + "/renewal/");
+    await page.locator("#renewal-username").filter({ hasText: "BROWSER-SMOKE" }).waitFor();
+    await page.locator("#signout-button").click();
+    await page.waitForURL("**/");
+    await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    assert.equal(new URL(page.url()).pathname, "/");
+    await page.close();
+  }
+
   // Registration uses the available panel width and avoids horizontal overflow at compact sizes.
   {
     const page = await openPage({ viewport: { width: 1440, height: 900 } });
@@ -260,7 +272,7 @@ try {
         };
       });
       assert.equal(layout.scrollWidth <= layout.viewportWidth + 1, true, "Horizontal overflow at " + width + "px");
-      if (width >= 1024) assert.equal(layout.columns, 2, "Wide registration should use two columns at " + width + "px");
+      if (width >= 960) assert.equal(layout.columns, 2, "Wide registration should use two columns at " + width + "px");
       if (width <= 768) assert.equal(layout.columns, 1, "Compact registration should stack at " + width + "px");
     }
     await page.setViewportSize({ width: 1024, height: 560 });
@@ -268,7 +280,7 @@ try {
     await page.close();
   }
 
-  console.log("SOUTHSTABR browser smoke tests passed: route guard, callback exception, selector allowlist, sign-out success/failure, and registration layout at 1440/1024/768/390/320 CSS px.");
+  console.log("SOUTHSTABR browser smoke tests passed: route guard, callback exception, selector allowlist, sign-out success/failure, and registration layout at 1440/1152/1024/960/768/390/320 CSS px.");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
