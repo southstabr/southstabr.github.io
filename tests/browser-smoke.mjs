@@ -151,6 +151,7 @@ try {
     await page.locator("#payment-pending").waitFor();
     assert.equal(new URL(page.url()).pathname, "/account/");
     assert.equal(new URL(page.url()).searchParams.get("payment"), "pending");
+    assert.equal(await page.locator(".language-switcher-host").count(), 0, "Payment callback is not the sign-in environment");
     await page.close();
   }
 
@@ -182,6 +183,37 @@ try {
     await page.locator("#account-state").filter({ hasText: "SIGN OUT FAILED" }).waitFor();
     assert.equal(new URL(page.url()).pathname, "/dashboard/");
     assert.equal(await page.locator("#signout-button").isEnabled(), true);
+    await page.close();
+  }
+
+  // The existing landing and authenticated dashboard headers remain within compact viewports.
+  {
+    const page = await openPage();
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
+      const dimensions = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        viewportWidth: window.innerWidth
+      }));
+      assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, "Landing horizontal overflow at " + width + "px");
+    }
+    await page.close();
+  }
+  {
+    const page = await openPage({ authenticated: true });
+    await page.goto(origin + "/dashboard/");
+    await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
+      const dimensions = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        viewportWidth: window.innerWidth
+      }));
+      assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, "Dashboard horizontal overflow at " + width + "px");
+      assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    }
     await page.close();
   }
 
