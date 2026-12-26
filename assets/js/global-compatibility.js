@@ -1,7 +1,7 @@
 import { initialiseLanguage } from "./shared/language-runtime.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js";
 
-await initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS);
+void initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS);
 const pathname = window.location.pathname;
 window.SouthstarLanguage?.setProduct(pathname.startsWith("/dictionary/") ? "lexora" : pathname.startsWith("/moneta/") ? "moneta" : "hub");
 
