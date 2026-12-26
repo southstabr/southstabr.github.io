@@ -93,7 +93,7 @@ async function identity(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT u.id,u.username,u.role,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
+    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
     [digest(token)]
   );
   return result.rows[0] || null;
@@ -661,7 +661,7 @@ async function me(req, origin) {
   const pendingCheckout = pending.rows[0] || null;
   const accessStatus = hasAccess ? "active" : pendingCheckout ? "payment_pending" : "renewal_due";
   return json({
-    user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at},
+    user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at,preferredLanguage:user.preferred_language??null,preferredLanguageUpdatedAt:user.preferred_language_updated_at??null},
     access:{status:accessStatus,validUntil:hasAccess?subscription.rows[0]?.current_period_end??null:null},
     subscription:subscription.rows[0] || null,
     pendingCheckout,
@@ -669,6 +669,45 @@ async function me(req, origin) {
     recentActivity:activity.rows
   },200,origin,activeToken?{"Set-Cookie":buildSessionCookie(activeToken,SESSION_MAX_AGE)}:{});
 }
+const SUPPORTED_INTERFACE_LANGUAGES = new Set(["pt-BR", "es-AR", "en-CA"]);
+
+async function readLanguagePreference(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized", message: "Sign in to read your account language preference." }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  return json({
+    language: user.preferred_language ?? null,
+    updatedAt: user.preferred_language_updated_at ?? null,
+    supportedLanguages: [...SUPPORTED_INTERFACE_LANGUAGES]
+  }, 200, origin, sessionHeaders);
+}
+
+async function writeLanguagePreference(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized", message: "Sign in to change your account language preference." }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const body = await bodyOf(req, 2048);
+  const language = typeof body?.language === "string" ? body.language : "";
+  if (!SUPPORTED_INTERFACE_LANGUAGES.has(language)) {
+    return json({
+      error: "unsupported_language",
+      message: "Choose one of the supported interface languages.",
+      supportedLanguages: [...SUPPORTED_INTERFACE_LANGUAGES]
+    }, 400, origin, sessionHeaders);
+  }
+  const result = await pool.query(
+    "UPDATE public.users SET preferred_language=$2,preferred_language_updated_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING preferred_language,preferred_language_updated_at",
+    [user.id, language]
+  );
+  const saved = result.rows[0];
+  if (!saved) return json({ error: "account_not_found" }, 404, origin, sessionHeaders);
+  return json({
+    ok: true,
+    language: saved.preferred_language,
+    updatedAt: saved.preferred_language_updated_at
+  }, 200, origin, sessionHeaders);
+}
+
 async function trackAccess(req, origin) {
   const user = await identity(req);
   if (!user) return json({error:"unauthorized",message:"Your session is invalid or has expired."},401,origin);
@@ -728,6 +767,8 @@ export default {
       if (req.method==="POST" && path==="/payments/verify") return await verifyPayment(req,origin);
       if (req.method==="POST" && path==="/webhooks/infinitepay") return await infinitePayWebhook(req);
       if (req.method==="POST" && path==="/auth/login") return await login(req,origin);
+      if (req.method==="GET" && path==="/preferences/language") return await readLanguagePreference(req,origin);
+      if (req.method==="PUT" && path==="/preferences/language") return await writeLanguagePreference(req,origin);
       if (req.method==="GET" && path==="/auth/me") return await me(req,origin);
       if (req.method==="POST" && path==="/activity/access") return await trackAccess(req,origin);
       if (req.method==="POST" && path==="/auth/logout") return await logout(req,origin);
