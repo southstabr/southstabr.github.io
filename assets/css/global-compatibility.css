@@ -1,3 +1,19 @@
+
+.skip-link {
+  position: absolute;
+  z-index: 100000;
+  top: 1rem;
+  left: 1rem;
+  min-height: 2.75rem;
+  padding: .7rem 1rem;
+  transform: translateY(-160%);
+  border: 1px solid #e8eee9;
+  background: #f3f5f2;
+  color: #111817;
+  font: 700 .9rem/1.4 var(--font, system-ui, sans-serif);
+}
+.skip-link:focus { transform: translateY(0); }
+
 /* GLOBAL DISPLAY COMPATIBILITY SYSTEM
    Shared by every first-party SOUTHSTABR HUB route.
    No fixed viewport, forced zoom, or landscape-only content dependency. */
@@ -83,7 +99,7 @@ body :is(
 :where(.table-scroll, .table-wrap, .data-table-scroll, [data-scroll-region="table"]) {
   max-width: 100%;
   overflow-x: auto;
-  overscroll-behaviour-inline: contain;
+  overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
 }
 :where(.table-scroll, .table-wrap, .data-table-scroll, [data-scroll-region="table"]):focus-visible {
@@ -184,9 +200,9 @@ body :is(
   .membership-details { grid-template-columns: minmax(0,1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behaviour: auto; }
+  html { scroll-behavior: auto; }
   *, *::before, *::after {
-    scroll-behaviour: auto !important;
+    scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
