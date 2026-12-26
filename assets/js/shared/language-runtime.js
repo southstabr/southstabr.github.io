@@ -294,18 +294,52 @@ export function initialiseLanguage(initialCatalogs = {}) {
   ready = (async () => {
     mountSwitcher();
     observe();
-    if (!stored) {
-      try { locale=await detectLanguage(); persistLocal(locale,"detected"); }
-      catch { locale="pt-BR"; persistLocal(locale,"default"); }
+    const revisionAtStart = manualVersion;
+    let accountChecked = false;
+    let accountLocale = null;
+    try {
+      const account = await preference("GET");
+      signedIn = account.authenticated === true;
+      accountChecked = true;
+      accountLocale = normaliseLanguage(account.language);
+    } catch {
+      syncPending = true;
     }
+
+    if (manualVersion !== revisionAtStart) {
+      if (signedIn) await saveRemote();
+    } else if (accountLocale) {
+      locale = accountLocale;
+      persistLocal(locale, "account");
+    } else if (stored) {
+      locale = stored.locale;
+      if (signedIn) await saveRemote();
+    } else {
+      try {
+        locale = await detectLanguage();
+        persistLocal(locale, "detected");
+      } catch {
+        locale = "pt-BR";
+        persistLocal(locale, "default");
+      }
+      if (signedIn) await saveRemote();
+    }
+
     apply();
-    const revision=manualVersion;
-    try { await reconcile(revision); } catch { syncPending=true; }
-    window.addEventListener("online",retrySync);
-    document.addEventListener("visibilitychange",() => { if (document.visibilityState==="visible") void retrySync(); });
-    window.addEventListener("storage",event => {
-      if (event.key!==KEY || !event.newValue) return;
-      try { const next=normaliseLanguage(JSON.parse(event.newValue).locale); if (next) { locale=next; apply(); } } catch {}
+    if (accountChecked && !signedIn) syncPending = false;
+    window.addEventListener("online", retrySync);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void retrySync();
+    });
+    window.addEventListener("storage", event => {
+      if (event.key !== KEY || !event.newValue) return;
+      try {
+        const next = normaliseLanguage(JSON.parse(event.newValue).locale);
+        if (next) {
+          locale = next;
+          apply();
+        }
+      } catch {}
     });
     return locale;
   })();
