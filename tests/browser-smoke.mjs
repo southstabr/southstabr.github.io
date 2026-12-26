@@ -272,8 +272,8 @@ try {
         };
       });
       assert.equal(layout.scrollWidth <= layout.viewportWidth + 1, true, "Horizontal overflow at " + width + "px");
-      if (width >= 960) assert.equal(layout.columns, 2, "Wide registration should use two columns at " + width + "px");
-      if (width <= 768) assert.equal(layout.columns, 1, "Compact registration should stack at " + width + "px");
+      if (width >= 1024) assert.equal(layout.columns, 2, "Wide registration should use two columns at " + width + "px");
+      if (width <= 960) assert.equal(layout.columns, 1, "Registration should stack when its usable panel width is compact at " + width + "px");
     }
     await page.setViewportSize({ width: 1024, height: 560 });
     assert.equal(await page.locator(".registration-grid").isVisible(), true, "Short landscape viewport should remain usable");
