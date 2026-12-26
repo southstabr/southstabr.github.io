@@ -184,7 +184,7 @@ async function checkSystemAccess(req, origin) {
   }
   const sessionHeaders = await refreshUserSession(req, user);
   const access = await pool.query(
-    "SELECT s.code,s.name,sub.current_period_end FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    "SELECT s.code,s.name,sub.current_period_end,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
     [systemCode, user.id]
   );
   if (!access.rowCount) {
@@ -194,7 +194,8 @@ async function checkSystemAccess(req, origin) {
     authorized: true,
     reason: "membership_active",
     system: { code: access.rows[0].code, name: access.rows[0].name },
-    validUntil: access.rows[0].current_period_end
+    validUntil: access.rows[0].current_period_end,
+    entitlements: access.rows[0].features || {}
   }, 200, origin, sessionHeaders);
 }
 
@@ -641,7 +642,7 @@ async function me(req, origin) {
     [user.id]
   );
   const subscription = await pool.query(
-    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
+    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
     [user.id]
   );
   const pending = await pool.query(
