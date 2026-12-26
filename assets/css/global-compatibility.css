@@ -229,3 +229,13 @@ body :is(
   backdrop-filter: blur(14px);
 }
 #portrait-orientation-notice[hidden] { display: none !important; }
+
+
+/* Keep protected public-entry pages from flashing before the session decision. */
+html[data-auth-route-pending="true"] {
+  min-height: 100%;
+  background: #090a0c;
+}
+html[data-auth-route-pending="true"] body {
+  visibility: hidden;
+}
