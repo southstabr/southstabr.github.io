@@ -44,9 +44,10 @@ function positionPlanDetails() {
   const viewportTop = visual?.offsetTop || 0;
   const viewportWidth = visual?.width || document.documentElement.clientWidth || window.innerWidth;
   const viewportHeight = visual?.height || window.innerHeight;
-  const width = Math.max(120,Math.min(360,viewportWidth - 24));
+  const width = Math.max(1,Math.min(360,viewportWidth - 24));
   detailsPopover.style.width = width + "px";
-  detailsPopover.style.maxHeight = Math.max(120,Math.min(420,viewportHeight - 24)) + "px";
+  detailsPopover.style.maxWidth = Math.max(1,viewportWidth - 24) + "px";
+  detailsPopover.style.maxHeight = Math.max(1,Math.min(420,viewportHeight - 24)) + "px";
   const panel = detailsPopover.getBoundingClientRect();
 
   let left = anchor.right - width;
