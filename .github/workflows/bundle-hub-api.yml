@@ -341,15 +341,18 @@ jobs:
     name: Verify deployed language preference route
     runs-on: ubuntu-latest
     steps:
-      - name: Require the authenticated route to reject anonymous access
+      - name: Require authenticated language and theme preference routes
         shell: bash
         run: |
-          status="$(curl --silent --show-error --output /tmp/language-route.json --write-out '%{http_code}' 'https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/preferences/language')"
-          if [ "$status" != "401" ]; then
-            cat /tmp/language-route.json
-            echo "Expected HTTP 401 from the deployed authenticated preference route, received $status."
-            exit 1
-          fi
+          base='https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech'
+          for preference in language theme; do
+            status="$(curl --silent --show-error --output "/tmp/$preference-route.json" --write-out '%{http_code}' "$base/preferences/$preference")"
+            if [ "$status" != "401" ]; then
+              cat "/tmp/$preference-route.json"
+              echo "Expected HTTP 401 from the deployed authenticated $preference preference route, received $status."
+              exit 1
+            fi
+          done
 
 
   product-language-coverage:
