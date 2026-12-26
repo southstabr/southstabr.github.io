@@ -89,3 +89,7 @@ a.system-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.33
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
 
 .membership-note.is-complimentary{color:#a9b7c0}
+
+.membership-details{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:850px){.membership-details{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.membership-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
