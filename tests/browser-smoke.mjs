@@ -75,6 +75,9 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
     } else if (url.pathname === "/preferences/language") {
       status = session ? 200 : 401;
       body = session ? { language: "en-CA", supportedLanguages: ["pt-BR", "es-AR", "en-CA"] } : { error: "unauthorized" };
+    } else if (url.pathname === "/preferences/theme") {
+      status = session ? 200 : 401;
+      body = session ? { theme: "dark" } : { error: "unauthorized" };
     } else if (url.pathname === "/plans") {
       body = {
         plans: [{
@@ -192,7 +195,7 @@ try {
     const selector = page.locator(".language-switcher-host");
     assert.equal(await selector.count(), 1, path);
     assert.equal(await selector.evaluate(element => element.classList.contains("is-legal")), true);
-    assert.equal(await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").textContent.includes("Language")), true);
+    assert.equal(await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").textContent.includes("English (Canada)")), true);
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
