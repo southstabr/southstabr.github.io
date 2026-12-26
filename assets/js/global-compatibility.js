@@ -1,4 +1,4 @@
-import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-i18n-v11";
+import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-i18n-v12";
 import { hubRequest } from "./shared/hub-api.js";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v3";
@@ -40,17 +40,23 @@ function updateAdaptiveProfile() {
   const visualWidth = Math.max(1, Math.round(window.visualViewport?.width || layoutWidth));
   const effectiveWidth = Math.min(layoutWidth, visualWidth, screenWidth);
   const viewportScale = Number(window.visualViewport?.scale || 1);
-  const touch = Boolean(coarsePointerQuery?.matches || Number(navigator.maxTouchPoints || 0) > 0);
+  const touchPoints = Number(navigator.maxTouchPoints || 0);
+  const touch = Boolean(coarsePointerQuery?.matches || touchPoints > 0);
   const userAgent = String(navigator.userAgent || "");
   const phoneUserAgent = /iPhone|iPod|Android.*Mobile|Mobile/i.test(userAgent) && !/iPad/i.test(userAgent);
   const handheld = phoneUserAgent || (touch && shortEdge < 600);
+  const tabletPlatform = /iPad|Tablet|Android(?!.*Mobile)/i.test(userAgent) ||
+    (navigator.platform === "MacIntel" && touchPoints > 1) ||
+    (touch && shortEdge <= 780);
   const landscape = layoutWidth > layoutHeight;
   const profileWidth = handheld && landscape ? Math.min(effectiveWidth, shortEdge) : effectiveWidth;
-  const profile = profileWidth < 700 ? "compact" : profileWidth < 1080 ? "tablet" : "wide";
+  const deviceClass = handheld ? "handheld" : (tabletPlatform ? "tablet" : "computer");
+  const profile = handheld || profileWidth < 700
+    ? "compact"
+    : (deviceClass === "tablet" || profileWidth < 1080 ? "tablet" : "wide");
   const mobileBrowserMode = handheld && layoutWidth > screenWidth * 1.25 ? "desktop-requested" : "standard";
   const inputMode = touch ? "touch" : "pointer";
   const orientation = landscape ? "landscape" : "portrait";
-  const deviceClass = handheld ? "handheld" : (touch && shortEdge <= 1100 ? "tablet" : "computer");
   const state = {profile,deviceClass,mobileBrowserMode,inputMode,orientation,effectiveWidth,layoutWidth,screenWidth,visualWidth,viewportScale};
   const serialised = JSON.stringify(state);
 
