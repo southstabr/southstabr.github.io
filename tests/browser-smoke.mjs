@@ -349,7 +349,39 @@ try {
     assert.equal(profile.device,"handheld");
     assert.equal(profile.mode,"desktop-requested");
     assert.equal(profile.viewport,"compact");
+    const landingLayout=await page.locator(".hero").evaluate(element=>({
+      height:element.getBoundingClientRect().height,
+      footPosition:getComputedStyle(document.querySelector(".hero-foot")).position,
+      scrollWidth:document.documentElement.scrollWidth,
+      viewportWidth:document.documentElement.clientWidth
+    }));
+    assert.equal(landingLayout.height<650,true,"A phone requesting the desktop site must keep the handheld landing composition");
+    assert.equal(landingLayout.footPosition,"relative","The landing footer label stays in the content flow on handhelds");
+    assert.equal(landingLayout.scrollWidth<=landingLayout.viewportWidth+1,true,"Desktop-requested handheld has no horizontal overflow");
+    await page.setViewportSize({width:844,height:390});
+    const landscape=await page.locator(".hero").evaluate(element=>({
+      height:element.getBoundingClientRect().height,
+      scrollWidth:document.documentElement.scrollWidth,
+      viewportWidth:document.documentElement.clientWidth
+    }));
+    assert.equal(landscape.scrollWidth<=landscape.viewportWidth+1,true,"Handheld landscape remains within the visible width");
+    assert.equal(landscape.height<650,true,"Handheld landscape does not retain a desktop-height hero");
     await page.close();
+
+    const register=await openPage({viewport:{width:980,height:844},hasTouch:true});
+    await register.addInitScript(() => {
+      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
+      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
+    });
+    await register.goto(origin+"/register/");
+    await register.locator(".plan-card").first().waitFor();
+    const compactPlan=register.locator(".plan-card").first();
+    assert.equal(await compactPlan.locator(".plan-help-button").isVisible(),true,"Desktop-requested phones retain compact plan details");
+    assert.equal(await compactPlan.locator(".plan-card-desc").isVisible(),false,"Desktop-requested phones do not expose full plan descriptions inline");
+    assert.equal(await register.locator(".registration-grid").evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(" ").length),1,"Registration uses the handheld composition in desktop browser mode");
+    assert.equal(await register.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Desktop-requested registration has no horizontal overflow");
+    await register.close();
   }
 
   console.log("SOUTHSTABR browser smoke tests passed: route guard, legal language controls and translation, contextual plan details, mobile/tablet profiles, sign-out, and responsive layouts.");
