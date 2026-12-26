@@ -51,7 +51,7 @@ function visibleAttributes(html) {
 
 const pageStrings = new Map();
 for (const page of pages) {
-  const html = await readFile(new URL("../../" + page, import.meta.url), "utf8");
+  const html = await readFile(new URL("../../../" + page, import.meta.url), "utf8");
   pageStrings.set(page, [...new Set([...visibleText(html), ...visibleAttributes(html)])]);
 }
 for (const locale of ["pt-BR", "es-AR"]) {
