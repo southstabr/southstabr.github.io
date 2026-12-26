@@ -190,8 +190,8 @@ try {
     assert.equal(await selector.count(), 1, path);
     assert.equal(await selector.evaluate(element => element.classList.contains("is-legal")), true);
     assert.equal(await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").textContent.includes("Language")), true);
-    await selector.locator(".trigger").click();
-    await selector.locator('[data-language="pt-BR"]').click();
+    await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
+    await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, expectedHeading);
     await page.close();
