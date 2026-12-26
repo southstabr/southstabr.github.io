@@ -27,5 +27,5 @@ test("theme preferences require authentication and only persist light or dark",(
   assert.match(api,/async function writeThemePreference/);
   assert.match(api,/path===\"\\/preferences\\/theme\"/);
   assert.match(api,/preferred_theme_updated_at=NOW/);
-  assert.match(api,/!\\[\"light\",\"dark\"\\]\\.includes\\(value\\)/);
+  assert.ok(api.includes('!["light","dark"].includes(value)'));
 });
