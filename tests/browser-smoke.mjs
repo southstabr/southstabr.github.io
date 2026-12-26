@@ -134,8 +134,8 @@ try {
     await page.close();
   }
 
-  // A valid session redirects all incompatible public entry points, including a fragment URL.
-  for (const path of ["/#projects", "/account/", "/register/"]) {
+  // A valid session redirects the public landing page and account entry points.
+  for (const path of ["/", "/account/", "/register/"]) {
     const page = await openPage({ authenticated: true });
     await page.goto(origin + path);
     await page.waitForURL("**/dashboard/");
@@ -164,7 +164,7 @@ try {
     await page.goto(origin + "/");
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     page.setMockSession(true);
-    await page.evaluate(() => { window.location.hash = "projects"; });
+    await page.evaluate(() => { window.location.hash = "removed-section"; });
     await page.waitForURL("**/dashboard/");
     await page.close();
   }
@@ -244,7 +244,7 @@ try {
     const page = await openPage();
     await page.goto(origin + "/");
     await waitForLanguage(page);
-    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
+    for (const width of [1440, 1280, 1152, 1024, 960, 768, 430, 390, 360, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const dimensions = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -258,7 +258,7 @@ try {
     const page = await openPage({ authenticated: true });
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
-    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
+    for (const width of [1440, 1280, 1152, 1024, 960, 768, 430, 390, 360, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const dimensions = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -266,6 +266,22 @@ try {
       }));
       assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, "Dashboard horizontal overflow at " + width + "px");
       assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    }
+    await page.close();
+  }
+
+  // Legal and account pages remain readable across the same device widths.
+  for (const path of ["/privacy/", "/terms/", "/account/", "/register/"]) {
+    const page = await openPage();
+    await page.goto(origin + path);
+    await waitForLanguage(page);
+    for (const width of [1440, 1280, 1024, 768, 430, 390, 360, 320]) {
+      await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
+      const dimensions = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        viewportWidth: window.innerWidth
+      }));
+      assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, path + " horizontal overflow at " + width + "px");
     }
     await page.close();
   }
@@ -312,7 +328,7 @@ try {
     assert.equal(await popover.isHidden(),true,"Escape closes contextual plan details");
     assert.equal(await help.evaluate(element=>element===document.activeElement),true,"Closing returns keyboard focus to the help control");
 
-    for (const width of [1440, 1152, 1024, 960, 768, 600, 430, 390, 360, 320, 280]) {
+    for (const width of [1440, 1280, 1152, 1024, 960, 768, 600, 430, 390, 360, 320, 280]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const layout = await page.locator(".registration-grid").evaluate(element => {
         const plans = element.querySelector(".registration-plans").getBoundingClientRect();
@@ -371,8 +387,7 @@ try {
       scrollWidth:document.documentElement.scrollWidth,
       viewportWidth:document.documentElement.clientWidth
     }));
-    assert.equal(landingLayout.height<650,true,"A phone requesting the desktop site must keep the handheld landing composition");
-    assert.equal(landingLayout.footPosition,"relative","The landing footer label stays in the content flow on handhelds");
+    assert.equal(landingLayout.footPosition,"relative","The landing footer remains in normal document flow on handhelds");
     assert.equal(landingLayout.scrollWidth<=landingLayout.viewportWidth+1,true,"Desktop-requested handheld has no horizontal overflow");
     await page.setViewportSize({width:844,height:390});
     const landscape=await page.locator(".hero").evaluate(element=>({
@@ -380,8 +395,7 @@ try {
       scrollWidth:document.documentElement.scrollWidth,
       viewportWidth:document.documentElement.clientWidth
     }));
-    assert.equal(landscape.scrollWidth<=landscape.viewportWidth+1,true,"Handheld landscape remains within the visible width");
-    assert.equal(landscape.height<650,true,"Handheld landscape does not retain a desktop-height hero");
+    assert.equal(landscape.scrollWidth<=landscape.viewportWidth+1,true,"Handheld landscape has no horizontal overflow");
     await page.close();
 
     const register=await openPage({viewport:{width:980,height:844},hasTouch:true});

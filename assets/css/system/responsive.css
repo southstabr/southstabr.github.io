@@ -1,0 +1,174 @@
+@media (max-width: 1000px) {
+  .home-page .hero-layout { grid-template-columns: minmax(0, 1fr) minmax(240px, .68fr); gap: 34px; }
+  .workspace-page .dashboard-header { flex-wrap: wrap; row-gap: 3px; }
+  .workspace-page .dashboard-nav { margin-left: auto; margin-right: auto; }
+  .workspace-page .welcome-panel { grid-template-columns: minmax(0, 1fr) 230px; gap: 26px; }
+  .access-page .registration-grid { grid-template-columns: minmax(0, 1fr); }
+  .access-page .registration-plans { padding-right: 0; border-right: 0; }
+  .access-page .registration-fields { padding-top: 22px; border-top: 1px solid var(--ss-line); }
+}
+@media (max-width: 680px) {
+  .home-page .site-header { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 11px; padding: 14px 18px; }
+  .home-page .account-actions { width: 100%; justify-content: space-between; gap: 9px; }
+  .home-page .account-button { min-height: 40px; padding-inline: 11px; font-size: 11px; }
+  .home-page .hero { width: calc(100% - 36px); padding-top: 47px; }
+  .home-page .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 38px; }
+  .home-page .hero h1 { margin: 22px 0 18px; font-size: clamp(42px, 11vw, 62px); }
+  .home-page .hero-description { font-size: 14px; line-height: 1.8; }
+  .home-page .hero-actions { margin-top: 25px; gap: 9px; }
+  .home-page .button { min-height: 45px; }
+  .home-page .home-entry { padding: 21px 0 0; border-left: 0; border-top: 1px solid var(--ss-line-dark); }
+  .home-page .home-entry h2 { margin: 13px 0 8px; font-size: 27px; }
+  .home-page .home-access-list { margin-top: 17px; }
+  .home-page .hero-foot { margin-top: 39px; font-size: 8px; }
+  .home-page .site-footer { min-height: 0; padding: 17px 18px; flex-wrap: wrap; }
+  .home-page .footer-note { order: 3; width: 100%; }
+  .home-page .footer-copy { margin-left: auto; }
+
+  .workspace-page .dashboard-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 10px;
+    padding: 10px 14px 0;
+  }
+  .workspace-page .brand { font-size: 10px; gap: 7px; letter-spacing: .1em; }
+  .workspace-page .brand img { width: 22px; height: 22px; }
+  .workspace-page .header-account { justify-content: flex-end; gap: 7px; }
+  .workspace-page .header-account > span { display: none; }
+  .workspace-page #signout-button { min-height: 38px; padding-inline: 9px; font-size: 10px; }
+  .workspace-page .dashboard-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 22px;
+    margin: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .workspace-page .dashboard-nav::-webkit-scrollbar { display: none; }
+  .workspace-page .dashboard-nav a { min-height: 42px; font-size: 11px; white-space: nowrap; }
+  .workspace-page .dashboard-main { width: calc(100% - 34px); }
+  .workspace-page .welcome-panel { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 34px 0 23px; }
+  .workspace-page .welcome-overline { margin-top: 21px; }
+  .workspace-page .welcome-copy h1 { font-size: clamp(32px, 9vw, 44px); }
+  .workspace-page .welcome-description { font-size: 12px; }
+  .workspace-page .welcome-visual { max-width: none; justify-self: stretch; padding: 13px 0 0; border-left: 0; border-top: 1px solid var(--ss-line); }
+  .workspace-page .overview-grid { grid-template-columns: minmax(0, 1fr); }
+  .workspace-page .content-panel, .workspace-page .membership-panel { padding: 23px 0; border-left: 0; }
+  .workspace-page .membership-panel { border-top: 1px solid var(--ss-line-dark); }
+  .workspace-page .panel-heading { margin-bottom: 14px; }
+  .workspace-page .panel-heading h2 { font-size: 20px; }
+  .workspace-page .membership-details { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 13px; }
+  .workspace-page .systems-section { padding-top: 27px; }
+  .workspace-page .systems-heading { display: block; }
+  .workspace-page .systems-heading > p { margin-top: 8px; }
+  .workspace-page .system-grid { grid-template-columns: minmax(0, 1fr); }
+  .workspace-page .system-card { padding: 16px 0; }
+  .workspace-page .system-card-bottom h3 { font-size: 18px; }
+  .workspace-page .dashboard-footer { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .workspace-page .dashboard-footer > span:nth-child(2) { display: none; }
+
+  .legal-page .sitebar { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 5px 12px; padding: 10px 16px; }
+  .legal-page .navigation { width: 100%; gap: 0 14px; }
+  .legal-page main { width: calc(100% - 36px); padding-top: 42px; }
+  .legal-page h1 { font-size: clamp(36px, 10vw, 49px); }
+  .legal-page .lede { font-size: 14px; }
+  .legal-page .contents { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .legal-page .meta { gap: 8px 15px; }
+  .legal-page section { padding: 21px 0 23px; }
+  .legal-page footer { padding: 18px; }
+
+  .access-page .access-shell, .access-page .register-shell { width: calc(100% - 34px); }
+  .access-page .access-header { align-items: flex-start; }
+  .access-page .auth-stage { grid-template-columns: minmax(0, 1fr); gap: 23px; padding: 31px 0; }
+  .access-page .stage-copy h2 { margin: 15px 0 10px; font-size: clamp(38px, 10vw, 48px); }
+  .access-page .stage-copy p { font-size: 13px; }
+  .access-page .stage-link { margin-top: 10px; }
+  .access-page .form-panel { max-width: none; padding: 21px 17px; }
+  .access-page .register-stage { margin: 29px auto 31px; }
+  .access-page .register-heading { margin-bottom: 16px; }
+  .access-page .register-panel { padding: 19px 15px; }
+  .access-page .registration-plans { padding: 0; }
+  .access-page .register-panel .plan-grid { grid-template-columns: minmax(0, 1fr); }
+  .access-page .register-panel .plan-card { padding: 14px 0; }
+  .access-page .register-panel .plan-card-desc { min-height: 0; }
+  .access-page .registration-fields { padding-top: 19px; }
+  .access-page .terms-consent { margin-top: 17px; }
+  .access-page .access-footer { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .home-page .hero { width: calc(100% - 32px); }
+  .home-page .hero h1 { font-size: 40px; }
+  .workspace-page .dashboard-main { width: calc(100% - 28px); }
+  .workspace-page .dashboard-nav { gap: 16px; }
+  .workspace-page .activity-item { grid-template-columns: 18px minmax(0, 1fr); }
+  .workspace-page .activity-time { grid-column: 2; padding-bottom: 9px; }
+  .legal-page main { width: calc(100% - 32px); }
+  .access-page .access-shell, .access-page .register-shell { width: calc(100% - 28px); }
+  .access-page .panel-topline, .access-page .panel-note { font-size: 8px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .home-page .hero { padding-top: 28px; }
+  .workspace-page .welcome-panel { padding-top: 25px; }
+  .access-page .auth-stage { padding-top: 24px; padding-bottom: 24px; }
+}
+/* The language runtime classifies desktop-requested phones separately. */
+html[data-device-class="handheld"] .workspace-page .system-grid { grid-template-columns: minmax(0, 1fr); }
+html[data-device-class="handheld"] .access-page .registration-grid { grid-template-columns: minmax(0, 1fr); }
+
+/* Desktop-requested phones still receive the handheld composition. */
+html[data-device-class="handheld"] .home-page .hero-layout {
+  grid-template-columns:minmax(0,1fr);
+  gap:30px;
+}
+html[data-device-class="handheld"] .home-page .hero {
+  width:calc(100% - 36px);
+  padding-top:42px;
+}
+html[data-device-class="handheld"] .home-page .hero h1 {
+  font-size:clamp(42px,8vw,62px);
+}
+html[data-device-class="handheld"] .home-page .home-entry {
+  padding:20px 0 0;
+  border-left:0;
+  border-top:1px solid var(--ss-line-dark);
+}
+html[data-device-class="handheld"] .home-page .hero-foot { margin-top:35px; }
+html[data-device-class="handheld"] .workspace-page .system-grid {
+  grid-template-columns:minmax(0,1fr);
+}
+html[data-device-class="handheld"] .access-page .registration-grid {
+  grid-template-columns:minmax(0,1fr);
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-grid {
+  grid-template-columns:minmax(0,1fr);
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-card {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:5px 12px;
+  min-height:0;
+  padding:13px 14px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-top { display:contents; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-select {
+  grid-column:1;
+  grid-row:1;
+  min-height:44px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-help-button {
+  display:grid;
+  grid-column:2;
+  grid-row:1 / span 2;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-price {
+  grid-column:1;
+  grid-row:2;
+  margin-top:2px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-details-inline,
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot {
+  display:none;
+}

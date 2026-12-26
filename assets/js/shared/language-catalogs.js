@@ -8,7 +8,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Planning overview":"Visão geral do planejamento",
       "All financial areas":"Todas as áreas financeiras",
 
-      "Independent software projects, each built for a different kind of work.":"Projetos de software independentes, cada um criado para uma finalidade.",
+      
       "DICTIONARIES FOR":"DICIONÁRIOS PARA",
       "WORDS AND MEANINGS":"PALAVRAS E SIGNIFICADOS",
       "PRODUCTS / 01–04":"PRODUTOS / 01–04",
@@ -16,9 +16,9 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "MEANINGS, EXAMPLES, RELATIONS.":"SIGNIFICADOS, EXEMPLOS, RELAÇÕES.",
       "Personal Dictionary":"Dicionário pessoal","Explore Personal Dictionary":"Conheça o dicionário pessoal",
       "A manual finance workspace for recording accounts, income, spending, commitments and forecasts without connecting to a bank.":"Um espaço financeiro manual para registrar contas, receitas, despesas, compromissos e previsões, sem conexão bancária.",
-      "Learning":"Aprendizagem","A separate learning project is in development.":"Um projeto independente de aprendizagem está em desenvolvimento.",
+      "Learning":"Aprendizagem",
       "Games":"Jogos","Original games are in development.":"Jogos originais estão em desenvolvimento.",
-      "Projects in development":"Projetos em desenvolvimento",
+      
       "Independent software. Built for specific work.":"Software independente. Feito para tarefas específicas.",
       "SOUTHSTABR home":"Página inicial da SOUTHSTABR","website":"site","and":"e",
       "Monthly subscription plans":"Planos de assinatura mensal","Account credentials":"Credenciais da conta",
@@ -36,14 +36,14 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
 
 
       "Skip to content":"Pular para o conteúdo","Skip to main content":"Pular para o conteúdo principal","Skip to main form":"Pular para o formulário principal",
-      "Overview":"Visão geral","Projects":"Projetos","About":"Sobre","Sign in":"Entrar","Create account":"Criar conta","Create your account":"Crie sua conta",
-      "Account access":"Acesso à conta","Already have an account? Sign in":"Já tem uma conta? Entre","Discover our projects":"Conheça nossos projetos",
+      "Overview":"Visão geral","Sign in":"Entrar","Create account":"Criar conta","Create your account":"Crie sua conta",
+      "Account access":"Acesso à conta","Already have an account? Sign in":"Já tem uma conta? Entre",
       "Get to know SOUTHSTABR":"Conheça a SOUTHSTABR","Independent software.":"Software independente.","Built for specific work.":"Feito para tarefas específicas.",
       "AN INDEPENDENT DIGITAL ECOSYSTEM":"UM ECOSSISTEMA DIGITAL INDEPENDENTE",
       "SOUTHSTABR brings together separate products, each built for a different kind of work. Personal Dictionary is available now; MONETA, Learning and Games are still in development.":"A SOUTHSTABR reúne produtos independentes, cada um criado para uma finalidade diferente. O Personal Dictionary já está disponível; MONETA, Learning e Games continuam em desenvolvimento.",
-      "THE ECOSYSTEM":"O ECOSSISTEMA","Separate products.":"Produtos separados.","Different jobs.":"Funções diferentes.",
-      "Personal Dictionary is available now. The other projects are still being developed.":"O Personal Dictionary já está disponível. Os outros projetos continuam em desenvolvimento.",
-      "AVAILABLE NOW":"DISPONÍVEL AGORA","LIVE PROJECT":"PROJETO ATIVO","Meanings, examples and related words.":"Significados, exemplos e palavras relacionadas.","Explore Personal Dictionary":"Conheça o dicionário pessoal",
+      "Separate products.":"Produtos separados.","Different jobs.":"Funções diferentes.",
+      
+      "Meanings, examples and related words.":"Significados, exemplos e palavras relacionadas.","Explore Personal Dictionary":"Conheça o dicionário pessoal",
       "Create separate dictionaries, record multiple meanings, and connect words through examples, synonyms and related forms.":"Crie dicionários separados, registre diferentes significados e relacione palavras por meio de exemplos, sinônimos e formas relacionadas.",
       "Your account is ready when you are.":"Sua conta está pronta quando você estiver.","Your username or password is incorrect.":"Seu nome de usuário ou senha está incorreto.",
       "Enter a username using 3–50 letters, numbers, full stops, underscores or hyphens.":"Informe um nome de usuário com 3 a 50 letras, números, pontos, sublinhados ou hífens.",
@@ -148,8 +148,8 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "PRODUCTS WITH PURPOSE":"PRODUTOS COM PROPÓSITO",
       "DESIGNED TO BE USEFUL":"PROJETADOS PARA SER ÚTEIS",
       "INDEPENDENT BY DESIGN":"INDEPENDENTES POR PRINCÍPIO",
-      "01 / AVAILABLE NOW":"01 / DISPONÍVEL AGORA",
-      "● LIVE PROJECT":"● PROJETO ATIVO",
+      
+      
       "COLLECT":"REUNIR",
       "CONNECT":"CONECTAR",
       "UNDERSTAND":"COMPREENDER",
@@ -162,18 +162,18 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "IN DEVELOPMENT":"EM DESENVOLVIMENTO",
       "LEARNING / KNOWLEDGE":"APRENDIZAGEM / CONHECIMENTO",
       "PLAY / INTERACTIVE EXPERIENCES":"JOGOS / EXPERIÊNCIAS INTERATIVAS",
-      "Four projects, at different stages.":"Quatro projetos em diferentes etapas.",
+      
       "01 AVAILABLE":"01 DISPONÍVEL",
       "03 IN DEVELOPMENT":"03 EM DESENVOLVIMENTO",
-      "ABOUT SOUTHSTABR":"SOBRE A SOUTHSTABR",
+      
       "Independent products.":"Produtos independentes.",
       "A shared home.":"Uma casa em comum.",
-      "SOUTHSTABR is the shared home for independent software projects. Each product is built around its own task rather than combining unrelated features in one application.":"A SOUTHSTABR reúne projetos independentes de software. Cada produto é desenvolvido para sua própria finalidade, sem misturar funções que não pertencem ao mesmo aplicativo.",
-      "Personal Dictionary is available now. MONETA, Learning and Games are still in development.":"O Personal Dictionary já está disponível. MONETA, Learning e Games continuam em desenvolvimento.",
+      
+      
       "Purpose first":"Propósito em primeiro lugar",
       "Every feature should have a reason to exist.":"Cada recurso deve ter uma razão para existir.",
       "Independent by design":"Independência por princípio",
-      "Distinct projects, each free to grow in its own direction.":"Projetos distintos, cada um livre para crescer em sua própria direção.",
+      
       "Care in the details":"Cuidado com os detalhes",
       "Clarity, consistency, and quality matter at every scale.":"Clareza, consistência e qualidade importam em qualquer escala.",
       "Independent software projects.":"Projetos independentes de software."
@@ -335,6 +335,10 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
 ,
       "On your first visit, the interface language may be inferred from your browser's language preferences and device time zone. A third-party regional lookup may be used only when those signals do not identify a supported language; the lookup provider receives the network request and may process its technical metadata under its own privacy terms. SOUTHSTAR does not store your IP address or inferred country as account-profile fields. The language selector is always available, and your choice takes precedence over automatic detection. When you are signed in, the preference is saved to your SOUTHSTAR account and follows you across supported sites and products. When you are signed out, it is saved in this browser.":"Na sua primeira visita, o idioma da interface poderá ser inferido pelas preferências de idioma do navegador e pelo fuso horário do dispositivo. Uma consulta regional de terceiros só poderá ser utilizada quando esses sinais não identificarem um idioma compatível; o provedor da consulta recebe a solicitação de rede e poderá tratar seus metadados técnicos conforme seus próprios termos de privacidade. A SOUTHSTAR não armazena o seu endereço IP nem o país inferido como campos do perfil da conta. O seletor de idioma permanece disponível, e sua escolha tem prioridade sobre a detecção automática. Quando você estiver autenticado, a preferência será salva na sua conta SOUTHSTAR e acompanhará você nos sites e produtos compatíveis. Quando estiver desconectado, ela será salva neste navegador.",
       "Data-controller details require completion.":"Os dados do controlador ainda precisam ser completados."
+    ,
+      "Sign in to reach your dashboard, or create an account to review available memberships.":"Entre para acessar seu painel ou crie uma conta para consultar as assinaturas disponíveis."
+    ,
+
     },
     "es-AR": {
       "Manual records and forecasts.":"Registros manuales y previsiones.",
@@ -344,7 +348,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Planning overview":"Resumen de planificación",
       "All financial areas":"Todas las áreas financieras",
 
-      "Independent software projects, each built for a different kind of work.":"Proyectos de software independientes, cada uno pensado para una tarea.",
+      
       "DICTIONARIES FOR":"DICCIONARIOS PARA",
       "WORDS AND MEANINGS":"PALABRAS Y SIGNIFICADOS",
       "PRODUCTS / 01–04":"PRODUCTOS / 01–04",
@@ -352,9 +356,9 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "MEANINGS, EXAMPLES, RELATIONS.":"SIGNIFICADOS, EJEMPLOS, RELACIONES.",
       "Personal Dictionary":"Diccionario personal","Explore Personal Dictionary":"Conocé el diccionario personal",
       "A manual finance workspace for recording accounts, income, spending, commitments and forecasts without connecting to a bank.":"Un espacio financiero manual para registrar cuentas, ingresos, gastos, compromisos y previsiones, sin conectarse a un banco.",
-      "Learning":"Aprendizaje","A separate learning project is in development.":"Un proyecto independiente de aprendizaje está en desarrollo.",
+      "Learning":"Aprendizaje",
       "Games":"Juegos","Original games are in development.":"Hay juegos originales en desarrollo.",
-      "Projects in development":"Proyectos en desarrollo","Independent software. Built for specific work.":"Software independiente. Hecho para tareas concretas.",
+      "Independent software. Built for specific work.":"Software independiente. Hecho para tareas concretas.",
       "SOUTHSTABR home":"Inicio de SOUTHSTABR","website":"sitio web","and":"y",
       "Monthly subscription plans":"Planes de suscripción mensual","Account credentials":"Credenciales de la cuenta",
       "Dashboard navigation":"Navegación del panel","Account overview":"Resumen de la cuenta",
@@ -371,14 +375,14 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
 
 
       "Skip to content":"Saltar al contenido","Skip to main content":"Saltar al contenido principal","Skip to main form":"Saltar al formulario principal",
-      "Overview":"Resumen","Projects":"Proyectos","About":"Acerca de","Sign in":"Ingresar","Create account":"Crear cuenta","Create your account":"Creá tu cuenta",
-      "Account access":"Acceso a la cuenta","Already have an account? Sign in":"¿Ya tenés una cuenta? Ingresá","Discover our projects":"Conocé nuestros proyectos",
+      "Overview":"Resumen","Sign in":"Ingresar","Create account":"Crear cuenta","Create your account":"Creá tu cuenta",
+      "Account access":"Acceso a la cuenta","Already have an account? Sign in":"¿Ya tenés una cuenta? Ingresá",
       "Get to know SOUTHSTABR":"Conocé SOUTHSTABR","Independent software.":"Software independiente.","Built for specific work.":"Hecho para tareas concretas.",
       "AN INDEPENDENT DIGITAL ECOSYSTEM":"UN ECOSISTEMA DIGITAL INDEPENDIENTE",
       "SOUTHSTABR brings together separate products, each built for a different kind of work. Personal Dictionary is available now; MONETA, Learning and Games are still in development.":"SOUTHSTABR reúne productos independientes, cada uno pensado para una tarea distinta. Personal Dictionary ya está disponible; MONETA, Learning y Games siguen en desarrollo.",
-      "THE ECOSYSTEM":"EL ECOSISTEMA","Separate products.":"Productos independientes.","Different jobs.":"Tareas distintas.",
-      "Personal Dictionary is available now. The other projects are still being developed.":"Personal Dictionary ya está disponible. Los demás proyectos siguen en desarrollo.",
-      "AVAILABLE NOW":"DISPONIBLE AHORA","LIVE PROJECT":"PROYECTO ACTIVO","Meanings, examples and related words.":"Significados, ejemplos y palabras relacionadas.","Explore Personal Dictionary":"Conocé el diccionario personal",
+      "Separate products.":"Productos independientes.","Different jobs.":"Tareas distintas.",
+      
+      "Meanings, examples and related words.":"Significados, ejemplos y palabras relacionadas.","Explore Personal Dictionary":"Conocé el diccionario personal",
       "Create separate dictionaries, record multiple meanings, and connect words through examples, synonyms and related forms.":"Creá diccionarios separados, registrá distintos significados y relacioná palabras mediante ejemplos, sinónimos y formas relacionadas.",
       "Your account is ready when you are.":"Tu cuenta está lista cuando vos lo estés.","Your username or password is incorrect.":"El nombre de usuario o la contraseña no son correctos.",
       "Enter a username using 3–50 letters, numbers, full stops, underscores or hyphens.":"Ingresá un nombre de usuario de 3 a 50 caracteres con letras, números, puntos, guiones bajos o guiones.",
@@ -480,8 +484,8 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "PRODUCTS WITH PURPOSE":"PRODUCTOS CON PROPÓSITO",
       "DESIGNED TO BE USEFUL":"DISEÑADOS PARA SER ÚTILES",
       "INDEPENDENT BY DESIGN":"INDEPENDIENTES POR DISEÑO",
-      "01 / AVAILABLE NOW":"01 / DISPONIBLE AHORA",
-      "● LIVE PROJECT":"● PROYECTO ACTIVO",
+      
+      
       "COLLECT":"REUNIR",
       "CONNECT":"CONECTAR",
       "UNDERSTAND":"COMPRENDER",
@@ -494,18 +498,18 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "IN DEVELOPMENT":"EN DESARROLLO",
       "LEARNING / KNOWLEDGE":"APRENDIZAJE / CONOCIMIENTO",
       "PLAY / INTERACTIVE EXPERIENCES":"JUEGOS / EXPERIENCIAS INTERACTIVAS",
-      "Four projects, at different stages.":"Cuatro proyectos en distintas etapas.",
+      
       "01 AVAILABLE":"01 DISPONIBLE",
       "03 IN DEVELOPMENT":"03 EN DESARROLLO",
-      "ABOUT SOUTHSTABR":"SOBRE SOUTHSTABR",
+      
       "Independent products.":"Productos independientes.",
       "A shared home.":"Un espacio compartido.",
-      "SOUTHSTABR is the shared home for independent software projects. Each product is built around its own task rather than combining unrelated features in one application.":"SOUTHSTABR reúne proyectos de software independientes. Cada producto se desarrolla para su propia tarea, sin mezclar funciones que no pertenecen a una misma aplicación.",
-      "Personal Dictionary is available now. MONETA, Learning and Games are still in development.":"Personal Dictionary ya está disponible. MONETA, Learning y Games siguen en desarrollo.",
+      
+      
       "Purpose first":"El propósito, primero",
       "Every feature should have a reason to exist.":"Cada función tiene que tener una razón para existir.",
       "Independent by design":"Independencia por diseño",
-      "Distinct projects, each free to grow in its own direction.":"Proyectos distintos, cada uno libre para crecer a su manera.",
+      
       "Care in the details":"Cuidado por los detalles",
       "Clarity, consistency, and quality matter at every scale.":"La claridad, la coherencia y la calidad importan en cualquier escala.",
       "Independent software projects.":"Proyectos de software independientes."
@@ -666,6 +670,10 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "to be supplied before launch. Do not send payment credentials or passwords through public channels.":"debe informarse antes del lanzamiento. No envíes credenciales de pago ni contraseñas por canales públicos."
 ,
       "On your first visit, the interface language may be inferred from your browser's language preferences and device time zone. A third-party regional lookup may be used only when those signals do not identify a supported language; the lookup provider receives the network request and may process its technical metadata under its own privacy terms. SOUTHSTAR does not store your IP address or inferred country as account-profile fields. The language selector is always available, and your choice takes precedence over automatic detection. When you are signed in, the preference is saved to your SOUTHSTAR account and follows you across supported sites and products. When you are signed out, it is saved in this browser.":"En tu primera visita, el idioma de la interfaz puede inferirse a partir de las preferencias de idioma del navegador y la zona horaria del dispositivo. Solo se puede utilizar una consulta regional de terceros cuando esas señales no permiten identificar un idioma compatible; el proveedor recibe la solicitud de red y puede tratar sus metadatos técnicos conforme a sus propias condiciones de privacidad. SOUTHSTAR no guarda tu dirección IP ni el país inferido como campos del perfil de la cuenta. El selector de idioma está siempre disponible y tu elección tiene prioridad sobre la detección automática. Cuando iniciás sesión, la preferencia se guarda en tu cuenta SOUTHSTAR y te acompaña en los sitios y productos compatibles. Cuando no tenés sesión iniciada, se guarda en este navegador."
+    ,
+      "Sign in to reach your dashboard, or create an account to review available memberships.":"Iniciá sesión para entrar a tu panel o creá una cuenta para consultar las membresías disponibles."
+    ,
+
     }
   },
   dictionary: {

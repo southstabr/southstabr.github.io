@@ -5,12 +5,20 @@ import { readFile } from "node:fs/promises";
 const page = await readFile(new URL("../../../index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../../../assets/js/main.js", import.meta.url), "utf8");
 
-test("the public project showcase identifies Personal Dictionary and links to its published product", () => {
-  assert.ok(page.includes('class="ecosystem-feature"'));
-  assert.ok(page.includes("<h3>Personal Dictionary"));
-  assert.ok(!page.includes('class="main-nav"'));
-  assert.ok(page.includes('href="/dictionary/"'));
-  assert.ok(page.includes("Explore Personal Dictionary"));
+test("the public landing page presents SOUTHSTABR and keeps account access prominent", () => {
+  assert.ok(page.includes('class="home-page"'));
+  assert.ok(page.includes('class="hero-layout"'));
+  assert.ok(page.includes("<h1 id=\"hero-title\">Independent software.<br><span>Built for specific work.</span></h1>"));
+  assert.ok(page.includes('href="/account/"'));
+  assert.ok(page.includes('href="/register/"'));
+  assert.ok(page.includes('href="/privacy/"'));
+  assert.ok(page.includes('href="/terms/"'));
+  assert.ok(!page.includes('id="about"'));
+  assert.ok(!page.includes('id="projects"'));
+  for (const legacySection of ["about", "projects"]) {
+    assert.ok(!page.includes('id="' + legacySection + '"'));
+    assert.ok(!page.includes("#" + legacySection));
+  }
 });
 
 test("the public landing page remains stable for signed-in and signed-out visitors", () => {

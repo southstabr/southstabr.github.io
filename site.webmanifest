@@ -6,8 +6,8 @@
   "start_url": "/dashboard/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#FFFFFF",
+  "background_color": "#F1F2EE",
+  "theme_color": "#F1F2EE",
   "icons": [
     {
       "src": "/assets/brand/mark.svg",

@@ -242,20 +242,20 @@ function isLegalLanguageRoute(pathname = window.location.pathname) {
 }
 
 function switcherMarkup() {
-  const label = "Language";
+  const label = locale === "en-CA" ? "Language" : "Idioma";
   const options = LOCALES.map(key =>
     '<button type="button" role="menuitemradio" aria-checked="' + String(key === locale) +
     '" data-language="' + key + '">' + NAMES[key] + '</button>'
   ).join("");
   return '<style>' +
-    ':host{position:relative;z-index:20;display:inline-flex;flex:0 0 auto;align-self:center;color-scheme:dark;font:13px system-ui;pointer-events:auto}' +
-    '.wrap{position:relative}.trigger{display:inline-flex;min-width:104px;min-height:38px;align-items:center;justify-content:space-between;gap:12px;padding:0 11px;border:1px solid #ffffff40;border-radius:2px;background:#101215;color:#e9eeed;font:650 12px/1.25 system-ui;white-space:nowrap;cursor:pointer}' +
-    '.trigger:hover{border-color:#ffffffa0;background:#1b2024}.chevron{color:#aeb9b5;font-size:14px;line-height:1}' +
-    '.panel{position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:min(244px,calc(100vw - 24px));padding:9px;border:1px solid #ffffff30;border-radius:3px;background:#111416;box-shadow:0 18px 50px #0008}' +
-    '.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#aab4b7;font-size:11px;letter-spacing:.07em;text-transform:uppercase}' +
-    '.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:3px;background:transparent;color:#e9eeed;font:500 13px/1.3 system-ui;text-align:left;white-space:normal;cursor:pointer}' +
-    '.panel button:hover,.panel button[aria-checked=true]{background:#ffffff17}.panel button[aria-checked=true]::after{content:"✓";flex:0 0 auto}' +
-    'button:focus-visible{outline:2px solid #dce5e4;outline-offset:3px}' +
+    ':host{position:relative;z-index:20;display:inline-flex;flex:0 0 auto;align-self:center;color-scheme:light;font:13px system-ui;pointer-events:auto}' +
+    '.wrap{position:relative}.trigger{display:inline-flex;min-width:104px;min-height:38px;align-items:center;justify-content:space-between;gap:12px;padding:0 11px;border:1px solid #d8ded8;border-radius:0;background:#fbfcf9;color:#171d19;font:650 12px/1.25 system-ui;white-space:nowrap;cursor:pointer}' +
+    '.trigger:hover{border-color:#426451;background:#e4ebe5}.chevron{color:#68736c;font-size:14px;line-height:1}' +
+    '.panel{position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:min(244px,calc(100vw - 24px));padding:9px;border:1px solid #d8ded8;border-radius:0;background:#fbfcf9;box-shadow:0 18px 50px rgba(20,30,23,.16)}' +
+    '.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#68736c;font-size:11px;letter-spacing:.07em;text-transform:uppercase}' +
+    '.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:0;background:transparent;color:#171d19;font:500 13px/1.3 system-ui;text-align:left;white-space:normal;cursor:pointer}' +
+    '.panel button:hover,.panel button[aria-checked=true]{background:#e4ebe5;color:#171d19}.panel button[aria-checked=true]::after{content:"✓";flex:0 0 auto}' +
+    'button:focus-visible{outline:2px solid #426451;outline-offset:3px}' +
     ':host(.is-legal) .trigger{min-width:98px;min-height:36px;padding-inline:10px;font-size:11px}' +
     '@media(max-width:560px){.trigger{min-width:98px;min-height:40px;padding-inline:10px}}' +
     '</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="' + label + '">' +
@@ -329,8 +329,11 @@ function updateSwitcher() {
   const root = switcher.shadowRoot || switcher;
   const trigger = root.querySelector(".trigger");
   const heading = root.querySelector(".heading");
-  if (trigger) trigger.setAttribute("aria-label","Language");
-  if (heading) heading.textContent = "Language";
+  const visibleLabel = root.querySelector("[data-label]");
+  const label = locale === "en-CA" ? "Language" : "Idioma";
+  if (trigger) trigger.setAttribute("aria-label",label);
+  if (heading) heading.textContent = label;
+  if (visibleLabel) visibleLabel.textContent = label;
   root.querySelectorAll("[data-language]").forEach(button => {
     button.setAttribute("aria-checked",String(button.getAttribute("data-language") === locale));
   });

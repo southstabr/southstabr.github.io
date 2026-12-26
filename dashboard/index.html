@@ -3,58 +3,86 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#090a0c">
+  <meta name="theme-color" content="#f1f2ee">
   <meta name="description" content="Your personal SOUTHSTAR HUB dashboard.">
   <title>Your space — SOUTHSTAR HUB</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
-<link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
-<link rel="manifest" href="/site.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
+  <link rel="manifest" href="/site.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/dashboard.css?v=southstabr-dashboard-v2">
-  <script type="module" src="/assets/js/global-compatibility.js?v=southstar-i18n-v13"></script>
-<script type="module" src="../assets/js/dashboard.js?v=southstar-startup-v2"></script>
-
-<link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstabr-adaptive-v2">
-
+  <link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstabr-adaptive-v2">
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v6">
+  <script type="module" src="/assets/js/global-compatibility.js?v=southstar-i18n-v13"></script>
+  <script type="module" src="/assets/js/dashboard.js?v=southstar-startup-v2"></script>
+  <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226">
+  <link rel="stylesheet" href="/assets/css/system/dashboard.css?v=20261226">
+  <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226">
 </head>
-<body>
+<body class="workspace-page">
   <header class="dashboard-header">
-    <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/star.svg" alt="" width="28" height="28"><span>SOUTHSTABR</span></a>
+    <a class="brand" href="/" aria-label="SOUTHSTAR home">
+      <img src="/assets/brand/star.svg" alt="" width="25" height="25">
+      <span>SOUTHSTABR</span>
+    </a>
     <nav class="dashboard-nav" aria-label="Dashboard navigation">
-      <a class="is-current" href="#overview">Overview</a><a href="#systems">Your systems</a><a href="#membership">Membership</a>
+      <a class="is-current" href="#overview">Overview</a>
+      <a href="#systems">Your systems</a>
+      <a href="#membership">Membership</a>
     </nav>
-    <div class="header-account"><span id="header-username">YOUR ACCOUNT</span><button id="signout-button" type="button">Sign out</button></div>
+    <div class="header-account">
+      <span id="header-username">YOUR ACCOUNT</span>
+      <button id="signout-button" type="button">Sign out</button>
+    </div>
   </header>
 
   <main id="dashboard-main" class="dashboard-main">
-<a class="skip-link" href="#dashboard-main">Skip to main content</a>
+    <a class="skip-link" href="#dashboard-main">Skip to main content</a>
+
     <section class="welcome-panel" id="overview" aria-labelledby="welcome-title">
       <div class="welcome-copy">
         <div class="eyebrow"><span></span> YOUR PERSONAL SPACE / SOUTHSTAR HUB</div>
         <p class="welcome-overline" id="welcome-time">WELCOME BACK</p>
         <h1 id="welcome-title">A place to<br><span>pick up where you left off.</span></h1>
         <p class="welcome-description">Your tools, your work, and the things you are building, brought together in one considered space.</p>
-        <div class="welcome-meta"><span class="live-dot"></span><span id="account-state">Loading your account</span><span class="meta-divider"></span><span id="member-since">YOUR ACCOUNT</span></div>
+        <div class="welcome-meta">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="account-state" role="status" aria-live="polite">Loading your account</span>
+          <span class="meta-divider" aria-hidden="true"></span>
+          <span id="member-since">YOUR ACCOUNT</span>
+        </div>
       </div>
-      <div class="welcome-visual" aria-hidden="true">
-        <div class="visual-ring ring-one"></div><div class="visual-ring ring-two"></div><div class="visual-ring ring-three"></div>
-        <div class="visual-core"><img src="../assets/brand/star.svg" alt=""></div>
-        <span class="visual-coordinate coordinate-one">SS / HUB</span><span class="visual-coordinate coordinate-two">SPACE 001</span>
-        <div class="floating-note"><span>YOUR PLAN</span><strong id="hero-plan">Essential</strong><small id="hero-plan-period">SUBSCRIPTION</small></div>
-      </div>
+      <aside class="welcome-visual" aria-label="Your plan">
+        <div class="floating-note">
+          <span>YOUR PLAN</span>
+          <strong id="hero-plan">Essential</strong>
+          <small id="hero-plan-period">SUBSCRIPTION</small>
+        </div>
+      </aside>
     </section>
 
     <section class="overview-grid" aria-label="Account overview">
       <article class="content-panel recent-panel">
-        <div class="panel-heading"><div><span class="section-index">01 / ACTIVITY</span><h2>Recently accessed</h2></div><span class="panel-symbol">↗</span></div>
-        <div class="activity-list" id="activity-list"><div class="empty-state">Your recent activity will appear here as you explore SOUTHSTAR.</div></div>
+        <div class="panel-heading">
+          <div><span class="section-index">01 / ACTIVITY</span><h2>Recently accessed</h2></div>
+          <span class="panel-symbol" aria-hidden="true">↗</span>
+        </div>
+        <div class="activity-list" id="activity-list">
+          <div class="empty-state">Your recent activity will appear here as you explore SOUTHSTAR.</div>
+        </div>
       </article>
+
       <article class="content-panel membership-panel" id="membership">
-        <div class="panel-heading"><div><span class="section-index">02 / MEMBERSHIP</span><h2>Your plan</h2></div><span class="membership-mark">✳</span></div>
-        <div class="membership-plan"><span class="membership-label">CURRENT SUBSCRIPTION</span><strong id="membership-name">Loading…</strong><span id="membership-price">—</span></div>
+        <div class="panel-heading">
+          <div><span class="section-index">02 / MEMBERSHIP</span><h2>Your plan</h2></div>
+          <span class="membership-mark" aria-hidden="true">✳</span>
+        </div>
+        <div class="membership-plan">
+          <span class="membership-label">CURRENT SUBSCRIPTION</span>
+          <strong id="membership-name">Loading…</strong>
+          <span id="membership-price">—</span>
+        </div>
         <div class="membership-details">
           <div><span>STATUS</span><strong id="membership-status">Checking</strong></div>
           <div><span>BILLING CYCLE</span><strong id="membership-cycle">—</strong></div>
@@ -69,23 +97,30 @@
     </section>
 
     <section class="systems-section" id="systems" aria-labelledby="systems-title">
-      <div class="systems-heading"><div><span class="section-index">03 / YOUR ECOSYSTEM</span><h2 id="systems-title">Everything has its place.</h2></div><p>Open a system included in your plan, or see what is taking shape next.</p></div>
+      <div class="systems-heading">
+        <div><span class="section-index">03 / YOUR ECOSYSTEM</span><h2 id="systems-title">Everything has its place.</h2></div>
+        <p>Open a system included in your plan, or see what is taking shape next.</p>
+      </div>
       <div class="system-grid">
         <a class="system-card system-dictionary" id="dictionary-card" href="/dictionary/" data-system-code="DICTIONARY">
           <div class="system-card-top"><span>01 / VOCABULARY</span><span class="system-status" id="dictionary-status">CHECKING ACCESS</span></div>
-          <div class="system-art dictionary-art" aria-hidden="true"><span class="book-page page-back"></span><span class="book-page page-front"><i>A PERSONAL REFERENCE</i><strong>Aa</strong><small>Personal Dictionary</small></span><span class="art-orbit"></span></div>
-          <div class="system-card-bottom"><div><h3>Personal Dictionary</h3><p>Your personal vocabulary and knowledge workspace.</p></div><span class="system-arrow">↗</span></div>
+          <div class="system-card-bottom">
+            <div><h3>Personal Dictionary</h3><p>Your personal vocabulary and knowledge workspace.</p></div>
+            <span class="system-arrow" aria-hidden="true">↗</span>
+          </div>
         </a>
         <a class="system-card system-moneta" id="moneta-card" href="/moneta/" data-system-code="MONETA">
           <div class="system-card-top"><span>02 / FINANCE</span><span class="system-status" id="moneta-status">CHECKING ACCESS</span></div>
-          <div class="system-art moneta-art" aria-hidden="true"><div class="finance-lines"><i></i><i></i><i></i><i></i></div><span class="finance-orbit"></span><span class="finance-core">S</span></div>
-          <div class="system-card-bottom"><div><h3>MONETA</h3><p>Your personal finance workspace for clear records and thoughtful planning.</p></div><span class="system-arrow muted">⌁</span></div>
+          <div class="system-card-bottom">
+            <div><h3>MONETA</h3><p>Your personal finance workspace for clear records and thoughtful planning.</p></div>
+            <span class="system-arrow muted" aria-hidden="true">⌁</span>
+          </div>
         </a>
       </div>
     </section>
 
     <footer class="dashboard-footer">
-      <a class="footer-brand" href="/"><img src="../assets/brand/star.svg" alt="" width="21" height="21"><span>SOUTHSTABR</span></a>
+      <a class="footer-brand" href="/"><img src="/assets/brand/star.svg" alt="" width="20" height="20"><span>SOUTHSTABR</span></a>
       <span>A little space to make good things happen.</span>
       <span>© <span id="year">2026</span> SOUTHSTAR HUB</span>
     </footer>

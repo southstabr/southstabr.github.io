@@ -1,0 +1,84 @@
+/* SOUTHSTABR interface system
+   Shared foundations for the public site, account flows, legal documents and HUB.
+   Page layouts remain separate; only genuinely common visual rules live here. */
+
+:root {
+  color-scheme: light;
+  --font: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  --mono: "DM Mono", ui-monospace, monospace;
+  --ss-canvas: #f1f2ee;
+  --ss-paper: #fbfcf9;
+  --ss-white: #ffffff;
+  --ss-ink: #171d19;
+  --ss-muted: #68736c;
+  --ss-soft: #89938d;
+  --ss-line: #d8ded8;
+  --ss-line-dark: rgba(23, 29, 25, .16);
+  --ss-accent: #426451;
+  --ss-accent-soft: #e4ebe5;
+  --ss-dark: #151b17;
+  --ss-dark-muted: #aeb8b1;
+  --ss-danger: #9b443c;
+  --ss-success: #356b4e;
+  font-family: var(--font);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; scroll-padding-top: 28px; }
+body { margin: 0; min-width: 320px; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; }
+a { color: inherit; text-underline-offset: 4px; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 3px;
+}
+[hidden] { display: none !important; }
+.skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: max(10px, env(safe-area-inset-top));
+  left: 12px;
+  padding: 11px 15px;
+  transform: translateY(-180%);
+  background: var(--ss-ink);
+  color: #fff;
+  font-size: 13px;
+  text-decoration: none;
+}
+.skip-link:focus { transform: translateY(0); }
+.brand, .footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ss-ink);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand img, .footer-brand img { display: block; flex: 0 0 auto; }
+.language-switcher-host { flex: 0 0 auto; align-self: center; }
+.eyebrow, .stage-index, .section-index, .panel-topline, .panel-note,
+.feature-meta, .home-overline, .home-kicker, .system-card-top,
+.membership-label, .membership-details span {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .11em;
+  line-height: 1.55;
+}
+button:disabled, .submit-button:disabled { cursor: not-allowed; opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+

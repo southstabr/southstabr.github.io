@@ -9,7 +9,7 @@ const fmtDate=value=>{
 const fmtTime=value=>{
  if(!value)return "";
  const date=new Date(value);if(Number.isNaN(date.getTime()))return "";
- return new Intl.DateTimeFormat("en-CA",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Fortaleza"}).format(date);
+ return new Intl.DateTimeFormat(interfaceLocale(),{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/Fortaleza"}).format(date);
 };
 function renderActivity(items){
  const container=document.querySelector("#activity-list");container.replaceChildren();
