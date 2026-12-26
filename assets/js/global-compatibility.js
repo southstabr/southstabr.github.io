@@ -8,24 +8,24 @@ window.SouthstarLanguage?.setProduct(
   pathname.startsWith("/moneta/") ? "moneta" : "hub"
 );
 
-const MINIMUM_USABLE_WIDTH = 280;
+const MINIMUM_USABLE_WIDTH = 320;
 const compatibilityCopy = {
   "en-CA": {
     eyebrow: "DISPLAY COMPATIBILITY",
     title: "We're very sorry.",
-    description: "This screen configuration is too narrow for SOUTHSTABR to present its interface reliably. We require at least 280 CSS pixels of usable width and a browser with essential layout support. Enlarge the browser window, reduce browser zoom, or use a wider screen. Sign-in, account creation, membership selection, and all other site access are unavailable until the display is compatible.",
-    requirement: "MINIMUM WIDTH: 280 CSS PIXELS"
+    description: "This screen configuration is too narrow for SOUTHSTABR to present its interface reliably. We require at least 320 CSS pixels of usable width and a browser with essential layout support. Enlarge the browser window, reduce browser zoom, or use a wider screen. Sign-in, account creation, membership selection, and all other site access are unavailable until the display is compatible.",
+    requirement: "MINIMUM WIDTH: 320 CSS PIXELS"
   },
   "pt-BR": {
     eyebrow: "COMPATIBILIDADE DE ECRÃ",
     title: "Pedimos imensas desculpas.",
-    description: "Esta configuração de ecrã é demasiado estreita para apresentar a SOUTHSTABR com a qualidade necessária. Precisamos de, pelo menos, 280 píxeis CSS de largura útil e de um navegador com suporte aos recursos essenciais de apresentação. Amplie a janela, reduza o zoom do navegador ou utilize um ecrã mais largo. O início de sessão, a criação de contas, a escolha de planos e todas as restantes funcionalidades ficarão indisponíveis até o ecrã ser compatível.",
+    description: "Esta configuração de ecrã é demasiado estreita para apresentar a SOUTHSTABR com a qualidade necessária. Precisamos de, pelo menos, 320 píxeis CSS de largura útil e de um navegador com suporte aos recursos essenciais de apresentação. Amplie a janela, reduza o zoom do navegador ou utilize um ecrã mais largo. O início de sessão, a criação de contas, a escolha de planos e todas as restantes funcionalidades ficarão indisponíveis até o ecrã ser compatível.",
     requirement: "LARGURA MÍNIMA: 280 PÍXEIS CSS"
   },
   "es-AR": {
     eyebrow: "COMPATIBILIDAD DE PANTALLA",
     title: "Lo sentimos mucho.",
-    description: "Esta configuración de pantalla es demasiado estrecha para mostrar SOUTHSTABR con la calidad necesaria. Necesitamos al menos 280 píxeles CSS de ancho útil y un navegador que admita las funciones esenciales de diseño. Ampliá la ventana, reducí el zoom del navegador o usá una pantalla más ancha. El inicio de sesión, la creación de cuentas, la elección de planes y el resto del sitio permanecerán bloqueados hasta que la pantalla sea compatible.",
+    description: "Esta configuración de pantalla es demasiado estrecha para mostrar SOUTHSTABR con la calidad necesaria. Necesitamos al menos 320 píxeles CSS de ancho útil y un navegador que admita las funciones esenciales de diseño. Ampliá la ventana, reducí el zoom del navegador o usá una pantalla más ancha. El inicio de sesión, la creación de cuentas, la elección de planes y el resto del sitio permanecerán bloqueados hasta que la pantalla sea compatible.",
     requirement: "ANCHO MÍNIMO: 280 PÍXELES CSS"
   }
 };
