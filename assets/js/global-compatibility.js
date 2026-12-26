@@ -1,10 +1,19 @@
-import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-i18n-v5";
+import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-i18n-v6";
+import { hubRequest } from "./shared/hub-api.js";
+import { guardPublicRoute } from "./shared/auth-routing.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v2";
 
 const pathname = window.location.pathname;
 const product = pathname.startsWith("/dictionary/") ? "dictionary" :
   pathname.startsWith("/moneta/") ? "moneta" : "hub";
 const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
+void guardPublicRoute({
+  pathname,
+  search: window.location.search,
+  request: hubRequest,
+  replace: (destination) => window.location.replace(destination),
+  documentElement: document.documentElement
+});
 
 const MINIMUM_USABLE_WIDTH = 320;
 const compatibilityCopy = {
