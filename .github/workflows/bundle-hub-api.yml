@@ -73,7 +73,34 @@ jobs:
           if (!healthResponse.ok) throw new Error("HUB health check failed: " + healthResponse.status);
           const health = await healthResponse.json();
           if (health.ok !== true || health.database !== "connected") throw new Error("HUB database is not connected.");
-          console.log("HUB API health and database connectivity verified. The six-plan catalogue is validated directly against Neon and again after the new API deployment.");
+          const plansResponse = await fetch(base + "/plans");
+          if (!plansResponse.ok) throw new Error("HUB plan catalogue failed: " + plansResponse.status);
+          const catalogue = await plansResponse.json();
+          const expected = new Map([
+            ["essential-monthly", { price: 1500, total: 4, individual: 4, exclusive: 0, guests: 0 }],
+            ["start-monthly", { price: 2500, total: 10, individual: 10, exclusive: 0, guests: 0 }],
+            ["professional-monthly", { price: 4000, total: 30, individual: 30, exclusive: 0, guests: 0 }],
+            ["family-essential-monthly", { price: 4500, total: 35, individual: 30, exclusive: 5, guests: 1 }],
+            ["family-advanced-monthly", { price: 5000, total: 35, individual: 30, exclusive: 5, guests: 2 }],
+            ["family-ultimate-monthly", { price: 6500, total: 35, individual: 30, exclusive: 5, guests: 5 }]
+          ]);
+          if (!Array.isArray(catalogue.plans) || catalogue.plans.length !== expected.size) throw new Error("The live API did not return exactly six plans.");
+          for (const plan of catalogue.plans) {
+            const target = expected.get(plan.code);
+            const features = plan.features || {};
+            if (!target || Number(plan.price_cents) !== target.price || plan.currency !== "BRL" ||
+                plan.billing_interval !== "monthly" || plan.is_active !== true ||
+                Number(features["areas.total_limit"]) !== target.total ||
+                Number(features["areas.individual_limit"]) !== target.individual ||
+                Number(features["areas.family_exclusive_limit"]) !== target.exclusive ||
+                Number(plan.family_seats) !== target.guests) {
+              throw new Error("Live plan price or area entitlement mismatch: " + plan.code);
+            }
+            if (target.guests > 0 && Number(features["family.extra_guest_accounts"]) !== target.guests) {
+              throw new Error("Live Family guest entitlement mismatch: " + plan.code);
+            }
+          }
+          console.log("Live HUB API verified: six plans, all prices, 4/10/30 individual area limits, 30+5 Family areas, and 1/2/5 additional guests.");
           NODE
       - name: Smoke-test authenticated membership boundaries
         env:
