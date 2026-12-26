@@ -117,9 +117,6 @@ async function initialiseDashboard(){
   }
   const username=profile.user?.username||"there";
   document.querySelector("#header-username").textContent=username.toUpperCase();
-  const hour=new Date().getHours();
-  document.querySelector("#welcome-time").textContent=(hour<12?"GOOD MORNING":hour<18?"GOOD AFTERNOON":"GOOD EVENING")+", "+username.toUpperCase();
-  document.querySelector("#welcome-title").innerHTML="Welcome back,<br><span>"+username.replace(/[&<>"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char]))+".</span>";
   document.querySelector("#account-state").textContent="ACCOUNT CONNECTED";
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);

@@ -104,12 +104,5 @@ async function verifyCheckoutReturn(){
   const year=document.querySelector("#year");
   if(year)year.textContent=String(new Date().getFullYear());
   if(params.get("mode")==="register"){window.location.replace("/register/");return;}
-  if(params.get("payment")==="return"){await verifyCheckoutReturn();return;}
-  try{
-    const profile=await api("/auth/me");
-    window.location.replace(profile.access?.status==="active"?"/dashboard/":"/renewal/");
-  }catch(error){
-    if(error.status===401)setStatus("Your account is ready when you are.");
-    else setStatus(error.message||"The HUB could not verify your session.","error");
-  }
+  if(params.get("payment")==="return")await verifyCheckoutReturn();
 })();

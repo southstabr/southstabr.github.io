@@ -1,12 +1,10 @@
 import { initialiseLanguage } from "./shared/language-runtime.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js";
 
-const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS);
 const pathname = window.location.pathname;
-window.SouthstarLanguage?.setProduct(
-  pathname.startsWith("/dictionary/") ? "lexora" :
-  pathname.startsWith("/moneta/") ? "moneta" : "hub"
-);
+const product = pathname.startsWith("/dictionary/") ? "lexora" :
+  pathname.startsWith("/moneta/") ? "moneta" : "hub";
+const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
 
 const MINIMUM_USABLE_WIDTH = 320;
 const compatibilityCopy = {
@@ -18,15 +16,15 @@ const compatibilityCopy = {
   },
   "pt-BR": {
     eyebrow: "COMPATIBILIDADE DE TELA",
-    title: "Pedimos imensas desculpas.",
-    description: "Esta configuração de tela é estreita demais para apresentar a SOUTHSTABR com a qualidade necessária. Precisamos de pelo menos 320 pixels CSS de largura útil e de um navegador com suporte aos recursos essenciais de apresentação. Amplie a janela, reduza o zoom do navegador ou use uma tela mais larga. O início de sessão, a criação de contas, a escolha de planos e todas as restantes funcionalidades ficarão indisponíveis até o ecrã ser compatível.",
-    requirement: "LARGURA MÍNIMA: 280 PÍXEIS CSS"
+    title: "Sua tela é estreita demais.",
+    description: "A largura útil precisa ser de pelo menos 320 pixels CSS, e o navegador deve oferecer suporte aos recursos essenciais de layout. Amplie a janela, reduza o zoom ou use uma tela mais larga. O acesso à SOUTHSTABR ficará indisponível enquanto essa condição não for atendida.",
+    requirement: "LARGURA MÍNIMA: 320 PIXELS CSS"
   },
   "es-AR": {
     eyebrow: "COMPATIBILIDAD DE PANTALLA",
-    title: "Lo sentimos mucho.",
-    description: "Esta configuración de pantalla es demasiado estrecha para mostrar SOUTHSTABR con la calidad necesaria. Necesitamos al menos 320 píxeles CSS de ancho útil y un navegador que admita las funciones esenciales de diseño. Ampliá la ventana, reducí el zoom del navegador o usá una pantalla más ancha. El inicio de sesión, la creación de cuentas, la elección de planes y el resto del sitio permanecerán bloqueados hasta que la pantalla sea compatible.",
-    requirement: "ANCHO MÍNIMO: 280 PÍXELES CSS"
+    title: "La pantalla es demasiado estrecha.",
+    description: "Se necesitan al menos 320 píxeles CSS de ancho útil y un navegador compatible con las funciones esenciales de diseño. Ampliá la ventana, reducí el zoom o usá una pantalla más ancha. El acceso a SOUTHSTABR seguirá bloqueado mientras no se cumpla esta condición.",
+    requirement: "ANCHO MÍNIMO: 320 PÍXELES CSS"
   }
 };
 
@@ -90,7 +88,7 @@ function updateCompatibility() {
   const layoutWidth = Number(root.clientWidth || window.innerWidth || 0);
   const physicalCssWidth = Number(window.screen?.width || layoutWidth);
   const effectiveWidth = Math.min(layoutWidth, physicalCssWidth || layoutWidth);
-  root.dataset.layoutProfile = effectiveWidth < 700 ? "compact" : effectiveWidth < 1080 ? "tablet" : "wide";
+  const profile = effectiveWidth < 700 ? "compact" : effectiveWidth < 1080 ? "tablet" : "wide";
 
   const supports = window.CSS?.supports;
   const hasEssentialLayout = typeof supports === "function" &&
@@ -111,7 +109,7 @@ function updateCompatibility() {
   }
   if (blocked !== wasBlocked) {
     window.dispatchEvent(new CustomEvent("southstar:viewportcompatibilitychange", {
-      detail: { blocked, effectiveWidth, profile: root.dataset.layoutProfile }
+      detail: { blocked, effectiveWidth, profile }
     }));
   }
   wasBlocked = blocked;

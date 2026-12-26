@@ -51,10 +51,33 @@ export function resolveLanguageFromSignals(signals = {}) {
   const country = countrySignal(signals.countryCode);
   if (zone) scores[zone] += 30;
   if (country) scores[country] += 20;
-  return LOCALES.map((key, order) => ({key, score:scores[key], order}))
-    .sort((a,b) => b.score-a.score || a.order-b.order)[0].score > 0
-    ? LOCALES.map((key, order) => ({key, score:scores[key], order})).sort((a,b) => b.score-a.score || a.order-b.order)[0].key
-    : "pt-BR";
+  const ranked = LOCALES.map((key, order) => ({key, score:scores[key], order}))
+    .sort((a,b) => b.score-a.score || a.order-b.order);
+  return ranked[0].score > 0 ? ranked[0].key : "pt-BR";
+}
+
+function normalisePathname(value) {
+  const path = String(value || "/").split(/[?#]/, 1)[0]
+    .replace(/\/index\.html?$/i, "")
+    .replace(/\/+$/, "");
+  return path || "/";
+}
+
+const LANGUAGE_SWITCHER_ROUTES = new Set(["/", "/dashboard", "/account", "/register"]);
+
+export function isLanguageSwitcherRoute(pathname = globalThis.location?.pathname || "/") {
+  return LANGUAGE_SWITCHER_ROUTES.has(normalisePathname(pathname));
+}
+
+export function resolveInitialLanguage(storedLocale, environment = globalThis) {
+  const saved = normaliseLanguage(storedLocale);
+  if (saved) return saved;
+  const nav = environment.navigator || {};
+  const browserLanguages = Array.isArray(nav.languages) && nav.languages.length
+    ? nav.languages : [nav.language || ""];
+  let timeZone = "";
+  try { timeZone = environment.Intl?.DateTimeFormat?.().resolvedOptions?.().timeZone || ""; } catch {}
+  return resolveLanguageFromSignals({browserLanguages, timeZone});
 }
 
 async function countryLookup() {
@@ -211,9 +234,19 @@ function switcherMarkup() {
   return '<style>:host{position:fixed;top:calc(var(--topbar-height,0px) + 12px);right:14px;z-index:2147482000;color-scheme:dark;font:13px system-ui;pointer-events:none}:host(.is-inline){position:relative;inset:auto;z-index:10;display:inline-flex;flex:0 0 auto;align-self:center}.wrap{position:relative;pointer-events:auto}.trigger{display:flex;min-width:142px;min-height:46px;align-items:center;justify-content:center;gap:9px;padding:0 14px;border:1px solid #ffffff55;border-radius:10px;background:#101215f5;color:#f2f2f2;font:650 12px/1.25 system-ui;white-space:nowrap;cursor:pointer;backdrop-filter:blur(14px);box-shadow:0 8px 24px #0004}.trigger:hover{border-color:#ffffffa0;background:#1b2024}.panel{position:absolute;top:calc(100% + 8px);right:0;width:min(236px,calc(100vw - 24px));padding:9px;border:1px solid #ffffff30;border-radius:12px;background:#111416;box-shadow:0 18px 50px #0008}.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#aab4b7;font-size:11px;letter-spacing:.07em;text-transform:uppercase}.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#e9eeed;font:500 13px/1.3 system-ui;text-align:left;white-space:normal;cursor:pointer}.panel button:hover,.panel button[aria-checked=true]{background:#ffffff17}.panel button[aria-checked=true]::after{content:"✓";flex:0 0 auto}button:focus-visible{outline:2px solid #dce5e4;outline-offset:3px}@media(max-width:560px){:host{top:8px;right:8px}.trigger{min-width:128px;min-height:44px;padding:0 12px;font-size:12px}}</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="'+label+'"><span aria-hidden="true">◎</span><span data-code>'+locale+'</span></button><div class="panel" role="menu" hidden><div class="heading">'+label+'</div>'+options+'</div></div>';
 }
 function mountSwitcher() {
-  if (switcher || !document.body) return;
+  if (switcher || !document.body || !isLanguageSwitcherRoute(window.location.pathname)) return;
+  const route = normalisePathname(window.location.pathname);
+  const hostSelector = {
+    "/": ".site-header .account-actions",
+    "/dashboard": ".dashboard-header .header-account",
+    "/account": ".access-header",
+    "/register": ".access-header"
+  }[route];
+  const host = hostSelector ? document.querySelector(hostSelector) : null;
+  if (!host) return;
+
   switcher = document.createElement("div");
-  switcher.className = "language-switcher-host";
+  switcher.className = "language-switcher-host is-inline";
   switcher.setAttribute("data-no-translate","");
   const root = switcher.attachShadow ? switcher.attachShadow({mode:"open"}) : switcher;
   root.innerHTML = switcherMarkup();
@@ -231,13 +264,7 @@ function mountSwitcher() {
   document.addEventListener("pointerdown",event => {
     if (!event.composedPath().includes(switcher)) { panel.hidden=true; trigger.setAttribute("aria-expanded","false"); }
   });
-  const host = document.querySelector(".site-header .account-actions, .access-header, .dashboard-header .header-account, .renewal-header .header-meta");
-  if (host) {
-    switcher.classList.add("is-inline");
-    host.append(switcher);
-  } else {
-    document.body.append(switcher);
-  }
+  host.append(switcher);
   updateSwitcher();
 }
 function updateSwitcher() {
@@ -286,11 +313,13 @@ async function retrySync() {
   try { const state = await preference("GET"); signedIn=state.authenticated===true; if (signedIn) await saveRemote(); } catch {}
 }
 
-export function initialiseLanguage(initialCatalogs = {}) {
+export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub") {
   if (ready) return ready;
   Object.assign(catalogs,initialCatalogs);
+  product = ["hub","moneta","lexora"].includes(initialProduct) ? initialProduct : "hub";
   const stored = readLocal();
-  if (stored) locale = stored.locale;
+  locale = resolveInitialLanguage(stored?.locale);
+  if (!stored) persistLocal(locale,"detected");
   const runtime = {
     ready: Promise.resolve(),
     getLanguage: () => locale,
@@ -306,6 +335,7 @@ export function initialiseLanguage(initialCatalogs = {}) {
   ready = (async () => {
     mountSwitcher();
     observe();
+    apply();
     const revisionAtStart = manualVersion;
     let accountChecked = false;
     let accountLocale = null;
@@ -321,21 +351,14 @@ export function initialiseLanguage(initialCatalogs = {}) {
     if (manualVersion !== revisionAtStart) {
       if (signedIn) await saveRemote();
     } else if (accountLocale) {
-      locale = accountLocale;
-      persistLocal(locale, "account");
-      publishLanguageChange();
-    } else if (stored) {
-      locale = stored.locale;
-      if (signedIn) await saveRemote();
-    } else {
-      try {
-        locale = await detectLanguage();
-        persistLocal(locale, "detected");
-      } catch {
-        locale = "pt-BR";
-        persistLocal(locale, "default");
+      if (locale !== accountLocale) {
+        locale = accountLocale;
+        apply();
+        publishLanguageChange();
       }
-      if (signedIn) await saveRemote();
+      persistLocal(locale, "account");
+    } else if (signedIn) {
+      await saveRemote();
     }
 
     apply();

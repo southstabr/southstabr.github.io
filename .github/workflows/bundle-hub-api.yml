@@ -20,6 +20,7 @@ on:
       - 'assets/css/main.css'
       - 'assets/css/renewal.css'
       - 'assets/css/dashboard.css'
+      - 'assets/css/adaptive-layout.css'
       - 'assets/js/account.js'
       - 'assets/js/register.js'
       - 'assets/js/register/**'
