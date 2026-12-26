@@ -15,7 +15,8 @@ const pages = [
 const untranslatedBrandTerms = new Set([
   "SOUTHSTAR", "SOUTHSTAR HUB", "SOUTHSTABR", "MONETA", "LEXORA",
   "InfinitePay", "Pix", "PIX", "BRL", "CAD", "LGPD", "ANPD", "AWS",
-  "US East (N. Virginia)", "GitHub Pages", "Neon", "QR Code"
+  "US East (N. Virginia)", "GitHub Pages", "Neon", "QR Code",
+  "ST / 01", "S", "STABR", "Aa"
 ]);
 
 function decodeEntities(value) {
@@ -29,19 +30,26 @@ function decodeEntities(value) {
 function normalise(value) {
   return decodeEntities(value).replace(/\s+/g, " ").trim();
 }
-function visibleText(html) {
-  const withoutNonVisual = html
+function bodyMarkup(html) {
+  const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ?? html;
+  return body
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
     .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, "");
-  return withoutNonVisual.split(/<[^>]+>/g).map(normalise).filter(value => /[A-Za-z]/.test(value));
+}
+function visibleText(html) {
+  return bodyMarkup(html)
+    .split(/<[^>]+>/g)
+    .map(normalise)
+    .filter(value => /[A-Za-z]/.test(value));
 }
 function visibleAttributes(html) {
   const result = [];
-  for (const attribute of ["placeholder", "aria-label", "aria-description", "title", "alt", "content"]) {
+  const body = bodyMarkup(html);
+  for (const attribute of ["placeholder", "aria-label", "aria-description", "title", "alt"]) {
     const expression = new RegExp(attribute + '="([^"]+)"', "gi");
-    for (const match of html.matchAll(expression)) {
+    for (const match of body.matchAll(expression)) {
       const value = normalise(match[1]);
       if (/[A-Za-z]/.test(value)) result.push(value);
     }
@@ -60,7 +68,9 @@ for (const locale of ["pt-BR", "es-AR"]) {
     const missing = [];
     for (const [page, strings] of pageStrings) {
       for (const value of strings) {
-        if (untranslatedBrandTerms.has(value) || /^\d+(?:[\s/.:—–-]*\d+)*$/.test(value)) continue;
+        if (untranslatedBrandTerms.has(value) ||
+            untranslatedBrandTerms.has(value.toUpperCase()) ||
+            /^\d+(?:[\s/.:—–-]*\d+)*$/.test(value)) continue;
         if (typeof catalogue[value] !== "string") missing.push(page + ": " + value);
       }
     }

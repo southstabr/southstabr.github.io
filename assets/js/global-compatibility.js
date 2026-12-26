@@ -109,6 +109,11 @@ function updateCompatibility() {
     gate?.remove();
     gate = null;
   }
+  if (blocked !== wasBlocked) {
+    window.dispatchEvent(new CustomEvent("southstar:viewportcompatibilitychange", {
+      detail: { blocked, effectiveWidth, profile: root.dataset.layoutProfile }
+    }));
+  }
   wasBlocked = blocked;
 }
 let framePending = false;
