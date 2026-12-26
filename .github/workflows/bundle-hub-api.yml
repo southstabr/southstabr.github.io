@@ -195,9 +195,8 @@ jobs:
             ["/account/", "payment-pending"],
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
-            ["/dashboard/", "moneta-card"],
-            ["/dictionary/", "DICTIONARY — Personal Lexical Library"],
-            ["/moneta/", "MONETA · 1.0"]
+            ["/dashboard/", "moneta-card"]
+            // DICTIONARY and MONETA are separately deployed product apps, not files in this HUB repository.
           ];
           for (const [path, marker] of routes) {
             let passed = false;
