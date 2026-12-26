@@ -25,7 +25,7 @@ test("/auth/me exposes the account-wide language preference for app bootstrappin
 test("theme preferences require authentication and only persist light or dark",()=>{
   assert.match(api,/async function readThemePreference/);
   assert.match(api,/async function writeThemePreference/);
-  assert.match(api,/path===\"\\/preferences\\/theme\"/);
-  assert.match(api,/preferred_theme_updated_at=NOW/);
+  assert.ok(api.includes('path==="/preferences/theme"'));
+  assert.ok(api.includes("preferred_theme_updated_at=NOW()"));
   assert.ok(api.includes('!["light","dark"].includes(value)'));
 });
