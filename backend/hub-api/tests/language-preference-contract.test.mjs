@@ -21,3 +21,11 @@ test("language preferences are restricted to the three supported SOUTHSTAR local
 test("/auth/me exposes the account-wide language preference for app bootstrapping", () => {
   assert.match(api, /preferredLanguage:user\.preferred_language\?\?null/);
 });
+
+test("theme preferences require authentication and only persist light or dark",()=>{
+  assert.match(api,/async function readThemePreference/);
+  assert.match(api,/async function writeThemePreference/);
+  assert.match(api,/path===\"\\/preferences\\/theme\"/);
+  assert.match(api,/preferred_theme_updated_at=NOW/);
+  assert.match(api,/!\\[\"light\",\"dark\"\\]\\.includes\\(value\\)/);
+});

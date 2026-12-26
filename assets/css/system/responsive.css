@@ -172,3 +172,17 @@ html[data-device-class="handheld"] .access-page .register-panel .plan-card-detai
 html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot {
   display:none;
 }
+
+/* Header consistency and dark appearance across all SOUTHSTABR routes. */
+.home-page .site-header,.legal-page .sitebar,.access-page .access-header,.workspace-page .dashboard-header{min-height:76px;padding-inline:clamp(18px,4.5vw,64px)}
+.home-page .account-actions,.legal-page .navigation,.access-page .access-header,.workspace-page .header-account{display:flex;align-items:center;gap:clamp(10px,1.8vw,22px)}
+.legal-page .navigation{flex-wrap:wrap}
+:root[data-theme="dark"] body,:root[data-theme="dark"] .home-page .site-header,:root[data-theme="dark"] .legal-page .sitebar,:root[data-theme="dark"] .access-page .access-header,:root[data-theme="dark"] .workspace-page .dashboard-header{background:var(--ss-canvas);color:var(--ss-ink)}
+:root[data-theme="dark"] .home-page .site-header{background:rgba(17,22,19,.94)}
+:root[data-theme="dark"] .legal-page .sitebar{background:rgba(17,22,19,.96)}
+:root[data-theme="dark"] .legal-page .notice{background:#25332a;color:#d5e0d7}
+:root[data-theme="dark"] .legal-page .notice strong{color:#f0f4ef}
+:root[data-theme="dark"] .access-page input,:root[data-theme="dark"] .access-page select,:root[data-theme="dark"] .access-page textarea{border-color:var(--ss-line);background:#202923;color:var(--ss-ink)}
+:root[data-theme="dark"] .home-page .account-button,:root[data-theme="dark"] .home-page .button-light,:root[data-theme="dark"] .access-page .submit-button{background:var(--ss-ink);color:var(--ss-canvas);border-color:var(--ss-ink)}
+@media(max-width:700px){.home-page .site-header,.legal-page .sitebar,.access-page .access-header,.workspace-page .dashboard-header{min-height:0;flex-wrap:wrap;row-gap:12px;padding-block:14px}.home-page .account-actions{flex-wrap:wrap}.legal-page .navigation{justify-content:flex-start}.workspace-page .header-account{flex-wrap:wrap}}
+@media(max-width:390px){.header-tools{gap:5px}.access-page .back-link{max-width:calc(100vw - 160px)}}

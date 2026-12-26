@@ -3,10 +3,12 @@ const NAMES = Object.freeze({"pt-BR":"Português (Brasil)","es-AR":"Español (Ar
 const API = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
 const KEY = "southstar.language.preference.v1";
 const LEGACY_KEY = "spantial.interface-language.v1";
+const THEME_KEY = "southstar.theme.preference.v1";
 const catalogs = Object.create(null);
 const textSources = new WeakMap();
 const attributeSources = new WeakMap();
 let locale = "pt-BR", product = "hub", signedIn = false, syncPending = false;
+let theme = "light", themeSyncPending = false, themeVersion = 0;
 let manualVersion = 0, observer = null, switcher = null, ready = null;
 
 export function normaliseLanguage(value) {
@@ -166,6 +168,29 @@ async function preference(method, next) {
   if (!response.ok) throw new Error(data.message || "The language preference could not be saved.");
   return {authenticated:true,...data};
 }
+function normaliseTheme(value){return value==="light"||value==="dark"?value:null;}
+function readLocalTheme(){try{return normaliseTheme(localStorageRef()?.getItem(THEME_KEY));}catch{return null;}}
+function persistLocalTheme(value){try{localStorageRef()?.setItem(THEME_KEY,value);}catch{}}
+function applyTheme(){
+  if(!globalThis.document?.documentElement)return;
+  document.documentElement.dataset.theme=theme;
+  document.documentElement.style.colorScheme=theme;
+  updateThemeToggle();
+}
+async function themePreference(method,next){
+  const options={method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
+  if(method==="PUT")options.body=JSON.stringify({theme:next});
+  let response;
+  try{response=await fetch(API+"/preferences/theme",options);}catch{throw new Error("SOUTHSTAR account preferences are temporarily unavailable.");}
+  let data={};try{data=await response.json();}catch{}
+  if(response.status===401)return {authenticated:false};
+  if(!response.ok)throw new Error(data.message||"The theme preference could not be saved.");
+  return {authenticated:true,...data};
+}
+async function saveRemoteTheme(){
+  try{const result=await themePreference("PUT",theme);signedIn=result.authenticated===true;themeSyncPending=false;return true;}
+  catch{themeSyncPending=true;return false;}
+}
 
 function translate(value) {
   const original = String(value ?? "");
@@ -241,26 +266,26 @@ function isLegalLanguageRoute(pathname = window.location.pathname) {
   return new Set(["/terms", "/privacy"]).has(normalisePathname(pathname));
 }
 
-function switcherMarkup() {
-  const label = locale === "en-CA" ? "Language" : "Idioma";
-  const options = LOCALES.map(key =>
-    '<button type="button" role="menuitemradio" aria-checked="' + String(key === locale) +
-    '" data-language="' + key + '">' + NAMES[key] + '</button>'
-  ).join("");
-  return '<style>' +
-    ':host{position:relative;z-index:20;display:inline-flex;flex:0 0 auto;align-self:center;color-scheme:light;font:13px system-ui;pointer-events:auto}' +
-    '.wrap{position:relative}.trigger{display:inline-flex;min-width:104px;min-height:38px;align-items:center;justify-content:space-between;gap:12px;padding:0 11px;border:1px solid #d8ded8;border-radius:0;background:#fbfcf9;color:#171d19;font:650 12px/1.25 system-ui;white-space:nowrap;cursor:pointer}' +
-    '.trigger:hover{border-color:#426451;background:#e4ebe5}.chevron{color:#68736c;font-size:14px;line-height:1}' +
-    '.panel{position:absolute;top:calc(100% + 8px);right:0;z-index:30;width:min(244px,calc(100vw - 24px));padding:9px;border:1px solid #d8ded8;border-radius:0;background:#fbfcf9;box-shadow:0 18px 50px rgba(20,30,23,.16)}' +
-    '.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#68736c;font-size:11px;letter-spacing:.07em;text-transform:uppercase}' +
-    '.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:0;background:transparent;color:#171d19;font:500 13px/1.3 system-ui;text-align:left;white-space:normal;cursor:pointer}' +
-    '.panel button:hover,.panel button[aria-checked=true]{background:#e4ebe5;color:#171d19}.panel button[aria-checked=true]::after{content:"✓";flex:0 0 auto}' +
-    'button:focus-visible{outline:2px solid #426451;outline-offset:3px}' +
-    ':host(.is-legal) .trigger{min-width:98px;min-height:36px;padding-inline:10px;font-size:11px}' +
-    '@media(max-width:560px){.trigger{min-width:98px;min-height:40px;padding-inline:10px}}' +
-    '</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="' + label + '">' +
-    '<span data-label>' + label + '</span><span class="chevron" aria-hidden="true">⌄</span></button>' +
-    '<div class="panel" role="menu" aria-label="' + label + '" hidden><div class="heading">' + label + '</div>' + options + '</div></div>';
+function switcherMarkup(){
+  const choose=locale==="en-CA"?"Choose language":locale==="es-AR"?"Elegí el idioma":"Escolha o idioma";
+  const options=LOCALES.map(key=>'<button type="button" role="menuitemradio" aria-checked="'+String(key===locale)+'" data-language="'+key+'">'+NAMES[key]+'</button>').join("");
+  return '<style>'+
+    ':host{position:relative;z-index:30;display:inline-flex;flex:0 0 auto;align-self:center;color-scheme:inherit;font:13px system-ui;pointer-events:auto}'+
+    '.controls{display:inline-flex;align-items:center;gap:8px}.wrap{position:relative}'+
+    '.theme-trigger,.language-trigger{display:inline-flex;min-height:38px;align-items:center;justify-content:center;gap:9px;padding:0 11px;border:1px solid var(--ss-line,#d8ded8);background:var(--ss-paper,#fbfcf9);color:var(--ss-ink,#171d19);font:650 12px/1.25 system-ui;white-space:nowrap;cursor:pointer}'+
+    '.theme-trigger{width:38px;padding:0}.theme-trigger svg{width:16px;height:16px;display:block}.theme-trigger:hover,.language-trigger:hover{border-color:var(--ss-accent);background:var(--ss-accent-soft)}'+
+    '.language-trigger{max-width:180px}.language-trigger [data-label]{overflow:hidden;text-overflow:ellipsis}.chevron{color:var(--ss-muted);font-size:14px}'+
+    '.panel{position:absolute;top:calc(100% + 8px);right:0;z-index:40;width:min(244px,calc(100vw - 24px));padding:9px;border:1px solid var(--ss-line);background:var(--ss-paper);color:var(--ss-ink);box-shadow:0 18px 50px rgba(20,30,23,.18)}'+
+    '.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:var(--ss-muted);font-size:11px;letter-spacing:.07em;text-transform:uppercase}'+
+    '.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;padding:8px 10px;border:0;background:transparent;color:var(--ss-ink);font:500 13px system-ui;text-align:left;cursor:pointer}'+
+    '.panel button:hover,.panel button[aria-checked=true]{background:var(--ss-accent-soft)}.panel button[aria-checked=true]::after{content:"✓"}'+
+    'button:focus-visible{outline:2px solid var(--ss-accent);outline-offset:3px}'+
+    '@media(max-width:560px){.controls{gap:6px}.theme-trigger{width:40px;min-height:40px}.language-trigger{min-height:40px;padding-inline:9px;font-size:11px}.language-trigger [data-label]{max-width:110px}}'+
+    '</style><div class="controls"><button class="theme-trigger" type="button" data-theme-toggle aria-label="Switch to dark theme">'+
+    '<svg data-theme-icon="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.5 8.5 0 1 0 20.2 15.2Z"/></svg>'+
+    '<svg data-theme-icon="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>'+
+    '<div class="wrap"><button class="language-trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Change language"><span data-label>'+NAMES[locale]+'</span><span class="chevron" aria-hidden="true">⌄</span></button>'+
+    '<div class="panel" role="menu" aria-label="'+choose+'" hidden><div class="heading">'+choose+'</div>'+options+'</div></div></div>';
 }
 
 function syncSwitcherRoute() {
@@ -295,18 +320,10 @@ function mountSwitcher() {
   switcher.setAttribute("data-no-translate","");
   const root = switcher.attachShadow ? switcher.attachShadow({mode:"open"}) : switcher;
   root.innerHTML = switcherMarkup();
-  const trigger = root.querySelector(".trigger");
-  const panel = root.querySelector(".panel");
-  trigger.addEventListener("click",() => {
-    const opening = panel.hidden;
-    panel.hidden = !opening;
-    trigger.setAttribute("aria-expanded",String(opening));
-  });
-  root.querySelectorAll("[data-language]").forEach(button => button.addEventListener("click",() => {
-    void setLanguage(button.getAttribute("data-language"));
-    panel.hidden = true;
-    trigger.setAttribute("aria-expanded","false");
-  }));
+  const trigger=root.querySelector(".language-trigger"),themeButton=root.querySelector("[data-theme-toggle]"),panel=root.querySelector(".panel");
+  trigger.addEventListener("click",()=>{const opening=panel.hidden;panel.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening));});
+  themeButton.addEventListener("click",()=>void setTheme(theme==="dark"?"light":"dark"));
+  root.querySelectorAll("[data-language]").forEach(button=>button.addEventListener("click",()=>{void setLanguage(button.getAttribute("data-language"));panel.hidden=true;trigger.setAttribute("aria-expanded","false");}));
   root.addEventListener("keydown",event => {
     if (event.key === "Escape") {
       panel.hidden = true;
@@ -327,16 +344,22 @@ function mountSwitcher() {
 function updateSwitcher() {
   if (!switcher) return;
   const root = switcher.shadowRoot || switcher;
-  const trigger = root.querySelector(".trigger");
-  const heading = root.querySelector(".heading");
-  const visibleLabel = root.querySelector("[data-label]");
-  const label = locale === "en-CA" ? "Language" : "Idioma";
-  if (trigger) trigger.setAttribute("aria-label",label);
-  if (heading) heading.textContent = label;
-  if (visibleLabel) visibleLabel.textContent = label;
-  root.querySelectorAll("[data-language]").forEach(button => {
-    button.setAttribute("aria-checked",String(button.getAttribute("data-language") === locale));
-  });
+  const trigger=root.querySelector(".language-trigger"),heading=root.querySelector(".heading"),visibleLabel=root.querySelector("[data-label]");
+  const choose=locale==="en-CA"?"Choose language":locale==="es-AR"?"Elegí el idioma":"Escolha o idioma";
+  if(trigger)trigger.setAttribute("aria-label",locale==="en-CA"?"Change language: "+NAMES[locale]:locale==="es-AR"?"Cambiar idioma: "+NAMES[locale]:"Alterar idioma: "+NAMES[locale]);
+  if(heading)heading.textContent=choose;
+  if(visibleLabel)visibleLabel.textContent=NAMES[locale];
+  root.querySelectorAll("[data-language]").forEach(button=>button.setAttribute("aria-checked",String(button.getAttribute("data-language")===locale)));
+  updateThemeToggle();
+}
+function updateThemeToggle(){
+  if(!switcher)return;
+  const root=switcher.shadowRoot||switcher,button=root.querySelector("[data-theme-toggle]");
+  if(!button)return;
+  const moon=root.querySelector('[data-theme-icon="moon"]'),sun=root.querySelector('[data-theme-icon="sun"]');
+  if(moon)moon.hidden=theme!=="light";if(sun)sun.hidden=theme!=="dark";
+  const labels={"pt-BR":{light:"Ativar tema escuro",dark:"Ativar tema claro"},"es-AR":{light:"Activar tema oscuro",dark:"Activar tema claro"},"en-CA":{light:"Switch to dark theme",dark:"Switch to light theme"}};
+  button.setAttribute("aria-label",labels[locale][theme]);button.setAttribute("title",labels[locale][theme]);
 }
 
 async function saveRemote() {
@@ -349,6 +372,12 @@ function publishLanguageChange() {
   if (globalThis.window && typeof CustomEvent === "function") {
     window.dispatchEvent(new CustomEvent("southstar:languagechange", { detail: { language: locale } }));
   }
+}
+export async function setTheme(value){
+  const next=normaliseTheme(value);if(!next)throw new TypeError("Unsupported SOUTHSTAR theme.");
+  themeVersion++;theme=next;persistLocalTheme(next);applyTheme();
+  if(globalThis.window&&typeof CustomEvent==="function")window.dispatchEvent(new CustomEvent("southstar:themechange",{detail:{theme}}));
+  return signedIn?saveRemoteTheme():true;
 }
 export async function setLanguage(value) {
   const next = normaliseLanguage(value);
@@ -381,10 +410,14 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
   const stored = readLocal();
   locale = resolveInitialLanguage(stored?.locale);
   if (!stored) persistLocal(locale,"detected");
+  theme=readLocalTheme()||"light";
+  applyTheme();
   const runtime = {
     ready: Promise.resolve(),
     getLanguage: () => locale,
     getProduct: () => product,
+    getTheme: () => theme,
+    setTheme,
     setLanguage,
     setProduct(name) { product=["hub","moneta","dictionary"].includes(name)?name:"hub"; translateTree(document); },
     registerCatalog(name,catalog) { catalogs[name]=catalog || {}; translateTree(document); },
@@ -405,17 +438,18 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
     window.addEventListener("southstar:navigation", syncSwitcherRoute);
     observe();
     apply();
-    const revisionAtStart = manualVersion;
-    let accountChecked = false;
-    let accountLocale = null;
+    const revisionAtStart=manualVersion,themeRevisionAtStart=themeVersion;
+    let accountChecked=false,accountLocale=null,accountTheme=null;
     try {
       const account = await preference("GET");
       signedIn = account.authenticated === true;
       accountChecked = true;
-      accountLocale = normaliseLanguage(account.language);
-    } catch {
-      syncPending = true;
-    }
+      accountLocale=normaliseLanguage(account.language);
+    } catch { syncPending=true; }
+    try{const appearance=await themePreference("GET");if(appearance.authenticated===true){signedIn=true;accountTheme=normaliseTheme(appearance.theme);}}catch{themeSyncPending=true;}
+    if(themeVersion!==themeRevisionAtStart){if(signedIn)await saveRemoteTheme();}
+    else if(accountTheme){theme=accountTheme;persistLocalTheme(theme);applyTheme();}
+    else if(signedIn){await saveRemoteTheme();}
 
     if (manualVersion !== revisionAtStart) {
       if (signedIn) await saveRemote();
@@ -432,20 +466,13 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
 
     apply();
     if (accountChecked && !signedIn) syncPending = false;
-    window.addEventListener("online", retrySync);
+    window.addEventListener("online",()=>{void retrySync();if(themeSyncPending)void saveRemoteTheme();});
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") void retrySync();
     });
-    window.addEventListener("storage", event => {
-      if (event.key !== KEY || !event.newValue) return;
-      try {
-        const next = normaliseLanguage(JSON.parse(event.newValue).locale);
-        if (next) {
-          locale = next;
-          apply();
-          publishLanguageChange();
-        }
-      } catch {}
+    window.addEventListener("storage",event=>{
+      if(event.key===KEY&&event.newValue){try{const next=normaliseLanguage(JSON.parse(event.newValue).locale);if(next){locale=next;apply();publishLanguageChange();}}catch{}}
+      if(event.key===THEME_KEY&&event.newValue){const next=normaliseTheme(event.newValue);if(next){theme=next;applyTheme();}}
     });
     return locale;
   })();

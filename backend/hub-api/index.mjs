@@ -93,7 +93,7 @@ async function identity(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
+    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
     [digest(token)]
   );
   return result.rows[0] || null;
@@ -661,7 +661,7 @@ async function me(req, origin) {
   const pendingCheckout = pending.rows[0] || null;
   const accessStatus = hasAccess ? "active" : pendingCheckout ? "payment_pending" : "renewal_due";
   return json({
-    user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at,preferredLanguage:user.preferred_language??null,preferredLanguageUpdatedAt:user.preferred_language_updated_at??null},
+    user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at,preferredLanguage:user.preferred_language??null,preferredLanguageUpdatedAt:user.preferred_language_updated_at??null,preferredTheme:user.preferred_theme??"light",preferredThemeUpdatedAt:user.preferred_theme_updated_at??null},
     access:{status:accessStatus,validUntil:hasAccess?subscription.rows[0]?.current_period_end??null:null},
     subscription:subscription.rows[0] || null,
     pendingCheckout,
@@ -708,6 +708,20 @@ async function writeLanguagePreference(req, origin) {
   }, 200, origin, sessionHeaders);
 }
 
+async function readThemePreference(req,origin){
+  const user=await identity(req);if(!user)return json({error:"unauthorized"},401,origin);
+  const headers=await refreshUserSession(req,user);
+  return json({theme:user.preferred_theme??"light",updatedAt:user.preferred_theme_updated_at??null},200,origin,headers);
+}
+async function writeThemePreference(req,origin){
+  const user=await identity(req);if(!user)return json({error:"unauthorized"},401,origin);
+  const headers=await refreshUserSession(req,user),body=await bodyOf(req,2048);
+  const value=typeof body?.theme==="string"?body.theme:"";
+  if(!["light","dark"].includes(value))return json({error:"unsupported_theme",message:"Choose either the light or dark theme."},400,origin,headers);
+  const result=await pool.query("UPDATE public.users SET preferred_theme=$2,preferred_theme_updated_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING preferred_theme,preferred_theme_updated_at",[user.id,value]);
+  const saved=result.rows[0];if(!saved)return json({error:"account_not_found"},404,origin,headers);
+  return json({ok:true,theme:saved.preferred_theme,updatedAt:saved.preferred_theme_updated_at},200,origin,headers);
+}
 async function trackAccess(req, origin) {
   const user = await identity(req);
   if (!user) return json({error:"unauthorized",message:"Your session is invalid or has expired."},401,origin);
@@ -769,6 +783,8 @@ export default {
       if (req.method==="POST" && path==="/auth/login") return await login(req,origin);
       if (req.method==="GET" && path==="/preferences/language") return await readLanguagePreference(req,origin);
       if (req.method==="PUT" && path==="/preferences/language") return await writeLanguagePreference(req,origin);
+      if (req.method==="GET" && path==="/preferences/theme") return await readThemePreference(req,origin);
+      if (req.method==="PUT" && path==="/preferences/theme") return await writeThemePreference(req,origin);
       if (req.method==="GET" && path==="/auth/me") return await me(req,origin);
       if (req.method==="POST" && path==="/activity/access") return await trackAccess(req,origin);
       if (req.method==="POST" && path==="/auth/logout") return await logout(req,origin);
