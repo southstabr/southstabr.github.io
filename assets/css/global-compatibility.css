@@ -1,0 +1,212 @@
+/* GLOBAL DISPLAY COMPATIBILITY SYSTEM
+   Shared by every first-party SOUTHSTABR HUB route.
+   No fixed viewport, forced zoom, or landscape-only content dependency. */
+:root {
+  --compat-space-1: .25rem;
+  --compat-space-2: .5rem;
+  --compat-space-3: .75rem;
+  --compat-space-4: 1rem;
+  --compat-space-6: 1.5rem;
+  --compat-space-8: 2rem;
+  --compat-space-12: 3rem;
+  --compat-text: clamp(1rem, .96rem + .18vw, 1.125rem);
+  --compat-muted-text: max(.75rem, .78em);
+  --compat-content-max: 90rem;
+  --compat-focus: #dce8ed;
+}
+html {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  scroll-padding-top: 6rem;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  font-size: 100%;
+}
+body {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  font-size: var(--compat-text);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+*, *::before, *::after { box-sizing: border-box; }
+:where(main, header, footer, nav, section, article, aside, form, fieldset, div, ul, ol, li) { min-width: 0; }
+:where(img, svg, video, canvas, iframe) { max-width: 100%; }
+img, svg, video, canvas { height: auto; }
+button, input, select, textarea { max-width: 100%; font: inherit; }
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  min-height: 3rem;
+  padding-block: .65rem;
+  font-size: 1rem !important;
+  line-height: 1.4;
+}
+textarea { min-height: 7rem; resize: vertical; }
+button, [role="button"] { min-height: 2.75rem; }
+body :is(
+  p, li, label, input, select, textarea, button,
+  .nav-link, .account-link, .account-button, .back-link, .stage-link,
+  .form-message, .section-intro, .notice, .lede, .contents a,
+  .about-copy, .principles p, .welcome-description, .systems-heading > p,
+  .empty-state, .membership-note, .payment-instructions, .payment-return p,
+  .panel-description, .registration-fields label, .plan-card-desc,
+  .card-content p, .hero-description, .intro, .stage-copy p,
+  .activity-item strong, .membership-details strong, .system-card-bottom p,
+  .renewal-context > p, .small, .ecosystem-item p, .ecosystem-feature-copy > p
+) {
+  font-size: max(1rem, 1em);
+  line-height: 1.65;
+}
+body :is(
+  .eyebrow, .stage-index, .panel-topline, .panel-note, .project-index,
+  .status, .footnote-count, .about-kicker, .footer-copy, .footer-note,
+  .meta, .service-status, .field-heading > span, .plan-card-state,
+  .plan-card-meta, .plan-card-foot, .membership-label, .membership-details span,
+  .welcome-meta, .section-index, .system-card-top, .system-status,
+  .activity-time, .payment-state, .header-meta, .hero-note, .hero-foot,
+  .hero-art-topline, .hero-art-index, .feature-meta, .feature-facts,
+  .feature-visual-index, .feature-visual-caption, .ecosystem-item-copy > span,
+  .ecosystem-item-state, .project-index, .art-caption, .stage-copy .stage-index
+) {
+  font-size: max(.75rem, 1em);
+  line-height: 1.5;
+}
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--compat-focus);
+  outline-offset: 3px;
+}
+:where(a, button, input, select, textarea) { touch-action: manipulation; }
+:where(table) { max-width: 100%; }
+:where(.table-scroll, .table-wrap, .data-table-scroll, [data-scroll-region="table"]) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behaviour-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+:where(.table-scroll, .table-wrap, .data-table-scroll, [data-scroll-region="table"]):focus-visible {
+  outline: 2px solid var(--compat-focus);
+  outline-offset: 2px;
+}
+:where(.access-shell, .renewal-shell) {
+  width: min(calc(100% - 2.5rem), 90rem);
+}
+:where(.dashboard-main) {
+  width: min(calc(100% - 2.5rem), 90rem);
+}
+:where(.form-panel, .content-panel, .payment-panel, .auth-stage, .welcome-panel) {
+  min-width: 0;
+  max-width: 100%;
+}
+:where(.form-panel, .content-panel, .payment-panel) :is(input, select, textarea, button) {
+  min-width: 0;
+}
+:where(.registration-grid, .overview-grid, .system-grid, .renewal-layout, .auth-stage, .welcome-panel) > * {
+  min-width: 0;
+}
+:where(.brand, .footer-brand, .nav-link, .account-actions, .header-account, .access-header, .renewal-header) {
+  min-width: 0;
+}
+:where(.site-header, .dashboard-header, .access-header, .renewal-header, .sitebar) {
+  max-width: 100%;
+}
+:where(.project-card, .system-card, .plan-card, .content-panel, .form-panel) {
+  overflow-wrap: anywhere;
+}
+:where(.submit-button, .pay-button, .retry-button, .button, .account-button) {
+  min-height: 3rem;
+  padding-block: .7rem;
+  white-space: normal;
+  line-height: 1.35;
+}
+:where(.terms-consent, .panel-topline, .panel-note, .card-topline, .system-card-top) {
+  flex-wrap: wrap;
+}
+:where(.site-footer, .access-footer, .dashboard-footer, .renewal-footer) {
+  flex-wrap: wrap;
+  row-gap: 1rem;
+}
+:where(.activity-item, .membership-details > div, .ecosystem-item) {
+  min-width: 0;
+}
+@media (min-width: 1600px) {
+  :where(.dashboard-main, .access-shell, .renewal-shell) { max-width: var(--compat-content-max); }
+}
+@media (max-width: 900px) {
+  .auth-stage { grid-template-columns: minmax(0,1fr); }
+  .auth-stage .form-panel { max-width: none; justify-self: stretch; }
+  .registration-grid { grid-template-columns: minmax(0,1fr); }
+  .renewal-layout { grid-template-columns: minmax(0,1fr); }
+  .welcome-panel { grid-template-columns: minmax(0,1fr); }
+  .welcome-visual { max-width: min(100%, 22rem); }
+  .dashboard-header { grid-template-columns: minmax(0,1fr) auto; }
+}
+@media (max-width: 720px) {
+  .access-shell, .renewal-shell { width: calc(100% - 2rem); }
+  .dashboard-main { width: calc(100% - 2rem); }
+  .dashboard-header { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .dashboard-nav { order: 3; width: 100%; flex-wrap: wrap; justify-content: center; }
+  .header-account { margin-left: auto; }
+  .registration-grid { gap: 1.5rem; }
+  .register-panel .plan-grid { grid-template-columns: minmax(0,1fr); }
+  .plan-grid { grid-template-columns: minmax(0,1fr); }
+  .overview-grid, .system-grid { grid-template-columns: minmax(0,1fr); }
+  .membership-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .payment-wait-summary { flex-wrap: wrap; }
+  .site-header { min-height: 4.25rem; height: auto; padding-block: .75rem; flex-wrap: wrap; gap: .75rem; }
+  .main-nav { order: 3; width: 100%; margin: 0; flex-wrap: wrap; justify-content: center; }
+  .account-actions { margin-left: auto; }
+  .site-footer { align-items: flex-start; }
+}
+@media (max-width: 480px) {
+  .access-shell, .renewal-shell, .dashboard-main { width: calc(100% - 1.5rem); }
+  .access-header, .renewal-header { align-items: flex-start; gap: .8rem; flex-wrap: wrap; }
+  .access-header .back-link { max-width: 60%; text-align: right; }
+  .site-header { padding-inline: 1rem; }
+  .main-nav { gap: .6rem 1rem; }
+  .account-actions { gap: .7rem; }
+  .account-button { padding-inline: .65rem; }
+  .auth-stage { padding: 1.25rem 1rem; }
+  .form-panel, .register-panel { padding: 1.25rem 1rem; }
+  .payment-return { align-items: flex-start; flex-wrap: wrap; }
+  .membership-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .activity-item { grid-template-columns: 1.75rem minmax(0,1fr); }
+  .activity-time { grid-column: 2; white-space: normal; }
+  .dashboard-footer { align-items: flex-start; }
+  .site-footer, .access-footer, .dashboard-footer, .renewal-footer { gap: .75rem; }
+}
+@media (max-width: 360px) {
+  .brand, .footer-brand { letter-spacing: .1em; }
+  .account-actions { width: 100%; justify-content: flex-end; }
+  .hero-foot { gap: 1rem; }
+  .membership-details { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behaviour: auto; }
+  *, *::before, *::after {
+    scroll-behaviour: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+#portrait-orientation-notice {
+  position: fixed;
+  z-index: 100000;
+  inset-inline: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: min(34rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding: .85rem 1rem;
+  border: 1px solid rgba(239,244,242,.24);
+  background: rgba(12,16,19,.96);
+  color: #eef2ef;
+  box-shadow: 0 18px 55px rgba(0,0,0,.36);
+  font: 500 .875rem/1.5 var(--font, system-ui, sans-serif);
+  text-align: center;
+  backdrop-filter: blur(14px);
+}
+#portrait-orientation-notice[hidden] { display: none !important; }
