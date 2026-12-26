@@ -231,7 +231,7 @@ function mountSwitcher() {
   document.addEventListener("pointerdown",event => {
     if (!event.composedPath().includes(switcher)) { panel.hidden=true; trigger.setAttribute("aria-expanded","false"); }
   });
-  const host = document.querySelector(".site-header .account-actions, .access-header, .dashboard-header .header-account");
+  const host = document.querySelector(".site-header .account-actions, .access-header, .dashboard-header .header-account, .renewal-header .header-meta");
   if (host) {
     switcher.classList.add("is-inline");
     host.append(switcher);
