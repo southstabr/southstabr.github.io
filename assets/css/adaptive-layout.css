@@ -50,3 +50,178 @@ html[data-viewport-blocked="true"] body>*:not(#viewport-compatibility-gate){visi
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Handhelds requesting a desktop site still need the handheld composition.
+   This is driven by the detected device profile, not the desktop layout viewport. */
+@media (min-width: 700px) {
+  html[data-device-class="handheld"] .site-header,
+  html[data-device-class="handheld"] .dashboard-header,
+  html[data-device-class="handheld"] .access-header {
+    min-height: 0;
+    height: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 12px max(16px, env(safe-area-inset-left)) 12px max(16px, env(safe-area-inset-right));
+  }
+  html[data-device-class="handheld"] .account-actions,
+  html[data-device-class="handheld"] .header-account {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  html[data-device-class="handheld"] .hero {
+    min-height: 0;
+    height: auto;
+    padding: 58px 22px 0;
+  }
+  html[data-device-class="handheld"] .hero-copy { max-width: 100%; }
+  html[data-device-class="handheld"] .hero h1 {
+    max-width: 610px;
+    margin: 25px 0 18px;
+    font-size: clamp(2.5rem, 6vw, 3.8rem);
+    line-height: 1.04;
+  }
+  html[data-device-class="handheld"] .hero-description {
+    max-width: 38rem;
+    font-size: 1rem;
+    line-height: 1.72;
+  }
+  html[data-device-class="handheld"] .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 14px 20px;
+    margin-top: 27px;
+  }
+  html[data-device-class="handheld"] .hero-art {
+    width: min(32vw, 220px);
+    right: 0;
+    top: auto;
+    bottom: 4px;
+    transform: none;
+    opacity: .12;
+    border: 0;
+    background: none;
+  }
+  html[data-device-class="handheld"] .hero-foot {
+    position: relative;
+    inset: auto;
+    gap: 14px;
+    margin-top: 38px;
+    padding: 0 0 18px;
+    font-size: 9px;
+  }
+  html[data-device-class="handheld"] .projects-section {
+    padding-top: 62px;
+    padding-bottom: 66px;
+  }
+  html[data-device-class="handheld"] .projects-section .section-heading {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 12px;
+    margin-bottom: 27px;
+  }
+  html[data-device-class="handheld"] .ecosystem-feature {
+    grid-template-columns: minmax(0,1fr);
+  }
+  html[data-device-class="handheld"] .ecosystem-feature-copy {
+    min-height: 0;
+    padding: 27px 22px;
+  }
+  html[data-device-class="handheld"] .ecosystem-feature h3 { margin-top: 34px; }
+  html[data-device-class="handheld"] .feature-visual { min-height: 270px; }
+  html[data-device-class="handheld"] .ecosystem-item {
+    grid-template-columns: 30px minmax(0,1fr) 18px;
+    gap: 10px;
+    min-height: 0;
+    padding: 19px 0;
+  }
+  html[data-device-class="handheld"] .ecosystem-item-state {
+    grid-column: 2;
+    text-align: left;
+    margin-top: 3px;
+  }
+  html[data-device-class="handheld"] .ecosystem-item-symbol { grid-column: 3; grid-row: 1; }
+  html[data-device-class="handheld"] .about-main { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  html[data-device-class="handheld"] .registration-grid { grid-template-columns: minmax(0,1fr); }
+  html[data-device-class="handheld"] .register-panel .plan-grid { grid-template-columns: minmax(0,1fr); }
+  html[data-device-class="handheld"] .register-panel .plan-card {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 5px 12px;
+    min-height: 0;
+    padding: 13px 14px;
+  }
+  html[data-device-class="handheld"] .register-panel .plan-card-top { display: contents; }
+  html[data-device-class="handheld"] .register-panel .plan-select { grid-column: 1; grid-row: 1; min-height: 44px; }
+  html[data-device-class="handheld"] .register-panel .plan-help-button {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 44px;
+    height: 44px;
+  }
+  html[data-device-class="handheld"] .register-panel .plan-card-price { grid-column: 1; grid-row: 2; margin-top: 2px; }
+  html[data-device-class="handheld"] .register-panel .plan-card-details-inline,
+  html[data-device-class="handheld"] .register-panel .plan-card-foot { display: none; }
+  html[data-device-class="handheld"] .auth-stage {
+    grid-template-columns: minmax(0,1fr);
+    gap: 22px;
+    padding: 24px 18px;
+  }
+  html[data-device-class="handheld"] .stage-copy h2 { font-size: clamp(2.2rem, 6vw, 3rem); }
+  html[data-device-class="handheld"] .form-panel { width: 100%; max-width: none; padding: 20px 16px; }
+  html[data-device-class="handheld"] .dashboard-header {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 8px;
+    padding: 12px 18px;
+  }
+  html[data-device-class="handheld"] .dashboard-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    gap: 22px;
+    padding-top: 7px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+  }
+  html[data-device-class="handheld"] .header-account { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  html[data-device-class="handheld"] .header-account > span { display: none; }
+  html[data-device-class="handheld"] .dashboard-main { width: calc(100% - 32px); }
+  html[data-device-class="handheld"] .welcome-panel {
+    display: block;
+    min-height: 0;
+    margin-top: 18px;
+    padding: 26px 18px;
+  }
+  html[data-device-class="handheld"] .welcome-copy h1 { font-size: clamp(2rem, 6vw, 2.8rem); }
+  html[data-device-class="handheld"] .welcome-visual {
+    position: absolute;
+    width: 175px;
+    right: -28px;
+    bottom: -34px;
+    opacity: .18;
+    pointer-events: none;
+  }
+  html[data-device-class="handheld"] .overview-grid,
+  html[data-device-class="handheld"] .system-grid { grid-template-columns: minmax(0,1fr); }
+  html[data-device-class="handheld"] .membership-details { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  html[data-device-class="handheld"] .legal-page .sitebar { min-height: 0; height: auto; padding: 12px 16px; }
+  html[data-device-class="handheld"] .legal-page .navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  html[data-device-class="handheld"] .legal-page main { width: calc(100% - 32px); padding-top: 42px; }
+  html[data-device-class="handheld"] .legal-page .contents { grid-template-columns: minmax(0,1fr); }
+  html[data-device-class="handheld"] .legal-page footer { padding: 22px 16px; gap: 12px; }
+}
+@media (min-width: 700px) and (max-width: 1079.98px) {
+  html[data-device-class="tablet"] .dashboard-main { width: min(calc(100% - 40px), 76rem); }
+  html[data-device-class="tablet"] .welcome-panel { padding-inline: clamp(24px, 4vw, 48px); }
+  html[data-device-class="tablet"] .system-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
