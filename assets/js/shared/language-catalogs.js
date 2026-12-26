@@ -1,12 +1,18 @@
 export const SOUTHSTAR_LANGUAGE_CATALOGS = {
   hub: {
     "pt-BR": {
+      "Independent software projects, each built for a different kind of work.":"Projetos de software independentes, cada um criado para uma finalidade.",
+      "DICTIONARIES FOR":"DICIONÁRIOS PARA",
+      "WORDS AND MEANINGS":"PALAVRAS E SIGNIFICADOS",
+      "PRODUCTS / 01–04":"PRODUTOS / 01–04",
+      "DICTIONARY / WORDS":"DICIONÁRIO / PALAVRAS",
+      "MEANINGS, EXAMPLES, RELATIONS.":"SIGNIFICADOS, EXEMPLOS, RELAÇÕES."
+      
       "Personal Dictionary":"Dicionário pessoal","Explore Personal Dictionary":"Conheça o dicionário pessoal",
       "A manual finance workspace for recording accounts, income, spending, commitments and forecasts without connecting to a bank.":"Um espaço financeiro manual para registrar contas, receitas, despesas, compromissos e previsões, sem conexão bancária.",
       "Learning":"Aprendizagem","A separate learning project is in development.":"Um projeto independente de aprendizagem está em desenvolvimento.",
       "Games":"Jogos","Original games are in development.":"Jogos originais estão em desenvolvimento.",
       "Projects in development":"Projetos em desenvolvimento","Independent software projects, each built for a different kind of work.":"Projetos de software independentes, cada um criado para uma finalidade.",
-      "Independent software projects, each built for a different kind of work.":"Proyectos de software independientes, cada uno pensado para una tarea.",
       "Independent software. Built for specific work.":"Software independente. Feito para tarefas específicas.",
       "SOUTHSTABR home":"Página inicial da SOUTHSTABR","website":"site","and":"e",
       "Monthly subscription plans":"Planos de assinatura mensal","Account credentials":"Credenciais da conta",
@@ -323,6 +329,13 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Data-controller details require completion.":"Os dados do controlador ainda precisam ser completados."
     },
     "es-AR": {
+      "Independent software projects, each built for a different kind of work.":"Proyectos de software independientes, cada uno pensado para una tarea.",
+      "DICTIONARIES FOR":"DICCIONARIOS PARA",
+      "WORDS AND MEANINGS":"PALABRAS Y SIGNIFICADOS",
+      "PRODUCTS / 01–04":"PRODUCTOS / 01–04",
+      "DICTIONARY / WORDS":"DICCIONARIO / PALABRAS",
+      "MEANINGS, EXAMPLES, RELATIONS.":"SIGNIFICADOS, EJEMPLOS, RELACIONES."
+      
       "Personal Dictionary":"Diccionario personal","Explore Personal Dictionary":"Conocé el diccionario personal",
       "A manual finance workspace for recording accounts, income, spending, commitments and forecasts without connecting to a bank.":"Un espacio financiero manual para registrar cuentas, ingresos, gastos, compromisos y previsiones, sin conectarse a un banco.",
       "Learning":"Aprendizaje","A separate learning project is in development.":"Un proyecto independiente de aprendizaje está en desarrollo.",
