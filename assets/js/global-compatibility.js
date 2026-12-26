@@ -1,5 +1,5 @@
-import { initialiseLanguage } from "./shared/language-runtime.js";
-import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js";
+import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-i18n-v4";
+import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v1";
 
 const pathname = window.location.pathname;
 const product = pathname.startsWith("/dictionary/") ? "lexora" :
