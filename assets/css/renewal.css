@@ -9,8 +9,8 @@ a:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:4px}
 .renewal-header{display:flex;align-items:center;justify-content:space-between}
 .brand,.footer-brand{display:inline-flex;align-items:center;gap:11px;font-size:11px;font-weight:800;letter-spacing:.19em}
 .header-meta{display:flex;align-items:center;gap:18px;color:#83909a;font:8px var(--mono);letter-spacing:.1em}
-.header-meta button{min-height:34px;padding:0 12px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#dce1e3;font:700 9px var(--font);cursor:pointer}
-.header-meta button span{margin-left:8px;color:#87929a}
+.header-meta button{min-height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#dce1e3;font:700 10px var(--font);letter-spacing:.015em;cursor:pointer;transition:border-color .18s,color .18s}
+.header-meta button:hover:not(:disabled){border-color:rgba(255,255,255,.5);color:#fff}.header-meta button:disabled{opacity:.65;cursor:wait}
 .renewal-hero{position:relative;min-height:325px;margin-top:53px;display:flex;align-items:center;overflow:hidden}
 .hero-copy{position:relative;z-index:2;max-width:620px}
 .eyebrow,.section-index{display:flex;align-items:center;gap:10px;color:#89949d;font:8px var(--mono);letter-spacing:.15em}
