@@ -90,6 +90,23 @@ From `backend/hub-api`:
 Never test a live checkout with a real customer account unless the purchase is intentionally authorised. InfinitePay does not provide a payment sandbox for this Checkout API.
 
 
+## Membership catalogue and entitlements
+
+The public `/plans` endpoint reads prices, guest capacity and area entitlements from PostgreSQL. It does not calculate or hardcode plan prices in the browser.
+
+| Membership | Monthly price | Total areas | Family-exclusive areas | Additional guests |
+| --- | ---: | ---: | ---: | ---: |
+| Essential | R$ 15 | 4 | 0 | 0 |
+| Start | R$ 25 | 10 | 0 | 0 |
+| Professional | R$ 40 | 30 | 0 | 0 |
+| Family Essential | R$ 45 | 35 | 5 | 1 |
+| Family Advanced | R$ 50 | 35 | 5 | 2 |
+| Family Ultimate | R$ 65 | 35 | 5 | 5 |
+
+The three Family tiers share the same area ceiling: 30 individual areas plus 5 Family-exclusive areas. Their invited-guest limits are additional to the account owner. Area limits are stored in `plan_feature_values` under `HUB` feature keys `areas.total_limit`, `areas.individual_limit`, and `areas.family_exclusive_limit`. The `family.extra_guest_accounts` feature mirrors the authoritative `plans.family_seats` value.
+
+The API returns these features in each plan object, in the authenticated `/auth/me` subscription object, and in successful `/access/check` decisions as `entitlements`. Family invitation creation and acceptance enforce the guest limit from the owner's active plan. Existing subscription rows retain their historical `price_cents` snapshot; new checkouts and renewals read the current catalogue price.
+
 ## Complimentary membership grants
 
 The HUB can grant time-bounded access without inventing a provider payment. The database records these in `subscription_grants`, while the shared `subscription_has_valid_entitlement(subscription_id)` function recognises either a verified approved payment or a live, non-revoked grant. Product access, profile status, activity tracking, and renewal blocking all use that same database rule. A grant does not create a payment row or appear as collected revenue.
