@@ -1,0 +1,84 @@
+import { readFile, readdir } from "node:fs/promises";
+import path from "node:path";
+import { SOUTHSTAR_LANGUAGE_CATALOGS } from "../assets/js/shared/language-catalogs.js";
+
+const failures = [];
+const ignored = new Set([
+  "MONETA", "LEXORA", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
+  "R$", "CA$", "Pix", "PIX", "InfinitePay", "ID", "JSON", "CSV",
+  "PDF", "HTML", "CSS", "JavaScript", "TypeScript", "UUID", "URL"
+]);
+function unquote(value) {
+  try { return JSON.parse('"' + value + '"'); } catch { return value; }
+}
+function normalise(value) {
+  return value.replace(/\s+/g, " ").trim();
+}
+function isTranslatable(value) {
+  return value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value);
+}
+
+const monetaSource = await readFile("../moneta/src/app/localization.js", "utf8");
+const mapStart = monetaSource.indexOf("const ALL_UI_TRANSLATIONS = Object.freeze({");
+if (mapStart < 0) throw new Error("Could not find MONETA's canonical English interface catalogue.");
+const mapEnd = monetaSource.indexOf("\n});", mapStart);
+if (mapEnd < 0) throw new Error("Could not find the end of MONETA's canonical interface catalogue.");
+const monetaMapSource = monetaSource.slice(mapStart, mapEnd);
+const englishStrings = new Set();
+for (const match of monetaMapSource.matchAll(/^\s*"((?:\\.|[^"\\])*)"\s*:\s*"((?:\\.|[^"\\])*)",?\s*$/gm)) {
+  const value = normalise(unquote(match[2]));
+  if (isTranslatable(value)) englishStrings.add(value);
+}
+const spanishMoneta = SOUTHSTAR_LANGUAGE_CATALOGS.moneta?.["es-AR"] ?? {};
+const missingMoneta = [...englishStrings].filter(value => typeof spanishMoneta[value] !== "string");
+if (missingMoneta.length) failures.push({
+  product: "MONETA",
+  total: englishStrings.size,
+  missing: missingMoneta.length,
+  examples: missingMoneta.slice(0, 160)
+});
+
+async function listFiles(directory) {
+  const result = [];
+  for (const item of await readdir(directory, { withFileTypes: true })) {
+    const full = path.join(directory, item.name);
+    if (item.isDirectory()) result.push(...await listFiles(full));
+    else if (/\.(?:ts|tsx|js|jsx)$/.test(item.name)) result.push(full);
+  }
+  return result;
+}
+const lexoraFiles = await listFiles("../dictionary/src");
+const lexoraStrings = new Set();
+for (const file of lexoraFiles) {
+  const source = await readFile(file, "utf8");
+  const withoutComments = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  for (const match of withoutComments.matchAll(/(["'])(.*?)\1/g)) {
+    const value = normalise(match[2]);
+    if (isTranslatable(value) && value.includes(" ") && !/^(?:[.#:/_-]|aria-|data-|text\/|application\/)/.test(value)) {
+      lexoraStrings.add(value);
+    }
+  }
+  for (const match of withoutComments.matchAll(/>\s*([^<>{}\r\n]+?)\s*</g)) {
+    const value = normalise(match[1]);
+    if (isTranslatable(value) && value.includes(" ")) lexoraStrings.add(value);
+  }
+}
+const spanishLexora = SOUTHSTAR_LANGUAGE_CATALOGS.lexora?.["es-AR"] ?? {};
+const missingLexora = [...lexoraStrings].filter(value => typeof spanishLexora[value] !== "string");
+if (missingLexora.length) failures.push({
+  product: "LEXORA",
+  total: lexoraStrings.size,
+  missing: missingLexora.length,
+  examples: missingLexora.slice(0, 160)
+});
+
+const status = {
+  supportedLocales: Object.keys(SOUTHSTAR_LANGUAGE_CATALOGS.hub ?? {}),
+  moneta: { total: englishStrings.size, translated: englishStrings.size - missingMoneta.length, missing: missingMoneta.length },
+  lexora: { scannedFiles: lexoraFiles.length, total: lexoraStrings.size, translated: lexoraStrings.size - missingLexora.length, missing: missingLexora.length }
+};
+console.log(JSON.stringify(status, null, 2));
+if (failures.length) {
+  console.error("Language coverage gaps:", JSON.stringify(failures, null, 2));
+  process.exitCode = 1;
+}
