@@ -12,6 +12,7 @@ export function createRegistrationHandler(dependencies) {
       const username = usernameOf(body.username);
       const password = typeof body.password === "string" ? body.password : "";
       const passwordConfirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
+      const termsAccepted = body.termsAccepted === true;
       const planId = typeof body.planId === "string" ? body.planId : "";
     
       if (!/^[A-Za-z0-9._-]{3,50}$/.test(username))
@@ -20,6 +21,8 @@ export function createRegistrationHandler(dependencies) {
         return json({error:"invalid_password",message:"Your password must contain 10–128 characters."},400,origin);
       if (password !== passwordConfirmation)
         return json({error:"password_confirmation_mismatch",message:"Your password confirmation does not match."},400,origin);
+      if (!termsAccepted)
+        return json({error:"terms_acceptance_required",message:"Please accept the Terms of Service and Privacy Notice before continuing."},400,origin);
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId))
         return json({error:"invalid_plan",message:"Choose an available subscription plan."},400,origin);
     
@@ -63,6 +66,11 @@ export function createRegistrationHandler(dependencies) {
           );
           user = created.rows[0];
         }
+
+        await client.query(
+          "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'2026-12-26','2026-12-26','registration_checkout') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+          [user.id]
+        );
     
         const pendingResult = await client.query(
           "SELECT pay.id,pay.user_id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
