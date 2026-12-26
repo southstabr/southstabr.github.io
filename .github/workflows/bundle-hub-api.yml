@@ -30,6 +30,8 @@ on:
       - 'assets/js/shared/language-runtime.js'
       - 'assets/js/shared/language-catalogs.js'
       - '.github/workflows/bundle-hub-api.yml'
+      - 'scripts/check-language-ecosystem.mjs'
+      - 'assets/js/shared/**'
       - 'index.html'
       - 'privacy/index.html'
       - 'terms/index.html'
@@ -335,3 +337,29 @@ jobs:
             echo "Expected HTTP 401 from the deployed authenticated preference route, received $status."
             exit 1
           fi
+
+
+  product-language-coverage:
+    name: Audit Moneta and Lexora translation coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out SOUTHSTAR shared runtime and catalogues
+        uses: actions/checkout@v4
+      - name: Check out MONETA source
+        uses: actions/checkout@v4
+        with:
+          repository: southstabr/moneta
+          ref: main
+          path: moneta
+      - name: Check out LEXORA source
+        uses: actions/checkout@v4
+        with:
+          repository: southstabr/dictionary
+          ref: main
+          path: dictionary
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Audit translated interface strings
+        run: node scripts/check-language-ecosystem.mjs
