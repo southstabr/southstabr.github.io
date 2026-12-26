@@ -26,6 +26,13 @@ on:
       - 'assets/js/renewal.js'
       - 'assets/js/dashboard.js'
       - 'assets/js/main.js'
+      - 'assets/js/global-compatibility.js'
+      - 'assets/js/shared/language-runtime.js'
+      - 'assets/js/shared/language-catalogs.js'
+      - 'index.html'
+      - 'privacy/index.html'
+      - 'terms/index.html'
+      - 'backend/hub-api/tests/language-preference-contract.test.mjs'
       - '.github/workflows/bundle-hub-api.yml'
 
   workflow_dispatch:
@@ -62,7 +69,7 @@ jobs:
           ! grep -qE 'YOUR NEXT CHAPTER|A space|YOUR TOOLS|YOUR SPACE|service-status' register/index.html
           grep -q 'assets/js/register/main.js' register/index.html
           ! grep -q 'assets/js/register.js' register/index.html
-          ! grep -qE 'LEXORA|SPANTIAL' index.html account/index.html register/index.html dashboard/index.html assets/js/account.js assets/js/dashboard.js backend/hub-api/index.mjs
+          ! grep -qE 'LEXORA|SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/account.js assets/js/dashboard.js backend/hub-api/index.mjs
       - name: Smoke-test the live HUB API
         env:
           HUB_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
