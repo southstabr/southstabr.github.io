@@ -372,33 +372,43 @@
   .ecosystem-item { grid-template-columns: 48px minmax(0,1fr) minmax(110px,auto) 22px; gap: 14px; }
 }
 @media (max-width: 700px) {
-  .hero { min-height: 720px; padding: 86px 24px 112px; }
+  .hero { min-height: 0; height: auto; padding: clamp(54px, 10vw, 76px) 24px 0; }
   .hero-copy { max-width: 100%; }
-  .hero h1 { max-width: 610px; font-size: clamp(3.1rem, 12vw, 5rem); }
-  .hero-art { width: 270px; right: -48px; top: auto; bottom: 42px; transform: none; opacity: .22; }
-  .hero-foot { left: 24px; right: 24px; bottom: 18px; }
-  .projects-section { padding-top: 76px; padding-bottom: 76px; }
-  .projects-section .section-heading { margin-bottom: 30px; }
-  .projects-section .section-heading h2 { font-size: clamp(2.25rem, 9vw, 3rem); }
-  .ecosystem-feature { grid-template-columns: 1fr; }
-  .ecosystem-feature-copy { min-height: 390px; padding: 30px 24px; }
-  .ecosystem-feature h3 { margin-top: 54px; }
-  .feature-visual { min-height: 340px; }
-  .dictionary-object { width: min(48%, 260px); }
-  .ecosystem-item { grid-template-columns: 38px minmax(0,1fr) 22px; gap: 12px; min-height: 0; padding: 24px 0; }
+  .hero h1 { max-width: 610px; margin: 25px 0 18px; font-size: clamp(2.65rem, 10.2vw, 4rem); line-height: 1.03; }
+  .hero-description { max-width: 38rem; font-size: 1rem; line-height: 1.72; }
+  .hero-actions { align-items: flex-start; flex-wrap: wrap; gap: 14px 20px; margin-top: 27px; }
+  .hero-actions .button { min-height: 46px; }
+  .hero-art { width: min(43vw, 220px); right: 0; top: auto; bottom: 4px; transform: none; opacity: .12; border: 0; background: none; pointer-events: none; }
+  .hero-foot { position: relative; left: auto; right: auto; bottom: auto; gap: 14px; margin-top: 38px; padding: 0 0 18px; font-size: 9px; }
+  .projects-section { padding-top: 64px; padding-bottom: 68px; }
+  .projects-section .section-heading { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; margin-bottom: 27px; }
+  .projects-section .section-heading h2 { font-size: clamp(2rem, 7.6vw, 2.8rem); }
+  .projects-section .section-intro { max-width: 42rem; }
+  .ecosystem-feature { grid-template-columns: minmax(0,1fr); }
+  .ecosystem-feature-copy { min-height: 0; padding: 27px 22px; }
+  .ecosystem-feature h3 { margin-top: 34px; }
+  .feature-visual { min-height: 270px; }
+  .dictionary-object { width: min(48%, 220px); }
+  .ecosystem-item { grid-template-columns: 30px minmax(0,1fr) 18px; gap: 10px; min-height: 0; padding: 19px 0; }
   .ecosystem-item-state { grid-column: 2; text-align: left; margin-top: 3px; }
   .ecosystem-item-symbol { grid-column: 3; grid-row: 1; }
   .projects-footnote { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; line-height: 1.7; }
   .projects-footnote .footnote-count { width: 100%; margin-left: 27px; }
-  .about-section { padding: 72px 22px; }
-  .about-main { grid-template-columns: 1fr; gap: 22px; }
+  .about-section { padding: 60px 22px; }
+  .about-main { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .about-main h2 { font-size: clamp(2rem, 8vw, 3rem); }
 }
 @media (max-width: 420px) {
-  .hero { min-height: 740px; padding-left: 20px; padding-right: 20px; }
-  .hero-actions { align-items: stretch; gap: 14px; }
+  .hero { padding-inline: 20px; }
+  .hero h1 { font-size: clamp(2.35rem, 10vw, 3.15rem); }
+  .hero-actions { align-items: stretch; flex-direction: column; gap: 12px; }
   .hero-actions .button { justify-content: space-between; width: 100%; }
-  .hero-foot { left: 20px; right: 20px; font-size: 9px; }
+  .hero-foot { font-size: 8px; letter-spacing: .08em; }
   .hero-foot-right { text-align: right; }
   .ecosystem-feature-copy { padding-left: 20px; padding-right: 20px; }
-  .ecosystem-item { grid-template-columns: 30px minmax(0,1fr) 18px; gap: 10px; }
+  .ecosystem-item { grid-template-columns: 27px minmax(0,1fr) 16px; gap: 9px; }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  .hero { padding-top: 38px; }
+  .hero-foot { margin-top: 24px; }
 }
