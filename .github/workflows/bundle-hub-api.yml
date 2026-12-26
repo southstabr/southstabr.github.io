@@ -13,13 +13,8 @@ on:
       - 'register/index.html'
       - 'renewal/index.html'
       - 'dashboard/index.html'
-      - 'assets/css/account.css'
-      - 'assets/css/account/**'
-      - 'assets/css/register.css'
-      - 'assets/css/register/**'
-      - 'assets/css/main.css'
+      - 'assets/css/system/**'
       - 'assets/css/renewal.css'
-      - 'assets/css/dashboard.css'
       - 'assets/css/adaptive-layout.css'
       - 'assets/js/account.js'
       - 'assets/js/register.js'
@@ -70,18 +65,22 @@ jobs:
         run: |
           test -f account/index.html
           test -f register/index.html
-          test -f assets/css/register.css
-          test -f assets/css/account/base.css
-          test -f assets/css/register/layout.css
+          test -f assets/css/system/foundation.css
+          test -f assets/css/system/access.css
+          test -f assets/css/system/responsive.css
           test -f assets/js/register/main.js
           test -f assets/js/register/api.js
           test -f assets/js/register/plans.js
           test -f assets/js/register/submit.js
+          test ! -e assets/css/register.css
+          test ! -e assets/css/account/base.css
+          test ! -e assets/css/register/layout.css
           ! grep -q 'register-form' account/index.html
           ! grep -q 'signin-form' register/index.html
           ! grep -qE 'YOUR NEXT CHAPTER|A space|YOUR TOOLS|YOUR SPACE|service-status' register/index.html
           grep -q 'assets/js/register/main.js' register/index.html
           ! grep -q 'assets/js/register.js' register/index.html
+          grep -q 'assets/css/system/access.css' account/index.html register/index.html
           ! grep -q 'SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/account.js assets/js/dashboard.js backend/hub-api/index.mjs
       - name: Smoke-test the live HUB API
         env:
@@ -238,11 +237,13 @@ jobs:
           node --input-type=module <<'NODE'
           const base = "https://southstabr.github.io";
           const routes = [
-            ["/", "SouthStabr"],
+            ["/", "SOUTHSTABR"],
             ["/account/", "payment-pending"],
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
-            ["/dashboard/", "moneta-card"]
+            ["/dashboard/", "moneta-card"],
+            ["/privacy/", "legal-page"],
+            ["/terms/", "legal-page"]
             // DICTIONARY and MONETA are separately deployed product apps, not files in this HUB repository.
           ];
           for (const [path, marker] of routes) {
@@ -266,10 +267,12 @@ jobs:
             if (registrationHtml.includes(retiredCopy)) throw new Error("Retired registration introduction is still published: " + retiredCopy);
           }
           const assets = [
-            ["/assets/css/register.css", "account/base.css"],
-            ["/assets/css/account/base.css", ".access-shell"],
-            ["/assets/css/register/layout.css", ".registration-grid"],
-            ["/assets/css/register/responsive.css", "@media"],
+            ["/assets/css/system/foundation.css", "--ss-canvas"],
+            ["/assets/css/system/home.css", ".home-page"],
+            ["/assets/css/system/dashboard.css", ".workspace-page"],
+            ["/assets/css/system/legal.css", ".legal-page"],
+            ["/assets/css/system/access.css", ".registration-grid"],
+            ["/assets/css/system/responsive.css", "data-device-class"],
             ["/assets/js/register/main.js", "startRegistrationPage"],
             ["/assets/js/register/api.js", "hubRequest"],
             ["/assets/js/register/plans.js", "loadPlans"],

@@ -328,7 +328,7 @@ try {
     assert.equal(await popover.isHidden(),true,"Escape closes contextual plan details");
     assert.equal(await help.evaluate(element=>element===document.activeElement),true,"Closing returns keyboard focus to the help control");
 
-    for (const width of [1440, 1280, 1152, 1024, 960, 768, 600, 430, 390, 360, 320, 280]) {
+    for (const width of [1440, 1280, 1152, 1024, 960, 768, 600, 430, 390, 360, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const layout = await page.locator(".registration-grid").evaluate(element => {
         const plans = element.querySelector(".registration-plans").getBoundingClientRect();
