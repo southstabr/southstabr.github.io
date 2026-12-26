@@ -31,8 +31,18 @@ function renderActivity(items){
 function renderMembership(subscription){
  const name=document.querySelector("#membership-name"),price=document.querySelector("#membership-price"),status=document.querySelector("#membership-status"),cycle=document.querySelector("#membership-cycle"),end=document.querySelector("#membership-end"),note=document.querySelector("#membership-note");
  const heroPlan=document.querySelector("#hero-plan"),heroPeriod=document.querySelector("#hero-plan-period");
- if(!subscription){name.textContent="No active plan";price.textContent="Choose a plan to begin.";status.textContent="Not subscribed";cycle.textContent="—";end.textContent="—";note.textContent="Your subscription details will appear here once your first payment is confirmed.";heroPlan.textContent="No plan";heroPeriod.textContent="MEMBERSHIP";return;}
+ const areas=document.querySelector("#membership-areas"),familyAreas=document.querySelector("#membership-family-areas"),guests=document.querySelector("#membership-guests"),currentPrice=document.querySelector("#membership-current-price");
+ if(!subscription){name.textContent="No active plan";price.textContent="Choose a plan to begin.";status.textContent="Not subscribed";cycle.textContent="—";end.textContent="—";areas.textContent="—";familyAreas.textContent="—";guests.textContent="—";currentPrice.textContent="—";note.textContent="Your subscription details will appear here once your first payment is confirmed.";heroPlan.textContent="No plan";heroPeriod.textContent="MEMBERSHIP";return;}
  const amount=(Number(subscription.price_cents||0)/100).toLocaleString("en-CA",{style:"currency",currency:subscription.currency||"BRL"});
+ const listedAmount=(Number(subscription.current_plan_price_cents??subscription.price_cents??0)/100).toLocaleString("en-CA",{style:"currency",currency:subscription.currency||"BRL"});
+ const features=subscription.features||{};
+ const totalAreas=Number(features["areas.total_limit"]||0);
+ const familyExclusive=Number(features["areas.family_exclusive_limit"]||0);
+ const guestSeats=Number(subscription.family_seats||0);
+ areas.textContent=totalAreas>0?String(totalAreas):"Not configured";
+ familyAreas.textContent=familyExclusive>0?String(familyExclusive):"Not included";
+ guests.textContent=guestSeats>0?String(guestSeats)+" additional":"Not included";
+ currentPrice.textContent=listedAmount;
  const period=subscription.billing_interval==="yearly"?"per year":"per month";
  const isValid=subscription.status==="active"&&(!subscription.current_period_end||new Date(subscription.current_period_end)>new Date());
  name.textContent=subscription.plan_name||"SOUTHSTAR plan";price.textContent=amount+" "+period;
@@ -45,6 +55,9 @@ function renderMembership(subscription){
     ?"Complimentary test access is active until the date shown. No payment has been collected; renew manually after the trial period."
     :"Your monthly membership stays active until the date shown. To continue after that date, complete the next payment from the renewal page."
   :"Your membership has ended. Complete the next monthly payment to restore access.";
+ if(Number(subscription.current_plan_price_cents??subscription.price_cents)!==Number(subscription.price_cents)){
+  note.textContent+=" The amount shown above is the historical price for this subscription period. The current listed price is "+listedAmount+"; it applies to a new checkout.";
+ }
  heroPlan.textContent=subscription.plan_name||"SOUTHSTAR";heroPeriod.textContent=period.toUpperCase();
 }
 function configureSystem(cardId,statusId,systemCode,path,allowed){
