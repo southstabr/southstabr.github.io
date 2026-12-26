@@ -6,6 +6,7 @@ import {
   hasAuthenticatedProfile,
   guardPublicRoute
 } from "../assets/js/shared/auth-routing.js";
+import { isLanguageSwitcherRoute } from "../assets/js/shared/language-runtime.js";
 
 test("normalises public paths and keeps hash fragments outside route matching", () => {
   assert.equal(normaliseRoute("/"), "/");
@@ -88,4 +89,13 @@ test("does not redirect when the session service is unavailable", async () => {
   assert.equal(result, "unavailable");
   assert.deepEqual(destinations, []);
   assert.equal(root.dataset.authRouteStatus, "unavailable");
+});
+
+test("language selector is authorised on exactly the four HUB environments", () => {
+  for (const path of ["/", "/dashboard/", "/account/", "/register/"]) {
+    assert.equal(isLanguageSwitcherRoute(path), true, path);
+  }
+  for (const path of ["/terms/", "/privacy/", "/renewal/", "/dictionary/", "/moneta/", "/games/", "/recover/"]) {
+    assert.equal(isLanguageSwitcherRoute(path), false, path);
+  }
 });
