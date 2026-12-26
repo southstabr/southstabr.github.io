@@ -13,11 +13,29 @@ test("the public project showcase identifies Personal Dictionary and links to it
   assert.ok(page.includes("Explore Personal Dictionary"));
 });
 
-test("the public landing page redirects authenticated visitors to their account destination", () => {
-  assert.ok(script.includes('hubRequest("/auth/me")'));
-  assert.ok(script.includes('accessStatus === "active"'));
-  assert.ok(script.includes("/dashboard/"));
-  assert.ok(script.includes('accessStatus === "payment_pending"'));
-  assert.ok(script.includes("/account/?payment=pending"));
-  assert.ok(script.includes("/renewal/"));
+test("the public landing page remains stable for signed-in and signed-out visitors", () => {
+  assert.ok(!script.includes("hubRequest"));
+  assert.ok(!script.includes("location.replace"));
+});
+
+const accountScript = await readFile(new URL("../../../assets/js/account.js", import.meta.url), "utf8");
+const dashboardScript = await readFile(new URL("../../../assets/js/dashboard.js", import.meta.url), "utf8");
+const responsiveStyles = await readFile(new URL("../../../assets/css/adaptive-layout.css", import.meta.url), "utf8");
+
+test("the sign-in page does not redirect or replace its form during initial loading", () => {
+  const startup = accountScript.slice(accountScript.lastIndexOf("(async()=>{"));
+  assert.ok(!startup.includes('api("/auth/me")'));
+  assert.ok(accountScript.includes('api("/auth/login"'));
+});
+
+test("the dashboard keeps its authored welcome copy after account data loads", () => {
+  assert.ok(!dashboardScript.includes('document.querySelector("#welcome-title").innerHTML'));
+  assert.ok(!dashboardScript.includes('document.querySelector("#welcome-time").textContent'));
+  assert.ok(dashboardScript.includes('document.querySelector("#header-username").textContent'));
+});
+
+test("responsive layout is decided by CSS media queries before JavaScript runs", () => {
+  assert.ok(!responsiveStyles.includes("data-layout-profile"));
+  assert.ok(responsiveStyles.includes("@media(max-width:699.98px)"));
+  assert.ok(responsiveStyles.includes("@media(min-width:700px) and (max-width:1079.98px)"));
 });
