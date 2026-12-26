@@ -9,6 +9,7 @@ function createPlanCard(plan) {
   button.className = "plan-card";
   button.setAttribute("aria-pressed", "false");
   button.setAttribute("aria-label", "Select " + plan.name + " monthly plan");
+  if(Number(plan.family_seats||0)>0)button.classList.add("is-family-plan");
 
   const header = document.createElement("span");
   header.className = "plan-card-title";
@@ -18,7 +19,7 @@ function createPlanCard(plan) {
 
   const marker = document.createElement("span");
   marker.className = "plan-card-state";
-  marker.textContent = plan.tier_code === "essential" ? "ESSENTIAL PLAN" : "PLUS PLAN";
+  marker.textContent = Number(plan.family_seats||0)>0 ? "FAMILY MEMBERSHIP" : (plan.tier_code === "essential" ? "ESSENTIAL MEMBERSHIP" : "INDIVIDUAL MEMBERSHIP");
   header.append(name, marker);
 
   const price = document.createElement("span");
@@ -31,7 +32,10 @@ function createPlanCard(plan) {
 
   const description = document.createElement("span");
   description.className = "plan-card-desc";
-  description.textContent = "Includes DICTIONARY and MONETA.";
+  const guestSeats=Number(plan.family_seats||0);
+  description.textContent = guestSeats>0
+    ? (plan.description || ("Includes "+guestSeats+" invited guest account"+(guestSeats===1?"":"s")+" in addition to the account owner."))
+    : (plan.description || "Includes the SOUTHSTAR products listed in your membership.");
 
   const footer = document.createElement("span");
   footer.className = "plan-card-foot";
@@ -74,7 +78,7 @@ export async function loadPlans() {
 
   const loading = document.createElement("p");
   loading.className = "plans-loading";
-  loading.textContent = "Loading monthly plans…";
+  loading.textContent = "Loading available memberships…";
   elements.planGrid.append(loading);
 
   try {
@@ -83,8 +87,8 @@ export async function loadPlans() {
       .filter((plan) => plan.is_active && plan.billing_interval === "monthly")
       .sort((a, b) => Number(a.price_cents) - Number(b.price_cents));
 
-    if (plans.length !== 2) {
-      throw new Error("The two monthly plans are not available right now. Please try again later.");
+    if (!plans.length) {
+      throw new Error("No memberships are available right now. Please try again later.");
     }
 
     elements.planGrid.replaceChildren(...plans.map(createPlanCard));
@@ -95,7 +99,7 @@ export async function loadPlans() {
     elements.planGrid.replaceChildren();
     const unavailable = document.createElement("p");
     unavailable.className = "plans-loading";
-    unavailable.textContent = "Plans could not be loaded. Check your connection and reload this page.";
+    unavailable.textContent = "Memberships could not be loaded. Check your connection and try again.";
     elements.planGrid.append(unavailable);
     setFormMessage(error.message || "The monthly plans are unavailable.", "error");
     throw error;
