@@ -6196,7 +6196,7 @@ function createRenewalHandler(dependencies) {
 var scrypt = promisify(scryptCallback);
 var pool = new On({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
 pool.on("error", (error) => console.error("[hub-api] database client error", error.message));
-var contentPool = new Pool({ connectionString: process.env.CONTENT_DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
+var contentPool = new On({ connectionString: process.env.CONTENT_DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
 contentPool.on("error", (error) => console.error("[hub-api] content database client error", error.message));
 var ALLOWED_ORIGIN = "https://southstabr.github.io";
 var SESSION_DAYS = 365;
@@ -6348,7 +6348,6 @@ async function refreshUserSession(req, user) {
   const token = sessionToken(req);
   return token ? { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) } : {};
 }
-
 async function checkSystemAccess(req, origin) {
   const body = await bodyOf(req);
   const systemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
@@ -6361,7 +6360,7 @@ async function checkSystemAccess(req, origin) {
   }
   const sessionHeaders = await refreshUserSession(req, user);
   const access = await pool.query(
-    "SELECT s.code,s.name,sub.current_period_end FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    "SELECT s.code,s.name,sub.current_period_end,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
     [systemCode, user.id]
   );
   if (!access.rowCount) {
@@ -6371,10 +6370,10 @@ async function checkSystemAccess(req, origin) {
     authorized: true,
     reason: "membership_active",
     system: { code: access.rows[0].code, name: access.rows[0].name },
-    validUntil: access.rows[0].current_period_end
+    validUntil: access.rows[0].current_period_end,
+    entitlements: access.rows[0].features || {}
   }, 200, origin, sessionHeaders);
 }
-
 async function userHasProductEntitlement(userId, productCode) {
   const result = await pool.query(
     "SELECT EXISTS (SELECT 1 FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$2 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS allowed",
@@ -6382,7 +6381,6 @@ async function userHasProductEntitlement(userId, productCode) {
   );
   return result.rows[0]?.allowed === true;
 }
-
 async function readContentDocument(req, origin, productCode) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
@@ -6405,7 +6403,6 @@ async function readContentDocument(req, origin, productCode) {
     } : null
   }, 200, origin, sessionHeaders);
 }
-
 async function writeContentDocument(req, origin, productCode) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
@@ -6414,14 +6411,13 @@ async function writeContentDocument(req, origin, productCode) {
     return json({ error: "product_access_required", message: "Your current membership does not include this product." }, 403, origin, sessionHeaders);
   }
   const body = await bodyOf(req, 4 * 1024 * 1024);
-  const payload = body && typeof body.payload === "object" && body.payload !== null && !Array.isArray(body.payload)
-    ? body.payload : null;
+  const payload = body && typeof body.payload === "object" && body.payload !== null && !Array.isArray(body.payload) ? body.payload : null;
   const schemaVersion = Number.isInteger(body?.schemaVersion) && body.schemaVersion > 0 ? body.schemaVersion : 1;
   const expectedRevision = body?.expectedRevision;
   if (!payload || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
     return json({ error: "invalid_content_document", message: "A content object and expected revision are required." }, 400, origin, sessionHeaders);
   }
-  if (JSON.stringify(payload).length > 3_800_000) {
+  if (JSON.stringify(payload).length > 38e5) {
     return json({ error: "content_too_large", message: "This workspace is too large to synchronise in one request." }, 413, origin, sessionHeaders);
   }
   const client = await contentPool.connect();
@@ -6470,7 +6466,8 @@ async function writeContentDocument(req, origin, productCode) {
     await client.query("COMMIT");
     return json({ ok: true, revision: Number(saved.revision), updatedAt: saved.updated_at }, 200, origin, sessionHeaders);
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+    });
     if (error.code === "23505") {
       return json({ error: "content_revision_conflict", message: "Another device created this workspace first. Your local copy has been preserved." }, 409, origin, sessionHeaders);
     }
@@ -6479,7 +6476,6 @@ async function writeContentDocument(req, origin, productCode) {
     client.release();
   }
 }
-
 async function activeFamilyPlan(db, ownerUserId) {
   const result = await db.query(
     "SELECT sub.id,sub.current_period_end,p.name AS plan_name,p.family_seats FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND p.family_seats>0 AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
@@ -6487,7 +6483,6 @@ async function activeFamilyPlan(db, ownerUserId) {
   );
   return result.rows[0] || null;
 }
-
 async function getFamilyOverview(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized" }, 401, origin);
@@ -6498,12 +6493,12 @@ async function getFamilyOverview(req, origin) {
   );
   if (membership.rowCount) {
     const ownerId = membership.rows[0].owner_user_id;
-    const plan = await activeFamilyPlan(pool, ownerId);
+    const plan2 = await activeFamilyPlan(pool, ownerId);
     return json({
       role: "guest",
       owner: { username: membership.rows[0].owner_username },
-      plan: plan ? { name: plan.plan_name, guestSeats: Number(plan.family_seats), validUntil: plan.current_period_end } : null,
-      access: plan ? "active" : "suspended"
+      plan: plan2 ? { name: plan2.plan_name, guestSeats: Number(plan2.family_seats), validUntil: plan2.current_period_end } : null,
+      access: plan2 ? "active" : "suspended"
     }, 200, origin, sessionHeaders);
   }
   const plan = await activeFamilyPlan(pool, user.id);
@@ -6526,7 +6521,6 @@ async function getFamilyOverview(req, origin) {
     invitations: invitations.rows
   }, 200, origin, sessionHeaders);
 }
-
 async function createFamilyInvitation(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized" }, 401, origin);
@@ -6568,13 +6562,13 @@ async function createFamilyInvitation(req, origin) {
       invitationUrl: "https://southstabr.github.io/invite/?code=" + encodeURIComponent(token)
     }, 201, origin, sessionHeaders);
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+    });
     throw error;
   } finally {
     client.release();
   }
 }
-
 async function revokeFamilyGuest(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized" }, 401, origin);
@@ -6589,7 +6583,6 @@ async function revokeFamilyGuest(req, origin) {
   if (!result.rowCount) return json({ error: "guest_not_found", message: "This guest is no longer linked to your account." }, 404, origin, sessionHeaders);
   return json({ ok: true }, 200, origin, sessionHeaders);
 }
-
 async function revokeFamilyInvitation(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized" }, 401, origin);
@@ -6604,7 +6597,6 @@ async function revokeFamilyInvitation(req, origin) {
   if (!result.rowCount) return json({ error: "invitation_not_found", message: "This invitation is no longer available." }, 404, origin, sessionHeaders);
   return json({ ok: true }, 200, origin, sessionHeaders);
 }
-
 async function verifyFamilyInvitation(req, origin) {
   const code = new URL(req.url).searchParams.get("code") || "";
   if (code.length < 32 || code.length > 128) {
@@ -6625,14 +6617,13 @@ async function verifyFamilyInvitation(req, origin) {
     guestSeats: Number(result.rows[0].family_seats)
   }, 200, origin);
 }
-
 async function acceptFamilyInvitationForUser(client, userId, code) {
   const invitation = await client.query(
     "SELECT id,owner_user_id,expires_at,status FROM public.account_invitations WHERE token_hash=$1 FOR UPDATE",
     [digest(code)]
   );
   const invite = invitation.rows[0];
-  if (!invite || invite.status !== "pending" || new Date(invite.expires_at) <= new Date()) {
+  if (!invite || invite.status !== "pending" || new Date(invite.expires_at) <= /* @__PURE__ */ new Date()) {
     throw Object.assign(new Error("This invitation has expired or is no longer available."), { status: 410 });
   }
   if (invite.owner_user_id === userId) {
@@ -6670,15 +6661,14 @@ async function acceptFamilyInvitationForUser(client, userId, code) {
   } else {
     await client.query(
       "INSERT INTO public.account_memberships(owner_user_id,member_user_id,role,status,joined_at) VALUES($1,$2,'guest','active',NOW())",
-      [invite.owner_user_id,userId]
+      [invite.owner_user_id, userId]
     );
   }
   await client.query(
     "UPDATE public.account_invitations SET status='accepted',accepted_by_user_id=$2,accepted_at=NOW() WHERE id=$1",
-    [invite.id,userId]
+    [invite.id, userId]
   );
 }
-
 async function acceptFamilyInvitation(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Sign in before accepting a Family invitation." }, 401, origin);
@@ -6695,13 +6685,13 @@ async function acceptFamilyInvitation(req, origin) {
     await client.query("COMMIT");
     return json({ ok: true, message: "Your account has joined the Family membership." }, 200, origin, sessionHeaders);
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+    });
     return json({ error: "invitation_not_accepted", message: error.message || "The invitation could not be accepted." }, error.status || 500, origin, sessionHeaders);
   } finally {
     client.release();
   }
 }
-
 async function registerFamilyInvitation(req, origin) {
   const body = await bodyOf(req);
   const code = typeof body.code === "string" ? body.code.trim() : "";
@@ -6726,7 +6716,7 @@ async function registerFamilyInvitation(req, origin) {
     }
     const created = await client.query(
       "INSERT INTO public.users(username,password_hash,status) VALUES($1,$2,'active') RETURNING id,username,role",
-      [username,passwordHashValue]
+      [username, passwordHashValue]
     );
     createdUser = created.rows[0];
     await client.query(
@@ -6736,20 +6726,24 @@ async function registerFamilyInvitation(req, origin) {
     await acceptFamilyInvitationForUser(client, createdUser.id, code);
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await client.query("ROLLBACK").catch(() => {
+    });
     return json({ error: "invitation_registration_failed", message: error.message || "The invited account could not be created." }, error.status || 500, origin);
   } finally {
     client.release();
   }
   const token = await createPersistentSession(createdUser.id);
   await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [createdUser.id]);
-  return json({ ok: true, user: { id: createdUser.id, username: createdUser.username }, status: "active" }, 201, origin,
-    { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) });
+  return json(
+    { ok: true, user: { id: createdUser.id, username: createdUser.username }, status: "active" },
+    201,
+    origin,
+    { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) }
+  );
 }
-
 async function plans(origin) {
   const result = await pool.query(
-    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.family_seats FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
+    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.family_seats,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
   );
   return json({ plans: result.rows }, 200, origin);
 }
@@ -6846,7 +6840,7 @@ async function me(req, origin) {
     [user.id]
   );
   const subscription = await pool.query(
-    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
+    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,p.price_cents AS current_plan_price_cents,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
     [user.id]
   );
   const pending = await pool.query(
