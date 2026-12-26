@@ -29,6 +29,7 @@ on:
       - 'assets/js/global-compatibility.js'
       - 'assets/js/shared/language-runtime.js'
       - 'assets/js/shared/language-catalogs.js'
+      - '.github/workflows/bundle-hub-api.yml'
       - 'index.html'
       - 'privacy/index.html'
       - 'terms/index.html'
@@ -318,4 +319,19 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Build bundled HUB API"
             git push
+          fi
+
+
+  live-language-preference-route:
+    name: Verify deployed language preference route
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the authenticated route to reject anonymous access
+        shell: bash
+        run: |
+          status="$(curl --silent --show-error --output /tmp/language-route.json --write-out '%{http_code}' 'https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/preferences/language')"
+          if [ "$status" != "401" ]; then
+            cat /tmp/language-route.json
+            echo "Expected HTTP 401 from the deployed authenticated preference route, received $status."
+            exit 1
           fi
