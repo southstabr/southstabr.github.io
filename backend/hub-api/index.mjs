@@ -472,10 +472,10 @@ async function acceptFamilyInvitationForUser(client, userId, code) {
     throw Object.assign(new Error("This Family membership has no free guest places."), { status: 409 });
   }
   const existing = await client.query(
-    "SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",
+    "SELECT id,status FROM public.account_memberships WHERE member_user_id=$1 LIMIT 1",
     [userId]
   );
-  if (existing.rowCount) {
+  if (existing.rows[0]?.status === "active") {
     throw Object.assign(new Error("This account is already linked to a Family membership."), { status: 409 });
   }
   const owned = await client.query(
@@ -485,10 +485,17 @@ async function acceptFamilyInvitationForUser(client, userId, code) {
   if (owned.rowCount) {
     throw Object.assign(new Error("An account that owns an active Family membership cannot join another Family membership as a guest."), { status: 409 });
   }
-  await client.query(
-    "INSERT INTO public.account_memberships(owner_user_id,member_user_id,role,status,joined_at) VALUES($1,$2,'guest','active',NOW())",
-    [invite.owner_user_id,userId]
-  );
+  if (existing.rowCount) {
+    await client.query(
+      "UPDATE public.account_memberships SET owner_user_id=$1,role='guest',status='active',invited_at=NOW(),joined_at=NOW(),removed_at=NULL WHERE id=$2",
+      [invite.owner_user_id, existing.rows[0].id]
+    );
+  } else {
+    await client.query(
+      "INSERT INTO public.account_memberships(owner_user_id,member_user_id,role,status,joined_at) VALUES($1,$2,'guest','active',NOW())",
+      [invite.owner_user_id,userId]
+    );
+  }
   await client.query(
     "UPDATE public.account_invitations SET status='accepted',accepted_by_user_id=$2,accepted_at=NOW() WHERE id=$1",
     [invite.id,userId]
