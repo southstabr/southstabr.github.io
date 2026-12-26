@@ -17,9 +17,9 @@ const compatibilityCopy = {
     requirement: "MINIMUM WIDTH: 320 CSS PIXELS"
   },
   "pt-BR": {
-    eyebrow: "COMPATIBILIDADE DE ECRÃ",
+    eyebrow: "COMPATIBILIDADE DE TELA",
     title: "Pedimos imensas desculpas.",
-    description: "Esta configuração de ecrã é demasiado estreita para apresentar a SOUTHSTABR com a qualidade necessária. Precisamos de, pelo menos, 320 píxeis CSS de largura útil e de um navegador com suporte aos recursos essenciais de apresentação. Amplie a janela, reduza o zoom do navegador ou utilize um ecrã mais largo. O início de sessão, a criação de contas, a escolha de planos e todas as restantes funcionalidades ficarão indisponíveis até o ecrã ser compatível.",
+    description: "Esta configuração de tela é estreita demais para apresentar a SOUTHSTABR com a qualidade necessária. Precisamos de pelo menos 320 pixels CSS de largura útil e de um navegador com suporte aos recursos essenciais de apresentação. Amplie a janela, reduza o zoom do navegador ou use uma tela mais larga. O início de sessão, a criação de contas, a escolha de planos e todas as restantes funcionalidades ficarão indisponíveis até o ecrã ser compatível.",
     requirement: "LARGURA MÍNIMA: 280 PÍXEIS CSS"
   },
   "es-AR": {
