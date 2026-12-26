@@ -1,8 +1,8 @@
-import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-i18n-v4";
+import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-i18n-v5";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v1";
 
 const pathname = window.location.pathname;
-const product = pathname.startsWith("/dictionary/") ? "lexora" :
+const product = pathname.startsWith("/dictionary/") ? "dictionary" :
   pathname.startsWith("/moneta/") ? "moneta" : "hub";
 const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
 

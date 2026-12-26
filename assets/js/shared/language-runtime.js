@@ -316,7 +316,7 @@ async function retrySync() {
 export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub") {
   if (ready) return ready;
   Object.assign(catalogs,initialCatalogs);
-  product = ["hub","moneta","lexora"].includes(initialProduct) ? initialProduct : "hub";
+  product = ["hub","moneta","dictionary"].includes(initialProduct) ? initialProduct : "hub";
   const stored = readLocal();
   locale = resolveInitialLanguage(stored?.locale);
   if (!stored) persistLocal(locale,"detected");
@@ -325,7 +325,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
     getLanguage: () => locale,
     getProduct: () => product,
     setLanguage,
-    setProduct(name) { product=["hub","moneta","lexora"].includes(name)?name:"hub"; translateTree(document); },
+    setProduct(name) { product=["hub","moneta","dictionary"].includes(name)?name:"hub"; translateTree(document); },
     registerCatalog(name,catalog) { catalogs[name]=catalog || {}; translateTree(document); },
     supportedLanguages: LOCALES,
     languageNames: NAMES,
