@@ -7,7 +7,7 @@ import {
   guardPublicRoute
 } from "../assets/js/shared/auth-routing.js";
 
-test("normalises public paths without treating fragments as routes", () => {
+test("normalises public paths and keeps hash fragments outside route matching", () => {
   assert.equal(normaliseRoute("/"), "/");
   assert.equal(normaliseRoute("/index.html"), "/");
   assert.equal(normaliseRoute("/account/"), "/account");
@@ -40,7 +40,7 @@ test("redirects authenticated visitors only after the session endpoint confirms 
   const root = { dataset: { authRoutePending: "true" } };
   const destinations = [];
   const result = await guardPublicRoute({
-    pathname: "/#projects",
+    pathname: "/",
     search: "",
     request: async path => {
       assert.equal(path, "/auth/me");
