@@ -139,10 +139,10 @@ async function preference(method, next) {
 function translate(value) {
   const original = String(value ?? "");
   if (locale === "en-CA") return original;
-  const key = original.trim().replace(/\\s+/g," ");
+  const key = original.trim().replace(/\s+/g," ");
   const translated = catalogs[product]?.[locale]?.[key] ?? catalogs.common?.[locale]?.[key];
   if (typeof translated !== "string") return original;
-  return (original.match(/^\\s*/)?.[0] || "") + translated + (original.match(/\\s*$/)?.[0] || "");
+  return (original.match(/^\s*/)?.[0] || "") + translated + (original.match(/\s*$/)?.[0] || "");
 }
 function excluded(node) {
   return !node?.parentElement || Boolean(node.parentElement.closest(
