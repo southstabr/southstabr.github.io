@@ -71,7 +71,8 @@ export function isLanguageSwitcherRoute(
 ) {
   const route = normalisePathname(pathname);
   if (route === "/account") {
-    const params = new URLSearchParams(String(search || "").replace(/^\\?/, ""));
+    const rawSearch = String(search || "");
+    const params = new URLSearchParams(rawSearch.startsWith("?") ? rawSearch.slice(1) : rawSearch);
     if (["pending", "return"].includes(params.get("payment"))) return false;
   }
   return LANGUAGE_SWITCHER_ROUTES.has(route);
