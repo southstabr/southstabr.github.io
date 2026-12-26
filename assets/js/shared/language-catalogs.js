@@ -1,7 +1,7 @@
 export const SOUTHSTAR_LANGUAGE_CATALOGS = {
   hub: {
     "pt-BR": {
-      "Personal Dictionary":"Dicionário pessoal","Farewell":"Despedidas","Explore Personal Dictionary":"Conheça o dicionário pessoal",
+      "Personal Dictionary":"Dicionário pessoal","Explore Personal Dictionary":"Conheça o dicionário pessoal",
       "A personal finance environment for clear records, deliberate planning, and a more complete understanding of your money.":"Um ambiente financeiro pessoal para manter registros claros, planejar com consciência e compreender melhor o seu dinheiro.",
       "Learning":"Aprendizagem","A dedicated space for structured learning, useful resources, and steady intellectual growth.":"Um espaço dedicado à aprendizagem estruturada, a recursos úteis e ao desenvolvimento intelectual contínuo.",
       "Games":"Jogos","Original interactive experiences built around playful ideas, considered mechanics, and discovery.":"Experiências interativas originais, desenvolvidas com ideias lúdicas, mecânicas cuidadosas e espírito de descoberta.",
@@ -15,6 +15,11 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "PAID":"PAGO","You are resuming an existing checkout. Its original expiry is unchanged; reopening it does not restart the payment window.":"Você está retomando um pagamento já iniciado. O prazo original permanece igual; reabrir a sessão não reinicia a janela de pagamento.",
       "Earlier checkout needs attention":"O pagamento anterior precisa de atenção","HOLD":"EM ESPERA","Payment session unavailable":"Sessão de pagamento indisponível",
       "Your username":"Seu nome de usuário","Your password":"Sua senha","Sign in to your SOUTHSTAR HUB account.":"Entre na sua conta do SOUTHSTAR HUB.",
+      "ACCOUNT ACCESS":"ACESSO À CONTA","SECURE SESSION":"SESSÃO SEGURA","SOUTHSTAR HUB / SECURE PAYMENT":"SOUTHSTAR HUB / PAGAMENTO SEGURO",
+      "SOUTHSTAR home":"Página inicial da SOUTHSTAR","01 / ACTIVITY":"01 / ATIVIDADE","02 / MEMBERSHIP":"02 / ASSINATURA","03 / YOUR ECOSYSTEM":"03 / SEU ECOSSISTEMA","02 / FINANCE":"02 / FINANÇAS",
+      "SOUTHSTAR HUB / MEMBERSHIP":"SOUTHSTAR HUB / ASSINATURA","01 / YOUR MEMBERSHIP":"01 / SUA ASSINATURA",
+      "Service:":"Serviço:","Controller / operator:":"Controlador / operador:","Privacy contact:":"Contacto de privacidade:","Legal navigation":"Navegação jurídica",
+
 
       "Skip to content":"Pular para o conteúdo","Skip to main content":"Pular para o conteúdo principal","Skip to main form":"Pular para o formulário principal",
       "Overview":"Visão geral","Projects":"Projetos","About":"Sobre","Sign in":"Entrar","Create account":"Criar conta","Create your account":"Crie sua conta",
@@ -24,7 +29,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "SOUTHSTABR is an independent collection of digital products designed to make everyday experiences clearer, more capable, and more considered.":"A SOUTHSTABR reúne produtos digitais independentes, criados para tornar as experiências do dia a dia mais claras, capazes e bem resolvidas.",
       "THE ECOSYSTEM":"O ECOSSISTEMA","A place for good ideas":"Um espaço para boas ideias","to become useful things.":"se transformarem em soluções úteis.",
       "Each project has its own purpose, identity, and space to grow. Explore what is available today and what is taking shape next.":"Cada projeto tem seu próprio propósito, identidade e espaço para crescer. Conheça o que já está disponível e o que está em desenvolvimento.",
-      "AVAILABLE NOW":"DISPONÍVEL AGORA","LIVE PROJECT":"PROJETO ATIVO","Words, with room to think.":"Palavras, com espaço para pensar.","Explore Dicionário pessoal":"Conheça a Dicionário pessoal",
+      "AVAILABLE NOW":"DISPONÍVEL AGORA","LIVE PROJECT":"PROJETO ATIVO","Words, with room to think.":"Palavras, com espaço para pensar.","Explore Personal Dictionary":"Conheça o dicionário pessoal",
       "A personal vocabulary workspace designed for collecting, organising, and understanding language in greater depth. A place for ideas to become precise, connected knowledge.":"Um espaço pessoal de vocabulário criado para reunir, organizar e compreender a linguagem em profundidade. Um lugar onde ideias se transformam em conhecimento preciso e conectado.",
       "Your account is ready when you are.":"Sua conta está pronta quando você estiver.","Your username or password is incorrect.":"Seu nome de usuário ou senha está incorreto.",
       "Enter a username using 3–50 letters, numbers, full stops, underscores or hyphens.":"Informe um nome de usuário com 3 a 50 letras, números, pontos, sublinhados ou hífens.",
@@ -303,7 +308,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Data-controller details require completion.":"Os dados do controlador ainda precisam ser completados."
     },
     "es-AR": {
-      "Personal Dictionary":"Diccionario personal","Farewell":"Despedidas","Explore Personal Dictionary":"Conocé el diccionario personal",
+      "Personal Dictionary":"Diccionario personal","Explore Personal Dictionary":"Conocé el diccionario personal",
       "A personal finance environment for clear records, deliberate planning, and a more complete understanding of your money.":"Un entorno financiero personal para llevar registros claros, planificar con intención y comprender mejor tu dinero.",
       "Learning":"Aprendizaje","A dedicated space for structured learning, useful resources, and steady intellectual growth.":"Un espacio dedicado al aprendizaje estructurado, a recursos útiles y al crecimiento intelectual continuo.",
       "Games":"Juegos","Original interactive experiences built around playful ideas, considered mechanics, and discovery.":"Experiencias interactivas originales basadas en ideas lúdicas, mecánicas bien pensadas y descubrimiento.",
@@ -317,6 +322,11 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "PAID":"PAGADO","You are resuming an existing checkout. Its original expiry is unchanged; reopening it does not restart the payment window.":"Estás retomando un proceso de pago existente. La fecha de vencimiento original no cambia; volver a abrirlo no reinicia el plazo de pago.",
       "Earlier checkout needs attention":"El pago anterior requiere atención","HOLD":"EN ESPERA","Payment session unavailable":"La sesión de pago no está disponible",
       "Your username":"Tu nombre de usuario","Your password":"Tu contraseña","Sign in to your SOUTHSTAR HUB account.":"Iniciá sesión en tu cuenta de SOUTHSTAR HUB.",
+      "ACCOUNT ACCESS":"ACCESO A LA CUENTA","SECURE SESSION":"SESIÓN SEGURA","SOUTHSTAR HUB / SECURE PAYMENT":"SOUTHSTAR HUB / PAGO SEGURO",
+      "SOUTHSTAR home":"Inicio de SOUTHSTAR","01 / ACTIVITY":"01 / ACTIVIDAD","02 / MEMBERSHIP":"02 / MEMBRESÍA","03 / YOUR ECOSYSTEM":"03 / TU ECOSISTEMA","02 / FINANCE":"02 / FINANZAS",
+      "SOUTHSTAR HUB / MEMBERSHIP":"SOUTHSTAR HUB / MEMBRESÍA","01 / YOUR MEMBERSHIP":"01 / TU MEMBRESÍA",
+      "Service:":"Servicio:","Controller / operator:":"Responsable / operador:","Privacy contact:":"Contacto de privacidad:","Legal navigation":"Navegación legal",
+
 
       "Skip to content":"Saltar al contenido","Skip to main content":"Saltar al contenido principal","Skip to main form":"Saltar al formulario principal",
       "Overview":"Resumen","Projects":"Proyectos","About":"Acerca de","Sign in":"Ingresar","Create account":"Crear cuenta","Create your account":"Creá tu cuenta",
@@ -326,7 +336,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "SOUTHSTABR is an independent collection of digital products designed to make everyday experiences clearer, more capable, and more considered.":"SOUTHSTABR reúne productos digitales independientes, creados para que las experiencias cotidianas sean más claras, completas y cuidadas.",
       "THE ECOSYSTEM":"EL ECOSISTEMA","A place for good ideas":"Un lugar para que las buenas ideas","to become useful things.":"se conviertan en soluciones útiles.",
       "Each project has its own purpose, identity, and space to grow. Explore what is available today and what is taking shape next.":"Cada proyecto tiene su propio propósito, identidad y espacio para crecer. Conocé lo que ya está disponible y lo que se está desarrollando.",
-      "AVAILABLE NOW":"DISPONIBLE AHORA","LIVE PROJECT":"PROYECTO ACTIVO","Words, with room to think.":"Palabras con espacio para pensar.","Explore Diccionario personal":"Conocé Diccionario personal",
+      "AVAILABLE NOW":"DISPONIBLE AHORA","LIVE PROJECT":"PROYECTO ACTIVO","Words, with room to think.":"Palabras con espacio para pensar.","Explore Personal Dictionary":"Conocé el diccionario personal",
       "A personal vocabulary workspace designed for collecting, organising, and understanding language in greater depth. A place for ideas to become precise, connected knowledge.":"Un espacio personal de vocabulario para reunir, organizar y comprender el lenguaje en profundidad. Un lugar donde las ideas se convierten en conocimiento preciso y conectado.",
       "Your account is ready when you are.":"Tu cuenta está lista cuando vos lo estés.","Your username or password is incorrect.":"El nombre de usuario o la contraseña no son correctos.",
       "Enter a username using 3–50 letters, numbers, full stops, underscores or hyphens.":"Ingresá un nombre de usuario de 3 a 50 caracteres con letras, números, puntos, guiones bajos o guiones.",
@@ -604,7 +614,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
   lexora: {
     "pt-BR": {
       "Personal Dictionary":"Dicionário pessoal",
-      "Main navigation":"Navegação principal","LIBRARY":"BIBLIOTECA","Local first":"Local em primeiro lugar","Your data belongs to you.":"Seus dados pertencem a você.",
+      "Farewell":"Despedidas","Main navigation":"Navegação principal","LIBRARY":"BIBLIOTECA","Local first":"Local em primeiro lugar","Your data belongs to you.":"Seus dados pertencem a você.",
       "Search your lexicon…":"Pesquisar seu léxico…","Search the dictionary":"Pesquisar no dicionário","Home":"Início","Words":"Palavras","Practice":"Praticar",
       "Settings":"Configurações","All settings":"Todas as configurações","Appearance":"Aparência","Storage":"Armazenamento","Reading":"Leitura",
       "Categories":"Categorias","Dictionary reading":"Leitura do dicionário","Library integrity":"Integridade da biblioteca",
@@ -817,7 +827,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
     },
     "es-AR": {
       "Personal Dictionary":"Diccionario personal",
-      "Main navigation":"Navegación principal","LIBRARY":"BIBLIOTECA","Local first":"Primero, tus datos locales","Your data belongs to you.":"Tus datos te pertenecen.",
+      "Farewell":"Despedidas","Main navigation":"Navegación principal","LIBRARY":"BIBLIOTECA","Local first":"Primero, tus datos locales","Your data belongs to you.":"Tus datos te pertenecen.",
       "Search your lexicon…":"Buscar en tu léxico…","Search the dictionary":"Buscar en el diccionario","Home":"Inicio","Words":"Palabras","Practice":"Práctica",
       "Settings":"Configuración","All settings":"Toda la configuración","Appearance":"Apariencia","Storage":"Almacenamiento","Reading":"Lectura",
       "Categories":"Categorías","Dictionary reading":"Lectura del diccionario","Library integrity":"Integridad de la biblioteca",
