@@ -134,9 +134,22 @@ async function renew(){
 }
 document.querySelector("#renew-button").addEventListener("click",renew);
 document.querySelector("#retry-verification").addEventListener("click",verifyRenewalPayment);
-document.querySelector("#signout-button").addEventListener("click",async()=>{
- try{await api("/auth/logout",{method:"POST"});}catch{}
- window.location.replace("/account/");
+const signOutButton=document.querySelector("#signout-button");
+signOutButton?.addEventListener("click",async()=>{
+ if(signOutButton.disabled)return;
+ signOutButton.disabled=true;
+ signOutButton.setAttribute("aria-busy","true");
+ signOutButton.textContent="Signing out…";
+ try{
+  await api("/auth/logout",{method:"POST"});
+  window.location.replace("/");
+ }catch(error){
+  signOutButton.disabled=false;
+  signOutButton.removeAttribute("aria-busy");
+  signOutButton.textContent="Sign out";
+  setStatus("Could not end your session. Check your connection and try again.","error");
+  console.warn("Could not end the SOUTHSTAR session.",error.message);
+ }
 });
 (async()=>{
  const year=new Date().getFullYear(); 
