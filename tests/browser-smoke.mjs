@@ -50,9 +50,9 @@ function profile(accessStatus = "active") {
   };
 }
 
-async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 } } = {}) {
+async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
-  const page = await browser.newPage({ viewport });
+  const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
   await page.route(apiOrigin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -181,12 +181,26 @@ try {
     await page.close();
   }
 
-  // The selector is absent from legal and renewal routes.
-  for (const path of ["/terms/", "/privacy/", "/renewal/"]) {
+  // Legal documents expose the shared language preference in their own navigation.
+  for (const [path, expectedHeading] of [["/terms/","Termos de Serviço."],["/privacy/","Aviso de Privacidade."]]) {
     const page = await openPage();
     await page.goto(origin + path);
     await waitForLanguage(page);
-    assert.equal(await page.locator(".language-switcher-host").count(), 0, path);
+    const selector = page.locator(".language-switcher-host");
+    assert.equal(await selector.count(), 1, path);
+    assert.equal(await selector.evaluate(element => element.classList.contains("is-legal")), true);
+    assert.equal(await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").textContent.includes("Language")), true);
+    await selector.locator(".trigger").click();
+    await selector.locator('[data-language="pt-BR"]').click();
+    await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
+    await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expectedHeading, expectedHeading);
+    await page.close();
+  }
+  {
+    const page = await openPage();
+    await page.goto(origin + "/renewal/");
+    await waitForLanguage(page);
+    assert.equal(await page.locator(".language-switcher-host").count(), 0, "Renewal is not an authorised language-switcher environment");
     await page.close();
   }
 
@@ -255,12 +269,37 @@ try {
     await page.close();
   }
 
-  // Registration uses the available panel width and avoids horizontal overflow at compact sizes.
+  // Registration preserves full desktop comparison and offers compact contextual details on phones.
   {
     const page = await openPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(origin + "/register/");
     await page.locator(".plan-card").first().waitFor();
-    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
+    await page.setViewportSize({width:1440,height:900});
+    assert.equal(await page.locator(".plan-card-desc").first().isVisible(),true,"Desktop keeps plan descriptions visible");
+    assert.equal(await page.locator(".plan-help-button").first().isVisible(),false,"Desktop does not need compact help controls");
+    await page.setViewportSize({width:390,height:780});
+    const firstPlan=page.locator(".plan-card").first();
+    const help=firstPlan.locator(".plan-help-button");
+    assert.equal(await help.isVisible(),true,"Mobile exposes contextual plan details");
+    assert.equal(await firstPlan.locator(".plan-card-desc").isVisible(),false,"Mobile hides long descriptions from the comparison surface");
+    await firstPlan.locator(".plan-select").click();
+    assert.equal(await firstPlan.locator(".plan-select").getAttribute("aria-pressed"),"true");
+    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-plan","Selection retains the API plan identifier");
+    assert.equal(await page.locator("#register-submit").isEnabled(),true,"Selection enables the existing registration flow");
+    await help.click();
+    const popover=page.locator("#plan-details-popover");
+    await popover.waitFor({state:"visible"});
+    const bounds=await popover.evaluate(element=>{
+      const rect=element.getBoundingClientRect();
+      return {left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,width:innerWidth,height:innerHeight};
+    });
+    assert.equal(bounds.left>=0&&bounds.top>=0&&bounds.right<=bounds.width+1&&bounds.bottom<=bounds.height+1,true,"Plan details stay within the viewport");
+    assert.equal(await popover.locator(".plan-details-name").textContent(),"Essential");
+    await page.keyboard.press("Escape");
+    assert.equal(await popover.isHidden(),true,"Escape closes contextual plan details");
+    assert.equal(await help.evaluate(element=>element===document.activeElement),true,"Closing returns keyboard focus to the help control");
+
+    for (const width of [1440, 1152, 1024, 960, 768, 600, 430, 390, 360, 320, 280]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const layout = await page.locator(".registration-grid").evaluate(element => {
         const plans = element.querySelector(".registration-plans").getBoundingClientRect();
@@ -273,14 +312,47 @@ try {
       });
       assert.equal(layout.scrollWidth <= layout.viewportWidth + 1, true, "Horizontal overflow at " + width + "px");
       if (width >= 1024) assert.equal(layout.columns, 2, "Wide registration should use two columns at " + width + "px");
-      if (width <= 960) assert.equal(layout.columns, 1, "Registration should stack when its usable panel width is compact at " + width + "px");
+      if (width <= 960) assert.equal(layout.columns, 1, "Registration should stack at " + width + "px");
     }
     await page.setViewportSize({ width: 1024, height: 560 });
-    assert.equal(await page.locator(".registration-grid").isVisible(), true, "Short landscape viewport should remain usable");
+    assert.equal(await page.locator(".registration-grid").isVisible(), true, "Short landscape viewport remains usable");
     await page.close();
   }
 
-  console.log("SOUTHSTABR browser smoke tests passed: route guard, callback exception, selector allowlist, sign-out success/failure, and registration layout at 1440/1152/1024/960/768/390/320 CSS px.");
+  // iPad-class tablets retain an intermediate profile even at desktop-like widths.
+  {
+    const page = await openPage({viewport:{width:1366,height:1024},hasTouch:true,deviceScaleFactor:2});
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
+      Object.defineProperty(navigator,"platform",{configurable:true,get:()=>"MacIntel"});
+      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
+    });
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,viewport:element.dataset.viewportProfile}));
+    assert.equal(profile.device,"tablet","iPad is classified by device capability, not width alone");
+    assert.equal(profile.viewport,"tablet","Wide landscape tablets retain an intermediate layout profile");
+    await page.close();
+  }
+
+  // A phone requesting the desktop site remains a handheld device with compact usable geometry.
+  {
+    const page = await openPage({viewport:{width:980,height:844},hasTouch:true});
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
+      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
+    });
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,mode:element.dataset.mobileBrowserMode,viewport:element.dataset.viewportProfile}));
+    assert.equal(profile.device,"handheld");
+    assert.equal(profile.mode,"desktop-requested");
+    assert.equal(profile.viewport,"compact");
+    await page.close();
+  }
+
+  console.log("SOUTHSTABR browser smoke tests passed: route guard, legal language controls and translation, contextual plan details, mobile/tablet profiles, sign-out, and responsive layouts.");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
