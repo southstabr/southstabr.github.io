@@ -611,7 +611,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "On your first visit, the interface language may be inferred from your browser's language preferences and device time zone. A third-party regional lookup may be used only when those signals do not identify a supported language; the lookup provider receives the network request and may process its technical metadata under its own privacy terms. SOUTHSTAR does not store your IP address or inferred country as account-profile fields. The language selector is always available, and your choice takes precedence over automatic detection. When you are signed in, the preference is saved to your SOUTHSTAR account and follows you across supported sites and products. When you are signed out, it is saved in this browser.":"En tu primera visita, el idioma de la interfaz puede inferirse a partir de las preferencias de idioma del navegador y la zona horaria del dispositivo. Solo se puede utilizar una consulta regional de terceros cuando esas señales no permiten identificar un idioma compatible; el proveedor recibe la solicitud de red y puede tratar sus metadatos técnicos conforme a sus propias condiciones de privacidad. SOUTHSTAR no guarda tu dirección IP ni el país inferido como campos del perfil de la cuenta. El selector de idioma está siempre disponible y tu elección tiene prioridad sobre la detección automática. Cuando iniciás sesión, la preferencia se guarda en tu cuenta SOUTHSTAR y te acompaña en los sitios y productos compatibles. Cuando no tenés sesión iniciada, se guarda en este navegador."
     }
   },
-  lexora: {
+  dictionary: {
     "pt-BR": {
       "Personal Dictionary":"Dicionário pessoal",
       "Farewell":"Despedidas",      "Enter a word or expression":"Digite uma palavra ou expressão",

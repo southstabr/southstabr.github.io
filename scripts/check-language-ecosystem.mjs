@@ -4,7 +4,7 @@ import { SOUTHSTAR_LANGUAGE_CATALOGS } from "../assets/js/shared/language-catalo
 
 const failures = [];
 const ignored = new Set([
-  "MONETA", "LEXORA", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
+  "MONETA", "DICTIONARY", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
   "R$", "CA$", "Pix", "PIX", "InfinitePay", "ID", "JSON", "CSV",
   "PDF", "HTML", "CSS", "JavaScript", "TypeScript", "UUID", "URL"
 ]);
@@ -102,7 +102,7 @@ for (const file of dictionaryFiles) {
   }
 }
 
-const spanishDictionary = SOUTHSTAR_LANGUAGE_CATALOGS.lexora?.["es-AR"] ?? {};
+const spanishDictionary = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["es-AR"] ?? {};
 const missingDictionary = [...dictionaryUiStrings].filter(value => typeof spanishDictionary[value] !== "string");
 if (missingDictionary.length) failures.push({
   product: "Personal Dictionary",

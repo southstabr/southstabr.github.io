@@ -341,7 +341,7 @@ jobs:
 
 
   product-language-coverage:
-    name: Audit Moneta and Lexora translation coverage
+    name: Audit MONETA and Personal Dictionary translation coverage
     runs-on: ubuntu-latest
     steps:
       - name: Check out SOUTHSTAR shared runtime and catalogues
@@ -352,7 +352,7 @@ jobs:
           repository: southstabr/moneta
           ref: main
           path: moneta
-      - name: Check out LEXORA source
+      - name: Check out Personal Dictionary source
         uses: actions/checkout@v4
         with:
           repository: southstabr/dictionary
