@@ -1,0 +1,299 @@
+const LOCALES = Object.freeze(["pt-BR", "es-AR", "en-CA"]);
+const NAMES = Object.freeze({"pt-BR":"Português (Brasil)","es-AR":"Español (Argentina)","en-CA":"English (Canada)"});
+const API = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+const KEY = "southstar.language.preference.v1";
+const LEGACY_KEY = "spantial.interface-language.v1";
+const catalogs = Object.create(null);
+const textSources = new WeakMap();
+const attributeSources = new WeakMap();
+let locale = "pt-BR", product = "hub", signedIn = false, syncPending = false;
+let manualVersion = 0, observer = null, switcher = null, ready = null;
+
+export function normaliseLanguage(value) {
+  const raw = String(value || "").trim().replaceAll("_", "-").toLowerCase();
+  const exact = LOCALES.find((item) => item.toLowerCase() === raw);
+  if (exact) return exact;
+  return ({pt:"pt-BR",es:"es-AR",en:"en-CA"})[raw.split("-")[0]] || null;
+}
+
+function timezoneSignal(zone) {
+  if (/^America\\/Argentina\\//.test(zone) || zone === "America/Buenos_Aires") return "es-AR";
+  if (/^America\\/(Araguaina|Bahia|Belem|Boa_Vista|Campo_Grande|Cuiaba|Eirunepe|Fortaleza|Maceio|Manaus|Noronha|Porto_Velho|Recife|Rio_Branco|Santarem|Sao_Paulo)$/.test(zone)) return "pt-BR";
+  if (/^America\\/(Atikokan|Blanc-Sablon|Cambridge_Bay|Creston|Dawson|Dawson_Creek|Edmonton|Fort_Nelson|Glace_Bay|Goose_Bay|Halifax|Inuvik|Iqaluit|Moncton|Montreal|Nipigon|Pangnirtung|Rainy_River|Rankin_Inlet|Regina|Resolute|St_Johns|Swift_Current|Thunder_Bay|Toronto|Vancouver|Whitehorse|Winnipeg|Yellowknife)$/.test(zone)) return "en-CA";
+  return null;
+}
+function countrySignal(code) {
+  return ({BR:"pt-BR",AR:"es-AR",CA:"en-CA"})[String(code || "").toUpperCase()] || null;
+}
+
+export function resolveLanguageFromSignals(signals = {}) {
+  const scores = {"pt-BR":0,"es-AR":0,"en-CA":0};
+  const browser = Array.isArray(signals.browserLanguages) ? signals.browserLanguages : [signals.browserLanguage].filter(Boolean);
+  browser.forEach((value, index) => {
+    const raw = String(value || "").trim().replaceAll("_", "-");
+    const mapped = normaliseLanguage(raw);
+    if (!mapped) return;
+    const exact = LOCALES.some((item) => item.toLowerCase() === raw.toLowerCase());
+    scores[mapped] += exact ? Math.max(86,110-index*7) : Math.max(55,72-index*5);
+  });
+  const zone = timezoneSignal(String(signals.timeZone || ""));
+  const country = countrySignal(signals.countryCode);
+  if (zone) scores[zone] += 30;
+  if (country) scores[country] += 20;
+  return LOCALES.map((key, order) => ({key, score:scores[key], order}))
+    .sort((a,b) => b.score-a.score || a.order-b.order)[0].score > 0
+    ? LOCALES.map((key, order) => ({key, score:scores[key], order})).sort((a,b) => b.score-a.score || a.order-b.order)[0].key
+    : "pt-BR";
+}
+
+async function countryLookup() {
+  const providers = [
+    async signal => {
+      const r = await fetch("https://ipwho.is/?fields=success,country_code",{signal,cache:"no-store"});
+      if (!r.ok) throw new Error("IP region unavailable");
+      const d = await r.json();
+      if (d.success !== true) throw new Error("IP region unavailable");
+      return d.country_code;
+    },
+    async signal => {
+      const r = await fetch("https://ipapi.co/json/",{signal,cache:"no-store"});
+      if (!r.ok) throw new Error("IP fallback unavailable");
+      const d = await r.json();
+      if (d.error) throw new Error("IP fallback unavailable");
+      return d.country_code;
+    }
+  ];
+  for (const request of providers) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1800);
+    try {
+      const result = String(await request(controller.signal) || "").toUpperCase();
+      if (/^[A-Z]{2}$/.test(result)) return result;
+    } catch { /* Sequential failover; no duplicate parallel requests. */ }
+    finally { clearTimeout(timer); }
+  }
+  return "";
+}
+
+export async function detectLanguage(environment = globalThis) {
+  const nav = environment.navigator || {};
+  const browserLanguages = Array.isArray(nav.languages) && nav.languages.length ? nav.languages : [nav.language || ""];
+  let timeZone = "";
+  try { timeZone = environment.Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  let countryCode = "";
+  try { countryCode = await countryLookup(); } catch {}
+  return resolveLanguageFromSignals({browserLanguages,timeZone,countryCode});
+}
+
+function localStorageRef() { try { return globalThis.localStorage; } catch { return null; } }
+function readLocal() {
+  try {
+    const store = localStorageRef();
+    const value = store?.getItem(KEY);
+    if (value) {
+      const item = JSON.parse(value);
+      const parsed = normaliseLanguage(item?.locale);
+      if (parsed) return {locale:parsed,source:item.source || "local"};
+    }
+    const old = normaliseLanguage(store?.getItem(LEGACY_KEY));
+    if (old) return {locale:old,source:"legacy"};
+  } catch {}
+  return null;
+}
+function persistLocal(next, source) {
+  try {
+    const store = localStorageRef();
+    store?.setItem(KEY,JSON.stringify({locale:next,source,updatedAt:new Date().toISOString()}));
+    store?.setItem(LEGACY_KEY,next);
+  } catch { /* Page-level locale remains active without storage access. */ }
+}
+async function preference(method, next) {
+  const options = {method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
+  if (method === "PUT") options.body = JSON.stringify({language:next});
+  let response;
+  try { response = await fetch(API+"/preferences/language",options); }
+  catch { throw new Error("SOUTHSTAR account preferences are temporarily unavailable."); }
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (response.status === 401) return {authenticated:false};
+  if (!response.ok) throw new Error(data.message || "The language preference could not be saved.");
+  return {authenticated:true,...data};
+}
+
+function translate(value) {
+  const original = String(value ?? "");
+  if (locale === "en-CA") return original;
+  const key = original.trim().replace(/\\s+/g," ");
+  const translated = catalogs[product]?.[locale]?.[key] ?? catalogs.common?.[locale]?.[key];
+  if (typeof translated !== "string") return original;
+  return (original.match(/^\\s*/)?.[0] || "") + translated + (original.match(/\\s*$/)?.[0] || "");
+}
+function excluded(node) {
+  return !node?.parentElement || Boolean(node.parentElement.closest(
+    "script,style,code,pre,textarea,input,select,[contenteditable],[data-user-content],[data-no-translate],.lexical-text,.language-switcher-host"
+  ));
+}
+function translateText(node) {
+  if (!node || excluded(node)) return;
+  const current = node.nodeValue || "";
+  let record = textSources.get(node);
+  if (!record) { record = {source:current,last:current}; textSources.set(node,record); }
+  else if (current !== record.last && current !== record.source) record.source = current;
+  const next = translate(record.source);
+  if (next !== current) node.nodeValue = next;
+  record.last = next;
+}
+function translateAttrs(element) {
+  if (!element || element.closest?.("[data-user-content],[data-no-translate],.language-switcher-host")) return;
+  let records = attributeSources.get(element);
+  if (!records) { records = new Map(); attributeSources.set(element,records); }
+  for (const name of ["placeholder","aria-label","aria-description","title","alt"]) {
+    if (!element.hasAttribute?.(name)) continue;
+    const current = element.getAttribute(name) || "";
+    let record = records.get(name);
+    if (!record) { record = {source:current,last:current}; records.set(name,record); }
+    else if (current !== record.last && current !== record.source) record.source = current;
+    const next = translate(record.source);
+    if (next !== current) element.setAttribute(name,next);
+    record.last = next;
+  }
+}
+function translateTree(root = document) {
+  const doc = root.nodeType === 9 ? root : root.ownerDocument;
+  const Filter = doc?.defaultView?.NodeFilter || globalThis.NodeFilter;
+  if (!doc || !Filter) return;
+  if (root.nodeType === 1) translateAttrs(root);
+  const walker = doc.createTreeWalker(root,Filter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) translateText(node);
+  root.querySelectorAll?.("*").forEach(translateAttrs);
+}
+function apply() {
+  if (!globalThis.document?.documentElement) return;
+  document.documentElement.lang = locale;
+  document.documentElement.dataset.interfaceLanguage = locale;
+  translateTree(document);
+  updateSwitcher();
+}
+function observe() {
+  if (observer || !globalThis.MutationObserver || !document.documentElement) return;
+  observer = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === "characterData") translateText(record.target);
+      else if (record.type === "attributes") translateAttrs(record.target);
+      else for (const node of record.addedNodes) {
+        if (node.nodeType === Node.TEXT_NODE) translateText(node);
+        else if (node.nodeType === Node.ELEMENT_NODE) translateTree(node);
+      }
+    }
+  });
+  observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","aria-description","title","alt"]});
+}
+
+function switcherMarkup() {
+  const label = {"pt-BR":"Idioma da interface","es-AR":"Idioma de la interfaz","en-CA":"Interface language"}[locale];
+  const options = LOCALES.map(key => '<button type="button" role="menuitemradio" aria-checked="'+String(key===locale)+'" data-language="'+key+'">'+NAMES[key]+'</button>').join("");
+  return '<style>:host{position:fixed;top:12px;right:14px;z-index:2147482000;color-scheme:dark;font:12px system-ui;pointer-events:none}.wrap{position:relative;pointer-events:auto}.trigger{display:flex;min-height:34px;align-items:center;gap:8px;padding:0 11px;border:1px solid #ffffff38;border-radius:999px;background:#101215f2;color:#f2f2f2;font:600 10px system-ui;cursor:pointer;backdrop-filter:blur(14px)}.panel{position:absolute;top:calc(100% + 8px);right:0;width:224px;padding:9px;border:1px solid #ffffff24;border-radius:12px;background:#111416;box-shadow:0 18px 50px #0008}.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#9da8aa;font-size:9px;letter-spacing:.1em;text-transform:uppercase}.panel button{display:flex;width:100%;min-height:40px;align-items:center;justify-content:space-between;padding:0 10px;border:0;border-radius:7px;background:transparent;color:#e9eeed;font:500 11px system-ui;text-align:left;cursor:pointer}.panel button:hover,.panel button[aria-checked=true]{background:#ffffff17}.panel button[aria-checked=true]::after{content:"✓"}button:focus-visible{outline:2px solid #dce5e4;outline-offset:3px}@media(max-width:560px){:host{top:9px;right:9px}.trigger{min-height:31px;padding:0 9px}}</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="'+label+'"><span aria-hidden="true">◎</span><span data-code>'+locale+'</span></button><div class="panel" role="menu" hidden><div class="heading">'+label+'</div>'+options+'</div></div>';
+}
+function mountSwitcher() {
+  if (switcher || !document.body) return;
+  switcher = document.createElement("div");
+  switcher.className = "language-switcher-host";
+  switcher.setAttribute("data-no-translate","");
+  const root = switcher.attachShadow ? switcher.attachShadow({mode:"open"}) : switcher;
+  root.innerHTML = switcherMarkup();
+  const trigger = root.querySelector(".trigger"), panel = root.querySelector(".panel");
+  trigger.addEventListener("click",() => {
+    const opening = panel.hidden; panel.hidden = !opening; trigger.setAttribute("aria-expanded",String(opening));
+  });
+  root.querySelectorAll("[data-language]").forEach(button => button.addEventListener("click",() => {
+    void setLanguage(button.getAttribute("data-language"));
+    panel.hidden = true; trigger.setAttribute("aria-expanded","false");
+  }));
+  root.addEventListener("keydown",event => {
+    if (event.key === "Escape") { panel.hidden=true; trigger.setAttribute("aria-expanded","false"); trigger.focus(); }
+  });
+  document.addEventListener("pointerdown",event => {
+    if (!event.composedPath().includes(switcher)) { panel.hidden=true; trigger.setAttribute("aria-expanded","false"); }
+  });
+  document.body.append(switcher);
+  updateSwitcher();
+}
+function updateSwitcher() {
+  if (!switcher) return;
+  const root = switcher.shadowRoot || switcher;
+  const labels = {"pt-BR":"Idioma da interface","es-AR":"Idioma de la interfaz","en-CA":"Interface language"};
+  const trigger = root.querySelector(".trigger"), code = root.querySelector("[data-code]"), heading = root.querySelector(".heading");
+  if (trigger) trigger.setAttribute("aria-label",labels[locale]);
+  if (code) code.textContent = locale;
+  if (heading) heading.textContent = labels[locale];
+  root.querySelectorAll("[data-language]").forEach(button => button.setAttribute("aria-checked",String(button.getAttribute("data-language")===locale)));
+}
+
+async function saveRemote() {
+  try {
+    const result = await preference("PUT",locale);
+    signedIn = result.authenticated === true; syncPending = false; return true;
+  } catch { syncPending = true; return false; }
+}
+export async function setLanguage(value) {
+  const next = normaliseLanguage(value);
+  if (!next) throw new TypeError("Unsupported SOUTHSTAR language.");
+  manualVersion++;
+  locale = next;
+  persistLocal(next,"manual");
+  apply();
+  return signedIn ? saveRemote() : true;
+}
+async function reconcile(revision) {
+  const result = await preference("GET");
+  signedIn = result.authenticated === true;
+  if (!signedIn) return;
+  if (revision !== manualVersion) { await saveRemote(); return; }
+  const fromAccount = normaliseLanguage(result.language);
+  if (fromAccount) { locale=fromAccount; persistLocal(locale,"account"); apply(); }
+  else { await saveRemote(); }
+}
+async function retrySync() {
+  if (!syncPending || !navigator.onLine) return;
+  try { const state = await preference("GET"); signedIn=state.authenticated===true; if (signedIn) await saveRemote(); } catch {}
+}
+
+export function initialiseLanguage(initialCatalogs = {}) {
+  if (ready) return ready;
+  Object.assign(catalogs,initialCatalogs);
+  const stored = readLocal();
+  if (stored) locale = stored.locale;
+  const runtime = {
+    ready: Promise.resolve(),
+    getLanguage: () => locale,
+    getProduct: () => product,
+    setLanguage,
+    setProduct(name) { product=["hub","moneta","lexora"].includes(name)?name:"hub"; translateTree(document); },
+    registerCatalog(name,catalog) { catalogs[name]=catalog || {}; translateTree(document); },
+    supportedLanguages: LOCALES,
+    languageNames: NAMES,
+    translate
+  };
+  if (globalThis.window) globalThis.window.SouthstarLanguage = runtime;
+  ready = (async () => {
+    mountSwitcher();
+    observe();
+    if (!stored) {
+      try { locale=await detectLanguage(); persistLocal(locale,"detected"); }
+      catch { locale="pt-BR"; persistLocal(locale,"default"); }
+    }
+    apply();
+    const revision=manualVersion;
+    try { await reconcile(revision); } catch { syncPending=true; }
+    window.addEventListener("online",retrySync);
+    document.addEventListener("visibilitychange",() => { if (document.visibilityState==="visible") void retrySync(); });
+    window.addEventListener("storage",event => {
+      if (event.key!==KEY || !event.newValue) return;
+      try { const next=normaliseLanguage(JSON.parse(event.newValue).locale); if (next) { locale=next; apply(); } } catch {}
+    });
+    return locale;
+  })();
+  runtime.ready = ready;
+  return ready;
+}
