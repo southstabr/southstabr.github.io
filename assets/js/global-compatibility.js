@@ -1,18 +1,29 @@
 import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-i18n-v8";
 import { hubRequest } from "./shared/hub-api.js";
-import { guardPublicRoute } from "./shared/auth-routing.js";
+import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v2";
 
 const pathname = window.location.pathname;
 const product = pathname.startsWith("/dictionary/") ? "dictionary" :
   pathname.startsWith("/moneta/") ? "moneta" : "hub";
 const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
-void guardPublicRoute({
-  pathname,
-  search: window.location.search,
-  request: hubRequest,
-  replace: (destination) => window.location.replace(destination),
-  documentElement: document.documentElement
+let authRouteCheck = null;
+function verifyPublicRoute() {
+  if (!isGuardedPublicRoute(window.location.pathname, window.location.search) || authRouteCheck) return;
+  document.documentElement.dataset.authRoutePending = "true";
+  authRouteCheck = guardPublicRoute({
+    pathname: window.location.pathname,
+    search: window.location.search,
+    request: hubRequest,
+    replace: (destination) => window.location.replace(destination),
+    documentElement: document.documentElement
+  }).finally(() => { authRouteCheck = null; });
+}
+verifyPublicRoute();
+window.addEventListener("popstate", verifyPublicRoute);
+window.addEventListener("hashchange", verifyPublicRoute);
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) verifyPublicRoute();
 });
 
 const MINIMUM_USABLE_WIDTH = 320;
