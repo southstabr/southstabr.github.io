@@ -77,6 +77,7 @@ body :is(
   line-height: 1.65;
 }
 body :is(
+  small, summary, figcaption, .activity-item small, .plan-price-button span,
   .eyebrow, .stage-index, .panel-topline, .panel-note, .project-index,
   .status, .footnote-count, .about-kicker, .footer-copy, .footer-note,
   .meta, .service-status, .field-heading > span, .plan-card-state,
