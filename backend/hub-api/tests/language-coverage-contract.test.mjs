@@ -27,14 +27,14 @@ function decodeEntities(value) {
     .replace(/&#([0-9]+);/g, (_, code) => String.fromCodePoint(Number(code)));
 }
 function normalise(value) {
-  return decodeEntities(value).replace(/\\s+/g, " ").trim();
+  return decodeEntities(value).replace(/\s+/g, " ").trim();
 }
 function visibleText(html) {
   const withoutNonVisual = html
-    .replace(/<!--[\\s\\S]*?-->/g, "")
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, "")
-    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, "")
-    .replace(/<noscript\\b[^>]*>[\\s\\S]*?<\\/noscript>/gi, "");
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, "");
   return withoutNonVisual.split(/<[^>]+>/g).map(normalise).filter(value => /[A-Za-z]/.test(value));
 }
 function visibleAttributes(html) {
@@ -60,10 +60,10 @@ for (const locale of ["pt-BR", "es-AR"]) {
     const missing = [];
     for (const [page, strings] of pageStrings) {
       for (const value of strings) {
-        if (untranslatedBrandTerms.has(value) || /^\\d+(?:[\\s/.:—–-]*\\d+)*$/.test(value)) continue;
+        if (untranslatedBrandTerms.has(value) || /^\d+(?:[\s/.:—–-]*\d+)*$/.test(value)) continue;
         if (typeof catalogue[value] !== "string") missing.push(page + ": " + value);
       }
     }
-    assert.deepEqual(missing, [], "Missing " + locale + " translations:\\n" + missing.join("\\n"));
+    assert.deepEqual(missing, [], "Missing " + locale + " translations:\n" + missing.join("\n"));
   });
 }
