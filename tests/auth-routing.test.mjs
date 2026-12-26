@@ -45,7 +45,7 @@ test("redirects authenticated visitors only after the session endpoint confirms 
     search: "",
     request: async path => {
       assert.equal(path, "/auth/me");
-      return { user: { id: "u1", username: "person" }, access: { status: "active" } };
+      return { user: { id: "u1", username: "person" }, access: { status: "renewal_due" } };
     },
     replace: path => destinations.push(path),
     documentElement: root
@@ -54,6 +54,23 @@ test("redirects authenticated visitors only after the session endpoint confirms 
   assert.deepEqual(destinations, ["/dashboard/"]);
   assert.equal(root.dataset.authRouteStatus, "authenticated");
   assert.equal("authRoutePending" in root.dataset, false);
+});
+
+test("does not redirect while session initialisation is still pending", async () => {
+  let resolveSession;
+  const destinations = [];
+  const root = { dataset: { authRoutePending: "true" } };
+  const pending = guardPublicRoute({
+    pathname: "/account/",
+    request: () => new Promise(resolve => { resolveSession = resolve; }),
+    replace: path => destinations.push(path),
+    documentElement: root
+  });
+  assert.deepEqual(destinations, []);
+  assert.equal(root.dataset.authRoutePending, "true");
+  resolveSession({ user: { id: "u1", username: "person" }, access: { status: "renewal_due" } });
+  assert.equal(await pending, "redirected");
+  assert.deepEqual(destinations, ["/dashboard/"]);
 });
 
 test("allows anonymous visitors and treats expired sessions as unauthenticated", async () => {
