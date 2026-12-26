@@ -65,8 +65,16 @@ function normalisePathname(value) {
 
 const LANGUAGE_SWITCHER_ROUTES = new Set(["/", "/dashboard", "/account", "/register"]);
 
-export function isLanguageSwitcherRoute(pathname = globalThis.location?.pathname || "/") {
-  return LANGUAGE_SWITCHER_ROUTES.has(normalisePathname(pathname));
+export function isLanguageSwitcherRoute(
+  pathname = globalThis.location?.pathname || "/",
+  search = globalThis.location?.search || ""
+) {
+  const route = normalisePathname(pathname);
+  if (route === "/account") {
+    const params = new URLSearchParams(String(search || "").replace(/^\\?/, ""));
+    if (["pending", "return"].includes(params.get("payment"))) return false;
+  }
+  return LANGUAGE_SWITCHER_ROUTES.has(route);
 }
 
 export function resolveInitialLanguage(storedLocale, environment = globalThis) {
@@ -234,7 +242,7 @@ function switcherMarkup() {
   return '<style>:host{position:fixed;top:calc(var(--topbar-height,0px) + 12px);right:14px;z-index:2147482000;color-scheme:dark;font:13px system-ui;pointer-events:none}:host(.is-inline){position:relative;inset:auto;z-index:10;display:inline-flex;flex:0 0 auto;align-self:center}.wrap{position:relative;pointer-events:auto}.trigger{display:flex;min-width:108px;min-height:36px;align-items:center;justify-content:center;gap:8px;padding:0 10px;border:1px solid #ffffff40;border-radius:2px;background:#101215;color:#e9eeed;font:650 11px/1.25 system-ui;white-space:nowrap;cursor:pointer}.trigger:hover{border-color:#ffffffa0;background:#1b2024}.panel{position:absolute;top:calc(100% + 8px);right:0;width:min(236px,calc(100vw - 24px));padding:9px;border:1px solid #ffffff30;border-radius:3px;background:#111416;box-shadow:0 18px 50px #0008}.panel[hidden]{display:none}.heading{padding:7px 9px 9px;color:#aab4b7;font-size:11px;letter-spacing:.07em;text-transform:uppercase}.panel button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#e9eeed;font:500 13px/1.3 system-ui;text-align:left;white-space:normal;cursor:pointer}.panel button:hover,.panel button[aria-checked=true]{background:#ffffff17}.panel button[aria-checked=true]::after{content:"✓";flex:0 0 auto}button:focus-visible{outline:2px solid #dce5e4;outline-offset:3px}@media(max-width:560px){:host(:not(.is-inline)){top:8px;right:8px}.trigger{min-width:104px;min-height:36px;padding:0 9px;font-size:11px}}</style><div class="wrap"><button class="trigger" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="'+label+'"><span aria-hidden="true">◎</span><span data-code>'+locale+'</span></button><div class="panel" role="menu" hidden><div class="heading">'+label+'</div>'+options+'</div></div>';
 }
 function syncSwitcherRoute() {
-  if (!isLanguageSwitcherRoute(window.location.pathname)) {
+  if (!isLanguageSwitcherRoute(window.location.pathname, window.location.search)) {
     switcher?.remove();
     switcher = null;
     return;
