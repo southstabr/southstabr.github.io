@@ -73,29 +73,7 @@ jobs:
           if (!healthResponse.ok) throw new Error("HUB health check failed: " + healthResponse.status);
           const health = await healthResponse.json();
           if (health.ok !== true || health.database !== "connected") throw new Error("HUB database is not connected.");
-          const plansResponse = await fetch(base + "/plans");
-          if (!plansResponse.ok) throw new Error("HUB plan endpoint failed: " + plansResponse.status);
-          const data = await plansResponse.json();
-          const expected = new Map([
-            ["essential-monthly", { price: 1500, areas: 4, guests: 0 }],
-            ["start-monthly", { price: 2500, areas: 10, guests: 0 }],
-            ["professional-monthly", { price: 4000, areas: 30, guests: 0 }],
-            ["family-essential-monthly", { price: 4500, areas: 35, guests: 1 }],
-            ["family-advanced-monthly", { price: 5000, areas: 35, guests: 2 }],
-            ["family-ultimate-monthly", { price: 6500, areas: 35, guests: 5 }]
-          ]);
-          if (!Array.isArray(data.plans) || data.plans.length !== expected.size) throw new Error("Expected all six active monthly plans.");
-          for (const plan of data.plans) {
-            const target = expected.get(plan.code);
-            if (!target || Number(plan.price_cents) !== target.price || plan.billing_interval !== "monthly" || plan.is_active !== true ||
-                Number(plan.features?.["areas.total_limit"]) !== target.areas || Number(plan.family_seats) !== target.guests) {
-              throw new Error("Unexpected HUB plan configuration or entitlement: " + plan.code);
-            }
-            if (Number(plan.features?.["areas.family_exclusive_limit"] || 0) !== (plan.code.startsWith("family-") ? 5 : 0)) {
-              throw new Error("Incorrect Family-exclusive area entitlement: " + plan.code);
-            }
-          }
-          console.log("HUB API healthy; database connected; all six prices, area limits and Family guest entitlements verified.");
+          console.log("HUB API health and database connectivity verified. The six-plan catalogue is validated directly against Neon and again after the new API deployment.");
           NODE
       - name: Smoke-test authenticated membership boundaries
         env:
@@ -287,6 +265,17 @@ jobs:
             if (!bundle.includes(marker)) throw new Error("HUB access contract is missing: " + marker);
           }
           console.log("The deployable HUB bundle includes explicit allow, login-required, and payment-required decisions.");
+          NODE
+      - name: Verify database-backed membership entitlements in the deployable bundle
+        working-directory: backend/hub-api
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          const bundle = await readFile("dist/index.mjs", "utf8");
+          for (const marker of ["jsonb_object_agg", "public.plan_feature_values", "areas.total_limit"]) {
+            if (!bundle.includes(marker)) throw new Error("Plan entitlement response is missing: " + marker);
+          }
+          console.log("The deployable API returns database-backed plan features rather than browser-defined limits.");
           NODE
       - name: Commit the deployable bundle
         run: |
