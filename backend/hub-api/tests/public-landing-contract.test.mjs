@@ -20,6 +20,7 @@ test("the public landing page remains stable for signed-in and signed-out visito
 
 const accountScript = await readFile(new URL("../../../assets/js/account.js", import.meta.url), "utf8");
 const dashboardScript = await readFile(new URL("../../../assets/js/dashboard.js", import.meta.url), "utf8");
+const registrationScript = await readFile(new URL("../../../assets/js/register/main.js", import.meta.url), "utf8");
 const responsiveStyles = await readFile(new URL("../../../assets/css/adaptive-layout.css", import.meta.url), "utf8");
 
 test("the sign-in page does not redirect or replace its form during initial loading", () => {
@@ -38,4 +39,12 @@ test("responsive layout is decided by CSS media queries before JavaScript runs",
   assert.ok(!responsiveStyles.includes("data-layout-profile"));
   assert.ok(responsiveStyles.includes("@media(max-width:699.98px)"));
   assert.ok(responsiveStyles.includes("@media(min-width:700px) and (max-width:1079.98px)"));
+});
+
+test("the registration page does not replace itself during initial loading", () => {
+  assert.ok(!registrationScript.includes('hubRequest("/auth/me")'));
+  assert.ok(!registrationScript.includes("location.replace"));
+  assert.ok(!registrationScript.includes('setProduct("hub")'));
+  assert.ok(registrationScript.includes("bindRegistrationForm();"));
+  assert.ok(registrationScript.includes("loadPlans()"));
 });
