@@ -231,7 +231,7 @@ try {
     const page = await openPage({ authenticated: true });
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
-    for (const width of [1440, 1024, 768, 390, 320]) {
+    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const dimensions = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -260,7 +260,7 @@ try {
     const page = await openPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(origin + "/register/");
     await page.locator(".plan-card").first().waitFor();
-    for (const width of [1440, 1024, 768, 390, 320]) {
+    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const layout = await page.locator(".registration-grid").evaluate(element => {
         const plans = element.querySelector(".registration-plans").getBoundingClientRect();
