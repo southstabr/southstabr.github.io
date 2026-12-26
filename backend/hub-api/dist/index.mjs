@@ -6189,8 +6189,10 @@ function createRenewalHandler(dependencies) {
 var scrypt = promisify(scryptCallback);
 var pool = new On({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
 pool.on("error", (error) => console.error("[hub-api] database client error", error.message));
+var contentPool = new Pool({ connectionString: process.env.CONTENT_DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
+contentPool.on("error", (error) => console.error("[hub-api] content database client error", error.message));
 var ALLOWED_ORIGIN = "https://southstabr.github.io";
-var SESSION_DAYS = 30;
+var SESSION_DAYS = 365;
 var SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
 var PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 var INFINITEPAY_API = "https://api.checkout.infinitepay.io";
@@ -6207,7 +6209,7 @@ function json(body, status = 200, origin = null, extraHeaders = {}) {
   if (origin === ALLOWED_ORIGIN) {
     headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN;
     headers["Access-Control-Allow-Credentials"] = "true";
-    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
     headers["Access-Control-Max-Age"] = "600";
   }
@@ -6223,12 +6225,12 @@ function originOf(req) {
 function usernameOf(value) {
   return typeof value === "string" ? value.trim() : "";
 }
-async function bodyOf(req) {
+async function bodyOf(req, maxLength = 1e4) {
   if (!(req.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
     throw Object.assign(new Error("Content-Type must be application/json."), { status: 415 });
   }
   const raw = await req.text();
-  if (raw.length > 1e4) throw Object.assign(new Error("Request body is too large."), { status: 413 });
+  if (raw.length > maxLength) throw Object.assign(new Error("Request body is too large."), { status: 413 });
   try {
     return JSON.parse(raw);
   } catch {
@@ -6278,7 +6280,7 @@ async function identity(req) {
 async function createPersistentSession(userId) {
   const token = randomBytes(32).toString("base64url");
   await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '365 days')",
     [userId, digest(token)]
   );
   return token;
@@ -6303,7 +6305,7 @@ async function getSessionForRequest(req) {
 }
 async function extendSession(sessionId) {
   await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '30 days' WHERE id=$1 AND revoked_at IS NULL",
+    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL",
     [sessionId]
   );
 }
@@ -6331,44 +6333,132 @@ async function clearLoginFailures(key) {
 }
 var HUB_LOGIN_URL = "https://southstabr.github.io/account/";
 var HUB_RENEWAL_URL = "https://southstabr.github.io/renewal/";
+async function refreshUserSession(req, user) {
+  await pool.query(
+    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL",
+    [user.session_id]
+  );
+  const token = sessionToken(req);
+  return token ? { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) } : {};
+}
+
 async function checkSystemAccess(req, origin) {
   const body = await bodyOf(req);
   const systemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
   if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode)) {
-    return json({
-      authorized: false,
-      reason: "invalid_system",
-      message: "The requested SOUTHSTAR product is invalid."
-    }, 400, origin);
+    return json({ authorized: false, reason: "invalid_system", message: "The requested SOUTHSTAR product is invalid." }, 400, origin);
   }
   const user = await identity(req);
   if (!user) {
-    return json({
-      authorized: false,
-      reason: "login_required",
-      redirectUrl: HUB_LOGIN_URL,
-      message: "Sign in to SOUTHSTAR HUB to continue."
-    }, 401, origin);
+    return json({ authorized: false, reason: "login_required", redirectUrl: HUB_LOGIN_URL, message: "Sign in to SOUTHSTAR HUB to continue." }, 401, origin);
   }
+  const sessionHeaders = await refreshUserSession(req, user);
   const access = await pool.query(
     "SELECT s.code,s.name,sub.current_period_end FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
     [systemCode, user.id]
   );
   if (!access.rowCount) {
-    return json({
-      authorized: false,
-      reason: "payment_required",
-      redirectUrl: HUB_RENEWAL_URL,
-      message: "Your monthly SOUTHSTAR membership needs to be renewed."
-    }, 403, origin);
+    return json({ authorized: false, reason: "payment_required", redirectUrl: HUB_RENEWAL_URL, message: "Your SOUTHSTAR membership needs to be renewed." }, 403, origin, sessionHeaders);
   }
   return json({
     authorized: true,
     reason: "membership_active",
     system: { code: access.rows[0].code, name: access.rows[0].name },
     validUntil: access.rows[0].current_period_end
-  }, 200, origin);
+  }, 200, origin, sessionHeaders);
 }
+
+async function readContentDocument(req, origin, productCode) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const result = await contentPool.query(
+    "SELECT schema_version,revision,payload,updated_at FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' LIMIT 1",
+    [user.id, productCode]
+  );
+  const row = result.rows[0];
+  return json({
+    ok: true,
+    document: row ? {
+      schemaVersion: Number(row.schema_version),
+      revision: Number(row.revision),
+      payload: row.payload,
+      updatedAt: row.updated_at
+    } : null
+  }, 200, origin, sessionHeaders);
+}
+
+async function writeContentDocument(req, origin, productCode) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const body = await bodyOf(req, 4 * 1024 * 1024);
+  const payload = body && typeof body.payload === "object" && body.payload !== null && !Array.isArray(body.payload)
+    ? body.payload : null;
+  const schemaVersion = Number.isInteger(body?.schemaVersion) && body.schemaVersion > 0 ? body.schemaVersion : 1;
+  const expectedRevision = body?.expectedRevision;
+  if (!payload || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+    return json({ error: "invalid_content_document", message: "A content object and expected revision are required." }, 400, origin, sessionHeaders);
+  }
+  if (JSON.stringify(payload).length > 3_800_000) {
+    return json({ error: "content_too_large", message: "This workspace is too large to synchronise in one request." }, 413, origin, sessionHeaders);
+  }
+  const client = await contentPool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))", [user.id, productCode]);
+    const currentResult = await client.query(
+      "SELECT schema_version,revision,payload,updated_at FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' FOR UPDATE",
+      [user.id, productCode]
+    );
+    const current = currentResult.rows[0] || null;
+    if (!current && expectedRevision !== 0) {
+      await client.query("ROLLBACK");
+      return json({ error: "content_revision_conflict", currentRevision: 0, message: "The server copy changed. Your local copy has been preserved." }, 409, origin, sessionHeaders);
+    }
+    if (current && Number(current.revision) !== expectedRevision) {
+      await client.query("ROLLBACK");
+      return json({ error: "content_revision_conflict", currentRevision: Number(current.revision), message: "The server copy changed elsewhere. Your local copy has been preserved." }, 409, origin, sessionHeaders);
+    }
+    let saved;
+    if (!current) {
+      const inserted = await client.query(
+        "INSERT INTO public.content_documents(user_id,product_code,document_key,schema_version,revision,payload) VALUES($1,$2,'workspace',$3,1,$4::jsonb) RETURNING revision,updated_at",
+        [user.id, productCode, schemaVersion, JSON.stringify(payload)]
+      );
+      saved = inserted.rows[0];
+    } else {
+      await client.query(
+        "INSERT INTO public.content_document_revisions(user_id,product_code,document_key,revision,schema_version,payload) VALUES($1,$2,'workspace',$3,$4,$5::jsonb) ON CONFLICT DO NOTHING",
+        [user.id, productCode, Number(current.revision), Number(current.schema_version), JSON.stringify(current.payload)]
+      );
+      const updated = await client.query(
+        "UPDATE public.content_documents SET schema_version=$3,revision=revision+1,payload=$4::jsonb,updated_at=NOW() WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' AND revision=$5 RETURNING revision,updated_at",
+        [user.id, productCode, schemaVersion, JSON.stringify(payload), expectedRevision]
+      );
+      if (!updated.rowCount) {
+        await client.query("ROLLBACK");
+        return json({ error: "content_revision_conflict", message: "The server copy changed during this save. Your local copy has been preserved." }, 409, origin, sessionHeaders);
+      }
+      saved = updated.rows[0];
+    }
+    await client.query(
+      "DELETE FROM public.content_document_revisions WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' AND revision NOT IN (SELECT revision FROM public.content_document_revisions WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' ORDER BY revision DESC LIMIT 20)",
+      [user.id, productCode]
+    );
+    await client.query("COMMIT");
+    return json({ ok: true, revision: Number(saved.revision), updatedAt: saved.updated_at }, 200, origin, sessionHeaders);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    if (error.code === "23505") {
+      return json({ error: "content_revision_conflict", message: "Another device created this workspace first. Your local copy has been preserved." }, 409, origin, sessionHeaders);
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function plans(origin) {
   const result = await pool.query(
     "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
@@ -6462,7 +6552,7 @@ async function me(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
   const activeToken = sessionToken(req);
-  await pool.query("UPDATE public.sessions SET expires_at=NOW()+INTERVAL '30 days' WHERE id=$1 AND revoked_at IS NULL", [user.session_id]);
+  await pool.query("UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL", [user.session_id]);
   const access = await pool.query(
     "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=$1 AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
     [user.id]
@@ -6524,7 +6614,7 @@ var index_default = {
       if (!origin) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: {
         "Access-Control-Allow-Origin": origin,
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type, Authorization",
         "Access-Control-Allow-Credentials": "true",
         "Access-Control-Max-Age": "600",
@@ -6538,6 +6628,10 @@ var index_default = {
         await pool.query("SELECT 1");
         return json({ ok: true, service: "SOUTHSTAR HUB API", database: "connected", payments: "infinitepay" }, 200, origin);
       }
+      if (req.method === "GET" && path === "/content/moneta") return await readContentDocument(req, origin, "MONETA");
+      if (req.method === "PUT" && path === "/content/moneta") return await writeContentDocument(req, origin, "MONETA");
+      if (req.method === "GET" && path === "/content/dictionary") return await readContentDocument(req, origin, "DICTIONARY");
+      if (req.method === "PUT" && path === "/content/dictionary") return await writeContentDocument(req, origin, "DICTIONARY");
       if (req.method === "POST" && path === "/access/check") return await checkSystemAccess(req, origin);
       if (req.method === "GET" && path === "/plans") return await plans(origin);
       if (req.method === "POST" && path === "/checkout/create") return await createCheckout(req, origin);
