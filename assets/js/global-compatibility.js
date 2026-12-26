@@ -68,14 +68,8 @@ function updateAdaptiveProfile() {
   }
 }
 
-let viewportFramePending = false;
 function scheduleAdaptiveProfile() {
-  if (viewportFramePending) return;
-  viewportFramePending = true;
-  window.requestAnimationFrame(() => {
-    viewportFramePending = false;
-    updateAdaptiveProfile();
-  });
+  updateAdaptiveProfile();
 }
 
 updateAdaptiveProfile();

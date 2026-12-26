@@ -1,76 +1,64 @@
-/* Registration layout. Catalogue, prices and checkout rules remain API-owned. */
-.register-shell { width:min(calc(100% - 3rem),90rem); }
-.register-stage { display:block; width:100%; max-width:1320px; margin:clamp(40px,7vh,76px) auto 42px; padding:0; border:0; background:transparent; box-shadow:none; }
-.register-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; margin-bottom:22px; }
-.register-heading>div { padding-left:22px; border-left:2px solid #b9c6bf; }
-.register-heading .stage-index { margin-bottom:9px; }
-.register-heading h1 { margin:0; color:#f0f3f0; font-size:clamp(2.25rem,4.2vw,3.5rem); line-height:1.05; letter-spacing:-.075em; }
-.register-panel { width:100%; max-width:none; justify-self:stretch; padding:clamp(20px,3vw,34px); border:1px solid rgba(237,243,239,.15); background:rgba(10,13,16,.88); box-shadow:0 28px 80px rgba(0,0,0,.18); }
-.register-panel form { margin-top:22px; }
-.register-panel fieldset { display:block; width:100%; }
-.registration-grid { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(260px,.88fr); gap:clamp(22px,3vw,40px); align-items:start; }
-.registration-plans,.registration-fields { min-width:0; }
-.registration-plans { padding:clamp(16px,2vw,24px); border:1px solid rgba(237,243,239,.1); background:rgba(255,255,255,.025); }
-.registration-fields { display:flex; flex-direction:column; gap:0; padding:clamp(16px,2vw,24px); border:1px solid rgba(237,243,239,.1); background:rgba(3,6,8,.38); }
-.registration-fields label:first-child { margin-top:0; }
-.registration-fields label:not(:first-child) { margin-top:17px; }
-.registration-fields input { min-height:48px; }
-.register-panel .field-heading { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; }
-.register-panel .field-heading .field-label { color:#e2e9e4; font:700 1rem/1.4 var(--font); }
-.register-panel .field-heading>span:not(.field-label) { color:#a1ada7; font:500 .72rem/1.45 var(--mono); letter-spacing:.045em; }
-.register-panel .plan-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px; align-items:stretch; margin-top:16px; }
-.register-panel .plan-card { display:flex; min-width:0; min-height:0; height:100%; flex-direction:column; align-items:stretch; gap:0; padding:17px; border:1px solid rgba(237,243,239,.15); background:rgba(8,12,14,.74); transition:border-color .18s ease,background .18s ease; }
-.register-panel .plan-card:hover { border-color:rgba(237,243,239,.4); transform:none; }
-.register-panel .plan-card.is-family-plan { border-color:rgba(214,224,228,.34); background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.02)); }
-.register-panel .plan-card.is-selected { border-color:#dce7df; background:rgba(211,226,216,.1); box-shadow:inset 0 0 0 1px rgba(220,231,223,.12); }
-.register-panel .plan-card-top { display:flex; align-items:flex-start; gap:9px; }
-.register-panel .plan-select { display:flex; flex:1 1 auto; min-width:0; min-height:42px; align-items:center; justify-content:space-between; gap:10px; padding:0; border:0; background:transparent; color:#eef2ee; font:inherit; text-align:left; cursor:pointer; }
-.register-panel .plan-card-title { display:flex; min-width:0; flex-direction:column; align-items:flex-start; gap:3px; overflow-wrap:anywhere; }
-.register-panel .plan-card-title strong { color:#f0f3f0; font-size:1rem; line-height:1.3; letter-spacing:-.025em; }
-.register-panel .plan-card-state { color:#a4b0aa; font:600 .68rem/1.45 var(--mono); letter-spacing:.045em; }
-.register-panel .plan-selection-label { margin-left:auto; color:#9eaaa4; font:600 .65rem/1.4 var(--mono); letter-spacing:.04em; white-space:nowrap; }
-.register-panel .plan-selection-indicator { display:grid; flex:0 0 22px; width:22px; height:22px; place-items:center; border:1px solid rgba(237,243,239,.32); border-radius:50%; color:#111815; }
-.register-panel .plan-select[aria-pressed="true"] .plan-selection-indicator { border-color:#e5eee7; background:#e5eee7; }
-.register-panel .plan-select[aria-pressed="true"] .plan-selection-indicator::after { content:"✓"; font-size:13px; font-weight:800; }
-.register-panel .plan-card-price { display:flex; align-items:baseline; flex-wrap:wrap; gap:6px; margin-top:15px; color:#f1f4f1; }
-.register-panel .plan-card-price strong { font-size:clamp(1.55rem,2.5vw,2rem); line-height:1.15; letter-spacing:-.055em; }
-.register-panel .plan-card-price small { color:#aeb9b3; font-size:.78rem; line-height:1.4; }
-.register-panel .plan-card-details-inline { margin-top:10px; }
-.register-panel .plan-card-desc { margin:0; color:#b2bdb7; font-size:.88rem; line-height:1.6; }
-.register-panel .plan-card-meta { margin:9px 0 0; color:#aeb9b3; font:500 .7rem/1.55 var(--mono); letter-spacing:.025em; }
-.register-panel .plan-card-foot { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; margin-top:15px; padding-top:11px; border-top:1px solid rgba(237,243,239,.12); color:#adb9b2; font:500 .7rem/1.5 var(--mono); }
-.register-panel .plan-card-foot strong { color:#eef3ee; font:700 .75rem/1.5 var(--font); }
-.register-panel .plan-help-button { display:none; flex:0 0 38px; width:38px; height:38px; place-items:center; padding:0; border:1px solid rgba(237,243,239,.28); border-radius:50%; background:rgba(255,255,255,.04); color:#edf2ee; font:700 1rem/1 var(--font); cursor:pointer; }
-.register-panel .plan-help-button:hover,.register-panel .plan-help-button[aria-expanded="true"] { border-color:#dce7df; background:rgba(211,226,216,.12); }
-.plan-details-popover { position:fixed; z-index:10020; width:min(360px,calc(100vw - 24px)); max-width:calc(100vw - 24px); max-height:min(420px,60dvh); overflow:auto; overscroll-behavior:contain; padding:17px; border:1px solid rgba(237,243,239,.2); background:#101619; color:#eef2ee; box-shadow:0 22px 65px rgba(0,0,0,.48); scrollbar-width:thin; }
-.plan-details-popover[hidden] { display:none !important; }
-.plan-details-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid rgba(237,243,239,.12); }
-.plan-details-heading h2 { margin:0; color:#eef2ee; font-size:1rem; line-height:1.35; letter-spacing:-.025em; }
-.plan-details-close { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; padding:0; border:1px solid rgba(237,243,239,.18); background:transparent; color:#e8efea; font-size:1.35rem; cursor:pointer; }
-.plan-details-name { display:block; margin-top:14px; font-size:1.05rem; }
-.plan-details-price { margin:5px 0 12px; color:#e6ede7; font-weight:800; }
-.plan-details-description { margin:0; color:#b7c2bb; font-size:.9rem; line-height:1.65; }
-.plan-details-facts { margin:14px 0 0; }
-.plan-details-facts>div { display:flex; justify-content:space-between; gap:16px; padding:10px 0; border-top:1px solid rgba(237,243,239,.09); }
-.plan-details-facts dt { color:#aab6ae; font:600 .68rem/1.5 var(--mono); }
-.plan-details-facts dd { margin:0; color:#f0f4ef; font-weight:700; text-align:right; }
-.register-panel .terms-consent { display:flex; align-items:flex-start; gap:11px; margin:22px 0 0; color:#c2ccc6; font-size:.95rem; line-height:1.65; cursor:pointer; }
-.register-panel .terms-consent input { width:20px; height:20px; min-width:20px; flex:0 0 20px; margin:2px 0 0; accent-color:#dce6de; }
-.register-panel .terms-consent a { color:#f1f4f1; text-decoration:underline; text-underline-offset:4px; }
-.register-panel .submit-button { min-height:54px; margin-top:24px; }
-.register-panel .panel-note { margin-top:22px; }
-.register-panel .plans-loading { color:#b4c0b9; font-size:.95rem; line-height:1.7; }
-@media(max-width:1000px) { .register-panel .registration-grid { grid-template-columns:minmax(0,1fr); } }
-@media(max-width:760px) {
-  .register-panel .plan-grid { grid-template-columns:minmax(0,1fr); }
-  .register-panel .plan-card { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:5px 12px; padding:13px 14px; }
-  .register-panel .plan-card-top { display:contents; }
-  .register-panel .plan-select { grid-column:1; grid-row:1; min-height:40px; }
-  .register-panel .plan-help-button { display:grid; grid-column:2; grid-row:1 / span 2; }
-  .register-panel .plan-card-price { grid-column:1; grid-row:2; margin-top:2px; }
-  .register-panel .plan-card-price strong { font-size:1.55rem; }
-  .register-panel .plan-card-details-inline,.register-panel .plan-card-foot { display:none; }
-  .register-panel .plan-selection-label { font-size:.6rem; }
-}
-@media(max-width:420px) { .register-panel .plan-selection-label { display:none; } }
-@media(prefers-reduced-motion:reduce) { .register-panel .plan-card { transition:none; } }
+.register-shell{width:min(100% - 48px,1120px)}
+.register-header{padding-bottom:2px}
+.register-header .back-link{color:#d7dde0;font-weight:700}
+.register-stage{display:block;width:100%;margin:clamp(40px,7vh,76px) auto 42px;padding:0;border:0;background:transparent;box-shadow:none}
+.register-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}
+.register-heading .stage-index{margin-bottom:8px}
+.register-heading h1{margin:0;font-size:clamp(30px,4.2vw,48px);line-height:1.05;letter-spacing:-.07em;font-weight:650}
+.register-panel{width:100%;max-width:none;justify-self:stretch;padding:clamp(18px,3vw,30px);background:rgba(10,13,16,.82);border-color:rgba(255,255,255,.13)}
+.register-panel form{margin-top:18px}
+.register-panel fieldset{display:block}
+.registration-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(260px,.95fr);gap:clamp(22px,4vw,50px);align-items:start}
+.registration-plans,.registration-fields{min-width:0}
+.registration-fields{display:flex;flex-direction:column}
+.registration-fields label:first-child{margin-top:0}
+.registration-fields input{min-height:48px}
+.register-panel .plan-grid{margin-top:13px}
+.register-panel .plan-card{min-height:175px;padding:15px}
+.register-panel .plan-card-title{align-items:center}
+.register-panel .plan-card-price{margin-top:18px;font-size:clamp(20px,2.4vw,28px)}
+.register-panel .plan-card-desc{min-height:36px;font-size:9px}
+.register-panel .plan-card-foot{margin-top:16px;padding-top:12px}
+.register-panel .field-heading label{margin:0}
+.register-panel .submit-button{margin-top:22px;min-height:51px}
+.register-panel .panel-note{margin-top:22px}
+.register-signin-mobile{display:none}
+
+.register-panel .field-heading .field-label{color:#c2c9ce;font:700 10px var(--font);letter-spacing:0}
+.register-panel .field-heading>span:not(.field-label){color:#859099;font:7px var(--mono);letter-spacing:.09em}
+
+.registration-fields{gap:0}
+.registration-fields label:not(:first-child){margin-top:15px}
+.registration-fields input{min-height:46px}
+
+.register-panel .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px;align-items:stretch}
+.register-panel .plan-card{width:100%;height:100%;text-align:left}
+.register-panel .plan-card.is-family-plan{border-color:rgba(214,224,228,.34);background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+.terms-consent{display:flex;align-items:flex-start;gap:11px;margin:20px 0 0;color:#aeb8be;font-size:10px;line-height:1.7;cursor:pointer}
+.terms-consent input{width:17px;height:17px;flex:0 0 17px;margin:1px 0 0;accent-color:#e4e8e7}
+.terms-consent a{color:#f0f3f2;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:720px){.register-panel .plan-grid{grid-template-columns:1fr}.terms-consent{font-size:10px}}
+
+.register-panel .plan-card-meta{display:block;margin-top:8px;color:#aeb8bd;font:8px/1.5 "DM Mono",monospace;letter-spacing:.04em}
+
+/* Registration grid integrity: content quality takes precedence over density. */
+#register-fields,.register-panel,.registration-grid,.registration-plans,.registration-fields,.register-panel .plan-grid,.register-panel .plan-card{box-sizing:border-box;min-width:0;max-width:100%}
+#register-fields{width:100%}
+.register-panel .registration-grid{grid-template-columns:minmax(0,1.12fr) minmax(min(100%,17rem),.88fr);align-items:start}
+.register-panel .plan-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px}
+.register-panel .plan-card{display:flex;min-height:0;height:100%;width:100%;flex-direction:column;align-items:stretch;gap:0;padding:clamp(14px,2cqi,20px);overflow-wrap:break-word;word-break:normal;hyphens:auto;text-align:start}
+.register-panel .plan-card>*{min-width:0;max-width:100%}
+.register-panel .plan-card-title{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;white-space:normal;overflow-wrap:break-word;word-break:normal}
+.register-panel .plan-card-title strong{min-width:0;max-width:100%;font-size:1rem;line-height:1.35;letter-spacing:normal}
+.register-panel .plan-card-state{max-width:100%;font:600 .7rem/1.45 var(--mono);letter-spacing:.045em;white-space:normal;overflow-wrap:break-word}
+.register-panel .plan-card-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;margin-top:16px;font-size:clamp(1.55rem,2.8vw,2.1rem);line-height:1.15;letter-spacing:-.045em;white-space:normal}
+.register-panel .plan-card-price small{font-size:.78rem;line-height:1.4;letter-spacing:normal;white-space:nowrap}
+.register-panel .plan-card-desc{min-height:0;margin:10px 0;color:#b2bdb7;font-size:.9rem;line-height:1.6;overflow-wrap:break-word;word-break:normal}
+.register-panel .plan-card-meta{margin-top:8px;font:500 .72rem/1.55 var(--mono);letter-spacing:.025em;white-space:normal;overflow-wrap:break-word}
+.register-panel .plan-card-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-top:16px;padding-top:12px;font:500 .72rem/1.5 var(--mono);letter-spacing:.035em}
+.register-panel .plan-card-foot strong{font:750 .8rem/1.4 var(--font);white-space:normal}
+.register-panel .field-heading{align-items:flex-start;flex-wrap:wrap;gap:6px 12px}
+.register-panel .field-heading .field-label{font-size:1rem;line-height:1.4}
+.register-panel .field-heading>span:not(.field-label){font:500 .72rem/1.45 var(--mono);letter-spacing:.045em}
+@media(max-width:900px){.register-panel .registration-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.register-panel .plan-grid{grid-template-columns:minmax(0,1fr)}.register-panel .plan-card{width:100%;min-height:0}}

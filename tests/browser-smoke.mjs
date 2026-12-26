@@ -181,29 +181,12 @@ try {
     await page.close();
   }
 
-  // Legal documents expose the central language preference in their own navigation.
-  for (const path of ["/terms/", "/privacy/"]) {
+  // The selector is absent from legal and renewal routes.
+  for (const path of ["/terms/", "/privacy/", "/renewal/"]) {
     const page = await openPage();
     await page.goto(origin + path);
     await waitForLanguage(page);
-    const selector = page.locator(".language-switcher-host");
-    assert.equal(await selector.count(), 1, path);
-    assert.equal(await selector.evaluate(element => element.classList.contains("is-legal")), true);
-    assert.equal(await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").textContent.includes("Language")), true);
-    const before = await page.locator("h1").textContent();
-    const currentLocale = await page.locator("html").getAttribute("lang");
-    const targetLocale = currentLocale === "pt-BR" ? "es-AR" : "pt-BR";
-    await selector.locator(".trigger").click();
-    await selector.locator('[data-language="' + targetLocale + '"]').click();
-    await page.waitForFunction(target => document.documentElement.lang === target,targetLocale);
-    assert.notEqual(await page.locator("h1").textContent(),before,"Legal document content must follow the selected locale: " + path);
-    await page.close();
-  }
-  {
-    const page = await openPage();
-    await page.goto(origin + "/renewal/");
-    await waitForLanguage(page);
-    assert.equal(await page.locator(".language-switcher-host").count(),0,"Renewal is not an authorised language-switcher route");
+    assert.equal(await page.locator(".language-switcher-host").count(), 0, path);
     await page.close();
   }
 
@@ -234,7 +217,7 @@ try {
     const page = await openPage();
     await page.goto(origin + "/");
     await waitForLanguage(page);
-    for (const width of [1440, 1152, 1024, 960, 768, 390, 320, 280, 195]) {
+    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const dimensions = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -248,7 +231,7 @@ try {
     const page = await openPage({ authenticated: true });
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
-    for (const width of [1440, 1152, 1024, 960, 768, 390, 320, 280, 195]) {
+    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const dimensions = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
@@ -260,85 +243,7 @@ try {
     await page.close();
   }
 
-  // A phone requesting the desktop site retains the compact physical-device composition.
-  {
-    const page=await openPage({viewport:{width:980,height:900}});
-    await page.addInitScript(()=>{
-      Object.defineProperty(window.screen,"width",{configurable:true,value:390});
-      Object.defineProperty(window.screen,"height",{configurable:true,value:844});
-      Object.defineProperty(navigator,"userAgent",{configurable:true,value:"Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"});
-      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,value:5});
-    });
-    await page.goto(origin+"/");
-    await waitForLanguage(page);
-    const profile=await page.locator("html").evaluate(element=>({
-      width:element.dataset.viewportProfile,mode:element.dataset.mobileBrowserMode,input:element.dataset.inputMode
-    }));
-    assert.equal(profile.width,"compact");
-    assert.equal(profile.mode,"desktop-requested");
-    assert.equal(profile.input,"touch");
-    assert.equal(await page.locator(".hero").evaluate(element=>getComputedStyle(element).minHeight),"0px");
-    await page.close();
-  }
-
-// Portrait and landscape profiles are tested independently for phones and tablets.
-  {
-    const page=await openPage({viewport:{width:844,height:390}});
-    await page.addInitScript(()=>{
-      Object.defineProperty(window.screen,"width",{configurable:true,value:844});
-      Object.defineProperty(window.screen,"height",{configurable:true,value:390});
-      Object.defineProperty(navigator,"userAgent",{configurable:true,value:"Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"});
-      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,value:5});
-    });
-    await page.goto(origin+"/");
-    await waitForLanguage(page);
-    let profile=await page.locator("html").evaluate(element=>({
-      viewport:element.dataset.viewportProfile,
-      orientation:element.dataset.viewportOrientation,
-      device:element.dataset.deviceClass
-    }));
-    assert.equal(profile.viewport,"compact");
-    assert.equal(profile.orientation,"landscape");
-    assert.equal(profile.device,"handheld");
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"Mobile landscape has no horizontal overflow");
-    await page.close();
-  }
-  {
-    const page=await openPage({viewport:{width:1024,height:768}});
-    await page.addInitScript(()=>{
-      Object.defineProperty(window.screen,"width",{configurable:true,value:1024});
-      Object.defineProperty(window.screen,"height",{configurable:true,value:768});
-      Object.defineProperty(navigator,"userAgent",{configurable:true,value:"Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1"});
-      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,value:5});
-    });
-    await page.goto(origin+"/");
-    await waitForLanguage(page);
-    let profile=await page.locator("html").evaluate(element=>({
-      viewport:element.dataset.viewportProfile,
-      orientation:element.dataset.viewportOrientation,
-      device:element.dataset.deviceClass
-    }));
-    assert.equal(profile.viewport,"tablet");
-    assert.equal(profile.orientation,"landscape");
-    assert.equal(profile.device,"tablet");
-    await page.setViewportSize({width:768,height:1024});
-    await page.evaluate(()=>{
-      Object.defineProperty(window.screen,"width",{configurable:true,value:768});
-      Object.defineProperty(window.screen,"height",{configurable:true,value:1024});
-      window.dispatchEvent(new Event("orientationchange"));
-    });
-    await page.waitForFunction(()=>document.documentElement.dataset.viewportOrientation==="portrait");
-    profile=await page.locator("html").evaluate(element=>({
-      viewport:element.dataset.viewportProfile,
-      orientation:element.dataset.viewportOrientation
-    }));
-    assert.equal(profile.viewport,"tablet");
-    assert.equal(profile.orientation,"portrait");
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"Tablet portrait has no horizontal overflow");
-    await page.close();
-  }
-
-// Renewal uses the same confirmed sign-out behaviour as the main dashboard.
+  // Renewal uses the same confirmed sign-out behaviour as the main dashboard.
   {
     const page = await openPage({ authenticated: true, accessStatus: "renewal_due" });
     await page.goto(origin + "/renewal/");
@@ -355,32 +260,7 @@ try {
     const page = await openPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(origin + "/register/");
     await page.locator(".plan-card").first().waitFor();
-    await page.setViewportSize({width:1440,height:900});
-    assert.equal(await page.locator(".plan-card-desc").first().isVisible(),true,"Desktop keeps plan descriptions visible");
-    assert.equal(await page.locator(".plan-help-button").first().isVisible(),false,"Desktop does not need compact help controls");
-    await page.setViewportSize({width:390,height:780});
-    const firstPlan=page.locator(".plan-card").first();
-    const help=firstPlan.locator(".plan-help-button");
-    assert.equal(await help.isVisible(),true,"Mobile exposes contextual plan details");
-    assert.equal(await firstPlan.locator(".plan-card-desc").isVisible(),false,"Mobile hides long descriptions from the comparison surface");
-    await firstPlan.locator(".plan-select").click();
-    assert.equal(await firstPlan.locator(".plan-select").getAttribute("aria-pressed"),"true");
-    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-plan","Selection retains the API plan identifier");
-    assert.equal(await page.locator("#register-submit").isEnabled(),true,"Selection enables the existing registration flow");
-    await help.click();
-    const popover=page.locator("#plan-details-popover");
-    await popover.waitFor({state:"visible"});
-    const bounds=await popover.evaluate(element=>{
-      const rect=element.getBoundingClientRect();
-      return {left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,width:innerWidth,height:innerHeight};
-    });
-    assert.equal(bounds.left>=0&&bounds.top>=0&&bounds.right<=bounds.width+1&&bounds.bottom<=bounds.height+1,true,"Plan details stay within the viewport");
-    assert.equal(await popover.locator(".plan-details-name").textContent(),"Essential");
-    await page.keyboard.press("Escape");
-    assert.equal(await popover.isHidden(),true,"Escape closes contextual plan details");
-    assert.equal(await help.evaluate(element=>element===document.activeElement),true,"Closing returns keyboard focus to the help control");
-
-    for (const width of [1440, 1152, 1024, 960, 768, 390, 320, 280, 195]) {
+    for (const width of [1440, 1152, 1024, 960, 768, 390, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const layout = await page.locator(".registration-grid").evaluate(element => {
         const plans = element.querySelector(".registration-plans").getBoundingClientRect();

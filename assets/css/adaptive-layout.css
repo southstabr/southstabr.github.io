@@ -1,242 +1,52 @@
-/* Shared layout foundations. Page composition remains owned by each page stylesheet. */
-:root {
-  --adaptive-inline-gutter: clamp(14px, 3.2vw, 32px);
-  --adaptive-card-gap: clamp(12px, 1.8vw, 20px);
-  --adaptive-effective-width: 390px;
+/* Shared adaptive layout contract for SOUTHSTABR pages. */
+:root{--adaptive-inline-gutter:clamp(14px,3.2vw,32px);--adaptive-card-gap:clamp(12px,1.8vw,20px)}
+@media(min-width:700px) and (max-width:1079.98px){
+  html:root :where(.auth-stage,.overview-grid,.system-grid,.ecosystem-feature){grid-template-columns:minmax(0,1fr)}
+  html:root .register-panel .plan-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}
 }
-html, body { width:100%; min-width:0; max-width:100%; }
-html { scroll-padding-top:5rem; text-size-adjust:auto; -webkit-text-size-adjust:auto; }
-*, *::before, *::after { box-sizing:border-box; }
-:where(main,header,footer,nav,section,article,aside,form,fieldset,div,ul,ol,li) { min-width:0; }
-:where(img,svg,video,canvas,iframe) { max-width:100%; }
-:where(button,input,select,textarea) { max-width:100%; }
-:where(.plan-card,.system-card,.project-card,.content-panel,.form-panel,.registration-plans,.registration-fields,.ecosystem-item,.ecosystem-feature-copy,.welcome-panel,.membership-panel,.recent-panel) {
-  min-width:0; max-width:100%; overflow-wrap:break-word; word-break:normal; hyphens:auto;
+@media(max-width:699.98px){
+  html:root :where(.site-header,.dashboard-header,.access-header){height:auto;min-height:0;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:12px}
+  html:root :where(.account-actions,.header-account){width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:10px}
+  html:root :where(.auth-stage,.overview-grid,.system-grid,.ecosystem-feature,.project-grid){grid-template-columns:minmax(0,1fr)}
+  html:root .register-panel .plan-grid{grid-template-columns:minmax(0,1fr)}
+  html:root :where(.registration-plans,.registration-fields,.register-panel,.form-panel){width:100%;min-width:0;padding-inline:clamp(12px,4vw,20px)}
+  html:root :where(.site-footer,.access-footer,.dashboard-footer){display:flex;flex-wrap:wrap;gap:12px 18px}
 }
-:where(.plan-card,.system-card,.project-card,.content-panel,.form-panel) :where(h1,h2,h3,h4,p,small,strong,span,label,a) {
-  min-width:0; max-width:100%; overflow-wrap:break-word; word-break:normal; hyphens:auto;
-}
-:where(.registration-grid,.overview-grid,.system-grid,.ecosystem-feature,.project-grid,.plan-grid) { min-width:0; align-items:stretch; }
-:where(.registration-grid,.overview-grid,.system-grid,.ecosystem-feature,.project-grid,.plan-grid)>* { min-width:0; max-width:100%; }
-:where(.submit-button,.pay-button,.retry-button,.button,.account-button,.stage-link) {
-  min-width:0; max-width:100%; white-space:normal; overflow-wrap:break-word; line-height:1.4;
-}
-:where(.site-footer,.access-footer,.dashboard-footer) { min-width:0; flex-wrap:wrap; row-gap:12px; }
-.register-shell,.access-shell,.dashboard-main { width:min(calc(100% - 2rem),90rem); min-width:0; margin-inline:auto; }
-.register-panel,.form-panel,.registration-plans,.registration-fields { min-width:0; max-width:100%; }
-.register-panel { container-type:inline-size; }
+:where(.plan-card,.system-card,.project-card,.content-panel,.form-panel,.registration-plans,.registration-fields,.ecosystem-item,.ecosystem-feature-copy,.welcome-panel,.membership-panel,.recent-panel){min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal;hyphens:auto}
+:where(.plan-card,.system-card,.project-card,.content-panel,.form-panel) :where(h1,h2,h3,h4,p,small,strong,span,label,a){min-width:0;max-width:100%;overflow-wrap:break-word;word-break:normal;hyphens:auto}
+:where(.site-header,.dashboard-header,.access-header,.site-footer,.access-footer,.dashboard-footer,.account-actions,.header-account,.panel-topline,.panel-note,.feature-meta,.feature-facts){min-width:0;flex-wrap:wrap;row-gap:10px}
+:where(.site-header .account-actions,.dashboard-header .header-account){display:flex;align-items:center;gap:10px}
+:where(.registration-grid,.overview-grid,.system-grid,.ecosystem-feature,.project-grid,.plan-grid){min-width:0;align-items:stretch}
+:where(.registration-grid,.overview-grid,.system-grid,.ecosystem-feature,.project-grid,.plan-grid)>*{min-width:0;max-width:100%}
+.register-shell,.access-shell,.dashboard-main{width:min(calc(100% - 2rem),90rem);min-width:0;margin-inline:auto}
+.register-panel,.form-panel,.registration-plans,.registration-fields{min-width:0;max-width:100%}
+.register-panel{container-type:inline-size}
 
-/* Tablet composition follows the available space and keeps touch targets generous. */
-@media(min-width:700px) and (max-width:1079.98px) {
-  html:root :where(.auth-stage,.overview-grid,.system-grid) { grid-template-columns:minmax(0,1fr); }
-  html:root .register-panel .plan-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
-  html:root .dashboard-header { grid-template-columns:minmax(0,1fr) auto; }
-}
+.register-panel .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px;min-width:0}
+.register-panel .plan-card{min-width:0;width:100%;height:100%;max-width:100%;white-space:normal;overflow-wrap:break-word;word-break:normal}
+:where(.submit-button,.pay-button,.retry-button,.button,.account-button,.stage-link){min-width:0;max-width:100%;white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.4}
+:where(.site-header,.dashboard-header,.access-header){height:auto;max-width:100%;gap:clamp(10px,1.5vw,22px)}
+:where(.site-header .main-nav,.dashboard-nav){min-width:0;max-width:100%;flex-wrap:wrap}
+:where(.site-footer,.access-footer,.dashboard-footer){align-items:flex-start;column-gap:18px}
+:where(.ecosystem-item,.membership-details>div,.activity-item){min-width:0}
+:where(.ecosystem-item p,.hero-description,.section-intro,.feature-subtitle,.membership-note){overflow-wrap:break-word;word-break:normal;hyphens:auto}
+@media(max-width:900px){:where(.auth-stage,.overview-grid,.system-grid,.ecosystem-feature){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){:where(.access-shell,.register-shell,.dashboard-main){width:calc(100% - 1.5rem)}:where(.site-header,.dashboard-header,.access-header){padding-inline:16px}.register-panel .plan-grid{grid-template-columns:minmax(0,1fr)}.ecosystem-item{grid-template-columns:32px minmax(0,1fr) 20px}.ecosystem-item-copy,.ecosystem-item p{min-width:0}}
+@media(max-height:620px){.hero{min-height:0;height:auto;max-height:none;padding-block:clamp(40px,7vh,80px) 90px}.hero-foot{position:absolute;bottom:14px}.auth-stage{padding-block:22px}.register-stage{margin-block:24px}.welcome-panel{min-height:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html[data-viewport-blocked="true"],html[data-viewport-blocked="true"] body{overflow:hidden!important}
+html[data-viewport-blocked="true"] body>*:not(#viewport-compatibility-gate){visibility:hidden!important;pointer-events:none!important}
+#viewport-compatibility-gate{position:fixed;z-index:2147483600;inset:0;display:grid;place-items:center;overflow-y:auto;padding:clamp(16px,4vw,32px);background:radial-gradient(ellipse at 75% 10%,rgba(155,171,162,.1),transparent 38%),#090b0d;color:#f1f3f1;font-family:var(--font,system-ui,sans-serif)}
+.viewport-compatibility-panel{width:min(100%,620px);padding:clamp(22px,5vw,48px);border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.035);box-shadow:0 28px 90px rgba(0,0,0,.35)}
+.viewport-compatibility-eyebrow,.viewport-compatibility-requirement{color:#aeb9b2;font:600 .75rem/1.5 var(--mono,ui-monospace,monospace);letter-spacing:.09em}
+.viewport-compatibility-panel h1{margin:22px 0 14px;font-size:clamp(1.8rem,5vw,2.8rem);line-height:1.12;letter-spacing:-.045em}
+.viewport-compatibility-panel>p:not(.viewport-compatibility-eyebrow):not(.viewport-compatibility-requirement){color:#c1c9c4;font-size:1rem;line-height:1.75;overflow-wrap:break-word}
+.viewport-compatibility-requirement{margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12)}
+@media(max-width:360px){.viewport-compatibility-panel{padding:20px 16px}.viewport-compatibility-panel h1{font-size:1.75rem}}
 
-/* Narrow browser windows and small viewports. */
-@media(max-width:699.98px) {
-  html:root :where(.site-header,.dashboard-header,.access-header,.legal-page .sitebar) {
-    height:auto; min-height:0; display:flex; flex-wrap:wrap; align-items:center; gap:12px;
-    padding-top:calc(12px + env(safe-area-inset-top,0px));
+/* Registration columns follow the panel's usable width, not the device label. */
+@container (max-width: 760px) {
+  .register-panel .registration-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
-  html:root :where(.account-actions,.header-account) {
-    width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-start; gap:10px;
-  }
-  html:root :where(.auth-stage,.overview-grid,.system-grid,.ecosystem-feature,.project-grid) { grid-template-columns:minmax(0,1fr); }
-  html:root .register-panel .registration-grid,
-  html:root .register-panel .plan-grid { grid-template-columns:minmax(0,1fr); }
-  html:root :where(.registration-plans,.registration-fields,.register-panel,.form-panel) { width:100%; min-width:0; }
-  html:root :where(.site-footer,.access-footer,.dashboard-footer) {
-    display:flex; flex-wrap:wrap; gap:12px 18px;
-    padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));
-  }
-  html:root .legal-page .navigation { flex-wrap:wrap; }
-}
-
-/* Tablet and compact-laptop homepage composition: portrait and landscape have different structures. */
-html[data-viewport-profile="tablet"] .landing-page .hero {
-  min-height:clamp(520px,72svh,760px);
-  height:auto;
-  padding:clamp(60px,8vh,92px) clamp(28px,5vw,64px) 44px;
-}
-html[data-viewport-profile="tablet"] .landing-page .hero h1 {
-  max-width:11ch;
-  font-size:clamp(3rem,6vw,5rem);
-}
-html[data-viewport-profile="tablet"] .landing-page .hero-art {
-  width:min(34vw,330px);
-  right:5%;
-  opacity:.5;
-}
-html[data-viewport-profile="tablet"] .landing-page .projects-section {
-  padding:70px clamp(28px,5vw,64px);
-}
-html[data-viewport-profile="tablet"] .landing-page .ecosystem-feature-copy {
-  min-height:0;
-  padding:clamp(26px,4vw,48px);
-}
-html[data-viewport-profile="tablet"] .landing-page .feature-visual { min-height:320px; }
-html[data-viewport-profile="tablet"] .landing-page .about-section {
-  padding-inline:clamp(28px,5vw,64px);
-}
-html[data-viewport-profile="tablet"] .landing-page .about-main {
-  gap:clamp(24px,4vw,48px);
-}
-@media(orientation:portrait) {
-  html[data-viewport-profile="tablet"] .landing-page .ecosystem-feature {
-    grid-template-columns:minmax(0,1fr);
-  }
-  html[data-viewport-profile="tablet"] .landing-page .about-main {
-    grid-template-columns:minmax(0,1fr);
-  }
-}
-/* A phone can receive a wide CSS viewport when "Request desktop site" is enabled. */
-html[data-viewport-profile="compact"] :where(.site-header,.dashboard-header,.access-header,.legal-page .sitebar) {
-  height:auto; min-height:0; display:flex; flex-wrap:wrap; align-items:center; gap:12px;
-  padding-top:calc(12px + env(safe-area-inset-top,0px));
-}
-html[data-viewport-profile="compact"] .site-header .account-actions,
-html[data-viewport-profile="compact"] .dashboard-header .header-account {
-  width:100%; display:flex; flex-wrap:wrap; justify-content:flex-start;
-}
-html[data-viewport-profile="compact"] .dashboard-header .dashboard-nav {
-  order:3; width:100%; justify-content:flex-start; flex-wrap:wrap;
-}
-html[data-viewport-profile="compact"] :where(.auth-stage,.registration-grid,.overview-grid,.system-grid) {
-  grid-template-columns:minmax(0,1fr);
-}
-html[data-viewport-profile="compact"] .register-panel .plan-grid { grid-template-columns:minmax(0,1fr); }
-html[data-viewport-profile="compact"] .register-panel .plan-card-details-inline,
-html[data-viewport-profile="compact"] .register-panel .plan-card-foot { display:none; }
-html[data-viewport-profile="compact"] .register-panel .plan-help-button { display:grid; }
-html[data-viewport-profile="compact"] .register-shell,
-html[data-viewport-profile="compact"] .access-shell,
-html[data-viewport-profile="compact"] .renewal-shell {
-  width:calc(100% - 2rem);
-}
-html[data-viewport-profile="compact"] .access-hero {
-  min-height:0;
-  margin-top:24px;
-}
-html[data-viewport-profile="compact"] .access-hero .hero-art {
-  width:min(230px,60vw);
-  right:-70px;
-  opacity:.18;
-}
-html[data-viewport-profile="compact"] .auth-stage {
-  grid-template-columns:minmax(0,1fr);
-  gap:20px;
-  padding:22px 16px;
-}
-html[data-viewport-profile="compact"] .legal-page #policy-main {
-  width:calc(100% - 2rem);
-  max-width:54rem;
-  margin-inline:auto;
-  padding-top:32px;
-  padding-bottom:60px;
-}
-html[data-viewport-profile="compact"] .legal-page .contents {
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-}
-html[data-viewport-profile="compact"] .renewal-shell { padding-top:20px; }
-html[data-viewport-profile="compact"] .renewal-hero {
-  min-height:0;
-  margin-top:28px;
-  padding-block:20px;
-}
-html[data-viewport-profile="compact"] .renewal-hero .hero-art {
-  width:min(230px,60vw);
-  right:-75px;
-  opacity:.18;
-}
-html[data-viewport-profile="compact"] .renewal-layout {
-  grid-template-columns:minmax(0,1fr);
-  gap:22px;
-  padding:20px 16px;
-}
-html[data-viewport-profile="compact"] .renewal-layout .plan-grid {
-  grid-template-columns:minmax(0,1fr);
-}
-html[data-viewport-profile="compact"] .renewal-footer {
-  padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));
-}
-html[data-viewport-profile="compact"] .dashboard-main { width:calc(100% - 2rem); }
-html[data-viewport-profile="compact"] .welcome-panel { display:block; min-height:0; margin-top:20px; padding:28px 20px; }
-html[data-viewport-profile="compact"] .welcome-visual {
-  position:absolute; width:min(245px,65%); right:-35px; bottom:-55px; opacity:.28;
-}
-html[data-viewport-profile="compact"] .membership-details { grid-template-columns:repeat(2,minmax(0,1fr)); }
-html[data-viewport-profile="compact"] .dashboard-footer { padding-bottom:calc(18px + env(safe-area-inset-bottom,0px)); }
-
-/* A separate mobile composition for the public homepage, not a scaled desktop grid. */
-html[data-viewport-profile="compact"] .landing-page .hero {
-  min-height:0; height:auto; max-height:none; padding:clamp(42px,8vh,72px) 20px 24px;
-}
-html[data-viewport-profile="compact"] .landing-page .hero-copy { max-width:100%; }
-html[data-viewport-profile="compact"] .landing-page .hero h1 {
-  max-width:100%; font-size:clamp(1.9rem,calc(var(--adaptive-effective-width)*.085),3.25rem);
-}
-html[data-viewport-profile="compact"] .landing-page .hero-description { max-width:36rem; font-size:1rem; }
-html[data-viewport-profile="compact"] .landing-page .hero-actions {
-  display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin-top:24px;
-}
-html[data-viewport-profile="compact"] .landing-page .hero-actions .button { width:auto; min-height:46px; justify-content:space-between; }
-html[data-viewport-profile="compact"] .landing-page .hero-art {
-  width:min(230px,58vw); right:-64px; top:auto; bottom:58px; transform:none; opacity:.13;
-}
-html[data-viewport-profile="compact"] .landing-page .hero-foot {
-  position:relative; inset:auto; display:flex; flex-wrap:wrap; justify-content:space-between;
-  gap:10px; margin-top:30px; font-size:.72rem;
-}
-html[data-viewport-profile="compact"] .landing-page .projects-section { padding:54px 20px 58px; }
-html[data-viewport-profile="compact"] .landing-page .projects-section .section-heading { margin-bottom:26px; }
-html[data-viewport-profile="compact"] .landing-page .projects-section .section-heading h2 {
-  font-size:clamp(1.75rem,calc(var(--adaptive-effective-width)*.075),2.7rem);
-}
-html[data-viewport-profile="compact"] .landing-page .projects-section .section-intro { font-size:.98rem; line-height:1.7; }
-html[data-viewport-profile="compact"] .landing-page .ecosystem-feature { grid-template-columns:minmax(0,1fr); }
-html[data-viewport-profile="compact"] .landing-page .ecosystem-feature-copy { min-height:0; padding:25px 20px; }
-html[data-viewport-profile="compact"] .landing-page .ecosystem-feature h3 {
-  margin-top:32px; font-size:clamp(2rem,calc(var(--adaptive-effective-width)*.085),3.25rem);
-}
-html[data-viewport-profile="compact"] .landing-page .feature-visual { min-height:260px; }
-html[data-viewport-profile="compact"] .landing-page .dictionary-object { width:min(54%,220px); }
-html[data-viewport-profile="compact"] .landing-page .ecosystem-item {
-  grid-template-columns:30px minmax(0,1fr) 18px; gap:10px; min-height:0; padding:20px 0;
-}
-html[data-viewport-profile="compact"] .landing-page .ecosystem-item-state { grid-column:2; text-align:left; margin-top:4px; }
-html[data-viewport-profile="compact"] .landing-page .ecosystem-item-symbol { grid-column:3; grid-row:1; }
-html[data-viewport-profile="compact"] .landing-page .projects-footnote { display:flex; flex-wrap:wrap; gap:8px; line-height:1.6; }
-html[data-viewport-profile="compact"] .landing-page .projects-footnote .footnote-count { width:100%; margin-left:27px; }
-html[data-viewport-profile="compact"] .landing-page .about-section { padding:56px 20px; }
-html[data-viewport-profile="compact"] .landing-page .about-main { grid-template-columns:minmax(0,1fr); gap:18px; }
-html[data-viewport-profile="compact"] .landing-page .about-main h2 {
-  font-size:clamp(1.9rem,calc(var(--adaptive-effective-width)*.08),3rem);
-}
-html[data-viewport-profile="compact"] .landing-page .about-copy,
-html[data-viewport-profile="compact"] .landing-page .about-copy p { font-size:.98rem; line-height:1.75; }
-html[data-viewport-profile="compact"] .landing-page .principles { grid-template-columns:minmax(0,1fr); gap:20px; margin-top:34px; }
-html[data-viewport-profile="compact"] .landing-page .site-footer { min-height:0; padding:20px; gap:12px; }
-
-@media(max-height:620px) {
-  .hero { min-height:0; height:auto; max-height:none; }
-  .auth-stage { padding-block:22px; }
-  .register-stage { margin-block:24px; }
-  .welcome-panel { min-height:0; }
-}
-@media(prefers-reduced-motion:reduce) {
-  html { scroll-behavior:auto; }
-  *,*::before,*::after {
-    animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
-  }
-}
-@media(max-width:360px) {
-  .membership-details { grid-template-columns:minmax(0,1fr); }
-  html[data-viewport-profile="compact"] .landing-page .hero h1 {
-    font-size:clamp(1.75rem,calc(var(--adaptive-effective-width)*.09),2.2rem);
-  }
-}
-@container (max-width:760px) {
-  .register-panel .registration-grid { grid-template-columns:minmax(0,1fr); }
 }
