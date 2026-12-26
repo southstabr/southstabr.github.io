@@ -889,7 +889,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Participle":"Participio",
       "Gerund":"Gerundio",
       "Infinitive":"Infinitivo",
-      "Transitive":"Transit ivo",
+      "Transitive":"Transitivo",
       "Intransitive":"Intransitivo",
       "Countable":"Contable",
       "Uncountable":"Incontable",
