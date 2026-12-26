@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../assets/css/account.css?v=payment-window-10m-v3">
 <script type="module" src="../assets/js/global-compatibility.js"></script>
 <script type="module">
+await window.SouthstarLanguage?.ready;
 const paymentParams=new URLSearchParams(window.location.search);
 if(paymentParams.get("payment")==="pending"){
   document.title="Complete payment — SOUTHSTAR HUB";
@@ -34,7 +35,7 @@ if(paymentParams.get("payment")==="pending"){
   const instructions=document.querySelector("#payment-instructions");
   const retryLink=document.querySelector("#retry-link");
   let deadline=0,totalWindow=600000,tick=null,poll=null,polling=false,finished=false;
-  const money=cents=>new Intl.NumberFormat("en-CA",{style:"currency",currency:"BRL"}).format(Number(cents)/100);
+  const money=cents=>new Intl.NumberFormat(window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA",{style:"currency",currency:"BRL"}).format(Number(cents)/100);
   const trustedUrl=value=>{
     try{const url=new URL(value),host=url.hostname.toLowerCase();return url.protocol==="https:"&&(host==="infinitepay.com.br"||host.endsWith(".infinitepay.com.br")||host==="infinitepay.io"||host.endsWith(".infinitepay.io"));}
     catch{return false;}
@@ -82,7 +83,7 @@ if(paymentParams.get("payment")==="pending"){
         copy.textContent=result.message||"An earlier payment link is still active. The HUB has paused new checkout creation to prevent duplicate charges.";
         instructions.hidden=false;
         instructions.textContent=result.dueAt
-          ?"The earlier checkout may remain active until "+new Intl.DateTimeFormat("en-CA",{dateStyle:"medium",timeStyle:"short"}).format(new Date(result.dueAt))+". A new ten-minute payment link can be created after that link is no longer active."
+          ?"The earlier checkout may remain active until "+new Intl.DateTimeFormat(window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA",{dateStyle:"medium",timeStyle:"short"}).format(new Date(result.dueAt))+". A new ten-minute payment link can be created after that link is no longer active."
           :"The earlier checkout has no confirmed expiry. Contact the payment provider before attempting another payment.";
         amount.textContent=money(result.amountCents);countdown.textContent="HOLD";progress.style.width="0%";
         setState("New checkout paused to prevent duplicate payment.","error");return;
