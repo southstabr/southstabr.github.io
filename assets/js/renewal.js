@@ -36,22 +36,32 @@ function renderPlans(){
  const grid=document.querySelector("#plan-grid");
  grid.replaceChildren();
  const active=plans.filter(plan=>plan.is_active&&plan.billing_interval==="monthly").sort((a,b)=>Number(a.price_cents)-Number(b.price_cents));
- if(active.length!==2)throw new Error("The HUB is not configured with its two monthly plans.");
+ if(!active.length)throw new Error("The HUB has no active monthly memberships configured.");
  for(const plan of active){
   const card=document.createElement("button");
   card.type="button";card.className="plan-card";card.setAttribute("aria-pressed","false");
   const top=document.createElement("span");top.className="plan-card-top";
   const name=document.createElement("strong");name.textContent=plan.name;
-  const tier=document.createElement("small");tier.textContent=plan.tier_code==="essential"?"EVERYDAY":"EXPANDED";
+  const tier=document.createElement("small");tier.textContent=Number(plan.family_seats||0)>0?"FAMILY":(plan.tier_code==="professional"?"FULL ACCESS":plan.tier_code.toUpperCase());
   top.append(name,tier);
   const price=document.createElement("span");price.className="plan-card-price";price.textContent=money(plan.price_cents);
   const per=document.createElement("small");per.textContent=" / month";price.append(per);
   const copy=document.createElement("p");copy.className="plan-card-copy";copy.textContent=plan.description||"Monthly SOUTHSTAR membership.";
+  const features=plan.features||{};
+  const totalAreas=Number(features["areas.total_limit"]||0);
+  const exclusiveAreas=Number(features["areas.family_exclusive_limit"]||0);
+  const guestSeats=Number(plan.family_seats||0);
+  const meta=document.createElement("small");meta.className="plan-card-meta";
+  const metaParts=[];
+  if(totalAreas>0)metaParts.push(totalAreas+" AREAS");
+  if(exclusiveAreas>0)metaParts.push(exclusiveAreas+" FAMILY-EXCLUSIVE");
+  if(guestSeats>0)metaParts.push(guestSeats+" GUEST"+(guestSeats===1?"":"S"));
+  meta.textContent=metaParts.join(" · ");
   const bottom=document.createElement("span");bottom.className="plan-card-bottom";
   const cadence=document.createElement("span");cadence.textContent="ONE MONTH";
   const label=document.createElement("strong");label.textContent="CHOOSE";
   bottom.append(cadence,label);
-  card.append(top,price,copy,bottom);
+  card.append(top,price,copy,meta,bottom);
   card.addEventListener("click",()=>selectPlan(plan,card));
   grid.append(card);
  }
