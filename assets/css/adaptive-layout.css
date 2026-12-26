@@ -220,8 +220,7 @@ html[data-viewport-blocked="true"] body>*:not(#viewport-compatibility-gate){visi
   html[data-device-class="handheld"] .legal-page .contents { grid-template-columns: minmax(0,1fr); }
   html[data-device-class="handheld"] .legal-page footer { padding: 22px 16px; gap: 12px; }
 }
-@media (min-width: 700px) and (max-width: 1079.98px) {
-  html[data-device-class="tablet"] .dashboard-main { width: min(calc(100% - 40px), 76rem); }
-  html[data-device-class="tablet"] .welcome-panel { padding-inline: clamp(24px, 4vw, 48px); }
-  html[data-device-class="tablet"] .system-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
+/* Tablets keep an intermediate content density, including when desktop mode is requested. */
+html[data-device-class="tablet"] .dashboard-main { width: min(calc(100% - 40px), 76rem); }
+html[data-device-class="tablet"] .welcome-panel { padding-inline: clamp(24px, 4vw, 48px); }
+html[data-device-class="tablet"] .system-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
