@@ -345,6 +345,8 @@ try {
     const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,viewport:element.dataset.viewportProfile}));
     assert.equal(profile.device,"tablet","iPad is classified by device capability, not width alone");
     assert.equal(profile.viewport,"tablet","Wide landscape tablets retain an intermediate layout profile");
+    const columns=await page.locator(".system-grid").evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(" ").length);
+    assert.equal(columns,2,"Tablet dashboards use an intermediate two-column system layout, even at desktop-like widths");
     await page.close();
   }
 
