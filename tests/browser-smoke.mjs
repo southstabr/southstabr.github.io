@@ -334,6 +334,13 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.layoutFlow === "vertical");
     assert.equal(await page.locator(".site-header .main-nav").count(),0,"The landing header has no duplicate navigation buttons");
     assert.equal(await page.locator(".site-header .brand").count(),1,"The landing header keeps one brand anchor");
+    const headerControls=await page.evaluate(()=>{
+      const brand=document.querySelector(".site-header .brand").getBoundingClientRect();
+      const controls=document.querySelector(".site-header .language-switcher-host")?.getBoundingClientRect();
+      return {brandRight:brand.right,controlsLeft:controls?.left,controlsRight:controls?.right,viewport:document.documentElement.clientWidth};
+    });
+    assert.ok(headerControls.controlsLeft>=headerControls.brandRight,"Language and theme controls remain to the right of the brand");
+    assert.ok(headerControls.controlsRight<=headerControls.viewport+1,"Header controls remain inside the viewport");
     const layout = await page.evaluate(() => ({
       deviceClass:document.documentElement.dataset.deviceClass,
       browserMode:document.documentElement.dataset.mobileBrowserMode,
