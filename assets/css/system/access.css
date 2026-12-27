@@ -606,6 +606,11 @@
   pointer-events:none;
 }
 .access-page .comet-flight { color:var(--ss-ink); }
+.access-page .space-comet.is-css-fallback .comet-flight {
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:comet-css-flight .9s cubic-bezier(.18,.62,.25,1) both;
+}
 .access-page .comet-tail--glow { fill:currentColor; opacity:.17; filter:blur(8px); }
 .access-page .comet-tail--body { fill:url(#plan-comet-tail); opacity:.78; filter:drop-shadow(0 0 7px currentColor); }
 .access-page .comet-filament { fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; opacity:.58; filter:blur(1.3px); }
@@ -628,6 +633,8 @@
 .access-page .plan-card-price small { color:var(--ss-muted); font-size:11px; }
 .access-page .plan-card-desc { display:block; max-width:49ch; min-height:54px; margin:14px 0 0; color:var(--ss-muted); font-size:12px; line-height:1.8; }
 .access-page .plan-card-meta { display:block; margin:17px 0 0; color:var(--ss-muted); font:9px/1.6 var(--mono); letter-spacing:.045em; }
+.access-page .plan-card-meta > span { margin-left:4px; }
+.access-page .plan-card-star-label { color:var(--ss-muted); }
 .access-page .plan-card-meta strong { color:var(--ss-ink); font:700 10px/1.5 var(--font); }
 .access-page .plan-card-foot { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; margin-top:20px; padding-top:15px; border-top:1px solid var(--ss-line); color:var(--ss-muted); font:9px/1.5 var(--mono); letter-spacing:.08em; }
 .access-page .plan-card-foot strong { color:var(--ss-ink); font:700 9px/1.5 var(--mono); }
@@ -721,11 +728,16 @@
 :root[data-theme="dark"] .access-page .preview-art-frame { background:radial-gradient(ellipse at center,rgba(228,190,124,.18),transparent 72%),linear-gradient(145deg,#202a23,#171e19); }
 
 @keyframes space-point-breathe {
-  0% { opacity:calc(var(--space-opacity) * .55); }
+  0% { opacity:.18; }
   100% { opacity:var(--space-opacity); }
 }
 @keyframes rank-star-dim {
   to { opacity:0; filter:blur(2px); transform:translate(-50%,-50%) scale(.72); }
+}
+@keyframes comet-css-flight {
+  0% { opacity:0; transform:translate(-20%,72%) rotate(-18deg); }
+  12% { opacity:1; }
+  100% { opacity:0; transform:translate(120%,-48%) rotate(-18deg); }
 }
 @keyframes rank-star-reveal {
   0% { opacity:0; filter:blur(3px); }
