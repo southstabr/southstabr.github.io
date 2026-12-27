@@ -73,15 +73,15 @@ if (page) {
   } else {
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
+        entry.target.classList.toggle("is-visible", entry.isIntersecting);
       });
-    }, {threshold:0.12, rootMargin:"0px 0px -35px 0px"});
+    }, {threshold:0.08, rootMargin:"-6% 0px -6% 0px"});
 
     revealItems.forEach(item => {
-      if (item.getBoundingClientRect().top < window.innerHeight * .9) item.classList.add("is-visible");
-      else observer.observe(item);
+      const bounds = item.getBoundingClientRect();
+      const initiallyVisible = bounds.bottom > 0 && bounds.top < window.innerHeight;
+      item.classList.toggle("is-visible", initiallyVisible);
+      observer.observe(item);
     });
   }
   page.dataset.motionReady = "true";
