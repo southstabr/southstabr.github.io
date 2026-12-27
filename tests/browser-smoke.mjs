@@ -140,6 +140,9 @@ try {
     assert.equal(await page.locator(".home-signals, .signal-number").count(), 0, "The redundant four-item slogan strip is removed");
     assert.equal(await page.locator(".home-approach, .principle-list, .principle-item").count(), 0, "The redundant point of view panel is removed");
     assert.equal(await page.locator(".home-products#product-directory .product-tile").count(), 4, "The useful product directory is integrated into the main page");
+    assert.equal(await page.locator("main").evaluate(element=>getComputedStyle(element,"::before").backgroundImage.includes("radial-gradient")),true,"The page uses one continuous ambient background across its main sections");
+    assert.equal(await page.locator(".product-grid").evaluate(element=>getComputedStyle(element).gap),"1px","The product tiles read as one connected surface");
+    assert.notEqual(await page.locator(".home-invitation").evaluate(element=>getComputedStyle(element,"::before").backgroundImage),"none","The final account invitation continues the page's colour flow");
     assert.equal(await page.locator(".preview-tab").count(), 4, "The landing page exposes four explorable product previews");
     assert.notEqual(await page.locator("body").evaluate(element=>getComputedStyle(element).overflowY),"clip","The page body must remain vertically scrollable");
     await page.locator("[data-scroll-to=product-directory]").first().click();
