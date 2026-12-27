@@ -265,6 +265,40 @@ try {
     await page.close();
   }
 
+  // A phone requesting the desktop site must keep a vertical-first composition.
+  {
+    const page = await openPage({
+      viewport: { width: 980, height: 1800 },
+      hasTouch: true,
+      deviceScaleFactor: 3
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(window.screen, "width", { configurable:true, get:() => 393 });
+      Object.defineProperty(window.screen, "height", { configurable:true, get:() => 852 });
+      Object.defineProperty(navigator, "userAgent", {
+        configurable:true,
+        get:() => "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36"
+      });
+      Object.defineProperty(navigator, "maxTouchPoints", { configurable:true, get:() => 5 });
+    });
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    await page.waitForFunction(() => document.documentElement.dataset.layoutFlow === "vertical");
+    const layout = await page.evaluate(() => ({
+      deviceClass:document.documentElement.dataset.deviceClass,
+      browserMode:document.documentElement.dataset.mobileBrowserMode,
+      flow:document.documentElement.dataset.layoutFlow,
+      heroColumns:getComputedStyle(document.querySelector(".home-hero")).gridTemplateColumns,
+      productColumns:getComputedStyle(document.querySelector(".product-grid")).gridTemplateColumns
+    }));
+    assert.equal(layout.deviceClass, "handheld");
+    assert.equal(layout.browserMode, "desktop-requested");
+    assert.equal(layout.flow, "vertical");
+    assert.equal(layout.heroColumns.trim().split(/\\s+/).length, 1, "Phone desktop mode stacks the hero");
+    assert.equal(layout.productColumns.trim().split(/\\s+/).length, 1, "Phone desktop mode stacks product tiles");
+    await page.close();
+  }
+
   // The sign-in form validates credentials and continues into an authenticated session.
   {
     const page = await openPage();
