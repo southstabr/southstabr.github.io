@@ -622,3 +622,95 @@ html[data-device-class="handheld"] .home-page .brand img {
 html[data-device-class="handheld"] .home-page .site-header>.language-switcher-host {
   flex:0 0 auto;
 }
+
+
+/* Account actions share one calm, consistent control system. */
+.home-page .hero-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.home-page .hero-actions .button-primary,
+.home-page .hero-actions .button-text {
+  min-height:48px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:11px;
+  padding:0 17px;
+  border:1px solid color-mix(in srgb,var(--home-ink) 24%,transparent);
+  border-radius:10px;
+  font:700 13px/1.2 "Manrope","Segoe UI",system-ui,sans-serif;
+  text-decoration:none;
+  white-space:nowrap;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease,color .2s ease;
+}
+.home-page .hero-actions .button-primary {
+  min-height:48px;
+  border-color:var(--home-ink);
+  background:var(--home-ink);
+  color:var(--home-bg);
+}
+.home-page .hero-actions .button-text {
+  background:color-mix(in srgb,var(--home-surface) 58%,transparent);
+  color:var(--home-ink);
+}
+.home-page .hero-actions .button-text:hover {
+  border-color:color-mix(in srgb,var(--home-green) 55%,var(--home-line));
+  background:color-mix(in srgb,var(--home-green) 12%,var(--home-surface));
+  transform:translateY(-1px);
+}
+.home-page .hero-actions .button-primary:hover {transform:translateY(-1px)}
+.home-page .hero-actions .button-primary:focus-visible,
+.home-page .hero-actions .button-text:focus-visible {
+  outline:3px solid color-mix(in srgb,var(--home-green) 62%,transparent);
+  outline-offset:3px;
+}
+
+/* The footer is one quiet line; the brand is already present in the header. */
+.home-page .site-footer {
+  min-height:64px;
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:16px 20px max(16px,env(safe-area-inset-bottom));
+  white-space:nowrap;
+}
+.home-page .footer-copy,
+.home-page .footer-link {
+  margin:0;
+  color:var(--home-muted);
+  font:600 11px/1.4 "Manrope","Segoe UI",system-ui,sans-serif;
+  text-decoration:none;
+}
+.home-page .footer-separator {color:var(--home-muted);opacity:.6}
+.home-page .footer-link:hover {color:var(--home-ink)}
+@media(max-width:560px) {
+  .home-page .hero-actions {gap:8px;margin-top:25px}
+  .home-page .hero-actions .button-primary,
+  .home-page .hero-actions .button-text {
+    min-height:44px;
+    padding-inline:12px;
+    gap:8px;
+    border-radius:9px;
+    font-size:12px;
+  }
+  .home-page .site-footer {
+    min-height:56px;
+    gap:7px;
+    padding-inline:12px;
+  }
+  .home-page .footer-copy,
+  .home-page .footer-link {font-size:10px}
+}
+@media(max-width:360px) {
+  .home-page .hero-actions {gap:6px}
+  .home-page .hero-actions .button-primary,
+  .home-page .hero-actions .button-text {padding-inline:9px;font-size:11px}
+  .home-page .site-footer {gap:5px}
+  .home-page .footer-copy,
+  .home-page .footer-link {font-size:9px}
+}
