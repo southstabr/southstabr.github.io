@@ -529,7 +529,8 @@ html[data-auth-route-pending="true"] body {
   100%{opacity:0;transform:scale(.15) rotate(42deg)}
 }
 
-/* Theme changes are staged: typography and controls first, surfaces 750 ms later. */
+/* Theme transitions use three phases:
+   content fades out, only the page canvas changes, then content returns. */
 html[data-theme-transition] body {
   pointer-events:none !important;
   cursor:wait !important;
@@ -538,18 +539,26 @@ html[data-theme-transition] body {
 html[data-theme-transition] body :is(button,a,input,select,textarea,[role="button"],[tabindex]) {
   pointer-events:none !important;
 }
-html[data-theme-transition] *,
-html[data-theme-transition] *::before,
-html[data-theme-transition] *::after {
-  transition-property:color,border-color,outline-color,text-decoration-color,fill,stroke,box-shadow,background-color,background-image !important;
-  transition-duration:.75s !important;
-  transition-timing-function:cubic-bezier(.22,.7,.2,1) !important;
-  transition-delay:0s,0s,0s,0s,0s,0s,0s,.75s,.75s !important;
+
+/* Phase 1: fade every page-level interface group away as one composition. */
+html[data-theme-transition="fade-out"] body > :not(#language-transition-layer) {
+  opacity:0 !important;
+  transition:opacity .36s cubic-bezier(.22,.72,.18,1) !important;
 }
-html[data-theme-transition="background"] *,
-html[data-theme-transition="background"] *::before,
-html[data-theme-transition="background"] *::after {
-  transition-delay:0s !important;
+/* Phase 2: text, buttons and surfaces remain invisible while theme tokens swap. */
+html[data-theme-transition="background"] body > :not(#language-transition-layer) {
+  opacity:0 !important;
+  transition:none !important;
+}
+/* Only the canvas background moves during the hidden-content phase. */
+html[data-theme-transition="background"],
+html[data-theme-transition="background"] body {
+  transition:background-color .72s cubic-bezier(.22,.72,.18,1),background-image .72s cubic-bezier(.22,.72,.18,1) !important;
+}
+/* Phase 3: restore each page-level group to its original opacity. */
+html[data-theme-transition="fade-in"] body > :not(#language-transition-layer) {
+  opacity:var(--theme-transition-rest-opacity,1) !important;
+  transition:opacity .42s cubic-bezier(.22,.72,.18,1) !important;
 }
 @media(prefers-reduced-motion:reduce) {
   #language-transition-layer,
@@ -561,11 +570,11 @@ html[data-theme-transition="background"] *::after {
   .language-transition__core,
   .language-transition__progress span,
   .language-transition__sparkles i {animation:none!important}
-  html[data-theme-transition] *,
-  html[data-theme-transition] *::before,
-  html[data-theme-transition] *::after {transition-duration:.01ms!important;transition-delay:0s!important}
+  html[data-theme-transition="fade-out"] body > :not(#language-transition-layer),
+  html[data-theme-transition="fade-in"] body > :not(#language-transition-layer),
+  html[data-theme-transition="background"],
+  html[data-theme-transition="background"] body {transition-duration:.01ms!important}
 }
-
 
 /* FIRST-PAINT THEME RESTORE
    If the dashboard has no trusted local mirror, hide page content until the
