@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f1f2ee">
-  <meta name="description" content="Independent software projects from SOUTHSTABR.">
-  <meta property="og:title" content="SOUTHSTABR">
-  <meta property="og:description" content="Software projects from SOUTHSTABR.">
+  <meta name="theme-color" content="#f6f7f3">
+  <meta name="description" content="Discover practical digital spaces for words, money, learning and play. Personal Dictionary is available now.">
+  <meta property="og:title" content="SOUTHSTABR — Tools for everyday life">
+  <meta property="og:description" content="Discover practical digital spaces for words, money, learning and play. Personal Dictionary is available now.">
   <meta property="og:type" content="website">
-  <title>SOUTHSTABR — Projects</title>
+  <title>SOUTHSTABR — Tools for everyday life</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
   <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
   <link rel="manifest" href="/site.webmanifest">
@@ -38,43 +38,272 @@
   <script type="module" src="/assets/js/main.js?v=southstar-startup-v2"></script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
-  <link rel="stylesheet" href="/assets/css/system/home.css?v=20261227-project-index-v2">
+  <link rel="stylesheet" href="/assets/css/system/home.css?v=20261227-experience-v1">
 </head>
 <body class="home-page">
   <a class="skip-link" href="#main">Skip to content</a>
+
   <header class="site-header">
     <a class="brand" href="/" aria-label="SOUTHSTABR home">
       <img src="/assets/brand/star.svg" alt="" width="28" height="28">
       <span>SOUTHSTABR</span>
     </a>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#spaces">Explore</a>
+      <a href="#approach">Our approach</a>
+    </nav>
+
+    <div class="header-actions">
+      <a class="header-signin" href="/account/">Sign in</a>
+      <a class="header-create" href="/register/">
+        <span>Create account</span>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
   </header>
 
   <main id="main">
-    <section class="project-index" aria-labelledby="project-index-title">
-      <h1 id="project-index-title">Projects</h1>
-      <div class="project-list" aria-label="SOUTHSTABR projects">
-        <a class="project-row project-row-link" href="/dictionary/" aria-label="Personal Dictionary, available now">
-          <span class="project-name">Personal Dictionary</span>
-          <span class="project-status">Available</span>
-        </a>
-        <div class="project-row">
-          <span class="project-name">MONETA</span>
-          <span class="project-status">In development</span>
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="hero-copy" data-reveal>
+        <p class="hero-kicker"><span class="hero-kicker-mark" aria-hidden="true"></span>A home for everyday tools</p>
+        <h1 id="home-title">The tools you keep looking for,<br><span>all in one place.</span></h1>
+        <p class="hero-description">Start with a personal dictionary built around your own way of learning. Explore practical finance, learning and multiplayer game spaces as they take shape. Useful tools, designed to keep you in control.</p>
+
+        <div class="hero-actions">
+          <a class="button-primary" href="#spaces">
+            <span>Explore the spaces</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="button-text" href="/register/">Create account</a>
         </div>
-        <div class="project-row">
-          <span class="project-name">Learning</span>
-          <span class="project-status">In development</span>
+
+        <p class="hero-availability"><span aria-hidden="true"></span>Personal Dictionary is available now.</p>
+      </div>
+
+      <div class="preview-wrap" data-reveal>
+        <div class="preview-orbit orbit-one" aria-hidden="true"></div>
+        <div class="preview-orbit orbit-two" aria-hidden="true"></div>
+
+        <div class="preview-window" id="product-preview">
+          <div class="preview-window-top">
+            <div class="preview-brand">
+              <span class="preview-brand-mark" aria-hidden="true">✳</span>
+              <span>SOUTHSTABR</span>
+            </div>
+            <span class="preview-window-label">INTERACTIVE PREVIEW</span>
+          </div>
+
+          <div class="preview-intro">
+            <div>
+              <p class="preview-overline">EXPLORE A SPACE</p>
+              <h2>One platform.<br><span>Different ways to use it.</span></h2>
+            </div>
+            <span class="preview-spark" aria-hidden="true">✦</span>
+          </div>
+
+          <div class="preview-tabs" role="tablist" aria-label="Explore product previews">
+            <button class="preview-tab is-active" id="preview-tab-dictionary" type="button" role="tab" aria-selected="true" aria-controls="preview-panel-dictionary" tabindex="0" data-preview-tab="dictionary">Dictionary</button>
+            <button class="preview-tab" id="preview-tab-moneta" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-moneta" tabindex="-1" data-preview-tab="moneta">MONETA</button>
+            <button class="preview-tab" id="preview-tab-learning" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-learning" tabindex="-1" data-preview-tab="learning">Learning</button>
+            <button class="preview-tab" id="preview-tab-games" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-games" tabindex="-1" data-preview-tab="games">Games</button>
+          </div>
+
+          <div class="preview-panels">
+            <section class="preview-panel is-active" id="preview-panel-dictionary" role="tabpanel" aria-labelledby="preview-tab-dictionary" data-preview-panel="dictionary">
+              <div class="preview-panel-heading">
+                <span class="preview-product-label">PERSONAL DICTIONARY</span>
+                <span class="preview-state available">AVAILABLE NOW</span>
+              </div>
+              <div class="dictionary-sample">
+                <div class="dictionary-word">
+                  <span class="sample-caption">SAMPLE ENTRY</span>
+                  <div class="word-heading">
+                    <h3>Serendipity</h3>
+                    <span class="word-type">NOUN</span>
+                  </div>
+                  <p>The chance discovery of something useful or pleasant.</p>
+                </div>
+                <div class="dictionary-context">
+                  <span class="sample-caption">IN CONTEXT</span>
+                  <p>A forgotten book led to a moment of serendipity.</p>
+                </div>
+                <div class="dictionary-related">
+                  <span class="sample-caption">RELATED WORDS</span>
+                  <div class="word-chips"><span>chance</span><span>discovery</span><span>happy accident</span></div>
+                </div>
+              </div>
+              <a class="preview-open-link" href="/dictionary/">Open Personal Dictionary <span aria-hidden="true">↗</span></a>
+            </section>
+
+            <section class="preview-panel" id="preview-panel-moneta" role="tabpanel" aria-labelledby="preview-tab-moneta" data-preview-panel="moneta" hidden>
+              <div class="preview-panel-heading">
+                <span class="preview-product-label">MONETA</span>
+                <span class="preview-state developing">IN DEVELOPMENT</span>
+              </div>
+              <div class="moneta-sample">
+                <p class="sample-caption">YOUR FINANCIAL WORKSPACE</p>
+                <h3>Your money, organised around real records.</h3>
+                <div class="moneta-lines">
+                  <div><span class="mini-icon mini-icon-green">↗</span><strong>Accounts</strong></div>
+                  <div><span class="mini-icon mini-icon-blue">＋</span><strong>Income &amp; spending</strong></div>
+                  <div><span class="mini-icon mini-icon-orange">≡</span><strong>Commitments</strong></div>
+                  <div><span class="mini-icon mini-icon-violet">⌁</span><strong>Plans &amp; forecasts</strong></div>
+                </div>
+                <p class="manual-note"><span></span>Manual by design</p>
+              </div>
+            </section>
+
+            <section class="preview-panel" id="preview-panel-learning" role="tabpanel" aria-labelledby="preview-tab-learning" data-preview-panel="learning" hidden>
+              <div class="preview-panel-heading">
+                <span class="preview-product-label">LEARNING</span>
+                <span class="preview-state developing">IN DEVELOPMENT</span>
+              </div>
+              <div class="learning-sample">
+                <div class="learning-art" aria-hidden="true">
+                  <span class="learning-sheet sheet-back"></span>
+                  <span class="learning-sheet sheet-front"><i></i><i></i><i></i><b>✦</b></span>
+                  <span class="learning-orb"></span>
+                </div>
+                <p class="sample-caption">A SPACE FOR IDEAS</p>
+                <h3>A space for ideas worth returning to.</h3>
+                <div class="learning-tags"><span>Notes</span><span>Topics</span><span>References</span></div>
+                <p class="learning-footnote">Build knowledge over time.</p>
+              </div>
+            </section>
+
+            <section class="preview-panel" id="preview-panel-games" role="tabpanel" aria-labelledby="preview-tab-games" data-preview-panel="games" hidden>
+              <div class="preview-panel-heading">
+                <span class="preview-product-label">GAMES</span>
+                <span class="preview-state developing">IN DEVELOPMENT</span>
+              </div>
+              <div class="games-sample">
+                <div class="game-card-stack" aria-hidden="true">
+                  <div class="playing-card playing-card-back"><span>✳</span></div>
+                  <div class="playing-card playing-card-middle"><span>◆</span><b>7</b></div>
+                  <div class="playing-card playing-card-front"><span>✦</span><b>Q</b></div>
+                </div>
+                <div class="games-copy">
+                  <p class="sample-caption">PLAY TOGETHER</p>
+                  <h3>Make room for a little friendly competition.</h3>
+                  <div class="games-points"><span>Original card games</span><span>Play with other members</span><span>Tables and challenges</span></div>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
-        <div class="project-row">
-          <span class="project-name">Games</span>
-          <span class="project-status">In development</span>
+        <p class="preview-note">Choose a space above to see what it is being built for.</p>
+      </div>
+    </section>
+
+    <section class="home-signals" aria-label="SOUTHSTABR at a glance" data-reveal>
+      <div><span class="signal-number">01</span><span>Personal reference</span></div>
+      <div><span class="signal-number">02</span><span>Everyday finances</span></div>
+      <div><span class="signal-number">03</span><span>Learning and knowledge</span></div>
+      <div><span class="signal-number">04</span><span>Shared play</span></div>
+    </section>
+
+    <section class="home-spaces" id="spaces" aria-labelledby="spaces-title">
+      <div class="section-heading" data-reveal>
+        <p class="section-kicker">THE SPACES</p>
+        <h2 id="spaces-title">Different interests.<br><span>One place that makes sense.</span></h2>
+        <p>Each product has a clear purpose: a place to organise words, understand your finances, keep learning material together, or play with other members.</p>
+      </div>
+
+      <div class="product-grid">
+        <article class="product-tile product-tile-dictionary" data-reveal>
+          <div class="tile-topline">
+            <span class="tile-icon dictionary-icon" aria-hidden="true">Aa</span>
+            <span class="tile-status available">AVAILABLE NOW</span>
+          </div>
+          <h3>Words worth keeping.</h3>
+          <p>Build personal dictionaries and connect meanings, examples, synonyms and related forms in your own structure.</p>
+          <a class="tile-link" href="/dictionary/">Explore the dictionary <span aria-hidden="true">↗</span></a>
+          <div class="tile-art dictionary-art" aria-hidden="true">
+            <span class="art-word">word.</span>
+            <span class="art-line"></span>
+            <span class="art-line short"></span>
+            <span class="art-tag">meaning</span>
+          </div>
+        </article>
+
+        <article class="product-tile product-tile-moneta" data-reveal>
+          <div class="tile-topline">
+            <span class="tile-icon moneta-icon" aria-hidden="true">↗</span>
+            <span class="tile-status developing">IN DEVELOPMENT</span>
+          </div>
+          <h3>Money you can make sense of.</h3>
+          <p>Record accounts, income, spending and commitments manually, with confirmed amounts kept separate from plans.</p>
+          <span class="tile-link tile-link-muted">MONETA</span>
+          <div class="tile-art moneta-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        </article>
+
+        <article class="product-tile product-tile-learning" data-reveal>
+          <div class="tile-topline">
+            <span class="tile-icon learning-icon" aria-hidden="true">✳</span>
+            <span class="tile-status developing">IN DEVELOPMENT</span>
+          </div>
+          <h3>Learning that stays with you.</h3>
+          <p>Bring notes, references and ideas into a place you can revisit and develop at your own pace.</p>
+          <span class="tile-link tile-link-muted">Learning</span>
+          <div class="tile-art learning-art-small" aria-hidden="true"><span></span><span></span><span></span></div>
+        </article>
+
+        <article class="product-tile product-tile-games" data-reveal>
+          <div class="tile-topline">
+            <span class="tile-icon games-icon" aria-hidden="true">♧</span>
+            <span class="tile-status developing">IN DEVELOPMENT</span>
+          </div>
+          <h3>Games made to bring people together.</h3>
+          <p>Play original card games with other SOUTHSTABR members. Shared tables and challenges are part of the experience being developed.</p>
+          <span class="tile-link tile-link-muted">Games</span>
+          <div class="tile-art games-art-small" aria-hidden="true"><span>♠</span><span>♦</span><span>♣</span><span>♥</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="home-approach" id="approach" aria-labelledby="approach-title">
+      <div class="approach-glow" aria-hidden="true"></div>
+      <div class="approach-main" data-reveal>
+        <p class="section-kicker">A CLEAR POINT OF VIEW</p>
+        <h2 id="approach-title">Useful software should make life clearer, not more complicated.</h2>
+        <p>The goal is practical software you can operate directly: your information stays visible, the controls stay understandable, and decisions remain yours. No AI is required for everyday usefulness.</p>
+      </div>
+      <div class="principle-list">
+        <div class="principle-item" data-reveal>
+          <span class="principle-index">01</span>
+          <div><h3>Direct tools</h3><p>Use clear controls and see what your actions do.</p></div>
+        </div>
+        <div class="principle-item" data-reveal>
+          <span class="principle-index">02</span>
+          <div><h3>Your own information</h3><p>Keep the words, records and notes that matter to you.</p></div>
+        </div>
+        <div class="principle-item" data-reveal>
+          <span class="principle-index">03</span>
+          <div><h3>Your decisions</h3><p>Technology supports your work without taking over your judgement.</p></div>
         </div>
       </div>
-      <div class="project-actions">
-        <a class="project-primary" href="/register/">Create account</a>
-        <a class="project-secondary" href="/account/">Sign in</a>
+    </section>
+
+    <section class="home-invitation" data-reveal>
+      <div class="invitation-copy">
+        <p class="section-kicker">A PLACE TO BEGIN</p>
+        <h2>One account.<br><span>A growing set of useful spaces.</span></h2>
+        <p>Start with the tool that is ready today, and discover new spaces as they take shape.</p>
+      </div>
+      <div class="invitation-actions">
+        <a class="button-primary" href="/register/"><span>Create account</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="button-text" href="/account/">Sign in</a>
       </div>
     </section>
   </main>
+
+  <footer class="site-footer">
+    <a class="footer-brand" href="/"><img src="/assets/brand/star.svg" alt="" width="22" height="22"><span>SOUTHSTABR</span></a>
+    <div class="footer-links"><a href="/privacy/">Privacy Notice</a><a href="/terms/">Terms of Service</a></div>
+    <span class="footer-copy">© <span id="current-year">2026</span> SOUTHSTABR</span>
+  </footer>
+
+  <script type="module" src="/assets/js/system/home-experience.js?v=20261227-experience-v1"></script>
 </body>
 </html>
