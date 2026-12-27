@@ -455,3 +455,25 @@
     padding-top: 10px;
   }
 }
+
+
+/* With the section headings gone, bring the directory closer to the hero. */
+.home-page .home-products {
+  padding-top: clamp(34px, 4vw, 52px);
+  padding-bottom: clamp(38px, 4.5vw, 58px);
+}
+@media (max-width: 820px) {
+  .home-page .home-products {
+    padding-top: 30px;
+    padding-bottom: 38px;
+  }
+}
+@media (max-width: 560px) {
+  .home-page .home-products {
+    padding-top: 26px;
+    padding-bottom: 32px;
+  }
+  .home-page .directory-actions {
+    margin-top: 16px;
+  }
+}
