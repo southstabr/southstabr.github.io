@@ -144,6 +144,8 @@ try {
     assert.equal(await page.locator(".hero-actions a[href='/register/']").count(), 1, "Create account sits beside Explore the spaces");
     assert.equal(await page.locator(".hero-actions a[href='/account/']").count(), 1, "Sign in sits beside Explore the spaces");
     assert.equal(await page.getByText("Personal Dictionary is available now.",{exact:true}).count(),0,"The redundant availability line is removed");
+    assert.equal(await page.getByText("A home for everyday tools",{exact:true}).count(),0,"The hero kicker is removed completely");
+
     assert.equal(await page.getByText("Choose a space above to see what it is being built for.",{exact:true}).count(),0,"The redundant preview instruction is removed");
     assert.equal(await page.locator(".site-footer .footer-brand").count(),0,"The footer does not repeat the header brand");
     assert.equal(await page.locator(".site-footer .footer-link").count(),2,"The footer keeps both legal links");
