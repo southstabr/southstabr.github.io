@@ -481,7 +481,7 @@ let themeTransitionToken = 0;
 let themeTransitionLocked = false;
 function blockThemeTransitionInput(event) {
   if (!themeTransitionLocked) return;
-  if (event.type === "keydown" && !["Enter"," ","Spacebar","Escape","Tab"].includes(event.key)) return;
+  if (event.type === "keydown" && event.key === "Tab") return;
   event.preventDefault();
   event.stopImmediatePropagation();
 }
