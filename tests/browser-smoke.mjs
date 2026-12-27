@@ -646,6 +646,7 @@ try {
     const page = await openPage({ authenticated:true });
     await page.addInitScript(() => {
       localStorage.setItem("southstar.theme.preference.v1","dark");
+      localStorage.setItem("southstar.theme.preference.source.v1","account");
       window.__themePaintHistory=[];
       const observer=new MutationObserver(() => {
         const value=document.documentElement.dataset.theme;
@@ -674,7 +675,10 @@ try {
   // A stale local mirror is reconciled once, recorded, and repaired for future visits.
   {
     const page=await openPage({authenticated:true});
-    await page.addInitScript(()=>localStorage.setItem("southstar.theme.preference.v1","light"));
+    await page.addInitScript(()=>{
+      localStorage.setItem("southstar.theme.preference.v1","light");
+      localStorage.setItem("southstar.theme.preference.source.v1","manual");
+    });
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
     await page.waitForFunction(()=>document.documentElement.dataset.theme==="dark" && document.documentElement.dataset.themeTransition===undefined);
