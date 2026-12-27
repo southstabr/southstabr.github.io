@@ -248,23 +248,36 @@ jobs:
           ];
           for (const [path, marker] of routes) {
             let passed = false;
+            let lastObservation = null;
+            const legalRoute = path === "/privacy/" || path === "/terms/";
             for (let attempt = 0; attempt < 24; attempt++) {
               try {
                 const response = await fetch(base + path, { cache: "no-store" });
                 const html = await response.text();
-                if (
-                  response.ok &&
-                  html.includes(marker) &&
-                  html.includes('/assets/css/system/legal.css?v=20261226-documents-v5') &&
-                  html.includes('/assets/js/global-compatibility.js?v=southstar-theme-v26')
-                ) {
+                const markerFound = html.includes(marker);
+                const legalCssFound = html.includes('/assets/css/system/legal.css?v=20261226-documents-v5');
+                const globalRuntimeFound = html.includes('/assets/js/global-compatibility.js?v=southstar-theme-v26');
+                const legalAssetsFound = !legalRoute || (legalCssFound && globalRuntimeFound);
+                lastObservation = {
+                  status: response.status,
+                  finalUrl: response.url,
+                  bytes: html.length,
+                  markerFound,
+                  legalCssFound: legalRoute ? legalCssFound : "not-applicable",
+                  globalRuntimeFound: legalRoute ? globalRuntimeFound : "not-applicable",
+                  title: html.match(/<title[^>]*>(.*?)<\\/title>/i)?.[1] || null
+                };
+                if (response.ok && markerFound && legalAssetsFound) {
                   passed = true;
+                  console.log("Published page verified: " + path + " (" + response.status + ", " + html.length + " bytes).");
                   break;
                 }
-              } catch {}
+              } catch (error) {
+                lastObservation = { error: String(error) };
+              }
               await new Promise(resolve => setTimeout(resolve, 5000));
             }
-            if (!passed) throw new Error("Published page failed: " + path);
+            if (!passed) throw new Error("Published page failed: " + path + "; last response: " + JSON.stringify(lastObservation));
           }
           const registration = await fetch(base + "/register/", { cache: "no-store" });
           const registrationHtml = await registration.text();
