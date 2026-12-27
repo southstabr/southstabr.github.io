@@ -28,16 +28,21 @@
   if (parts.at(-1)?.toLowerCase() === "index.html") parts.pop();
   const path = parts.length ? "/" + parts.join("/") : "/";
   let saved = null;
+  let source = null;
   try {
     const value = localStorage.getItem("southstar.theme.preference.v1");
+    source = localStorage.getItem("southstar.theme.preference.source.v1");
     if (value === "light" || value === "dark") saved = value;
   } catch {}
-  const theme = saved || "light";
+  // A value written only as a default is not an account or user preference.
+  // The dashboard must wait for its account theme before revealing the page.
+  const trusted = Boolean(saved) && source !== "default";
+  const theme = trusted ? saved : "light";
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.content = theme === "dark" ? "#09130f" : "#f1f2ee";
-  if (path === "/dashboard" && !saved) {
+  if (path === "/dashboard" && !trusted) {
     root.dataset.themePending = "true";
     window.__southstarThemeBootstrapTimer = window.setTimeout(() => {
       if (root.hasAttribute("data-theme-pending")) {
