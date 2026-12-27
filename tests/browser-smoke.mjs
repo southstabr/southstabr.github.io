@@ -89,6 +89,8 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
           { id: "browser-smoke-family-ultimate", code: "family-ultimate-monthly", name: "Family Ultimate", tier_code: "family-ultimate", price_cents: 6500, currency: "BRL", billing_interval: "monthly", family_seats: 5, is_active: true, description: "35 SOUTHSTAR areas, including 5 Family-exclusive areas, for the owner and 5 invited guests.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } }
         ]
       };
+    } else if (url.pathname === "/checkout/create" && request.method() === "POST") {
+      body = { ok:true,status:"awaiting_payment",checkoutUrl:"https://payments.example.test/checkout" };
     } else if (url.pathname === "/auth/logout") {
       status = logoutStatus;
       if (status === 200) {
