@@ -60,6 +60,7 @@ if (page) {
   });
 
   const preview = page.querySelector(".preview-window");
+  const previewWrap = preview?.closest(".preview-wrap");
   const products = page.querySelector(".home-products");
   const secondaryTabs = tabs.filter(tab => tab.dataset.contentPriority === "secondary");
   const secondaryCards = Array.from(page.querySelectorAll(".product-tile[data-content-priority='secondary']"));
@@ -81,6 +82,7 @@ if (page) {
     if (compact === null || compact === wasCompact) return;
 
     preview.dataset.contentMode = compact ? "compact" : "complete";
+    if (previewWrap) previewWrap.dataset.contentMode = compact ? "compact" : "complete";
     secondaryTabs.forEach(tab => { tab.hidden = compact; });
 
     if (compact) {
