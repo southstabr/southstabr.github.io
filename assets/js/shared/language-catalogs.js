@@ -388,6 +388,12 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "INDIVIDUAL AREAS":"ÁREAS INDIVIDUAIS",
       "SELECT MEMBERSHIP":"ESCOLHER ASSINATURA",
       "SELECTED":"SELECIONADO",
+      "02 / ACCOUNT DETAILS":"02 / DADOS DA CONTA",
+      "Professional":"Profissional",
+      "Family Essential":"Família Essencial",
+      "Family Advanced":"Família Avançada",
+      "Family Ultimate":"Família Ultimate",
+
     },
     "es-AR": {
       "Manual records and forecasts.":"Registros manuales y previsiones.",
@@ -772,6 +778,12 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "INDIVIDUAL AREAS":"ÁREAS INDIVIDUALES",
       "SELECT MEMBERSHIP":"ELEGIR MEMBRESÍA",
       "SELECTED":"SELECCIONADO",
+      "02 / ACCOUNT DETAILS":"02 / DATOS DE LA CUENTA",
+      "Professional":"Profesional",
+      "Family Essential":"Familia Esencial",
+      "Family Advanced":"Familia Avanzada",
+      "Family Ultimate":"Familia Ultimate",
+
     }
   },
   dictionary: {
