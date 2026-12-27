@@ -311,7 +311,7 @@ try {
     }));
     assert.notEqual(completedTarget.transform,"none","The selected language receives a subtle typographic emphasis");
     assert.equal(completedTarget.weight,"650","The selected language becomes the clear visual focus");
-    assert.equal(completedTarget.message,"Idioma atualizado","The panel confirms the language change without a success button");
+    assert.equal(completedTarget.message,"","The success message is not shown beneath the blur");
     const softenedPage=await page.locator("#home-title").evaluate(element=>getComputedStyle(element.closest("body > *")).filter);
     assert.match(softenedPage,/blur\(10px\)/,"The previous page remains softly blurred during the transition");
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
@@ -327,6 +327,16 @@ try {
     assert.match(revealStyle.transitions,/backdrop-filter/,"The blur also fades out smoothly");
     assert.match(revealStyle.durations,/0\.9s/,"The exit fade has its own complete animation window");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
+    const resultToast = page.locator("#language-result-toast");
+    await resultToast.waitFor({state:"visible"});
+    assert.equal(await resultToast.textContent(),"Idioma atualizado","The language result appears after the blur has exited");
+    assert.equal(await resultToast.getAttribute("data-state"),"visible","The result toast completes its entrance animation");
+    const toastPosition = await resultToast.evaluate(element => {
+      const rect=element.getBoundingClientRect();
+      return {top:rect.top,left:rect.left,opacity:getComputedStyle(element).opacity};
+    });
+    assert.ok(toastPosition.top>=0 && toastPosition.left>=0,"The result toast is fully visible in the upper-left corner");
+    assert.equal(toastPosition.opacity,"1","The result toast fades in after the transition");
     const languageTransitionElapsed = Date.now() - languageTransitionStarted;
     assert.ok(languageTransitionElapsed >= 4200 && languageTransitionElapsed < 6000, "Language Shift remains readable for approximately 4.5 seconds");
     assert.equal(await page.locator("#language-transition-layer").getAttribute("aria-hidden"),"true","The transition layer leaves after the new language is applied");
