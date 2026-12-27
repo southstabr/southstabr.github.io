@@ -86,13 +86,11 @@ function updateAdaptiveProfile() {
     : (deviceClass === "tablet" || profileWidth < 1080 ? "tablet" : "wide");
   const inputMode = touch ? "touch" : "pointer";
 
-  // Narrow and portrait devices favour a vertical flow. Landscape devices can
-  // use balanced columns when their physical width is sufficient.
-  const layoutFlow = (deviceClass === "handheld" && (!physicalLandscape || availableWidth < 760)) ||
-    (deviceClass === "tablet" && !physicalLandscape) ||
-    layoutWidth <= 760
-    ? "vertical"
-    : "balanced";
+  // Layout density follows the physical screen, never the browser's requested
+  // desktop viewport. A phone therefore keeps one composition in both modes.
+  // Wider real displays reclaim columns only when their actual available width
+  // is above the same breakpoint used by the homepage's responsive structure.
+  const layoutFlow = handheld || effectiveWidth <= 1080 ? "vertical" : "balanced";
 
   const state = {
     profile,deviceClass,mobileBrowserMode,inputMode,orientation,layoutFlow,
@@ -103,6 +101,7 @@ function updateAdaptiveProfile() {
   root.dataset.viewportProfile = profile;
   root.dataset.deviceClass = deviceClass;
   root.dataset.mobileBrowserMode = mobileBrowserMode;
+  root.dataset.desktopLayoutRequested = String(desktopRequested);
   root.dataset.inputMode = inputMode;
   root.dataset.viewportOrientation = orientation;
   root.dataset.layoutFlow = layoutFlow;
@@ -142,7 +141,7 @@ let layoutAuditQueued = false;
 
 function auditLayoutBounds() {
   const viewportWidth = Math.max(1, document.documentElement.clientWidth || window.innerWidth || 1);
-  const requestedDesktop = document.documentElement.dataset.mobileBrowserMode === "desktop-requested";
+  const requestedDesktop = document.documentElement.dataset.desktopLayoutRequested === "true";
   const elements = Array.from(document.querySelectorAll(layoutAuditSelector));
   let overflowCount = 0;
   let underfilledCount = 0;
