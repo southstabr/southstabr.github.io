@@ -250,7 +250,7 @@ body > :not(#language-transition-layer) {
     transform .9s cubic-bezier(.22,.72,.18,1);
 }
 html[data-language-transition="active"] body > :not(#language-transition-layer) {
-  filter:blur(10px) saturate(.9);
+  filter:saturate(.9);
   opacity:.32;
   transform:scale(.996);
   pointer-events:none !important;
@@ -292,8 +292,8 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   visibility:visible;
   pointer-events:auto;
   background:rgba(246,248,244,.24);
-  -webkit-backdrop-filter:blur(15px) saturate(.88);
-  backdrop-filter:blur(15px) saturate(.88);
+  -webkit-backdrop-filter:saturate(.88);
+  backdrop-filter:saturate(.88);
   transition:
     opacity .9s cubic-bezier(.22,.72,.18,1),
     -webkit-backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
