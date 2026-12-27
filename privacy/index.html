@@ -27,7 +27,7 @@
 <header class="legal-intro">
 <div class="eyebrow">SOUTHSTAR HUB / DATA PROTECTION</div>
 <h1>Privacy Notice.</h1>
-<p class="lede">This notice describes what information SOUTHSTAR processes, why it is used, where it is stored, and the choices available to account holders.</p>
+<p class="lede">A plain-language account of the personal data used by SOUTHSTABR, the providers involved, the controls available to you and the items the operator has not yet completed.</p>
 <div class="meta"><span>VERSION 2026-12-26</span><span>EFFECTIVE 26 DECEMBER 2026</span><span>LGPD / BRAZIL</span></div>
 <div class="notice"><strong>Data-controller details require completion.</strong>
 The legal identity and official privacy contact of the service operator have not yet been supplied. The operator must complete those details and review international-transfer safeguards before the public commercial launch.</div>
@@ -36,98 +36,110 @@ The legal identity and official privacy contact of the service operator have not
 <aside class="legal-sidebar" aria-label="Document navigation">
 <div class="legal-sidebar-heading"><span>DOCUMENT NAVIGATION</span><strong>Contents</strong></div>
 <nav class="contents" aria-label="Privacy notice contents">
-<a href="#controller">1. Who is responsible</a>
-<a href="#data">2. Information we process</a>
-<a href="#purposes">3. Why we use information</a>
-<a href="#storage">4. Where information is stored</a>
-<a href="#sync">5. Cross-device synchronisation and local copies</a>
-<a href="#sharing">6. Sharing and invited guests</a>
-<a href="#payments">7. Payment processing</a>
-<a href="#cookies">8. Cookies and browser storage</a>
-<a href="#retention">9. Retention and deletion</a>
-<a href="#rights">10. Your privacy rights</a>
-<a href="#security">11. Security</a>
-<a href="#updates">12. Updates to this notice</a>
-<a href="#contact">13. Contact and complaints</a>
+<a href="#controller">1. Who operates the service</a><a href="#data">2. What information is collected</a>
+<a href="#purposes">3. Why the information is used</a><a href="#storage">4. Where information is stored</a>
+<a href="#sync">5. Local storage, cloud storage and preferences</a><a href="#sharing">6. When information is shared</a>
+<a href="#payments">7. Payments and financial information</a><a href="#retention">8. How long information is kept</a>
+<a href="#rights">9. Your rights under the LGPD</a><a href="#security">10. Security and its limits</a>
+<a href="#updates">11. Changes to this notice</a><a href="#contact">12. Operator details and complaints</a>
 </nav>
 <div class="legal-sidebar-note">Read the full document. Section links remain available while you scroll.</div>
 </aside>
-<article class="legal-content" aria-label="Legal document text">
+<article class="legal-content" aria-label="Privacy notice">
 <section id="controller">
-<h2>1. Who is responsible</h2>
-<p><strong>Service:</strong> SOUTHSTAR and SOUTHSTAR HUB.</p>
-<p><strong>Controller / operator:</strong> the SOUTHSTAR service operator, whose legal name and address must be published here before launch.</p>
-<p><strong>Privacy contact:</strong> an official privacy contact channel must be supplied by the operator. This notice should be updated with that contact before accepting public registrations.</p>
+<h2>1. Who operates the service</h2>
+<p><strong>Service:</strong> SOUTHSTABR website and SOUTHSTAR HUB.</p>
+<p><strong>Controller:</strong> the individual or legal entity that determines why and how personal data is processed. The operator's full legal name, business or service address, and official privacy contact have not yet been published. SOUTHSTABR must identify the controller and provide a working contact channel before treating this notice as a complete public-facing privacy notice.</p>
+<p><strong>Important:</strong> SOUTHSTABR is a project and product name. It is not, by itself, the legal identity of the person or company responsible for processing your data. Do not mistake the brand name for a disclosed legal operator.</p>
 </section>
 <section id="data">
-<h2>2. Information we process</h2>
-<p>Depending on the features you use, SOUTHSTAR may process:</p>
+<h2>2. What information is collected</h2>
+<p>The information depends on what you do. The account and checkout service currently processes the following categories:</p>
 <ul>
-<li><strong>Account information:</strong> username, account identifier, password hash, account status, role, sign-in time and essential account settings.</li>
-<li><strong>Session and security information:</strong> session identifiers and expiry, sign-in attempts, security events and records needed to detect misuse and protect accounts.</li>
-<li><strong>Membership and payment information:</strong> selected plan, price, billing period, payment status, provider order and transaction references, and receipt details returned by the payment provider. SOUTHSTAR does not request or store a full card number or card security code in the HUB.</li>
-<li><strong>Product content:</strong> information you enter into MONETA, Personal Dictionary or another product feature, including financial records and personal reference material that you choose to save.</li>
-<li><strong>Technical information:</strong> basic request, browser and service diagnostic data required to operate the site, maintain security and investigate service failures.</li>
-<li><strong>Interface preferences:</strong> your selected language and light-or-dark appearance. While signed in, these preferences are stored in the SOUTHSTAR account database. While signed out, they are stored only in this browser's localStorage. A signed-out visitor does not create an account-preference record in the database.</li>
+<li><strong>Account details:</strong> username, internal account identifier, account status and role. The registration form does not ask for your full name, home address or date of birth.</li>
+<li><strong>Password security:</strong> a one-way password hash created with scrypt. The HUB does not store the password as readable text. Never send your password to support or enter it into an unrelated form.</li>
+<li><strong>Session records:</strong> a random session token is placed in an essential browser cookie. The database stores a hash of that token, its account association, expiry and revocation status.</li>
+<li><strong>Abuse prevention:</strong> failed sign-in attempts are counted using a SHA-256 identifier derived from the submitted username and the connecting network address. The raw address is not stored in that rate-limit key. The counter is used to slow repeated guessing; after eight failures in a 15-minute window, sign-in attempts may be blocked for 15 minutes.</li>
+<li><strong>Membership and payment records:</strong> selected plan, amount, currency, payment status, checkout/order reference, provider transaction reference, timestamps and receipt URL when returned by the payment provider. The HUB does not request or store your full card number or card security code.</li>
+<li><strong>Preference settings:</strong> chosen interface language and light/dark theme. When signed in, these preferences are stored on your account. When signed out, they are kept in this browser's localStorage and are not written to an anonymous preference row in the account database.</li>
+<li><strong>Product information:</strong> content you choose to enter into an available SOUTHSTABR product. The exact storage and synchronisation behaviour can differ by product; do not assume every product uses the same database or backup process. Product-specific notices must explain those details before the relevant feature is offered.</li>
 </ul>
-<p>Do not enter passwords, full payment-card credentials, government identifiers or other highly sensitive information into fields that do not expressly request them.</p>
-<p>On your first visit, the interface language may be inferred from your browser's language preferences and device time zone. A third-party regional lookup may be used only when those signals do not identify a supported language; the lookup provider receives the network request and may process its technical metadata under its own privacy terms. SOUTHSTAR does not store your IP address or inferred country as account-profile fields. The language and appearance selectors are always available, and your language choice takes precedence over automatic detection. When you are signed in, your language and light-or-dark theme preferences are saved to your SOUTHSTAR account and follow you across supported sites and products. When you are signed out, these preferences are saved in this browser.</p>
+<p>When a page loads, the hosting and network providers may receive technical information such as your IP address, browser details, requested URL and request time as part of delivering and protecting the site. This is different from adding your IP address to your SOUTHSTAR account profile.</p>
 </section>
 <section id="purposes">
-<h2>3. Why we use information</h2>
-<p>Information is used to create and secure accounts, authenticate sessions, provide the products included in a membership, synchronise workspaces across devices, process and verify payments, manage invited guest access, maintain audit records, prevent abuse, troubleshoot faults, comply with legal obligations and respond to valid user requests.</p>
-<p>Depending on the circumstances, processing may be based on performing the service contract, complying with legal obligations, legitimate interests such as account security and fraud prevention, or consent where consent is the appropriate legal basis.</p>
+<h2>3. Why the information is used</h2>
+<ul>
+<li><strong>Account creation and access:</strong> to create pending registrations, verify credentials, maintain sessions and provide the account features you request.</li>
+<li><strong>Payment and membership:</strong> to create a checkout, verify the transaction with the payment provider, record the result and activate the correct plan only after confirmation.</li>
+<li><strong>Security:</strong> to detect repeated sign-in failures, prevent unauthorised access, investigate abuse and protect service integrity.</li>
+<li><strong>Preferences:</strong> to display the language and theme you selected and, when you are signed in, synchronise those settings across supported SOUTHSTABR pages.</li>
+<li><strong>Operations:</strong> to diagnose errors, maintain the service, respond to requests and meet applicable legal obligations.</li>
+</ul>
+<p>The applicable legal basis depends on the purpose. It may include steps requested before entering a contract, performance of the account or membership contract, compliance with a legal obligation, legitimate interests such as account security, or consent where consent is the appropriate basis. We do not treat consent as a blanket permission for every activity.</p>
 </section>
 <section id="storage">
-<h2>4. Where information is stored</h2>
-<p>Account identity, membership and payment records are held in the SOUTHSTAR Accounts database. Product workspaces are held separately in the SOUTHSTAR Content account database. This separation limits the product-content store to content records and keeps account credentials and membership authority in the Accounts service.</p>
-<p>The current Neon database projects are hosted in the AWS US East (N. Virginia) region. This means some information may be stored or processed outside Brazil. The operator must document and apply the appropriate safeguards and legal transfer mechanism required by the Brazilian General Data Protection Law (LGPD) and applicable ANPD rules.</p>
-<p>Static web pages are hosted through GitHub Pages. Payment processing is provided by InfinitePay when that provider is presented at checkout. These providers process information under their own service terms and privacy practices, as applicable.</p>
+<h2>4. Where information is stored and who provides infrastructure</h2>
+<p>Account identity, credentials, sessions, preferences, membership and payment records are stored in the SOUTHSTAR Accounts database. Product workspaces may use a separate content service. Separating account authority from product content does not mean that every product has identical storage or synchronisation features.</p>
+<p>The current Neon database projects are hosted on AWS in the US East (N. Virginia) region. Information in those databases is therefore stored outside Brazil. The operator must identify and document the applicable international-transfer mechanism and safeguards under the LGPD and ANPD rules; this notice does not claim that this legal assessment has already been completed.</p>
+<ul>
+<li><strong>GitHub Pages:</strong> delivers the public website files.</li>
+<li><strong>Neon:</strong> provides the database and serverless backend infrastructure used by the HUB.</li>
+<li><strong>InfinitePay:</strong> processes checkout payment credentials and supplies transaction information used by the HUB to verify payment.</li>
+<li><strong>Google Fonts:</strong> supplies the typefaces requested by the website. A browser connection to its font services may disclose technical request information to Google.</li>
+<li><strong>IP region lookup:</strong> if browser language and time-zone signals do not identify one of the supported languages, the site may request a country code from ipwho.is and, if necessary, ipapi.co. Those providers receive the network request and may process its IP address under their own terms. This lookup is used for initial language selection, not to create a country field in your account profile.</li>
+</ul>
+<p>These providers operate their own infrastructure and terms. Their processing is not the same as SOUTHSTABR directly storing every piece of information in its own account database.</p>
 </section>
 <section id="sync">
-<h2>5. Cross-device synchronisation and local copies</h2>
-<p>MONETA uses browser storage as a working cache and synchronises the signed-in user's workspace with the Content account database. This is intended to make the same cloud workspace available after signing in from another supported browser or device.</p>
-<p>Changes made offline may remain only on the current device until synchronisation succeeds. If the cloud revision has changed elsewhere, the synchronisation process may preserve a local recovery copy and stop automatic overwriting to avoid silently discarding one version.</p>
-<p>A limited history of previous cloud revisions is retained for technical recovery. It is not an unlimited backup archive. You should maintain your own separate backups for information that must not be lost.</p>
+<h2>5. Local storage, cloud storage and preferences</h2>
+<p><strong>Language and theme:</strong> while signed out, the selected language and light/dark theme are stored in localStorage on that browser. No account-preference database record is created for an anonymous visitor. After the HUB recognises a valid signed-in account, the account's saved preferences become authoritative; changes are saved to the account database and are available on supported pages where the account is signed in.</p>
+<p><strong>Product content:</strong> local browser storage may be used by an individual product for working data, caching or recovery. A local copy is not automatically a cloud backup. Where a product supports cloud synchronisation, it occurs only through that product's documented account and sync flow. A failed sync must not be treated as proof that the cloud copy was updated.</p>
+<p>Clearing browser storage can remove local preferences, cached data or an active session. It does not automatically delete account records or content already stored in a remote database. Signing out ends the current authenticated session; it is not an account-deletion request.</p>
 </section>
 <section id="sharing">
-<h2>6. Sharing and invited guests</h2>
-<p>We do not make a user's private product content visible to another account merely because that account is part of the same Family membership. Guest accounts use their own sign-in and maintain their own workspace unless a separate sharing feature is deliberately used.</p>
-<p>Account and payment information may be shared with service providers only to the extent needed to authenticate a user, host the service, verify a payment, protect security or comply with law. We do not sell personal information.</p>
+<h2>6. When information is shared</h2>
+<p>We do not sell personal data. Information is disclosed to infrastructure and service providers only where needed to deliver the website, host databases, operate account security, provide checkout or verify a payment. Information may also be disclosed where required by law or a valid order from a competent authority.</p>
+<p>A Family plan does not, by itself, give the plan owner access to a guest's private product content or give a guest access to the owner's private content. Each person must use their own account. Any future sharing feature must be clearly identified and separately activated; membership eligibility alone is not permission to inspect another person's workspace.</p>
 </section>
 <section id="payments">
-<h2>7. Payment processing</h2>
-<p>When you pay through InfinitePay, the provider handles the payment credentials entered in its checkout flow. SOUTHSTAR receives transaction references and confirmation information needed to reconcile the payment and enable the membership. The payment provider may independently process additional information under its own privacy notice.</p>
-</section>
-<section id="cookies">
-<h2>8. Cookies and browser storage</h2>
-<p>The HUB uses an essential secure session cookie to recognise an authenticated browser. MONETA may store a local working copy and recovery metadata in browser storage so that the application can remain responsive and preserve work during a temporary outage. This local copy is not shared automatically with another browser; cloud synchronisation occurs after successful account authentication.</p>
-<p>Removing cookies or site data may end a browser session or remove its local cache. Removing local browser data does not, by itself, delete the cloud workspace stored in Content account.</p>
-<p>When no valid account session is present, the language and appearance choices remain in localStorage on that browser. After a valid account session is detected, the account record becomes authoritative and the runtime removes the persistent local preference copies. Changes made while signed in are written to the account record rather than to a separate anonymous preference record.</p>
+<h2>7. Payments and financial information</h2>
+<p>When checkout is offered through InfinitePay, payment credentials are entered into the provider's payment flow. The HUB receives the order and transaction references, amount and status information needed to reconcile the payment. It checks the transaction with InfinitePay before activating paid access. A screenshot, browser return URL or message shown by the payer is not enough to activate a membership.</p>
+<p>The provider may process additional payment, device or fraud-prevention information under its own privacy notice. Read the provider's terms before completing payment. Do not send card numbers, security codes or banking passwords to SOUTHSTABR.</p>
 </section>
 <section id="retention">
-<h2>9. Retention and deletion</h2>
-<p>We retain information for as long as needed to provide the service, manage the account and membership, maintain security, resolve disputes and meet applicable legal obligations. Different records may have different retention periods. Payment and accounting records may need to be retained even after an account is closed.</p>
-<p>Product content may be deleted at the user's request or when an account is closed, subject to verification, recovery procedures, legitimate retention needs and legal requirements. Deletion from active systems may not immediately remove all copies held in backups or provider systems, but those copies must be handled under the applicable retention policy.</p>
-<p>The project must publish specific retention periods and deletion procedures before the service's public commercial launch. Some data may become permanently unrecoverable after deletion or the end of a permitted retention period.</p>
+<h2>8. How long information is kept</h2>
+<p>Different records have different lifetimes. The current technical settings include:</p>
+<ul>
+<li><strong>Authenticated sessions:</strong> a session may remain valid for up to 365 days and is extended during authenticated activity. Signing out revokes the current session.</li>
+<li><strong>Pending registration sessions:</strong> the temporary session used while a registration awaits payment is limited to 48 hours.</li>
+<li><strong>Sign-in failure counters:</strong> old rate-limit records are cleaned up after two days when the cleanup routine runs. The counter is a security control, not a profile field.</li>
+<li><strong>Account, subscription and payment records:</strong> these remain while needed to operate the account, establish payment history, resolve disputes, prevent fraud and meet legal or accounting duties. A fixed deletion schedule for each record category has not yet been published.</li>
+<li><strong>Product content and backups:</strong> retention differs by product. A complete product-by-product retention schedule and backup expiry schedule have not yet been published. Do not rely on the service as the only copy of important information.</li>
+</ul>
+<p>Closing an account or deleting content does not necessarily erase records that must be retained by law or records already held in a provider's backup systems. Where deletion is completed in active systems, backup copies may remain until their ordinary expiry or replacement. We will not claim a specific deletion deadline until one is defined and implemented.</p>
 </section>
 <section id="rights">
-<h2>10. Your privacy rights</h2>
-<p>Subject to applicable law, including the LGPD, you may request confirmation of processing, access, correction, anonymisation, blocking or deletion of unnecessary or excessive data, portability where applicable, information about sharing, and review of certain processing decisions. You may also withdraw consent where processing is based on consent, without affecting the lawfulness of processing carried out before withdrawal.</p>
-<p>Requests may require identity verification to prevent unauthorised disclosure. A response may be limited where a legal obligation requires retention or where another lawful basis applies. The rights listed here are not absolute: for example, a valid statutory retention duty may prevent immediate deletion of a particular record.</p>
-<p class="small">Official reference materials: <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm" target="_blank" rel="noopener noreferrer">Brazilian General Data Protection Law (Law No. 13,709/2018)</a>; <a href="https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd/resolucao-cd-anpd-no-19-de-23-de-agosto-de-2024" target="_blank" rel="noopener noreferrer">ANPD Resolution No. 19/2024 on international data transfers</a>; and <a href="https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares" target="_blank" rel="noopener noreferrer">ANPD guidance on data-subject rights</a>.</p>
+<h2>9. Your rights under the LGPD</h2>
+<p>Subject to the conditions and limits in Brazilian law, you may ask whether your data is processed, request access, correction of incomplete or inaccurate data, anonymisation, blocking or deletion of unnecessary or excessive data, portability where applicable, information about public and private entities with which data is shared, and information about the possibility of refusing consent and the consequences of refusal. You may also request review of decisions made solely through automated processing where the LGPD provides that right.</p>
+<p>You may withdraw consent when consent is the legal basis. Withdrawal does not make earlier lawful processing unlawful and does not erase information that must be retained on another legal basis. We may ask for proportionate identity verification before disclosing or changing account data. A request is not automatically granted where a legal retention duty or another lawful restriction applies; the reason should be explained.</p>
+<p><strong>How to make a request:</strong> an official privacy contact has not yet been published. This is an unresolved operational requirement, not a claim that no request channel is legally necessary. The operator must publish a monitored contact channel and a procedure for handling data-subject requests.</p>
+<p class="small">Official references: <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm" target="_blank" rel="noopener noreferrer">LGPD, Law No. 13,709/2018</a>; <a href="https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares" target="_blank" rel="noopener noreferrer">ANPD guidance on data-subject rights</a>; and <a href="https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd/resolucao-cd-anpd-no-19-de-23-de-agosto-de-2024" target="_blank" rel="noopener noreferrer">ANPD Resolution No. 19/2024 on international data transfers</a>.</p>
 </section>
 <section id="security">
-<h2>11. Security</h2>
-<p>We use access controls, password hashing, authenticated sessions, separation between account and content databases, and payment verification checks to reduce unauthorised access and misuse. No website, storage system or network can be guaranteed completely secure. You should protect your password, keep your devices updated and report suspicious activity promptly.</p>
+<h2>10. Security and its limits</h2>
+<p>The HUB uses password hashing, authenticated sessions, access checks, payment verification and sign-in rate limiting. Account records and product content are held in separate database services. These controls reduce risk; they do not guarantee that an incident, outage, unauthorised disclosure or data loss can never occur.</p>
+<p>Use a unique password, keep your device and browser updated, sign out on shared devices and report suspicious account activity through the official contact channel once it is published. Never share a session cookie or authentication token.</p>
 </section>
 <section id="updates">
-<h2>12. Updates to this notice</h2>
-<p>Material changes will be reflected in a new version and effective date. Where required, we will ask you to review and accept the updated notice. The HUB records the version accepted with your account.</p>
+<h2>11. Changes to this notice</h2>
+<p>We will update the version and effective date when this notice changes. If a change materially affects the purposes, categories of data, sharing or rights described here, the operator should provide a clear notice and obtain consent again where the law requires it. The HUB records the policy version accepted during registration; a new version does not rewrite the historical acceptance record.</p>
 </section>
 <section id="contact">
-<h2>13. Contact and complaints</h2>
-<p>The service operator's legal name, address and official privacy contact must be added here. Until those details are supplied, this notice is not ready for a public commercial launch. Users may also exercise the rights available to them through the Brazilian data-protection authority and other competent authorities under applicable law.</p>
+<h2>12. Operator details and complaints</h2>
+<p><strong>Brand:</strong> SOUTHSTABR / SOUTHSTAR HUB.</p>
+<p><strong>Legal name and address of the controller:</strong> not yet published.</p>
+<p><strong>Privacy contact / data protection officer channel:</strong> not yet published.</p>
+<p><strong>Operational status:</strong> these missing details and the international-transfer and retention documentation above must be completed by the operator. Until then, this page is transparent about the gaps but is not a substitute for the operator's legal identification or a complete compliance programme. You may also contact the Brazilian National Data Protection Authority (ANPD) through its official channels.</p>
 </section>
 </article>
 </div>
