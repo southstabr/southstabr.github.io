@@ -912,6 +912,8 @@ html[data-device-class="handheld"] .home-page .product-tile h3 {
   hyphens:none;
 }
 
+.home-page .preview-wrap[data-content-mode="compact"] .preview-orbit { display:none; }
+
 /* Compact preview: the two essential tabs remain; secondary labels and
    illustrations are omitted without removing their product panels or data. */
 .home-page .preview-window[data-content-mode="compact"] .preview-tabs {
