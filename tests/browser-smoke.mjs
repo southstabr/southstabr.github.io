@@ -361,7 +361,7 @@ try {
     assert.equal(coverGeometry.position,"fixed","Language Shift covers the viewport");
     assert.ok(coverGeometry.width>=360 && coverGeometry.height>=600,"Language Shift spans the visible page");
     assert.equal(coverGeometry.hidden,"false","Language Shift is exposed as an active status");
-    assert.match(coverGeometry.transitions,/backdrop-filter/,"The veil animates its blur instead of switching it abruptly");
+    assert.match(coverGeometry.transitions,/backdrop-filter/,"The veil keeps its non-blur filter transition");
     assert.match(coverGeometry.transitions,/opacity/,"The veil fades in and out");
     assert.match(coverGeometry.durations,/0\.9s/,"The entrance uses a deliberate fade-in duration");
     const coverStyle = await page.locator("#language-transition-layer").evaluate(element => ({
@@ -394,7 +394,7 @@ try {
     assert.equal(completedTarget.weight,"650","The selected language becomes the clear visual focus");
     assert.equal(completedTarget.message,"","The success message is not shown beneath the blur");
     const softenedPage=await page.locator("#home-title").evaluate(element=>getComputedStyle(element.closest("body > *")).filter);
-    assert.match(softenedPage,/blur\(10px\)/,"The previous page remains softly blurred during the transition");
+    assert.doesNotMatch(softenedPage,/blur\(/,"The previous page is not blurred during the transition");
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     assert.match(await page.locator("#home-title").textContent(), /As ferramentas que você procura,/,"The landing headline is translated into Brazilian Portuguese");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "revealing");
@@ -405,7 +405,8 @@ try {
       pageState:document.documentElement.dataset.languageTransition
     }));
     assert.equal(revealStyle.pageState,"revealing","The page begins regaining focus at the same time as the veil fades");
-    assert.match(revealStyle.transitions,/backdrop-filter/,"The blur also fades out smoothly");
+    assert.match(revealStyle.transitions,/backdrop-filter/,"The veil retains its filter transition without blur");
+    assert.doesNotMatch(revealStyle.blur,/blur\(/,"The transition veil has no backdrop blur");
     assert.match(revealStyle.durations,/0\.9s/,"The exit fade has its own complete animation window");
     await page.waitForFunction(() => !document.querySelector("#language-transition-layer") && document.documentElement.dataset.languageTransition === undefined);
     const resultToast = page.locator("#language-result-toast");
