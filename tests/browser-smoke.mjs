@@ -147,6 +147,18 @@ try {
     assert.equal(await page.locator("[data-preview-panel=dictionary]").isVisible(), true);
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
+      element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
+    });
+    await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
+    assert.match(await page.locator("#home-title").textContent(), /As ferramentas que você procura,/,"The landing headline is translated into Brazilian Portuguese");
+    await page.locator(".language-switcher-host").evaluate(element => {
+      element.shadowRoot.querySelector(".language-trigger").click();
+      element.shadowRoot.querySelector('[data-language="es-AR"]').click();
+    });
+    await page.waitForFunction(() => document.documentElement.lang === "es-AR");
+    assert.match(await page.locator("#home-title").textContent(), /Las herramientas que venís buscando,/,"The landing headline is translated into Rioplatense Spanish");
+    await page.locator(".language-switcher-host").evaluate(element => {
+      element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="en-CA"]').click();
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
