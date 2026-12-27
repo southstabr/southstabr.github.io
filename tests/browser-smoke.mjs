@@ -1235,7 +1235,7 @@ try {
         visibleTabs:Array.from(document.querySelectorAll(".preview-tab")).filter(tab=>!tab.hidden&&getComputedStyle(tab).display!=="none").map(tab=>tab.dataset.previewTab),
         secondaryTabsHidden:secondaryTabs.every(tab=>tab.hidden||getComputedStyle(tab).display==="none"),
         secondaryCardsHidden:secondaryCards.every(card=>card.hidden||getComputedStyle(card).display==="none"),
-        dictionaryColumns:getComputedStyle(sample).gridTemplateColumns.trim().split(/\\s+/).length,
+        dictionaryColumns:getComputedStyle(sample).gridTemplateColumns.trim().split(/\s+/).length,
         workspaceWidthRatio:rect(workspace).width/rect(sample).width,
         definitionWidthRatio:rect(definition).width/rect(sample).width,
         previewWidthRatio:rect(preview).width/document.documentElement.clientWidth,
