@@ -543,8 +543,8 @@
 .access-page .register-panel .plan-art-frame::after {
   position:absolute;
   z-index:5;
-  top:0;
-  bottom:0;
+  top:-6%;
+  bottom:-6%;
   left:0;
   display:block;
   content:"";
@@ -552,32 +552,58 @@
   opacity:0;
 }
 .access-page .register-panel .plan-art-frame::before {
-  width:34%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);
+  width:44px;
+  margin-left:-22px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);
   filter:blur(8px);
 }
 .access-page .register-panel .plan-art-frame::after {
   width:2px;
+  margin-left:-1px;
   background:#fff;
   box-shadow:0 0 5px 2px rgba(255,255,255,.78),0 0 18px 7px rgba(255,255,255,.34);
 }
-.access-page .register-panel .plan-card.is-sweeping-next .plan-art-frame::before,
+.access-page .register-panel .plan-card.is-sweeping-next .plan-art-frame::before {
+  opacity:1;
+  animation:registration-sweep-next-glow .78s cubic-bezier(.17,.72,.2,1) both;
+}
 .access-page .register-panel .plan-card.is-sweeping-next .plan-art-frame::after {
   opacity:1;
-  animation:plan-clean-right .86s cubic-bezier(.2,.72,.25,1) both;
+  animation:registration-sweep-next-line .78s cubic-bezier(.17,.72,.2,1) both;
 }
-.access-page .register-panel .plan-card.is-sweeping-previous .plan-art-frame::before,
+.access-page .register-panel .plan-card.is-sweeping-previous .plan-art-frame::before {
+  opacity:1;
+  animation:registration-sweep-previous-glow 1.02s cubic-bezier(.55,.05,.32,.98) both;
+}
 .access-page .register-panel .plan-card.is-sweeping-previous .plan-art-frame::after {
   opacity:1;
-  animation:plan-clean-left .86s cubic-bezier(.2,.72,.25,1) both;
+  animation:registration-sweep-previous-line 1.02s cubic-bezier(.55,.05,.32,.98) both;
 }
-@keyframes plan-clean-right {
-  from { left:-36%; }
-  to { left:110%; }
+@keyframes registration-sweep-next-line {
+  0% { left:-3%; opacity:0; transform:scaleY(.68); }
+  12% { left:5%; opacity:1; transform:scaleY(1); }
+  72% { left:77%; opacity:1; transform:scaleY(1.04); }
+  100% { left:105%; opacity:0; transform:scaleY(.82); }
 }
-@keyframes plan-clean-left {
-  from { left:110%; }
-  to { left:-36%; }
+@keyframes registration-sweep-next-glow {
+  0% { left:-3%; opacity:0; }
+  14% { left:5%; opacity:.72; }
+  78% { left:83%; opacity:.56; }
+  100% { left:108%; opacity:0; }
+}
+@keyframes registration-sweep-previous-line {
+  0% { left:105%; opacity:0; transform:scaleY(.72); }
+  15% { left:91%; opacity:1; transform:scaleY(1); }
+  49% { left:52%; opacity:1; transform:scaleY(1.12); }
+  61% { left:45%; opacity:1; transform:scaleY(.9); }
+  100% { left:-5%; opacity:0; transform:scaleY(.76); }
+}
+@keyframes registration-sweep-previous-glow {
+  0% { left:108%; opacity:0; }
+  18% { left:91%; opacity:.66; }
+  54% { left:47%; opacity:.8; }
+  68% { left:36%; opacity:.5; }
+  100% { left:-8%; opacity:0; }
 }
 .access-page .plan-space {
   position:absolute;
@@ -802,4 +828,122 @@
   .access-page .rank-star.is-materialising { opacity:.94; transform:translate(-50%,-50%); }
   .access-page .plan-nav-button,.access-page .plan-card { transition:none; }
   .access-page .family-energy-trail i { animation:none; }
+}
+
+
+/* Registration selector refinements: one counter, balanced controls, two distinct plan families. */
+.access-page .plan-step-count { display:none !important; }
+.access-page .plan-navigation {
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+}
+.access-page .plan-nav-button,
+.access-page .plan-nav-button:last-child {
+  width:100%;
+  min-width:0;
+  justify-self:stretch;
+  box-sizing:border-box;
+}
+
+.access-page .individual-signals {
+  position:absolute;
+  z-index:1;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+}
+.access-page .individual-signals[hidden] { display:none !important; }
+.access-page .individual-signal-ring {
+  position:absolute;
+  top:50%;
+  left:50%;
+  display:block;
+  width:var(--signal-size);
+  height:var(--signal-size);
+  max-width:74%;
+  max-height:74%;
+  border:1px solid color-mix(in srgb,var(--ss-ink) 30%,transparent);
+  border-right-color:color-mix(in srgb,var(--ss-ink) 9%,transparent);
+  border-bottom-color:color-mix(in srgb,var(--ss-ink) 18%,transparent);
+  border-radius:50%;
+  box-shadow:inset 0 0 16px color-mix(in srgb,var(--ss-ink) 3%,transparent),0 0 13px color-mix(in srgb,var(--ss-ink) 5%,transparent);
+  opacity:.68;
+  transform:translate(-50%,-50%) rotate(calc(var(--signal-order)*23deg));
+}
+.access-page .individual-signal-ring::after {
+  position:absolute;
+  top:9%;
+  left:50%;
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--ss-ink);
+  box-shadow:0 0 8px 2px color-mix(in srgb,var(--ss-ink) 55%,transparent);
+  content:"";
+  transform:translateX(-50%);
+}
+.access-page .individual-signal-ring.is-materialising {
+  opacity:0;
+  transform:translate(-50%,-50%) rotate(calc(var(--signal-order)*23deg - 34deg)) scale(.76);
+  animation:individual-signal-lock .7s cubic-bezier(.2,.72,.16,1) forwards;
+  animation-delay:calc(.2s + var(--signal-order)*.16s);
+}
+.access-page .individual-signals.is-dimming .individual-signal-ring {
+  animation:individual-signal-release .24s ease-in forwards;
+}
+.access-page .rank-stars.is-family-constellation .rank-star.is-materialising {
+  opacity:0;
+  transform:translate(-50%,-50%) scale(.12) rotate(-105deg);
+  animation:family-star-ignite .68s cubic-bezier(.15,.8,.2,1.18) forwards;
+  animation-delay:calc(.24s + var(--star-order)*.18s);
+}
+.access-page .rank-stars.is-individual-core .rank-star.is-materialising {
+  opacity:0;
+  transform:translate(-50%,-50%) scale(.72);
+  animation:individual-star-pulse .55s cubic-bezier(.2,.7,.2,1) forwards;
+  animation-delay:.18s;
+}
+@keyframes family-star-ignite {
+  0% { opacity:0; filter:blur(4px); transform:translate(-50%,-50%) scale(.12) rotate(-105deg); }
+  66% { opacity:1; filter:blur(0); transform:translate(-50%,-50%) scale(1.2) rotate(12deg); }
+  84% { transform:translate(-50%,-50%) scale(.92) rotate(-4deg); }
+  100% { opacity:.96; filter:blur(0); transform:translate(-50%,-50%) scale(1) rotate(0); }
+}
+@keyframes individual-star-pulse {
+  0% { opacity:0; filter:blur(3px); transform:translate(-50%,-50%) scale(.72); }
+  52% { opacity:1; filter:blur(0); transform:translate(-50%,-50%) scale(1.28); }
+  100% { opacity:.96; filter:drop-shadow(0 0 7px currentColor); transform:translate(-50%,-50%) scale(1); }
+}
+@keyframes individual-signal-lock {
+  0% { opacity:0; transform:translate(-50%,-50%) rotate(calc(var(--signal-order)*23deg - 34deg)) scale(.76); }
+  72% { opacity:.72; transform:translate(-50%,-50%) rotate(calc(var(--signal-order)*23deg + 9deg)) scale(1.06); }
+  100% { opacity:.68; transform:translate(-50%,-50%) rotate(calc(var(--signal-order)*23deg)) scale(1); }
+}
+@keyframes individual-signal-release {
+  to { opacity:0; transform:translate(-50%,-50%) scale(.82); }
+}
+.access-page .plan-card-foot { justify-content:space-between; }
+.access-page .plan-group-label {
+  color:var(--ss-muted);
+  font:9px/1.5 var(--mono);
+  letter-spacing:.1em;
+}
+.access-page .plan-signal-label {
+  color:var(--ss-ink);
+  font:700 9px/1.5 var(--mono);
+  letter-spacing:.08em;
+}
+@media(prefers-reduced-motion:reduce) {
+  .access-page .plan-card.is-sweeping-next .plan-art-frame::before,
+  .access-page .plan-card.is-sweeping-next .plan-art-frame::after,
+  .access-page .plan-card.is-sweeping-previous .plan-art-frame::before,
+  .access-page .plan-card.is-sweeping-previous .plan-art-frame::after {
+    animation:none !important;
+    opacity:0 !important;
+  }
+  .access-page .individual-signal-ring.is-materialising,
+  .access-page .rank-stars .rank-star.is-materialising {
+    animation:none !important;
+    opacity:.96 !important;
+    transform:translate(-50%,-50%) !important;
+  }
 }
