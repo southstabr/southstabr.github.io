@@ -411,6 +411,7 @@ try {
     assert.equal(familyAnimation.duration,"2.5s","Family trail is paced at 40 animation steps per second");
     assert.equal(familyAnimation.timing,"steps(100, end)");
     assert.equal(familyAnimation.hidden,false,"Family plan preview activates the trail layer");
+    await page.locator("#back-to-plans").click();
 
     // Validate the two separate steps at desktop and mobile widths.
     for (const width of [1440,1280,1152,1024,960,768,600,430,390,360,320]) {
@@ -427,6 +428,7 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Registration no horizontal overflow at "+width+"px");
     }
     await page.setViewportSize({width:390,height:780});
+    await page.locator("#continue-to-account").click();
     const mobileGrid=await page.locator(".registration-grid").evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(" ").length);
     assert.equal(mobileGrid,1,"Account details stack vertically on mobile");
     assert.equal(await page.locator("#registration-preview-image").isVisible(),true,"The selected membership preview remains visible beside account creation");
