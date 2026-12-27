@@ -18,7 +18,8 @@
   min-height:48px;
   display:flex;
   align-items:center;
-  justify-content:flex-start;
+  justify-content:space-between;
+  gap:16px;
   padding:0 0 14px;
   border-bottom:1px solid var(--ss-line);
 }
