@@ -1,5 +1,5 @@
-import { hubRequest, formatPlanPrice } from "./api.js";
-import { elements, setFormMessage, setRegistrationStep } from "./dom.js";
+import { hubRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v3";
+import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v3";
 
 let selectedPlanId = "";
 let selectedPlan = null;
