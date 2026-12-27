@@ -66,18 +66,14 @@ function updateAdaptiveProfile() {
   // Physical orientation wins over the enlarged desktop layout viewport.
   const physicalLandscape = screenWidth > screenHeight;
   const orientation = physicalLandscape ? "landscape" : "portrait";
-  const compactTouchDevice = touch && (handheld || tabletPlatform);
-  const desktopRequested = compactTouchDevice && layoutWidth > availableWidth * 1.25;
-  const mobileBrowserMode = desktopRequested ? "desktop-requested" : "standard";
+  // Device identity takes priority over the browser's "desktop site" request.
+  // A phone remains a phone: its navigation, typography and vertical composition
+  // must not change when the browser exposes a wide desktop-style layout viewport.
   const deviceClass = handheld ? "handheld" : (tabletPlatform ? "tablet" : "computer");
-
-  // Reverse the browser's fit-to-screen reduction in desktop mode. This ratio
-  // never reads visualViewport dimensions or scale, so pinch zoom stays separate.
-  const uiScale = desktopRequested
-    ? Math.min(3.25, Math.max(1, layoutWidth / availableWidth))
-    : 1;
-  const bodyWidth = desktopRequested ? layoutWidth / uiScale : layoutWidth;
-  const effectiveWidth = desktopRequested ? layoutWidth : Math.min(layoutWidth, availableWidth);
+  const mobileBrowserMode = handheld ? "handheld-stable" : "standard";
+  const uiScale = 1;
+  const bodyWidth = layoutWidth;
+  const effectiveWidth = handheld ? availableWidth : Math.min(layoutWidth, availableWidth);
   const profileWidth = deviceClass === "handheld" && physicalLandscape
     ? Math.min(effectiveWidth, shortEdge)
     : effectiveWidth;
@@ -110,8 +106,8 @@ function updateAdaptiveProfile() {
   root.style.setProperty("--adaptive-effective-width", effectiveWidth + "px");
   root.style.setProperty("--adaptive-screen-width", availableWidth + "px");
   root.style.setProperty("--adaptive-screen-height", availableHeight + "px");
-  root.style.setProperty("--adaptive-ui-scale", uiScale.toFixed(4));
-  root.style.setProperty("--adaptive-body-width", bodyWidth.toFixed(2) + "px");
+  root.style.setProperty("--adaptive-ui-scale", "1");
+  root.style.setProperty("--adaptive-body-width", "100%");
 
   if (serialised !== previousViewportProfile) {
     previousViewportProfile = serialised;
