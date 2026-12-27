@@ -641,7 +641,9 @@ try {
     await page.waitForFunction(() =>
       document.documentElement.lang === "pt-BR" &&
       JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "pt-BR" &&
-      document.querySelector("#language-transition-layer")?.dataset.state === "idle"
+      document.documentElement.dataset.languageTransition === undefined &&
+      !document.querySelector("#language-transition-layer") &&
+      document.querySelector("#language-result-toast")?.dataset.state === "visible"
     );
 
     const themeWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/theme" && request.method()==="PUT");
