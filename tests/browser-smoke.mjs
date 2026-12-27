@@ -261,6 +261,7 @@ try {
     assert.equal(await page.locator("[data-preview-panel=dictionary]").isVisible(), false, "Only the selected preview remains visible");
     await page.locator("[data-preview-tab=dictionary]").click();
     assert.equal(await page.locator("[data-preview-panel=dictionary]").isVisible(), true);
+    const languageTransitionStarted = Date.now();
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
@@ -292,6 +293,8 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     assert.match(await page.locator("#home-title").textContent(), /As ferramentas que você procura,/,"The landing headline is translated into Brazilian Portuguese");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
+    const languageTransitionElapsed = Date.now() - languageTransitionStarted;
+    assert.ok(languageTransitionElapsed >= 4200 && languageTransitionElapsed < 6000, "Language Shift remains readable for approximately 4.5 seconds");
     assert.equal(await page.locator("#language-transition-layer").getAttribute("aria-hidden"),"true","The transition layer leaves after the new language is applied");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
