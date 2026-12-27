@@ -80,19 +80,14 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
       body = session ? { theme: "dark" } : { error: "unauthorized" };
     } else if (url.pathname === "/plans") {
       body = {
-        plans: [{
-          id: "browser-smoke-plan",
-          code: "essential-monthly",
-          name: "Essential",
-          tier_code: "essential",
-          price_cents: 1500,
-          currency: "BRL",
-          billing_interval: "monthly",
-          family_seats: 0,
-          is_active: true,
-          description: "A browser-test membership.",
-          features: { "areas.total_limit": 4, "areas.family_exclusive_limit": 0 }
-        }]
+        plans: [
+          { id: "browser-smoke-essential", code: "essential-monthly", name: "Essential", tier_code: "essential", price_cents: 1500, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, description: "Access to 4 SOUTHSTAR areas, including the core tools in your membership.", features: { "areas.total_limit": 4, "areas.individual_limit": 4, "areas.family_exclusive_limit": 0 } },
+          { id: "browser-smoke-start", code: "start-monthly", name: "Start", tier_code: "start", price_cents: 2500, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, description: "Access to 10 SOUTHSTAR areas with a broader set of tools and workflows.", features: { "areas.total_limit": 10, "areas.individual_limit": 10, "areas.family_exclusive_limit": 0 } },
+          { id: "browser-smoke-professional", code: "professional-monthly", name: "Professional", tier_code: "professional", price_cents: 4000, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, description: "Full individual access to all 30 individual SOUTHSTAR areas.", features: { "areas.total_limit": 30, "areas.individual_limit": 30, "areas.family_exclusive_limit": 0 } },
+          { id: "browser-smoke-family-essential", code: "family-essential-monthly", name: "Family Essential", tier_code: "family-essential", price_cents: 4500, currency: "BRL", billing_interval: "monthly", family_seats: 1, is_active: true, description: "35 SOUTHSTAR areas, including 5 Family-exclusive areas, for the owner and 1 invited guest.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } },
+          { id: "browser-smoke-family-advanced", code: "family-advanced-monthly", name: "Family Advanced", tier_code: "family-advanced", price_cents: 5000, currency: "BRL", billing_interval: "monthly", family_seats: 2, is_active: true, description: "35 SOUTHSTAR areas, including 5 Family-exclusive areas, for the owner and 2 invited guests.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } },
+          { id: "browser-smoke-family-ultimate", code: "family-ultimate-monthly", name: "Family Ultimate", tier_code: "family-ultimate", price_cents: 6500, currency: "BRL", billing_interval: "monthly", family_seats: 5, is_active: true, description: "35 SOUTHSTAR areas, including 5 Family-exclusive areas, for the owner and 5 invited guests.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } }
+        ]
       };
     } else if (url.pathname === "/auth/logout") {
       status = logoutStatus;
@@ -240,8 +235,18 @@ try {
     assert.equal(await selector.count(), 1, path);
     assert.equal(await selector.evaluate(element => element.classList.contains("is-legal")), true);
     assert.equal(await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").textContent.includes("English (Canada)")), true);
+    const headerBounds=await selector.evaluate(element=>{
+      const rect=element.getBoundingClientRect(),header=element.parentElement.getBoundingClientRect();
+      return {left:rect.left,right:rect.right,headerRight:header.right};
+    });
+    assert.equal(headerBounds.right>=headerBounds.headerRight-8,true,"Legal preference controls remain at the top-right edge");
+    assert.equal(await page.locator(".legal-sidebar").count(),1,"Legal pages expose a persistent contents rail");
+    assert.equal(await page.locator(".legal-content > section").count()>=13,true,"Legal sections are grouped as a structured document");
+    assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"sticky","Desktop legal contents remain available while reading");
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    const secondaryColor=await page.locator(".legal-content p").first().evaluate(element=>getComputedStyle(element).color);
+    assert.equal(secondaryColor,"rgb(193, 204, 195)","Legal secondary text is light enough in dark mode");
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
@@ -258,6 +263,11 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
     assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy updates when the locale changes again");
+    assert.equal(await page.locator("footer a[href='/terms/']").count(),1,"Terms remain available in the legal footer");
+    assert.equal(await page.locator("footer a[href='/privacy/']").count(),1,"Privacy remains available in the legal footer");
+    await page.setViewportSize({width:390,height:780});
+    assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"relative","Mobile legal contents move into normal document flow");
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Mobile legal document has no horizontal overflow");
     await page.close();
   }
   {
@@ -349,53 +359,75 @@ try {
     await page.close();
   }
 
-  // Registration preserves full desktop comparison and offers compact contextual details on phones.
+  // Registration displays six distinct plan emblems and keeps account creation in a second step.
   {
     const page = await openPage({ viewport: { width: 1440, height: 900 } });
     await page.goto(origin + "/register/");
     await page.locator(".plan-card").first().waitFor();
-    await page.setViewportSize({width:1440,height:900});
-    assert.equal(await page.locator(".plan-card-desc").first().isVisible(),true,"Desktop keeps plan descriptions visible");
-    assert.equal(await page.locator(".plan-help-button").first().isVisible(),false,"Desktop does not need compact help controls");
-    await page.setViewportSize({width:390,height:780});
-    const firstPlan=page.locator(".plan-card").first();
-    const help=firstPlan.locator(".plan-help-button");
-    assert.equal(await help.isVisible(),true,"Mobile exposes contextual plan details");
-    assert.equal(await firstPlan.locator(".plan-card-desc").isVisible(),false,"Mobile hides long descriptions from the comparison surface");
+    await waitForLanguage(page);
+    assert.equal(await page.locator(".plan-card").count(),6,"All six monthly plans are visible before account creation");
+    const imageSources=await page.locator(".plan-card .plan-art").evaluateAll(nodes=>nodes.map(node=>node.getAttribute("src")));
+    assert.equal(new Set(imageSources).size,6,"Each monthly plan has its own illustration");
+    assert.equal(await page.locator(".plan-help-button").count(),0,"Plan selection does not use a detached question-mark control");
+    assert.equal(await page.locator("#registration-account-step").isHidden(),true,"Credential fields are hidden until the plan step is completed");
+    assert.equal(await page.locator("#continue-to-account").isDisabled(),true,"A plan must be selected before continuing");
+    assert.equal(await page.locator(".site-header").count(),0,"Registration does not reuse the landing-page header");
+    const switcher=page.locator(".language-switcher-host");
+    assert.equal(await switcher.count(),1,"Registration retains the shared language and theme controls");
+    const headerPosition=await switcher.evaluate(element=>{
+      const rect=element.getBoundingClientRect(),header=element.parentElement.getBoundingClientRect();
+      return rect.right>=header.right-8;
+    });
+    assert.equal(headerPosition,true,"Registration preference controls align to the top-right");
+
+    const firstPlan=page.locator(".plan-card").nth(0);
     await firstPlan.locator(".plan-select").click();
     assert.equal(await firstPlan.locator(".plan-select").getAttribute("aria-pressed"),"true");
-    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-plan","Selection retains the API plan identifier");
-    assert.equal(await page.locator("#register-submit").isEnabled(),true,"Selection enables the existing registration flow");
-    await help.click();
-    const popover=page.locator("#plan-details-popover");
-    await popover.waitFor({state:"visible"});
-    const bounds=await popover.evaluate(element=>{
-      const rect=element.getBoundingClientRect();
-      return {left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,width:innerWidth,height:innerHeight};
-    });
-    assert.equal(bounds.left>=0&&bounds.top>=0&&bounds.right<=bounds.width+1&&bounds.bottom<=bounds.height+1,true,"Plan details stay within the viewport");
-    assert.equal(await popover.locator(".plan-details-name").textContent(),"Essential");
-    await page.keyboard.press("Escape");
-    assert.equal(await popover.isHidden(),true,"Escape closes contextual plan details");
-    assert.equal(await help.evaluate(element=>element===document.activeElement),true,"Closing returns keyboard focus to the help control");
+    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-essential","Selection retains the selected plan identifier");
+    assert.equal(await page.locator("#continue-to-account").isEnabled(),true);
+    assert.equal(await page.locator("#register-submit").isDisabled(),true,"Payment submission remains unavailable on the plan-selection step");
+    await page.locator("#continue-to-account").click();
+    await page.waitForFunction(()=>!document.querySelector("#registration-account-step").hidden);
+    assert.equal(await page.locator("#registration-plans-step").isHidden(),true);
+    assert.equal(await page.locator("#registration-preview-name").textContent(),"Essential");
+    assert.equal(await page.locator("#registration-preview-image").getAttribute("src"),"/assets/plans/essential.svg");
+    assert.equal(await page.locator("#register-submit").isEnabled(),true,"The payment action is enabled only inside the account-details step");
+    await page.locator("#back-to-plans").click();
+    assert.equal(await page.locator("#registration-plans-step").isVisible(),true);
+    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-essential","Returning to plan selection preserves the selected plan");
 
-    for (const width of [1440, 1280, 1152, 1024, 960, 768, 600, 430, 390, 360, 320]) {
-      await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
-      const layout = await page.locator(".registration-grid").evaluate(element => {
-        const plans = element.querySelector(".registration-plans").getBoundingClientRect();
-        const fields = element.querySelector(".registration-fields").getBoundingClientRect();
-        return {
-          columns: Math.abs(plans.top - fields.top) < 20 ? 2 : 1,
-          scrollWidth: document.documentElement.scrollWidth,
-          viewportWidth: window.innerWidth
-        };
-      });
-      assert.equal(layout.scrollWidth <= layout.viewportWidth + 1, true, "Horizontal overflow at " + width + "px");
-      if (width >= 1024) assert.equal(layout.columns, 2, "Wide registration should use two columns at " + width + "px");
-      if (width <= 960) assert.equal(layout.columns, 1, "Registration should stack at " + width + "px");
+    const familyCard=page.locator(".plan-card[data-plan-code='family-ultimate-monthly']");
+    await familyCard.locator(".plan-select").click();
+    assert.equal(await familyCard.locator(".family-energy-trail i").count(),3,"Family cards render the animated star trail");
+    await page.locator("#continue-to-account").click();
+    assert.equal(await page.locator("#registration-preview-name").textContent(),"Family Ultimate");
+    assert.equal(await page.locator("#registration-preview-image").getAttribute("src"),"/assets/plans/family-ultimate.svg");
+    const familyAnimation=await page.locator("#registration-plan-preview .family-energy-trail i").first().evaluate(element=>{
+      const style=getComputedStyle(element);
+      return {duration:style.animationDuration,timing:style.animationTimingFunction,hidden:element.parentElement.hidden};
+    });
+    assert.equal(familyAnimation.duration,"2.5s","Family trail is paced at 40 animation steps per second");
+    assert.equal(familyAnimation.timing,"steps(100, end)");
+    assert.equal(familyAnimation.hidden,false,"Family plan preview activates the trail layer");
+
+    // Validate the two separate steps at desktop and mobile widths.
+    for (const width of [1440,1280,1152,1024,960,768,600,430,390,360,320]) {
+      await page.setViewportSize({width,height:width<500?740:900});
+      const planLayout=await page.locator("#plan-grid").evaluate(element=>({
+        columns:getComputedStyle(element).gridTemplateColumns.split(" ").length,
+        scrollWidth:document.documentElement.scrollWidth,
+        viewportWidth:window.innerWidth
+      }));
+      assert.equal(planLayout.scrollWidth<=planLayout.viewportWidth+1,true,"Plan selection horizontal overflow at "+width+"px");
+      if(width>1120)assert.equal(planLayout.columns,3,"Wide displays use three plan columns at "+width+"px");
+      else if(width>560)assert.equal(planLayout.columns,2,"Intermediate displays use two plan columns at "+width+"px");
+      else assert.equal(planLayout.columns,1,"Phone displays use a single readable plan column at "+width+"px");
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Registration no horizontal overflow at "+width+"px");
     }
-    await page.setViewportSize({ width: 1024, height: 560 });
-    assert.equal(await page.locator(".registration-grid").isVisible(), true, "Short landscape viewport remains usable");
+    await page.setViewportSize({width:390,height:780});
+    const mobileGrid=await page.locator(".registration-grid").evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(" ").length);
+    assert.equal(mobileGrid,1,"Account details stack vertically on mobile");
+    assert.equal(await page.locator("#registration-preview-image").isVisible(),true,"The selected membership preview remains visible beside account creation");
     await page.close();
   }
 
