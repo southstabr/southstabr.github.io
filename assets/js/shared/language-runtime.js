@@ -51,28 +51,32 @@ async function applyLanguageWithTransition(next) {
   document.body.setAttribute("aria-busy", "true");
   layer.setAttribute("aria-hidden", "false");
   layer.dataset.state = "covering";
-  await waitForFrame();
-  await waitForFrame();
-  await waitForTransition(coverDuration);
-  if (token !== languageTransitionToken) return false;
+  try {
+    await waitForFrame();
+    await waitForFrame();
+    await waitForTransition(coverDuration);
+    if (token !== languageTransitionToken) return false;
 
-  locale = next;
-  apply();
-  publishLanguageChange();
-  await waitForFrame();
-  await waitForFrame();
-  await waitForTransition(reducedMotion ? 16 : 70);
-  if (token !== languageTransitionToken) return false;
+    locale = next;
+    apply();
+    publishLanguageChange();
+    await waitForFrame();
+    await waitForFrame();
+    await waitForTransition(reducedMotion ? 16 : 70);
+    if (token !== languageTransitionToken) return false;
 
-  layer.dataset.state = "revealing";
-  await waitForTransition(revealDuration);
-  if (token !== languageTransitionToken) return false;
-
-  layer.dataset.state = "idle";
-  layer.setAttribute("aria-hidden", "true");
-  document.body.removeAttribute("aria-busy");
-  delete document.documentElement.dataset.languageTransition;
-  return true;
+    layer.dataset.state = "revealing";
+    await waitForTransition(revealDuration);
+    return token === languageTransitionToken;
+  } finally {
+    // Only the newest requested locale may release the cover.
+    if (token === languageTransitionToken) {
+      layer.dataset.state = "idle";
+      layer.setAttribute("aria-hidden", "true");
+      document.body.removeAttribute("aria-busy");
+      delete document.documentElement.dataset.languageTransition;
+    }
+  }
 }
 
 
