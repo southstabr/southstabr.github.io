@@ -297,9 +297,18 @@ try {
       element.shadowRoot.querySelector('[data-language="en-CA"]').click();
     });
     await page.waitForFunction(() => document.documentElement.lang === "en-CA" && document.querySelector("#language-transition-layer")?.dataset.state === "idle");
-    await page.locator(".language-switcher-host").evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await page.locator(".language-switcher-host").evaluate(element => {
+      element.shadowRoot.querySelector(".language-trigger").click();
+      element.shadowRoot.querySelector("[data-theme-toggle]").click();
+    });
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "content");
-    assert.equal(await page.locator(".language-switcher-host").evaluate(element => element.shadowRoot.querySelector(".panel").hidden),true,"Theme transition temporarily blocks interaction with the language menu");
+    const stagedMotion=await page.locator("#home-title").evaluate(element=>({delay:getComputedStyle(element).transitionDelay,properties:getComputedStyle(element).transitionProperty}));
+    assert.match(stagedMotion.properties,/color/,"Theme transition animates typography");
+    assert.match(stagedMotion.properties,/background-color/,"Theme transition includes interface surfaces");
+    assert.match(stagedMotion.delay,/0.75s/,"Background changes are delayed behind the content phase");
+    await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
+    assert.equal(await page.evaluate(()=>document.documentElement.lang),"en-CA","Language selection is blocked during a theme transition");
+    assert.equal(await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector(".panel").hidden),false,"The open menu cannot be activated while the theme is transitioning");
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "background");
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined && localStorage.getItem("southstar.theme.preference.v1") === "dark");
     assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
