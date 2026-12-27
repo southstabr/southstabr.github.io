@@ -326,57 +326,37 @@ try {
     });
     assert.ok(fadeOutState.opacity<1,"Visible page-level content begins fading before the palette changes");
     assert.equal(fadeOutState.animationName,"southstar-theme-fade-out","The fade-out uses its dedicated opacity keyframes");
-    assert.match(fadeOutState.animationDuration,/0\.8s/,"The content fade-out has its own short transition");
+    assert.match(fadeOutState.animationDuration,/0\.8s/,"The content fade-out lasts 800 milliseconds");
 
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     assert.equal(await page.evaluate(()=>document.documentElement.lang),"en-CA","Language selection is blocked during a theme transition");
     assert.equal(await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector(".panel").hidden),false,"The open menu cannot be activated while the theme is transitioning");
 
-    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "background");
-    const hiddenCanvasState=await page.evaluate(()=>{
-      const layer=[...document.body.children].find(element=>{
-        if(element.id==="language-transition-layer")return false;
-        const rect=element.getBoundingClientRect();
-        return rect.width>0&&rect.height>0;
-      });
-      return {
-        theme:document.documentElement.dataset.theme,
-        opacity:layer?getComputedStyle(layer).opacity:null,
-        htmlTransition:getComputedStyle(document.documentElement).transitionProperty,
-        bodyTransition:getComputedStyle(document.body).transitionProperty,
-        bodyDuration:getComputedStyle(document.body).transitionDuration
-      };
-    });
-    assert.equal(hiddenCanvasState.theme,"dark","The theme tokens change while page content is invisible");
-    assert.equal(hiddenCanvasState.opacity,"0","Text and interfaces stay hidden while the canvas changes");
-    assert.match(hiddenCanvasState.htmlTransition,/background-color/,"The page canvas background receives the transition");
-    assert.match(hiddenCanvasState.bodyTransition,/background-color/,"The body background receives the transition");
-    assert.match(hiddenCanvasState.bodyDuration,/0\.6s/,"The background phase runs for 600 milliseconds");
-
-    const backgroundPhaseStarted=Date.now();
-    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-in");
-    assert.ok(Date.now()-backgroundPhaseStarted>=800,"The 600 ms background change is followed by a 200 ms invisible pause");
-    await page.waitForFunction(() => {
-      if(document.documentElement.dataset.themeTransition!=="fade-in")return false;
-      const layer=[...document.body.children].find(element=>{
-        if(element.id==="language-transition-layer")return false;
-        const rect=element.getBoundingClientRect();
-        return rect.width>0&&rect.height>0;
-      });
-      return layer && getComputedStyle(layer).animationName==="southstar-theme-fade-in";
-    });
-    const fadeInState=await page.evaluate(()=>{
+    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "background-and-fade-in");
+    const simultaneousState=await page.evaluate(()=>{
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
         const rect=element.getBoundingClientRect();
         return rect.width>0&&rect.height>0;
       });
       const style=layer?getComputedStyle(layer):null;
-      return {opacity:Number(style?.opacity),animationName:style?.animationName,animationDuration:style?.animationDuration};
+      return {
+        theme:document.documentElement.dataset.theme,
+        opacity:Number(style?.opacity),
+        animationName:style?.animationName,
+        animationDuration:style?.animationDuration,
+        htmlTransition:getComputedStyle(document.documentElement).transitionProperty,
+        bodyTransition:getComputedStyle(document.body).transitionProperty,
+        bodyDuration:getComputedStyle(document.body).transitionDuration
+      };
     });
-    assert.ok(fadeInState.opacity<1,"Page-level content begins returning from zero opacity");
-    assert.equal(fadeInState.animationName,"southstar-theme-fade-in","The reveal uses its dedicated opacity keyframes");
-    assert.match(fadeInState.animationDuration,/0\.86s/,"The content reveal has its own longer transition");
+    assert.equal(simultaneousState.theme,"dark","The theme tokens change as the simultaneous phase begins");
+    assert.ok(simultaneousState.opacity>0&&simultaneousState.opacity<1,"The page content begins reappearing as the background changes");
+    assert.equal(simultaneousState.animationName,"southstar-theme-fade-in","The simultaneous phase starts the dedicated reveal animation");
+    assert.match(simultaneousState.animationDuration,/0\.9s/,"The content reveal lasts 900 milliseconds");
+    assert.match(simultaneousState.htmlTransition,/background-color/,"The page canvas background receives the transition");
+    assert.match(simultaneousState.bodyTransition,/background-color/,"The body background receives the transition");
+    assert.match(simultaneousState.bodyDuration,/0\.5s/,"The background changes over 500 milliseconds");
     await page.waitForFunction(() => {
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
