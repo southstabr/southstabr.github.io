@@ -1,6 +1,6 @@
-import { hubRequest } from "./api.js";
-import { elements, setFormMessage, setInvalid, setSubmitting } from "./dom.js";
-import { getSelectedPlanId } from "./plans.js";
+import { hubRequest } from "./api.js?v=southstar-registration-v3";
+import { elements, setFormMessage, setInvalid, setSubmitting } from "./dom.js?v=southstar-registration-v3";
+import { getSelectedPlanId } from "./plans.js?v=southstar-registration-v3";
 
 function validateCredentials() {
   const username = elements.username.value.trim();
