@@ -346,6 +346,7 @@ try {
       element.shadowRoot.querySelector('[data-language="es-AR"]').click();
     });
     await page.waitForFunction(() => document.documentElement.lang === "es-AR" && document.documentElement.dataset.languageTransition === "active");
+    assert.equal(await page.locator("#language-result-toast").count(),0,"A previous confirmation is removed before a new blur begins");
     assert.match(await page.locator("#home-title").textContent(), /Las herramientas que venís buscando,/,"The landing headline is translated into Rioplatense Spanish");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
