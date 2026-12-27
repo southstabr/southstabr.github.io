@@ -242,13 +242,13 @@ jobs:
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
             ["/dashboard/", "moneta-card"],
-            ["/privacy/", "legal-page"],
-            ["/terms/", "legal-page"]
+            ["/privacy/", 'data-publication-revision="legal-pages-20261226-r2"'],
+            ["/terms/", 'data-publication-revision="legal-pages-20261226-r2"']
             // DICTIONARY and MONETA are separately deployed product apps, not files in this HUB repository.
           ];
           for (const [path, marker] of routes) {
             let passed = false;
-            for (let attempt = 0; attempt < 8; attempt++) {
+            for (let attempt = 0; attempt < 24; attempt++) {
               try {
                 const response = await fetch(base + path, { cache: "no-store" });
                 const html = await response.text();
@@ -271,6 +271,9 @@ jobs:
             ["/assets/css/system/home.css", ".home-page"],
             ["/assets/css/system/dashboard.css", ".workspace-page"],
             ["/assets/css/system/legal.css", ".legal-page"],
+            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-theme-v18"],
+            ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
+            ["/assets/js/shared/language-catalogs.js", "Privacy Notice."],
             ["/assets/css/system/access.css", ".registration-grid"],
             ["/assets/css/system/responsive.css", "data-device-class"],
             ["/assets/js/register/main.js", "startRegistrationPage"],
