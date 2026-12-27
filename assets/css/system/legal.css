@@ -93,9 +93,9 @@ html{scroll-behavior:smooth;scroll-padding-top:96px}
 .legal-page .contents a{font-size:10.5px;line-height:1.55}
 :root[data-theme="dark"] .legal-page .legal-content p,
 :root[data-theme="dark"] .legal-page .legal-content li,
-:root[data-theme="dark"] .legal-page .legal-sidebar-note{color:#c3cec5}
-:root[data-theme="dark"] .legal-page .notice{background:#1b211e;border-color:#46544a;color:#c3cec5}
-:root[data-theme="dark"] .legal-page .legal-content .small{background:#1b211e;color:#c3cec5}
+:root[data-theme="dark"] .legal-page .legal-sidebar-note{color:#c1ccc3}
+:root[data-theme="dark"] .legal-page .notice{background:#1b211e;border-color:#46544a;color:#c1ccc3}
+:root[data-theme="dark"] .legal-page .legal-content .small{background:#1b211e;color:#c1ccc3}
 @media(max-width:980px){
  .legal-page .legal-layout{grid-template-columns:minmax(0,1fr)}
  .legal-page .legal-intro{padding-bottom:30px}
