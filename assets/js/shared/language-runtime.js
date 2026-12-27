@@ -574,9 +574,8 @@ async function animateThemeChange(next) {
   const root=document.documentElement;
   const reducedMotion=Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   const fadeOutDuration=reducedMotion?12:800;
-  const backgroundDuration=reducedMotion?12:600;
-  const revealDelayDuration=reducedMotion?0:200;
-  const fadeInDuration=reducedMotion?12:860;
+  const backgroundDuration=reducedMotion?12:500;
+  const fadeInDuration=reducedMotion?12:900;
   const contentLayers=Array.from(document.body.children).filter(element=>element.id!=="language-transition-layer");
   // Preserve intentional translucency in page-level surfaces while using
   // their opacity as a single composited fade for all text and controls.
@@ -592,20 +591,13 @@ async function animateThemeChange(next) {
     await waitForTransition(fadeOutDuration);
     if(token!==themeTransitionToken)return false;
 
-    // Everything except the page canvas is invisible now. Switch all theme
-    // tokens immediately, then let only the canvas background move.
+    // Switch the palette while the page canvas and content begin moving
+    // together: the background settles in 500 ms as the content returns.
     theme=next;
     applyTheme();
     if(globalThis.window&&typeof CustomEvent==="function")window.dispatchEvent(new CustomEvent("southstar:themechange",{detail:{theme}}));
-    root.dataset.themeTransition="background";
-    await waitForTransition(backgroundDuration);
-    if(token!==themeTransitionToken)return false;
-
-    await waitForTransition(revealDelayDuration);
-    if(token!==themeTransitionToken)return false;
-
-    root.dataset.themeTransition="fade-in";
-    await waitForTransition(fadeInDuration);
+    root.dataset.themeTransition="background-and-fade-in";
+    await waitForTransition(Math.max(backgroundDuration,fadeInDuration));
     return token===themeTransitionToken;
   }finally{
     if(token===themeTransitionToken){
