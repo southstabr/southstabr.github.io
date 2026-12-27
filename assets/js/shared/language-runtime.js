@@ -573,26 +573,40 @@ async function animateThemeChange(next) {
   themeTransitionLocked=true;
   const root=document.documentElement;
   const reducedMotion=Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-  const firstPhase=reducedMotion?20:750;
-  const secondPhase=reducedMotion?20:750;
-  root.dataset.themeTransition="content";
+  const fadeOutDuration=reducedMotion?12:360;
+  const backgroundDuration=reducedMotion?12:720;
+  const fadeInDuration=reducedMotion?12:420;
+  const contentLayers=Array.from(document.body.children).filter(element=>element.id!=="language-transition-layer");
+  // Preserve intentional translucency in page-level surfaces while using
+  // their opacity as a single composited fade for all text and controls.
+  for(const layer of contentLayers){
+    layer.style.setProperty("--theme-transition-rest-opacity",getComputedStyle(layer).opacity);
+  }
+  root.dataset.themeTransition="fade-out";
   document.body.setAttribute("aria-busy","true");
   document.addEventListener("click",blockThemeTransitionInput,true);
   document.addEventListener("keydown",blockThemeTransitionInput,true);
   try{
+    if(contentLayers[0])void getComputedStyle(contentLayers[0]).opacity;
+    await waitForTransition(fadeOutDuration);
+    if(token!==themeTransitionToken)return false;
+
+    // Everything except the page canvas is invisible now. Switch all theme
+    // tokens immediately, then let only the canvas background move.
     theme=next;
     applyTheme();
     if(globalThis.window&&typeof CustomEvent==="function")window.dispatchEvent(new CustomEvent("southstar:themechange",{detail:{theme}}));
-    await waitForFrame();
-    await waitForFrame();
-    await waitForTransition(firstPhase);
-    if(token!==themeTransitionToken)return false;
     root.dataset.themeTransition="background";
-    await waitForTransition(secondPhase);
+    await waitForTransition(backgroundDuration);
+    if(token!==themeTransitionToken)return false;
+
+    root.dataset.themeTransition="fade-in";
+    await waitForTransition(fadeInDuration);
     return token===themeTransitionToken;
   }finally{
     if(token===themeTransitionToken){
       delete root.dataset.themeTransition;
+      for(const layer of contentLayers)layer.style.removeProperty("--theme-transition-rest-opacity");
       document.body.removeAttribute("aria-busy");
       themeTransitionLocked=false;
       document.removeEventListener("click",blockThemeTransitionInput,true);
