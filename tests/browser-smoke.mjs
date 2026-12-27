@@ -326,7 +326,7 @@ try {
     });
     assert.ok(fadeOutState.opacity<1,"Visible page-level content begins fading before the palette changes");
     assert.equal(fadeOutState.animationName,"southstar-theme-fade-out","The fade-out uses its dedicated opacity keyframes");
-    assert.match(fadeOutState.animationDuration,/0\.76s/,"The content fade-out has its own short transition");
+    assert.match(fadeOutState.animationDuration,/0\.8s/,"The content fade-out has its own short transition");
 
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     assert.equal(await page.evaluate(()=>document.documentElement.lang),"en-CA","Language selection is blocked during a theme transition");
@@ -351,11 +351,11 @@ try {
     assert.equal(hiddenCanvasState.opacity,"0","Text and interfaces stay hidden while the canvas changes");
     assert.match(hiddenCanvasState.htmlTransition,/background-color/,"The page canvas background receives the transition");
     assert.match(hiddenCanvasState.bodyTransition,/background-color/,"The body background receives the transition");
-    assert.match(hiddenCanvasState.bodyDuration,/0\.2s/,"The background phase runs for 200 milliseconds");
+    assert.match(hiddenCanvasState.bodyDuration,/0\.6s/,"The background phase runs for 200 milliseconds");
 
     const backgroundPhaseStarted=Date.now();
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-in");
-    assert.ok(Date.now()-backgroundPhaseStarted>=280,"The 200 ms background change is followed by a 100 ms invisible pause");
+    assert.ok(Date.now()-backgroundPhaseStarted>=800,"The 600 ms background change is followed by a 200 ms invisible pause");
     await page.waitForFunction(() => {
       if(document.documentElement.dataset.themeTransition!=="fade-in")return false;
       const layer=[...document.body.children].find(element=>{
