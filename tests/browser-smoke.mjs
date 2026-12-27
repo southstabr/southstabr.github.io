@@ -73,6 +73,15 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
     if (url.pathname === "/auth/me") {
       status = session ? 200 : 401;
       body = session ? profile(accessStatus) : { error: "unauthorized", message: "Session expired." };
+    } else if (url.pathname === "/auth/login" && request.method() === "POST") {
+      const credentials = request.postDataJSON();
+      if (credentials.username === "browser-smoke" && credentials.password === "browser-smoke-password") {
+        session = true;
+        body = { ok: true };
+      } else {
+        status = 401;
+        body = { error: "invalid_credentials", message: "Test credentials were rejected." };
+      }
     } else if (url.pathname === "/preferences/language") {
       status = session ? 200 : 401;
       body = session ? { language: "en-CA", supportedLanguages: ["pt-BR", "es-AR", "en-CA"] } : { error: "unauthorized" };
@@ -147,11 +156,32 @@ try {
     assert.equal(/ACCOUNT ACCESS|SECURE SESSION|PRIVATE ACCOUNT|NO EMAIL REQUIRED|Your account is ready when you are\./.test(accountCopy), false, "Sign-in page omits redundant access labels and slogans");
     assert.equal(await page.locator("#signin-username").getAttribute("placeholder"), null);
     assert.equal(await page.locator("#signin-password").getAttribute("placeholder"), null);
-    await page.goto(origin + "/register/");
+    await page.locator(".account-create-button").click();
+    await page.waitForURL("**/register/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     await page.locator("#register-form").waitFor();
     await page.locator(".plan-card").first().waitFor();
+    await page.close();
+  }
+
+  // The sign-in form validates credentials and continues into an authenticated session.
+  {
+    const page = await openPage();
+    await page.goto(origin + "/account/");
+    await waitForLanguage(page);
+    await page.locator("#signin-username").fill("ab");
+    await page.locator("#signin-password").fill("short");
+    await page.locator("#signin-form button[type=submit]").click();
+    assert.equal(await page.locator("#signin-username").getAttribute("aria-invalid"), "true");
+    assert.equal(await page.locator("#signin-password").getAttribute("aria-invalid"), "true");
+    assert.match(await page.locator("#signin-message").textContent(), /username/i);
+    await page.locator("#signin-username").fill("browser-smoke");
+    await page.locator("#signin-password").fill("browser-smoke-password");
+    await page.locator("#signin-form button[type=submit]").click();
+    await page.waitForURL("**/dashboard/");
+    await page.locator("#account-state").waitFor();
+    assert.equal(new URL(page.url()).pathname, "/dashboard/");
     await page.close();
   }
 
