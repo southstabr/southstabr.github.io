@@ -137,10 +137,16 @@ try {
     assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter.includes("brightness(0)")),true,"The light theme uses a visible dark brand mark");
     assert.equal(await page.locator(".header-actions, .header-signin, .header-create, .site-header a[href='/account/'], .site-header a[href='/register/']").count(), 0, "Account actions do not occupy the public header");
     assert.equal(await page.locator("#spaces, [href='#spaces'], [data-scroll-to='spaces']").count(), 0, "The old #spaces route is fully retired");
+    assert.equal(await page.locator(".home-signals, .signal-number").count(), 0, "The redundant four-item slogan strip is removed");
     assert.equal(await page.locator(".home-products#product-directory .product-tile").count(), 4, "The useful product directory is integrated into the main page");
     assert.equal(await page.locator(".preview-tab").count(), 4, "The landing page exposes four explorable product previews");
+    assert.notEqual(await page.locator("body").evaluate(element=>getComputedStyle(element).overflowY),"clip","The page body must remain vertically scrollable");
     await page.locator("[data-scroll-to=product-directory]").first().click();
+    await page.waitForFunction(() => window.scrollY > 0, {timeout:3000});
     assert.equal(new URL(page.url()).hash, "", "Product navigation scrolls without creating a fragment route");
+    await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
+    await page.waitForFunction(() => window.scrollY === 0, {timeout:3000});
+    assert.equal(await page.locator(".home-hero").isVisible(), true, "Visitors can return to the top after exploring products");
     await page.locator("[data-preview-tab=dictionary]").click();
     assert.equal(await page.locator(".product-tile").count(), 4, "Every product has a purpose and a visible development state");
     assert.equal(await page.locator(".product-tile-dictionary a[href='/dictionary/']").count(), 1, "The available dictionary remains directly accessible");
