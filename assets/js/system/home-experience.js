@@ -1,5 +1,19 @@
 const page = document.querySelector(".home-page");
 if (page) {
+
+  const scrollControls = Array.from(page.querySelectorAll("[data-scroll-to]"));
+  const reduceScrollMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  scrollControls.forEach(control => {
+    control.addEventListener("click", () => {
+      const target = document.getElementById(control.dataset.scrollTo);
+      if (!target) return;
+      target.scrollIntoView({
+        behavior: reduceScrollMotion ? "auto" : "smooth",
+        block: "start"
+      });
+    });
+  });
+
   const tabs = Array.from(page.querySelectorAll("[data-preview-tab]"));
   const panels = Array.from(page.querySelectorAll("[data-preview-panel]"));
 
