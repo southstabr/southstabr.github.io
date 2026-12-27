@@ -604,6 +604,9 @@ export async function setTheme(value){
   const next=normaliseTheme(value);
   if(!next)throw new TypeError("Unsupported SOUTHSTAR theme.");
   if(next===theme)return true;
+  // A user action made before the initial account GET completes must win over
+  // that older response when the reconciliation phase resumes.
+  themeVersion++;
   if(!await animateThemeChange(next))return false;
   persistLocalTheme(next,"manual");
   if(isDashboardPreferenceRoute()&&signedIn===true)return saveRemoteTheme();
