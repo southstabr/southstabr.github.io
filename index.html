@@ -50,17 +50,9 @@
     </a>
 
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="#spaces">Explore</a>
-      <a href="#approach">Our approach</a>
+      <button type="button" data-scroll-to="product-directory">Explore</button>
+      <button type="button" data-scroll-to="approach">Our approach</button>
     </nav>
-
-    <div class="header-actions">
-      <a class="header-signin" href="/account/">Sign in</a>
-      <a class="header-create" href="/register/">
-        <span>Create account</span>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </a>
-    </div>
   </header>
 
   <main id="main">
@@ -71,10 +63,10 @@
         <p class="hero-description">Start with a personal dictionary built around your own way of learning. Explore practical finance, learning and multiplayer game spaces as they take shape. Useful tools, designed to keep you in control.</p>
 
         <div class="hero-actions">
-          <a class="button-primary" href="#spaces">
+          <button class="button-primary" type="button" data-scroll-to="product-directory">
             <span>Explore the spaces</span>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
+          </button>
           <a class="button-text" href="/register/">Create account</a>
         </div>
 
@@ -203,7 +195,7 @@
       <div><span class="signal-number">04</span><span>Shared play</span></div>
     </section>
 
-    <section class="home-spaces" id="spaces" aria-labelledby="spaces-title">
+    <section class="home-spaces" id="product-directory" aria-labelledby="spaces-title">
       <div class="section-heading" data-reveal>
         <p class="section-kicker">THE SPACES</p>
         <h2 id="spaces-title">Different interests.<br> <span>One place that makes sense.</span></h2>
