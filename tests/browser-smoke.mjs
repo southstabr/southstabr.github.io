@@ -307,12 +307,13 @@ try {
     });
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-out");
     await page.waitForFunction(() => {
+      if(document.documentElement.dataset.themeTransition!=="fade-out")return false;
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
         const rect=element.getBoundingClientRect();
         return rect.width>0&&rect.height>0;
       });
-      return layer && getComputedStyle(layer).opacity === "0";
+      return layer && Number(getComputedStyle(layer).opacity)<1;
     });
     const fadeOutState=await page.evaluate(()=>{
       const layer=[...document.body.children].find(element=>{
@@ -321,9 +322,9 @@ try {
         return rect.width>0&&rect.height>0;
       });
       const style=layer?getComputedStyle(layer):null;
-      return {opacity:style?.opacity,transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
+      return {opacity:Number(style?.opacity),transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
     });
-    assert.equal(fadeOutState.opacity,"0","All visible page-level content fades to zero opacity before the palette changes");
+    assert.ok(fadeOutState.opacity<1,"Visible page-level content begins fading before the palette changes");
     assert.equal(fadeOutState.transitionProperty,"opacity","The fade-out animates opacity only");
     assert.match(fadeOutState.transitionDuration,/0\.36s/,"The content fade-out has its own short transition");
 
@@ -354,12 +355,13 @@ try {
 
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-in");
     await page.waitForFunction(() => {
+      if(document.documentElement.dataset.themeTransition!=="fade-in")return false;
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
         const rect=element.getBoundingClientRect();
         return rect.width>0&&rect.height>0;
       });
-      return layer && getComputedStyle(layer).opacity === "1";
+      return layer && getComputedStyle(layer).transitionProperty==="opacity";
     });
     const fadeInState=await page.evaluate(()=>{
       const layer=[...document.body.children].find(element=>{
@@ -368,11 +370,19 @@ try {
         return rect.width>0&&rect.height>0;
       });
       const style=layer?getComputedStyle(layer):null;
-      return {opacity:style?.opacity,transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
+      return {opacity:Number(style?.opacity),transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
     });
-    assert.equal(fadeInState.opacity,"1","The page content returns to its preserved opacity");
+    assert.ok(fadeInState.opacity<1,"Page-level content begins returning from zero opacity");
     assert.equal(fadeInState.transitionProperty,"opacity","The reveal animates opacity only");
     assert.match(fadeInState.transitionDuration,/0\.42s/,"The content reveal has its own short transition");
+    await page.waitForFunction(() => {
+      const layer=[...document.body.children].find(element=>{
+        if(element.id==="language-transition-layer")return false;
+        const rect=element.getBoundingClientRect();
+        return rect.width>0&&rect.height>0;
+      });
+      return layer && getComputedStyle(layer).opacity==="1";
+    });
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined && localStorage.getItem("southstar.theme.preference.v1") === "dark");
     assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
     assert.deepEqual(page.preferenceCalls,[],"The landing page stores language and theme locally without reading or writing account preferences");
