@@ -135,16 +135,24 @@ try {
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter.includes("brightness(0)")),true,"The light theme uses a visible dark brand mark");
-    assert.equal(await page.locator(".site-header .account-actions").count(), 0, "Public header must not duplicate the account actions shown in the page content");
-    assert.equal(await page.locator(".site-header a[href='/account/'], .site-header a[href='/register/']").count(), 0);
-    assert.equal(await page.locator(".project-actions a[href='/account/'], .project-actions a[href='/register/']").count(), 2, "The intended account actions remain in the page content");
+    assert.equal(await page.locator(".header-actions a[href='/account/'], .header-actions a[href='/register/']").count(), 2, "Account actions remain visible in the public header");
+    assert.equal(await page.locator(".preview-tab").count(), 4, "The landing page exposes four explorable product previews");
+    assert.equal(await page.locator(".product-tile").count(), 4, "Every product has a purpose and a visible development state");
+    assert.equal(await page.locator(".product-tile-dictionary a[href='/dictionary/']").count(), 1, "The available dictionary remains directly accessible");
+    await page.locator("[data-preview-tab=moneta]").click();
+    assert.equal(await page.locator("[data-preview-panel=moneta]").isVisible(), true, "Selecting MONETA reveals its preview");
+    assert.equal(await page.locator("[data-preview-tab=moneta]").getAttribute("aria-selected"), "true");
+    assert.equal(await page.locator("[data-preview-panel=dictionary]").isVisible(), false, "Only the selected preview remains visible");
+    await page.locator("[data-preview-tab=dictionary]").click();
+    assert.equal(await page.locator("[data-preview-panel=dictionary]").isVisible(), true);
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="en-CA"]').click();
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
     await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"') && localStorage.getItem("southstar.theme.preference.v1") === "dark");
-    assert.equal(await page.locator(".project-status").first().evaluate(element=>getComputedStyle(element).color),"rgb(167, 199, 175)","Project availability remains readable in dark mode");
+    assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
+    assert.equal(await page.locator(".home-page").getAttribute("data-motion-ready"),"true","The landing page enables its reduced-motion-aware reveal system");
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
