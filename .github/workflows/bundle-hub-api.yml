@@ -17,6 +17,7 @@ on:
       - 'assets/css/renewal.css'
       - 'assets/css/adaptive-layout.css'
       - 'assets/css/global-compatibility.css'
+      - 'assets/css/pages/**'
       - 'assets/js/account.js'
       - 'assets/js/register.js'
       - 'assets/js/register/**'
