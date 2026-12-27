@@ -11,7 +11,7 @@ const attributeSources = new WeakMap();
 let locale = "pt-BR", product = "hub", signedIn = null, syncPending = false;
 let theme = "light", themeSyncPending = false, themeVersion = 0;
 let manualVersion = 0, observer = null, switcher = null, ready = null;
-let languageTransitionToken = 0, languageTransitionLayer = null;
+let languageTransitionToken = 0, languageTransitionLayer = null, languageResultToastTimer = null;
 
 function ensureLanguageTransitionLayer() {
   if (languageTransitionLayer?.isConnected) return languageTransitionLayer;
@@ -35,6 +35,27 @@ function ensureLanguageTransitionLayer() {
 
 function waitForFrame() {
   return new Promise(resolve => requestAnimationFrame(() => resolve()));
+}
+function showLanguageResultToast(message, failed = false) {
+  const previous = document.getElementById("language-result-toast");
+  if (previous) previous.remove();
+  if (languageResultToastTimer) clearTimeout(languageResultToastTimer);
+  const toast = document.createElement("div");
+  toast.id = "language-result-toast";
+  toast.dataset.state = "entering";
+  toast.dataset.result = failed ? "failed" : "complete";
+  toast.setAttribute("role", "status");
+  toast.setAttribute("aria-live", "polite");
+  toast.textContent = message;
+  document.body.append(toast);
+  requestAnimationFrame(() => {
+    if (toast.isConnected) toast.dataset.state = "visible";
+  });
+  languageResultToastTimer = setTimeout(() => {
+    if (!toast.isConnected) return;
+    toast.dataset.state = "leaving";
+    languageResultToastTimer = setTimeout(() => toast.remove(), 420);
+  }, 2400);
 }
 function waitForTransition(milliseconds) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -102,7 +123,7 @@ async function applyLanguageWithTransition(next) {
 
     if (succeeded) {
       layer.dataset.state = "complete";
-      if (message) message.textContent = copy.done;
+      if (message) message.textContent = "";
     }
     await waitForTransition(confirmDuration);
     if (token !== languageTransitionToken) return false;
@@ -119,6 +140,7 @@ async function applyLanguageWithTransition(next) {
       delete document.documentElement.dataset.languageTransition;
       document.removeEventListener("click",blockLanguageTransitionInput,true);
       document.removeEventListener("keydown",blockLanguageTransitionInput,true);
+      showLanguageResultToast(succeeded ? copy.done : copy.failed, !succeeded);
     }
   }
 }
