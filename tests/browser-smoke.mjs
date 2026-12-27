@@ -288,14 +288,25 @@ try {
       deviceClass:document.documentElement.dataset.deviceClass,
       browserMode:document.documentElement.dataset.mobileBrowserMode,
       flow:document.documentElement.dataset.layoutFlow,
+      scale:Number(document.documentElement.style.getPropertyValue("--adaptive-ui-scale")),
+      bodyZoom:Number(getComputedStyle(document.body).zoom),
+      bodyBounds:document.body.getBoundingClientRect().toJSON(),
+      viewportWidth:document.documentElement.clientWidth,
+      documentWidth:document.documentElement.scrollWidth,
+      sampleCaptionFont:parseFloat(getComputedStyle(document.querySelector(".sample-caption")).fontSize),
       heroColumns:getComputedStyle(document.querySelector(".home-hero")).gridTemplateColumns,
       productColumns:getComputedStyle(document.querySelector(".product-grid")).gridTemplateColumns
     }));
     assert.equal(layout.deviceClass, "handheld");
     assert.equal(layout.browserMode, "desktop-requested");
     assert.equal(layout.flow, "vertical");
-    assert.equal(layout.heroColumns.trim().split(/\\s+/).length, 1, "Phone desktop mode stacks the hero");
-    assert.equal(layout.productColumns.trim().split(/\\s+/).length, 1, "Phone desktop mode stacks product tiles");
+    assert.ok(layout.scale > 2.4 && layout.scale < 2.6, "Scale compensates for a 980px layout viewport on a 393px-wide phone");
+    assert.ok(Math.abs(layout.bodyZoom - layout.scale) < .01, "The page applies the calculated scale to the body");
+    assert.ok(Math.abs(layout.bodyBounds.width - layout.viewportWidth) < 3, "Scaled body fills the layout viewport without exceeding it");
+    assert.equal(layout.documentWidth <= layout.viewportWidth + 2, true, "Phone desktop mode has no document-level horizontal overflow");
+    assert.ok(layout.sampleCaptionFont >= 10, "Small preview labels keep a readable minimum size");
+    assert.equal(layout.heroColumns.trim().split(/\s+/).length, 1, "Phone desktop mode stacks the hero");
+    assert.equal(layout.productColumns.trim().split(/\s+/).length, 1, "Phone desktop mode stacks product tiles");
     await page.close();
   }
 
