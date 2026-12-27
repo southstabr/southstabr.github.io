@@ -14,6 +14,7 @@ function startRegistrationPage() {
 }
 
 if (elements.form && elements.fields && elements.planGrid && elements.continueButton &&
+    elements.previousPlanButton && elements.nextPlanButton && elements.planPosition &&
     elements.accountStep && elements.previewImage && elements.backButton) {
   startRegistrationPage();
 } else {
