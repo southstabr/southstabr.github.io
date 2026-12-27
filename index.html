@@ -19,7 +19,7 @@
   } catch {}
   // A value written only as a default is not an account or user preference.
   // The dashboard must wait for its account theme before revealing the page.
-  const trusted = Boolean(saved) && source !== "default";
+  const trusted = Boolean(saved) && (source === "manual" || source === "account" || (source === null && saved === "dark"));
   const theme = trusted ? saved : "light";
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
@@ -66,7 +66,7 @@
       }, 4500);
     })();
   </script>
-  <script type="module" src="/assets/js/global-compatibility.js?v=southstar-dashboard-preferences-v7"></script>
+  <script type="module" src="/assets/js/global-compatibility.js?v=southstar-dashboard-preferences-v8"></script>
   <script type="module" src="/assets/js/main.js?v=southstar-startup-v2"></script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
