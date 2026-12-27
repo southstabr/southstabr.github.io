@@ -695,6 +695,11 @@ function recordThemeReconciliation(cachedTheme,confirmedTheme) {
 
 export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub") {
   if (ready) return ready;
+  const sharedRuntime = globalThis.window?.SouthstarLanguage;
+  if (sharedRuntime?.__languageRuntimeInstance === true && sharedRuntime.ready) {
+    ready = sharedRuntime.ready;
+    return ready;
+  }
   Object.assign(catalogs,initialCatalogs);
   product = ["hub","moneta","dictionary"].includes(initialProduct) ? initialProduct : "hub";
   const stored = readLocal();
@@ -704,6 +709,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
   applyTheme();
   
   const runtime = {
+    __languageRuntimeInstance: true,
     ready: Promise.resolve(),
     getLanguage: () => locale,
     getProduct: () => product,
