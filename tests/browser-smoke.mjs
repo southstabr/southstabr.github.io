@@ -126,6 +126,12 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    await page.locator(".language-switcher-host").evaluate(element => {
+      element.shadowRoot.querySelector(".language-trigger").click();
+      element.shadowRoot.querySelector('[data-language="en-CA"]').click();
+      element.shadowRoot.querySelector("[data-theme-toggle]").click();
+    });
+    await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"') && localStorage.getItem("southstar.theme.preference.v1") === "dark");
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
@@ -144,6 +150,30 @@ try {
     await page.waitForURL("**/dashboard/");
     await page.locator("#account-state").waitFor();
     assert.equal(new URL(page.url()).pathname, "/dashboard/");
+    await page.close();
+  }
+
+  // Signed-in preferences live in the account database, not in browser localStorage.
+  {
+    const page = await openPage({ authenticated: true });
+    await page.addInitScript(() => {
+      localStorage.setItem("southstar.language.preference.v1", JSON.stringify({locale:"es-AR",source:"manual"}));
+      localStorage.setItem("spantial.interface-language.v1", "es-AR");
+      localStorage.setItem("southstar.theme.preference.v1", "light");
+    });
+    await page.goto(origin + "/dashboard/");
+    await waitForLanguage(page);
+    await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1") === null && localStorage.getItem("spantial.interface-language.v1") === null && localStorage.getItem("southstar.theme.preference.v1") === null);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), "en-CA", "The account language wins over any previous browser value");
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark", "The account theme wins over any previous browser value");
+    await page.locator(".language-switcher-host").evaluate(element => {
+      element.shadowRoot.querySelector(".language-trigger").click();
+      element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
+      element.shadowRoot.querySelector("[data-theme-toggle]").click();
+    });
+    await page.waitForFunction(() => document.documentElement.lang === "pt-BR" && document.documentElement.dataset.theme === "light");
+    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.language.preference.v1")), null);
+    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.v1")), null);
     await page.close();
   }
 
