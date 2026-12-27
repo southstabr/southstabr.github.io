@@ -27,7 +27,7 @@ function ensureLanguageTransitionLayer() {
   layer.setAttribute("role", "status");
   layer.setAttribute("aria-live", "polite");
   layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML = '<div class="language-transition__panel"><div class="language-transition__brand"><span class="language-transition__brand-star" aria-hidden="true">✳</span><span>SOUTHSTABR</span></div><div class="language-transition__visual" aria-hidden="true"><span class="language-transition__orbit language-transition__orbit--one"></span><span class="language-transition__orbit language-transition__orbit--two"></span><span class="language-transition__core">✦</span></div><p class="language-transition__eyebrow" data-transition-step>PERSONALISING YOUR SPACE</p><p class="language-transition__message" data-transition-message>Preparing your language</p><p class="language-transition__detail" data-transition-detail>Getting everything ready for you.</p><div class="language-transition__progress" aria-hidden="true"><span></span></div><p class="language-transition__complete" data-transition-complete>Ready</p></div>';
+  layer.innerHTML = '<div class="language-transition__panel"><div class="language-transition__brand"><span class="language-transition__brand-mark" aria-hidden="true"></span><span>SOUTHSTABR</span><span class="language-transition__brand-caption" data-transition-caption>LANGUAGE</span></div><div class="language-transition__exchange"><div class="language-transition__language"><span class="language-transition__label" data-transition-from-label>CURRENT LANGUAGE</span><strong data-transition-from>Português (Brasil)</strong></div><div class="language-transition__route" aria-hidden="true"><span></span></div><div class="language-transition__language language-transition__language--target"><span class="language-transition__label" data-transition-to-label>NEW LANGUAGE</span><strong data-transition-to>English (Canada)</strong></div></div><p class="language-transition__message" data-transition-message>Preparing your language</p></div>';
   document.body.append(layer);
   languageTransitionLayer = layer;
   return layer;
@@ -41,69 +41,32 @@ function waitForTransition(milliseconds) {
 }
 function transitionCopy(next) {
   return ({
-    "pt-BR": {step:"PERSONALIZANDO SEU ESPAÇO",message:"Preparando seu idioma",detail:"Estamos ajustando tudo às suas preferências.",complete:"Tudo pronto"},
-    "es-AR": {step:"PERSONALIZANDO TU ESPACIO",message:"Preparando tu idioma",detail:"Estamos ajustando todo a tus preferencias.",complete:"Todo listo"},
-    "en-CA": {step:"PERSONALISING YOUR SPACE",message:"Preparing your language",detail:"Getting everything ready for you.",complete:"All set"}
-  })[next] || {step:"SOUTHSTABR",message:"Preparing your language",detail:"Getting everything ready for you.",complete:"Ready"};
+    "pt-BR": {caption:"IDIOMA",from:"IDIOMA ATUAL",to:"NOVO IDIOMA",message:"Preparando seu idioma"},
+    "es-AR": {caption:"IDIOMA",from:"IDIOMA ACTUAL",to:"NUEVO IDIOMA",message:"Preparando tu idioma"},
+    "en-CA": {caption:"LANGUAGE",from:"CURRENT LANGUAGE",to:"NEW LANGUAGE",message:"Preparing your language"}
+  })[next] || {caption:"LANGUAGE",from:"CURRENT LANGUAGE",to:"NEW LANGUAGE",message:"Preparing your language"};
 }
-function showLanguageSparkles() {
-  const sparkles = document.createElement("div");
-  sparkles.className = "language-transition__sparkles";
-  sparkles.setAttribute("aria-hidden", "true");
-  const width = Math.max(1, document.documentElement.clientWidth);
-  const height = Math.max(1, window.innerHeight);
-  const targets = Array.from(document.querySelectorAll("h1,h2,.home-title,.hero-title,.section-title"))
-    .filter(element => {
-      const rect = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
-      return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < height && style.visibility !== "hidden" && style.display !== "none";
-    }).slice(0, 3);
-  const positions = [];
-  targets.forEach((element,index) => {
-    const rect = element.getBoundingClientRect();
-    positions.push(
-      {x:Math.min(width-12,Math.max(8,rect.right+5)),y:Math.max(8,rect.top-4),delay:index*55},
-      {x:Math.max(8,rect.left-5),y:Math.min(height-12,rect.bottom+3),delay:110+index*45}
-    );
-  });
-  const fallbackPositions=[
-    {x:width*.12,y:height*.18,delay:0},
-    {x:width*.86,y:height*.25,delay:90},
-    {x:width*.08,y:height*.7,delay:150},
-    {x:width*.9,y:height*.78,delay:40},
-    {x:width*.34,y:height*.9,delay:210},
-    {x:width*.63,y:height*.1,delay:180}
-  ];
-  let fallbackIndex=0;
-  while(positions.length<6){
-    positions.push(fallbackPositions[fallbackIndex++ % fallbackPositions.length]);
-  }
-  sparkles.innerHTML = positions.slice(0,6).map(() => "<i></i>").join("");
-  sparkles.querySelectorAll("i").forEach((star,index) => {
-    const point=positions[index];
-    star.style.left=point.x+"px";
-    star.style.top=point.y+"px";
-    star.style.animationDelay=point.delay+"ms";
-  });
-  document.body.append(sparkles);
-  window.setTimeout(() => sparkles.remove(), 1050);
-}
-
 async function applyLanguageWithTransition(next) {
   if (next === locale) return true;
   const token = ++languageTransitionToken;
   const layer = ensureLanguageTransitionLayer();
   const copy = transitionCopy(next);
   const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-  const duration = reducedMotion ? 30 : 260;
+  const enterDuration = reducedMotion ? 1 : 420;
+  const settleDuration = reducedMotion ? 1 : 180;
+  const revealDuration = reducedMotion ? 1 : 460;
+  const from = layer.querySelector("[data-transition-from]");
+  const to = layer.querySelector("[data-transition-to]");
+  const fromLabel = layer.querySelector("[data-transition-from-label]");
+  const toLabel = layer.querySelector("[data-transition-to-label]");
+  const caption = layer.querySelector("[data-transition-caption]");
   const message = layer.querySelector("[data-transition-message]");
-  const detail = layer.querySelector("[data-transition-detail]");
-  const step = layer.querySelector("[data-transition-step]");
-  const complete = layer.querySelector("[data-transition-complete]");
+  if (from) from.textContent = NAMES[locale] || locale;
+  if (to) to.textContent = NAMES[next] || next;
+  if (fromLabel) fromLabel.textContent = copy.from;
+  if (toLabel) toLabel.textContent = copy.to;
+  if (caption) caption.textContent = copy.caption;
   if (message) message.textContent = copy.message;
-  if (detail) detail.textContent = copy.detail;
-  if (step) step.textContent = copy.step;
-  if (complete) complete.textContent = copy.complete;
 
   document.documentElement.dataset.languageTransition = "active";
   document.body.setAttribute("aria-busy", "true");
@@ -112,21 +75,18 @@ async function applyLanguageWithTransition(next) {
   try {
     await waitForFrame();
     await waitForFrame();
-    await waitForTransition(duration);
+    await waitForTransition(enterDuration);
     if (token !== languageTransitionToken) return false;
 
     locale = next;
     apply();
     publishLanguageChange();
-    await waitForFrame();
-    await waitForFrame();
+    layer.dataset.state = "complete";
+    await waitForTransition(settleDuration);
     if (token !== languageTransitionToken) return false;
 
-    layer.dataset.state = "complete";
-    await waitForTransition(reducedMotion ? 35 : 360);
-    if (token !== languageTransitionToken) return false;
     layer.dataset.state = "revealing";
-    await waitForTransition(reducedMotion ? 20 : 280);
+    await waitForTransition(revealDuration);
     return token === languageTransitionToken;
   } finally {
     if (token === languageTransitionToken) {
@@ -134,7 +94,6 @@ async function applyLanguageWithTransition(next) {
       layer.setAttribute("aria-hidden", "true");
       document.body.removeAttribute("aria-busy");
       delete document.documentElement.dataset.languageTransition;
-      if (!reducedMotion) showLanguageSparkles();
     }
   }
 }
