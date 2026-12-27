@@ -393,9 +393,15 @@ try {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="en-CA"]').click();
     });
-    await page.waitForFunction(() => document.documentElement.lang === "en-CA" && document.documentElement.dataset.languageTransition === "active");
+    assert.equal(await page.evaluate(() => document.documentElement.lang),"es-AR","A second language choice is blocked while Language Shift is active");
+    assert.equal(await page.locator("#language-transition-layer").count(),1,"The active Language Shift remains the only transition veil");
+    assert.equal(await page.locator("#language-result-toast").count(),0,"No result notification appears while the language transition is active");
+    await page.waitForFunction(() =>
+      !document.querySelector("#language-transition-layer") &&
+      document.documentElement.dataset.languageTransition === undefined &&
+      document.querySelector("#language-result-toast")?.dataset.state === "visible"
+    );
     await page.locator(".language-switcher-host").evaluate(element => {
-      element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-out");
@@ -422,7 +428,7 @@ try {
     assert.match(fadeOutState.animationDuration,/0\.8s/,"The content fade-out lasts 800 milliseconds");
 
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
-    assert.equal(await page.evaluate(()=>document.documentElement.lang),"en-CA","Language selection is blocked during a theme transition");
+    assert.equal(await page.evaluate(()=>document.documentElement.lang),"es-AR","Language selection is blocked during a theme transition");
     assert.equal(await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector(".panel").hidden),false,"The open menu cannot be activated while the theme is transitioning");
 
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "background-and-fade-in");
