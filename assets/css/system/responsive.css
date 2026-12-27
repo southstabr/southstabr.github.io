@@ -240,3 +240,84 @@ html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot 
   color:#a9b6ac;
   opacity:1;
 }
+
+
+/* The two-step registration uses a compact phone composition even when the browser requests desktop layout. */
+html[data-device-class="handheld"] .access-page .register-shell {
+  width:min(calc(var(--adaptive-effective-width,390px) - 28px),1320px);
+  max-width:none;
+}
+html[data-device-class="handheld"] .access-page .register-heading { display:block; }
+html[data-device-class="handheld"] .access-page .register-signin-link {
+  display:flex; align-items:center; gap:6px; margin-top:12px; padding:0; border:0;
+}
+html[data-device-class="handheld"] .access-page .register-panel { padding:16px 13px; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-grid {
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-card {
+  display:block;
+  min-height:0;
+  padding:0;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-select {
+  display:grid;
+  width:100%;
+  grid-column:auto;
+  grid-row:auto;
+  grid-template-columns:108px minmax(0,1fr);
+  grid-template-rows:auto;
+  min-height:148px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-art-frame {
+  grid-column:1;
+  grid-row:1;
+  min-height:148px;
+  height:100%;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-art {
+  width:100%;
+  height:138px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-content {
+  grid-column:2;
+  grid-row:1;
+  padding:12px 12px 11px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-title { font-size:15px; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-price { margin-top:7px; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-price strong { font-size:23px; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-desc {
+  display:block;
+  min-height:0;
+  margin-top:6px;
+  font-size:10px;
+  line-height:1.5;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-meta { margin-top:7px; font-size:8px; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot {
+  display:flex;
+  margin-top:8px;
+  padding-top:8px;
+  font-size:8px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .plan-help-button { display:none; }
+html[data-device-class="handheld"] .access-page .registration-grid { grid-template-columns:minmax(0,1fr); }
+html[data-device-class="handheld"] .access-page .registration-preview {
+  position:relative;
+  top:auto;
+  display:block;
+  padding:13px;
+}
+html[data-device-class="handheld"] .access-page .preview-art-frame { height:170px; }
+html[data-device-class="handheld"] .access-page .registration-fields { padding:16px 13px; }
+html[data-device-class="handheld"] .access-page .registration-step-actions {
+  align-items:stretch;
+  flex-direction:column;
+  gap:12px;
+}
+html[data-device-class="handheld"] .access-page .register-panel .continue-plan-button {
+  width:100%;
+  min-width:0;
+}
