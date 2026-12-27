@@ -298,7 +298,7 @@ try {
         veilCount:document.querySelectorAll("#language-transition-layer").length
       };
     });
-    assert.equal(duplicateRuntimeState.language,"pt-BR","A second module instance cannot overwrite the active transition language");
+    assert.equal(duplicateRuntimeState.language,"en-CA","A second module instance cannot overwrite the active transition language before the original transition applies its target");
     assert.equal(duplicateRuntimeState.transitionState,"active","The original Language Shift remains in control");
     assert.equal(duplicateRuntimeState.veilCount,1,"Only one transition veil may exist at a time");
     const coverGeometry = await page.locator("#language-transition-layer").evaluate(element => {
