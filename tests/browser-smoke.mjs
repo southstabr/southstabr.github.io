@@ -708,10 +708,10 @@ try {
       element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
     });
     await page.waitForFunction(()=>document.documentElement.lang==="pt-BR" && document.querySelector("#language-transition-layer")?.dataset.state==="idle");
-    await page.waitForFunction(()=>page.preferenceCalls.some(call=>call.path==="/preferences/language" && call.method==="PUT"));
+    await page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/language" && request.method()==="PUT");
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(()=>document.documentElement.dataset.theme==="light" && document.documentElement.dataset.themeTransition===undefined);
-    await page.waitForFunction(()=>page.preferenceCalls.some(call=>call.path==="/preferences/theme" && call.method==="PUT"));
+    await page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/theme" && request.method()==="PUT");
     assert.deepEqual(
       page.preferenceCalls.filter(call=>call.method==="PUT").map(call=>call.path).sort(),
       ["/preferences/language","/preferences/theme"],
