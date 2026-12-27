@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const origin = "https://southstabr.github.io";
-const revision = "legal-pages-20261226-r2";
+const revision = "legal-editorial-20261227-r2";
 const documents = [
   {
     name: "privacy",
@@ -65,7 +65,8 @@ try {
     const selector = page.locator(".language-switcher-host");
     await selector.waitFor({ state: "visible" });
     assert.equal(await page.locator(".legal-content > section").count(), document.sections);
-    assert.equal(await page.locator(".legal-sidebar").evaluate(element => getComputedStyle(element).position), "sticky");
+    assert.equal(await page.locator(".legal-sidebar").count(), 0, "The current legal pages do not render the retired contents rail");
+    assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block", "Legal content follows the current single-column document structure");
 
     await page.screenshot({
       path: "artifacts/legal-pages/" + document.name + "-desktop.png",
@@ -96,7 +97,8 @@ try {
     await page.waitForFunction(expected => document.title === expected, document.esTitle);
 
     await page.setViewportSize({ width: 390, height: 780 });
-    assert.equal(await page.locator(".legal-sidebar").evaluate(element => getComputedStyle(element).position), "relative");
+    assert.equal(await page.locator(".legal-sidebar").count(), 0, "The mobile document does not render a retired sidebar");
+    assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block");
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1),
       true,
