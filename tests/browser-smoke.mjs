@@ -126,6 +126,9 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    assert.equal(await page.locator(".site-header .account-actions").count(), 0, "Public header must not duplicate the account actions shown in the page content");
+    assert.equal(await page.locator(".site-header a[href='/account/'], .site-header a[href='/register/']").count(), 0);
+    assert.equal(await page.locator(".hero-actions a[href='/account/'], .hero-actions a[href='/register/']").count(), 2, "The intended account actions remain in the page content");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="en-CA"]').click();
@@ -140,6 +143,17 @@ try {
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     await page.locator("#register-form").waitFor();
     await page.locator(".plan-card").first().waitFor();
+    await page.close();
+  }
+
+  // Legal pages keep their cross-navigation but do not repeat sign-in in the header.
+  for (const [path, expected] of [["/privacy/", "/terms/"], ["/terms/", "/privacy/"]]) {
+    const page = await openPage();
+    await page.goto(origin + path);
+    await waitForLanguage(page);
+    assert.equal(await page.locator(".sitebar .navigation a[href='/account/']").count(), 0);
+    assert.equal(await page.locator(".sitebar .navigation a[href='" + expected + "']").count(), 1);
+    assert.equal(await page.locator(".language-switcher-host").count(), 1);
     await page.close();
   }
 
