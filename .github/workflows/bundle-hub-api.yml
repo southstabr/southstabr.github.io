@@ -308,6 +308,15 @@ jobs:
           }
           console.log("Registration page is concise and all modular CSS and JavaScript assets are published.");
           NODE
+      - name: Browser-check the published legal documents
+        run: node tests/live-legal-smoke.mjs
+      - name: Upload published legal-page screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: published-legal-pages
+          path: artifacts/legal-pages/
+          if-no-files-found: ignore
       - name: Install dependencies
         working-directory: backend/hub-api
         run: npm install --no-package-lock --no-audit --no-fund
