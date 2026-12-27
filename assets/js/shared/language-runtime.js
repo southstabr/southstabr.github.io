@@ -417,8 +417,13 @@ async function retrySync() {
   try {
     const state=await preference("GET");
     signedIn=state.authenticated===true;
-    if(signedIn){await saveRemote();if(themeSyncPending)await saveRemoteTheme();}
-    else{syncPending=false;themeSyncPending=false;persistLocal(locale,"manual");persistLocalTheme(theme);}
+    if(signedIn){
+      if(syncPending)await saveRemote();
+      if(themeSyncPending)await saveRemoteTheme();
+    }else{
+      syncPending=false;themeSyncPending=false;
+      persistLocal(locale,"manual");persistLocalTheme(theme);
+    }
   }catch{}
 }
 
