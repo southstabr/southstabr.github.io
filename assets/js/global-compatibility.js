@@ -1,7 +1,7 @@
 import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-theme-v18";
 import { hubRequest } from "./shared/hub-api.js";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
-import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogues.js?v=southstar-catalogues-v15";
+import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v15";
 
 const pathname = window.location.pathname;
 const product = pathname.startsWith("/dictionary/") ? "dictionary" :

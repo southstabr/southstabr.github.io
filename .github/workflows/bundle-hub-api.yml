@@ -252,7 +252,12 @@ jobs:
               try {
                 const response = await fetch(base + path, { cache: "no-store" });
                 const html = await response.text();
-                if (response.ok && html.includes(marker)) {
+                if (
+                  response.ok &&
+                  html.includes(marker) &&
+                  html.includes('/assets/css/system/legal.css?v=20261226-documents-v5') &&
+                  html.includes('/assets/js/global-compatibility.js?v=southstar-theme-v26')
+                ) {
                   passed = true;
                   break;
                 }
@@ -274,6 +279,7 @@ jobs:
             ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-theme-v18"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
             ["/assets/js/shared/language-catalogs.js", "Privacy Notice."],
+            ["/assets/js/global-compatibility.js", "language-catalogs.js?v=southstar-catalogues-v15"],
             ["/assets/css/system/access.css", ".registration-grid"],
             ["/assets/css/system/responsive.css", "data-device-class"],
             ["/assets/js/register/main.js", "startRegistrationPage"],
