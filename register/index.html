@@ -41,7 +41,7 @@
 </head>
 <body class="access-page">
 <main id="main" class="access-shell register-shell">
-<a class="skip-link" href="#register-form">Skip to main form</a>
+<a class="skip-link" href="#plan-heading">Skip to plans</a>
 <header class="access-header">
 <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/star.svg" alt="" width="30" height="30"><span>SOUTHSTABR</span></a>
 
@@ -50,32 +50,57 @@
 <div class="register-heading">
 <div>
 <div class="stage-index">SOUTHSTAR HUB / ACCOUNT REGISTRATION</div>
-<h1 id="register-title">Create your account</h1>
+<h1 id="register-title">Choose your membership.</h1>
+<p class="register-introduction">Compare the six monthly plans first. Your account details come next, alongside a full preview of the membership you selected.</p>
 </div>
+<a class="register-signin-link" href="/account/">Already have an account? <strong>Sign in <span aria-hidden="true">↗</span></strong></a>
 </div>
 <div class="form-panel register-panel">
-<div class="panel-topline"><span>ACCOUNT SETUP</span><span>MONTHLY MEMBERSHIP</span></div>
+<div class="panel-topline"><span>01 / MEMBERSHIP SELECTION</span><span>SIX MONTHLY PLANS</span></div>
 <form id="register-form" novalidate>
 <fieldset id="register-fields" disabled>
-<div class="registration-grid">
-<section class="registration-plans" aria-labelledby="plan-heading">
-<div class="field-heading"><span class="field-label" id="plan-heading">Choose a membership</span><span>AVAILABLE PLANS</span></div>
+<div class="registration-stage" id="registration-plans-step" data-registration-step="plans">
+<div class="plan-step-heading">
+<div><span class="field-label" id="plan-heading">Choose your plan</span><p>Each membership includes a defined level of access. Select a plan to see its complete details before creating your account.</p></div>
+<span class="plan-step-count">01 — 02</span>
+</div>
 <div class="plan-grid" id="plan-grid" aria-label="Monthly subscription plans">
 <p class="plans-loading">Loading available memberships…</p>
 </div>
-<input id="register-plan" name="planId" type="hidden">
-</section>
-<section class="registration-fields" aria-label="Account credentials">
-<label for="register-username">Username</label>
-<input id="register-username" name="username" type="text" autocomplete="username" maxlength="50" placeholder="3–50 characters" aria-describedby="register-message">
-<label for="register-password">Password</label>
-<input id="register-password" name="password" type="password" autocomplete="new-password" maxlength="128" placeholder="10–128 characters" aria-describedby="register-message">
-<label for="register-password-confirmation">Confirm password</label>
-<input id="register-password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" maxlength="128" placeholder="Enter your password again" aria-describedby="register-message">
-</section>
+<div class="registration-step-actions">
+<p>All prices are shown in Brazilian reais and billed monthly. Payment is authorised on the provider's secure checkout screen.</p>
+<button class="submit-button continue-plan-button" id="continue-to-account" type="button" disabled><span>Continue with this plan</span><span aria-hidden="true">→</span></button>
 </div>
+</div>
+<input id="register-plan" name="planId" type="hidden">
+<div class="registration-stage" id="registration-account-step" data-registration-step="account" hidden>
+<div class="account-step-toolbar">
+<button type="button" id="back-to-plans" class="back-to-plans">← Change membership</button>
+<span>02 — 02 / ACCOUNT DETAILS</span>
+</div>
+<div class="registration-grid">
+<aside class="registration-preview" id="registration-plan-preview" aria-labelledby="registration-preview-name">
+<div class="preview-art-frame"><img id="registration-preview-image" src="/assets/plans/essential.svg" alt=""></div>
+<div class="preview-overline">YOUR SELECTED MEMBERSHIP</div>
+<h2 id="registration-preview-name">Essential</h2>
+<div class="preview-price"><strong id="registration-preview-price">R$ 15,00</strong><span>per month</span></div>
+<p id="registration-preview-description">Your selected membership will appear here.</p>
+<div class="preview-facts" id="registration-preview-facts"></div>
+<div class="preview-note"><span class="preview-status-dot"></span><span>Plan selection is saved for this registration step only. No payment has been made.</span></div>
+</aside>
+<section class="registration-fields" aria-labelledby="account-details-heading">
+<div class="account-fields-heading"><span class="field-label" id="account-details-heading">Create your secure account</span><p>Choose a username and password. You will review your membership once more before the payment provider opens.</p></div>
+<label for="register-username">Username</label>
+<input id="register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" placeholder="3–50 letters, numbers or . _ -" aria-describedby="register-message">
+<label for="register-password">Password</label>
+<input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="At least 10 characters" aria-describedby="register-message">
+<label for="register-password-confirmation">Confirm password</label>
+<input id="register-password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" maxlength="128" placeholder="Enter the same password again" aria-describedby="register-message">
 <label class="terms-consent" for="terms-accepted"><input id="terms-accepted" name="termsAccepted" type="checkbox" required><span>I have read and agree to the <a href="/terms/" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a href="/privacy/" target="_blank" rel="noopener noreferrer">Privacy Notice</a>.</span></label>
 <button class="submit-button" id="register-submit" type="submit" disabled><span class="submit-label">Continue to secure payment</span><span aria-hidden="true">→</span></button>
+</section>
+</div>
+</div>
 </fieldset>
 <p class="form-message" id="register-message" role="status" aria-live="polite"></p>
 </form>
