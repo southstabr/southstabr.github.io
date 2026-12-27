@@ -330,6 +330,8 @@ try {
     });
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === "active" && document.querySelector("#language-transition-layer")?.dataset.state === "covering");
     assert.equal(await page.locator("#language-result-toast").count(),0,"No result toast is present when the blur begins");
+    assert.equal(await page.locator("#language-transition-layer").getAttribute("role"),null,"The visual transition panel is not a second live status notification");
+    assert.equal(await page.locator("#language-transition-layer").getAttribute("aria-live"),null,"The visual transition panel does not trigger a second live-region announcement");
     assert.deepEqual(await page.evaluate(() => window.__southstarLanguageToastInsertions),[],"No toast is inserted alongside the transition veil");
     // Simulate a second cache-busted import attempting to start its own transition.
     // It must be rejected by the shared coordinator rather than creating another toast.
