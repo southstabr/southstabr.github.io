@@ -326,9 +326,9 @@ try {
     assert.equal(revealStyle.pageState,"revealing","The page begins regaining focus at the same time as the veil fades");
     assert.match(revealStyle.transitions,/backdrop-filter/,"The blur also fades out smoothly");
     assert.match(revealStyle.durations,/0\.9s/,"The exit fade has its own complete animation window");
-    await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
+    await page.waitForFunction(() => !document.querySelector("#language-transition-layer") && document.documentElement.dataset.languageTransition === undefined);
     const resultToast = page.locator("#language-result-toast");
-    await page.waitForFunction(() => document.querySelector("#language-result-toast")?.dataset.state === "visible");
+    await page.waitForFunction(() => document.querySelector("#language-result-toast")?.dataset.state === "visible" && !document.querySelector("#language-transition-layer") && document.documentElement.dataset.languageTransition === undefined);
     await resultToast.waitFor({state:"visible"});
     assert.equal(await resultToast.textContent(),"Idioma atualizado","The language result appears after the blur has exited");
     assert.equal(await resultToast.getAttribute("data-state"),"visible","The result toast completes its entrance animation");
@@ -340,18 +340,18 @@ try {
     assert.equal(toastPosition.opacity,"1","The result toast fades in after the transition");
     const languageTransitionElapsed = Date.now() - languageTransitionStarted;
     assert.ok(languageTransitionElapsed >= 4200 && languageTransitionElapsed < 6000, "Language Shift remains readable for approximately 4.5 seconds");
-    assert.equal(await page.locator("#language-transition-layer").getAttribute("aria-hidden"),"true","The transition layer leaves after the new language is applied");
+    assert.equal(await page.locator("#language-transition-layer").count(),0,"The transition veil is removed before the result toast is created");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="es-AR"]').click();
     });
-    await page.waitForFunction(() => document.documentElement.lang === "es-AR" && document.querySelector("#language-transition-layer")?.dataset.state === "idle");
+    await page.waitForFunction(() => document.documentElement.lang === "es-AR" && document.documentElement.dataset.languageTransition === "active");
     assert.match(await page.locator("#home-title").textContent(), /Las herramientas que venís buscando,/,"The landing headline is translated into Rioplatense Spanish");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="en-CA"]').click();
     });
-    await page.waitForFunction(() => document.documentElement.lang === "en-CA" && document.querySelector("#language-transition-layer")?.dataset.state === "idle");
+    await page.waitForFunction(() => document.documentElement.lang === "en-CA" && document.documentElement.dataset.languageTransition === "active");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
