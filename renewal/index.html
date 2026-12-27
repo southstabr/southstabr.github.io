@@ -4,6 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090a0c">
+<script>
+(() => {
+  const root = document.documentElement;
+  const parts = location.pathname.split("/").filter(Boolean);
+  if (parts.at(-1)?.toLowerCase() === "index.html") parts.pop();
+  const path = parts.length ? "/" + parts.join("/") : "/";
+  let saved = null;
+  try {
+    const value = localStorage.getItem("southstar.theme.preference.v1");
+    if (value === "light" || value === "dark") saved = value;
+  } catch {}
+  const theme = saved || "light";
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.content = theme === "dark" ? "#09130f" : "#f1f2ee";
+  if (path === "/dashboard" && !saved) {
+    root.dataset.themePending = "true";
+    window.__southstarThemeBootstrapTimer = window.setTimeout(() => {
+      if (root.hasAttribute("data-theme-pending")) {
+        root.removeAttribute("data-theme-pending");
+        delete window.__southstarThemeBootstrapTimer;
+      }
+    }, 2700);
+  }
+})();
+</script>
 <meta name="description" content="Renew your SOUTHSTAR HUB membership.">
 <title>Renew your membership — SOUTHSTAR HUB</title>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
