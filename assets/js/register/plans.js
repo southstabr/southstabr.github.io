@@ -94,7 +94,11 @@ function createPlanCard(plan) {
   content.className = "plan-card-content";
   const category = document.createElement("span");
   category.className = "plan-card-state";
-  category.textContent = facts.guests > 0 ? "FAMILY MEMBERSHIP" : plan.tier_code.toUpperCase() + " MEMBERSHIP";
+  category.textContent = facts.guests > 0 ? "FAMILY MEMBERSHIP" : ({
+    essential:"ESSENTIAL MEMBERSHIP",
+    start:"START MEMBERSHIP",
+    professional:"PROFESSIONAL MEMBERSHIP",
+  }[plan.tier_code] || "INDIVIDUAL MEMBERSHIP");
 
   const name = document.createElement("strong");
   name.className = "plan-card-title";
@@ -114,9 +118,18 @@ function createPlanCard(plan) {
 
   const factsLine = document.createElement("span");
   factsLine.className = "plan-card-meta";
-  factsLine.textContent = facts.guests > 0
-    ? facts.totalAreas + " AREAS · " + facts.guests + " GUEST" + (facts.guests === 1 ? "" : "S")
-    : facts.totalAreas + " AREAS INCLUDED";
+  const areaCount = document.createElement("strong");
+  areaCount.textContent = String(facts.totalAreas);
+  const areaLabel = document.createElement("span");
+  areaLabel.textContent = " AREAS INCLUDED";
+  factsLine.append(areaCount,areaLabel);
+  if (facts.guests > 0) {
+    const guestCount = document.createElement("strong");
+    guestCount.textContent = String(facts.guests);
+    const guestLabel = document.createElement("span");
+    guestLabel.textContent = " INVITED GUESTS";
+    factsLine.append(document.createTextNode(" · "),guestCount,guestLabel);
+  }
 
   const footer = document.createElement("span");
   footer.className = "plan-card-foot";
