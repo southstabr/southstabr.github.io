@@ -486,8 +486,10 @@ try {
     await register.goto(origin+"/register/");
     await register.locator(".plan-card").first().waitFor();
     const compactPlan=register.locator(".plan-card").first();
-    assert.equal(await compactPlan.locator(".plan-help-button").isVisible(),true,"Desktop-requested phones retain compact plan details");
-    assert.equal(await compactPlan.locator(".plan-card-desc").isVisible(),false,"Desktop-requested phones do not expose full plan descriptions inline");
+    assert.equal(await compactPlan.locator(".plan-help-button").count(),0,"Desktop-requested phones use the same integrated plan cards");
+    assert.equal(await compactPlan.locator(".plan-card-desc").isVisible(),true,"Plan descriptions remain visible in the compact card");
+    await compactPlan.locator(".plan-select").click();
+    await register.locator("#continue-to-account").click();
     assert.equal(await register.locator(".registration-grid").evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(" ").length),1,"Registration uses the handheld composition in desktop browser mode");
     assert.equal(await register.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Desktop-requested registration has no horizontal overflow");
     await register.close();
