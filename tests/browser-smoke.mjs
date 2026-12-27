@@ -577,6 +577,23 @@ try {
     assert.deepEqual(page.preferenceCalls,[],"Renewal never reads or writes account theme and language preferences");
     await page.close();
   }
+  // Independent products must not inherit the HUB preference controls at their own root URL.
+  for (const productName of ["MONETA","Personal Dictionary"]) {
+    const page=await openPage();
+    await page.addInitScript(name=>{
+      const original=Document.prototype.querySelector;
+      Document.prototype.querySelector=function(selector){
+        if(selector==='meta[name="application-name"]')return {content:name};
+        return original.call(this,selector);
+      };
+    },productName);
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    assert.equal(await page.locator(".language-switcher-host").count(),0,productName+" does not expose HUB-level theme or language controls");
+    assert.deepEqual(page.preferenceCalls,[],productName+" does not access account-level preference endpoints");
+    await page.close();
+  }
+
 
   // Sign-out only navigates away after the server confirms that the session was ended.
   {
