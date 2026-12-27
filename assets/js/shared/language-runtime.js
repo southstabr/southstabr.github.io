@@ -61,9 +61,9 @@ async function applyLanguageWithTransition(next) {
   const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   // Keep the complete Language Shift on screen long enough to read comfortably.
   const enterDuration = reducedMotion ? 1 : 900;
-  const settleDuration = reducedMotion ? 1 : 2350;
-  const confirmDuration = reducedMotion ? 1 : 250;
-  const revealDuration = reducedMotion ? 1 : 1000;
+  const settleDuration = reducedMotion ? 1 : 2200;
+  const confirmDuration = reducedMotion ? 1 : 500;
+  const revealDuration = reducedMotion ? 1 : 900;
   const from = layer.querySelector("[data-transition-from]");
   const to = layer.querySelector("[data-transition-to]");
   const message = layer.querySelector("[data-transition-message]");
