@@ -414,7 +414,7 @@ try {
         viewportWidth:window.innerWidth
       }));
       assert.equal(planLayout.scrollWidth<=planLayout.viewportWidth+1,true,"Plan selection horizontal overflow at "+width+"px");
-      if(width>1120)assert.equal(planLayout.columns,3,"Wide displays use three plan columns at "+width+"px");
+      if(width>1000)assert.equal(planLayout.columns,3,"Wide displays use three plan columns at "+width+"px");
       else if(width>560)assert.equal(planLayout.columns,2,"Intermediate displays use two plan columns at "+width+"px");
       else assert.equal(planLayout.columns,1,"Phone displays use a single readable plan column at "+width+"px");
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Registration no horizontal overflow at "+width+"px");
