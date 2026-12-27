@@ -1024,3 +1024,124 @@ html[data-device-class="handheld"] .home-page .product-tile h3 {
   .home-page .preview-tabs,
   .home-page .preview-tab { transition:none; }
 }
+
+
+/* Theme-aware preview surfaces: every product sample uses the same live palette. */
+.home-page .dictionary-sample,
+.home-page .moneta-sample,
+.home-page .learning-sample,
+.home-page .games-sample {
+  border-color:var(--preview-line);
+  background:var(--preview-surface);
+  color:var(--preview-ink);
+}
+.home-page .sample-caption { color:var(--preview-muted); }
+.home-page .word-heading h3,
+.home-page .moneta-sample h3,
+.home-page .learning-sample h3,
+.home-page .games-sample h3 { color:var(--preview-ink); }
+.home-page .word-type,
+.home-page .word-chips span,
+.home-page .learning-tags span {
+  border-color:var(--preview-line);
+  background:var(--preview-soft);
+  color:var(--preview-muted);
+}
+.home-page .dictionary-word > p,
+.home-page .dictionary-context p,
+.home-page .moneta-lines strong,
+.home-page .manual-note,
+.home-page .learning-footnote,
+.home-page .games-points span { color:var(--preview-muted); }
+.home-page .dictionary-context,
+.home-page .dictionary-related { border-color:var(--preview-line); }
+.home-page .preview-open-link { color:var(--home-green); }
+.home-page .preview-open-link:hover { color:var(--preview-ink); }
+.home-page .moneta-lines > div {
+  border-color:var(--preview-line);
+  background:var(--preview-bg);
+}
+.home-page .mini-icon-green {
+  background:color-mix(in srgb,var(--home-green) 16%,var(--preview-soft));
+  color:var(--home-green);
+}
+.home-page .mini-icon-blue {
+  background:color-mix(in srgb,var(--home-blue) 16%,var(--preview-soft));
+  color:var(--home-blue);
+}
+.home-page .mini-icon-orange {
+  background:color-mix(in srgb,var(--home-orange) 16%,var(--preview-soft));
+  color:var(--home-orange);
+}
+.home-page .mini-icon-violet {
+  background:color-mix(in srgb,var(--home-violet) 16%,var(--preview-soft));
+  color:var(--home-violet);
+}
+.home-page .learning-sheet {
+  border-color:var(--preview-line);
+  background:var(--preview-bg);
+}
+.home-page .sheet-back { background:var(--preview-soft); }
+.home-page .sheet-front i { background:var(--preview-line); }
+.home-page .sheet-front b { color:var(--home-green); }
+.home-page .playing-card {
+  border-color:var(--preview-line);
+  background:var(--preview-bg);
+  color:var(--preview-ink);
+}
+.home-page .playing-card-back { background:var(--preview-soft); }
+.home-page .playing-card-middle,
+.home-page .playing-card-front { background:var(--preview-bg); }
+
+/* Keep ownership and both legal links on one shared footer baseline. */
+.home-page .site-footer {
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 16px;
+}
+.home-page .footer-copy {
+  flex:0 0 auto;
+  margin:0;
+  white-space:nowrap;
+}
+.home-page .footer-links {
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:nowrap;
+  gap:clamp(8px,2.2vw,24px);
+  width:auto;
+  white-space:nowrap;
+}
+.home-page .footer-link { white-space:nowrap; }
+
+@media(max-width:680px) {
+  .home-page .site-footer {
+    min-height:58px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    flex-direction:row;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:stretch;
+    gap:8px;
+    padding:14px 12px max(14px,env(safe-area-inset-bottom));
+  }
+  .home-page .footer-copy,
+  .home-page .footer-link {
+    font-size:clamp(8px,2.4vw,11px);
+    line-height:1.4;
+  }
+  .home-page .footer-copy { justify-self:start; }
+  .home-page .footer-links {
+    grid-column:2;
+    width:auto;
+    justify-content:flex-end;
+    flex-wrap:nowrap;
+    gap:clamp(7px,2.1vw,13px);
+  }
+}
