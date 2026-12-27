@@ -137,7 +137,7 @@ function renderRankStars(container, index, reveal = false) {
     createRankStar(starIndex, position, reveal)
   ));
   container.dataset.starCount = String(count);
-  container.setAttribute("aria-label", count + " of 6 stars");
+  container.setAttribute("aria-label", "Plan star level");
 }
 
 function createSpaceField() {
@@ -246,7 +246,8 @@ function createPlanCard(plan, index) {
   const footer = createElement("span", "plan-card-foot");
   const step = createElement("span", "plan-current-step");
   const starCount = createElement("strong", "plan-star-count");
-  footer.append(step,starCount);
+  const starLabel = createElement("span", "plan-star-label", "STARS");
+  footer.append(step,starCount,starLabel);
   content.append(category,name,price,description,facts,footer);
   layout.append(artFrame,content);
   article.append(layout);
@@ -271,8 +272,8 @@ function updatePlanCard(article, plan, index, {reveal=false,ranks=article.queryS
   const meta = article.querySelector(".plan-card-meta");
   meta.replaceChildren();
   addPlanFacts(meta,plan);
-  article.querySelector(".plan-current-step").textContent = "PLAN " + String(index+1).padStart(2,"0") + " / 06";
-  article.querySelector(".plan-star-count").textContent = String(index+1).padStart(2,"0") + " / 06 STARS";
+  article.querySelector(".plan-current-step").textContent = "PLAN";
+  article.querySelector(".plan-star-count").textContent = String(index+1).padStart(2,"0") + " / 06";
   if (ranks) renderRankStars(ranks,index,reveal);
 }
 
