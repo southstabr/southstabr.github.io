@@ -288,6 +288,25 @@ try {
     assert.match(coverStyle.brand,/SOUTHSTABR/,"The transition retains the product identity");
     assert.equal(coverStyle.from,"English (Canada)","The transition identifies the current language");
     assert.equal(coverStyle.to,"Português (Brasil)","The transition identifies the selected language");
+    const particleMotion = await page.locator(".language-transition__route").evaluate(element => {
+      const particles = [...element.querySelectorAll("span")];
+      return particles.map(particle => ({
+        animation: getComputedStyle(particle).animationName,
+        iterations: getComputedStyle(particle).animationIterationCount,
+        delay: getComputedStyle(particle).animationDelay
+      }));
+    });
+    assert.equal(particleMotion.length,3,"The route carries three successive transfer particles");
+    assert.ok(particleMotion.every(particle => particle.animation === "language-shift-particle" && particle.iterations === "infinite"),"Transfer particles repeat continuously while the language is being prepared");
+    await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "complete");
+    const completedTarget = await page.locator(".language-transition__language--target").evaluate(element => ({
+      transform: getComputedStyle(element).transform,
+      shadow: getComputedStyle(element).boxShadow,
+      message: document.querySelector("[data-transition-message]")?.textContent
+    }));
+    assert.notEqual(completedTarget.transform,"none","The chosen language receives a subtle completion lift");
+    assert.notEqual(completedTarget.shadow,"none","The chosen language receives a soft completion glow");
+    assert.equal(completedTarget.message,"Idioma atualizado","The panel confirms the language change without a success button");
     const softenedPage=await page.locator("#home-title").evaluate(element=>getComputedStyle(element.closest("body > *")).filter);
     assert.match(softenedPage,/blur\(10px\)/,"The previous page softens behind the transition");
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
