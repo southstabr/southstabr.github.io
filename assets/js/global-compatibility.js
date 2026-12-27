@@ -111,6 +111,10 @@ function updateAdaptiveProfile() {
   root.style.setProperty("--adaptive-screen-height", availableHeight + "px");
   root.style.setProperty("--adaptive-ui-scale", uiScale.toFixed(4));
   root.style.setProperty("--adaptive-body-width", bodyWidth.toFixed(2) + "px");
+  const handheldTitleSize = Math.min(59, Math.max(42, availableWidth * 0.111));
+  const handheldPreviewTitleSize = Math.min(20, Math.max(18, availableWidth * 0.0513));
+  root.style.setProperty("--adaptive-handheld-title-size", handheldTitleSize.toFixed(2) + "px");
+  root.style.setProperty("--adaptive-handheld-preview-title-size", handheldPreviewTitleSize.toFixed(2) + "px");
 
   if (serialised !== previousViewportProfile) {
     previousViewportProfile = serialised;
