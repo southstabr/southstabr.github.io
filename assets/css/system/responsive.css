@@ -91,7 +91,7 @@
   .access-page .register-panel { padding: 19px 15px; }
   .access-page .registration-plans { padding: 0; }
   .access-page .register-panel .plan-grid { grid-template-columns: minmax(0, 1fr); }
-  .access-page .register-panel .plan-card { padding: 14px 0; }
+  .access-page .register-panel .plan-card { padding: 0; }
   .access-page .register-panel .plan-card-desc { min-height: 0; }
   .access-page .registration-fields { padding-top: 19px; }
   .access-page .terms-consent { margin-top: 17px; }
