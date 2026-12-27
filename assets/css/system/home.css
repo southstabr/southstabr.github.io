@@ -443,3 +443,72 @@
     padding-bottom: 32px;
   }
 }
+
+/* Fluid canvas: the landing experience should use the available display width
+   without forcing a narrow preview column or leaving oversized desktop gutters. */
+.home-page .home-hero,
+.home-page .home-products {
+  width: min(1680px, calc(100% - clamp(32px, 6vw, 112px)));
+  max-width: none;
+  margin-inline: auto;
+}
+.home-page .home-hero {
+  grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr);
+}
+.home-page .hero-copy { max-width: 640px; }
+.home-page .hero-description { max-width: 560px; }
+.home-page .preview-window {
+  width: 100%;
+  max-width: 760px;
+}
+@media (min-width: 1600px) {
+  .home-page .home-hero {
+    width: min(1680px, calc(100% - 7vw));
+    gap: clamp(64px, 5vw, 100px);
+  }
+  .home-page .home-products {
+    width: min(1560px, calc(100% - 7vw));
+  }
+  .home-page .preview-window { max-width: 760px; }
+  .home-page .product-tile { min-height: 320px; padding: 32px 34px; }
+  .home-page .product-tile h3 { font-size: clamp(23px, 1.45vw, 30px); }
+  .home-page .product-tile > p { font-size: 12px; }
+}
+@media (min-width: 821px) and (max-width: 1080px) {
+  .home-page .home-hero {
+    width: calc(100% - clamp(32px, 6vw, 64px));
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    gap: clamp(22px, 3vw, 32px);
+  }
+  .home-page .preview-wrap { min-width: 0; width: 100%; }
+  .home-page .preview-window { max-width: none; min-height: 460px; }
+  .home-page .home-products {
+    width: calc(100% - clamp(32px, 6vw, 64px));
+  }
+}
+@media (max-width: 820px) {
+  .home-page .home-hero {
+    width: calc(100% - 32px);
+    max-width: none;
+  }
+  .home-page .preview-wrap {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+  .home-page .preview-window {
+    width: 100%;
+    max-width: none;
+  }
+  .home-page .home-products {
+    width: calc(100% - 32px);
+    max-width: none;
+  }
+}
+@media (max-width: 560px) {
+  .home-page .home-hero,
+  .home-page .home-products {
+    width: calc(100% - 32px);
+  }
+  .home-page .preview-wrap { width: 100%; }
+}
