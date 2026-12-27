@@ -12,11 +12,12 @@ let locale = "pt-BR", product = "hub", signedIn = null, syncPending = false;
 let theme = "light", themeSyncPending = false, themeVersion = 0;
 let manualVersion = 0, observer = null, switcher = null, ready = null;
 let languageTransitionLayer = null;
+const languageRuntimeInstance = {};
 const languageShiftCoordinator = (() => {
   const key = "__southstarLanguageShiftCoordinator";
   const existing = globalThis.window?.[key];
   if (existing && typeof existing === "object") return existing;
-  const state = {token:0,activePromise:null,activeTarget:null,toastTimer:null};
+  const state = {token:0,activePromise:null,activeTarget:null,activeOwner:null,toastTimer:null};
   if (globalThis.window) Object.defineProperty(globalThis.window,key,{
     value:state,configurable:false,enumerable:false,writable:false
   });
@@ -173,18 +174,25 @@ function applyLanguageWithTransition(next) {
   // Cache-busted imports can still create separate ES module instances. They
   // must share one in-flight transition and one completion notification.
   if (languageShiftCoordinator.activePromise) {
-    return languageShiftCoordinator.activeTarget === next
-      ? languageShiftCoordinator.activePromise
-      : Promise.resolve(false);
+    if (languageShiftCoordinator.activeTarget === next) {
+      return languageShiftCoordinator.activePromise;
+    }
+    // The owning runtime may supersede its own transition. A second ES module
+    // instance must never cancel or replace the operation already on screen.
+    if (languageShiftCoordinator.activeOwner !== languageRuntimeInstance) {
+      return Promise.resolve(false);
+    }
   }
   const token = ++languageShiftCoordinator.token;
   languageShiftCoordinator.activeTarget = next;
+  languageShiftCoordinator.activeOwner = languageRuntimeInstance;
   const operation = runLanguageTransition(next, token);
   languageShiftCoordinator.activePromise = operation;
   const release = () => {
     if (languageShiftCoordinator.activePromise === operation) {
       languageShiftCoordinator.activePromise = null;
       languageShiftCoordinator.activeTarget = null;
+      languageShiftCoordinator.activeOwner = null;
     }
   };
   operation.then(release, release);
@@ -732,6 +740,11 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
   if (ready) return ready;
   const sharedRuntime = globalThis.window?.SouthstarLanguage;
   if (sharedRuntime?.__languageRuntimeInstance === true && sharedRuntime.ready) {
+    locale = normaliseLanguage(sharedRuntime.getLanguage?.()) || locale;
+    product = ["hub","moneta","dictionary"].includes(sharedRuntime.getProduct?.())
+      ? sharedRuntime.getProduct()
+      : product;
+    theme = normaliseTheme(sharedRuntime.getTheme?.()) || theme;
     ready = sharedRuntime.ready;
     return ready;
   }
