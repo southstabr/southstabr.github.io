@@ -369,7 +369,7 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   transition:
     opacity .6s cubic-bezier(.22,.72,.18,1),
     transform .6s cubic-bezier(.22,.72,.18,1),
-    font-weight .6s cubic-bezier(.22,.72,.18,1);
+    font-weight .45s cubic-bezier(.22,.72,.18,1);
 }
 .language-transition__language--from {text-align:right}
 .language-transition__language--target {
@@ -414,7 +414,7 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   background:#6e7b70;
   transform:scaleX(0);
   transform-origin:left center;
-  transition:transform 2.35s cubic-bezier(.18,.68,.18,1);
+  transition:transform 2.2s cubic-bezier(.18,.68,.18,1);
 }
 :root[data-theme="dark"] .language-transition__route span {background:#aab9ac}
 #language-transition-layer[data-state="transferring"] .language-transition__route span,
