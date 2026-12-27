@@ -361,7 +361,7 @@ try {
     assert.ok(Math.abs(layout.bodyZoom - layout.scale) < .01, "Only the browser's desktop-fit reduction is compensated");
     assert.ok(Math.abs(layout.bodyBounds.width - layout.viewportWidth) < 3, "The scaled phone canvas fills the available screen width");
     assert.equal(layout.documentWidth <= layout.viewportWidth + 2, true, "Phone desktop mode has no document-level horizontal overflow");
-    assert.ok(layout.sampleCaptionFont >= 10, "Small preview labels keep a readable minimum size");
+    assert.ok(layout.sampleCaptionFont >= 11, "Small preview labels keep a readable minimum size");
     assert.equal(layout.heroColumns.trim().split(/\s+/).length, 1, "Phone desktop mode stacks the hero");
     assert.equal(layout.productColumns.trim().split(/\s+/).length, 1, "Phone desktop mode stacks product tiles");
     await page.close();
