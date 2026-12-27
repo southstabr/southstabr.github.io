@@ -322,10 +322,10 @@ try {
         return rect.width>0&&rect.height>0;
       });
       const style=layer?getComputedStyle(layer):null;
-      return {opacity:Number(style?.opacity),transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
+      return {opacity:Number(style?.opacity),animationName:style?.animationName,animationDuration:style?.animationDuration};
     });
     assert.ok(fadeOutState.opacity<1,"Visible page-level content begins fading before the palette changes");
-    assert.equal(fadeOutState.transitionProperty,"opacity","The fade-out animates opacity only");
+    assert.equal(fadeOutState.animationName,"southstar-theme-fade-out","The fade-out uses its dedicated opacity keyframes");
     assert.match(fadeOutState.transitionDuration,/0\.36s/,"The content fade-out has its own short transition");
 
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
@@ -361,7 +361,7 @@ try {
         const rect=element.getBoundingClientRect();
         return rect.width>0&&rect.height>0;
       });
-      return layer && getComputedStyle(layer).transitionProperty==="opacity";
+      return layer && getComputedStyle(layer).animationName==="southstar-theme-fade-in";
     });
     const fadeInState=await page.evaluate(()=>{
       const layer=[...document.body.children].find(element=>{
@@ -373,7 +373,7 @@ try {
       return {opacity:Number(style?.opacity),transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
     });
     assert.ok(fadeInState.opacity<1,"Page-level content begins returning from zero opacity");
-    assert.equal(fadeInState.transitionProperty,"opacity","The reveal animates opacity only");
+    assert.equal(fadeInState.animationName,"southstar-theme-fade-in","The reveal uses its dedicated opacity keyframes");
     assert.match(fadeInState.transitionDuration,/0\.42s/,"The content reveal has its own short transition");
     await page.waitForFunction(() => {
       const layer=[...document.body.children].find(element=>{
