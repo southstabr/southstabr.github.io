@@ -317,6 +317,8 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined && localStorage.getItem("southstar.theme.preference.v1") === "dark");
     assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
     assert.deepEqual(page.preferenceCalls,[],"The landing page stores language and theme locally without reading or writing account preferences");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.theme.preference.source.v1")),"manual","A user-selected landing-page theme is marked as a local choice");
+
 
     assert.equal(await page.locator(".home-page").getAttribute("data-motion-ready"),"true","The landing page enables its reduced-motion-aware reveal system");
     await page.goto(origin + "/account/");
@@ -642,6 +644,8 @@ try {
     assert.equal(paint.theme,"dark");
     assert.equal(paint.pending,false,"The dashboard bootstrap is released after preferences are confirmed");
     assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.theme.preference.v1")),"dark","The confirmed theme remains cached locally for the next refresh");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.theme.preference.source.v1")),"account","The Dashboard marks its database-confirmed cache as an account preference");
+
     await page.close();
   }
 
@@ -663,6 +667,8 @@ try {
   {
     const page=await openPage({authenticated:true});
     await page.addInitScript(()=>{
+      localStorage.setItem("southstar.theme.preference.v1","light");
+      localStorage.setItem("southstar.theme.preference.source.v1","default");
       window.__themePendingWasVisible=false;
       const observer=new MutationObserver(()=>{
         if(document.documentElement.hasAttribute("data-theme-pending"))window.__themePendingWasVisible=true;
