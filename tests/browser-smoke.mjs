@@ -320,8 +320,10 @@ try {
     const revealStyle=await page.locator("#language-transition-layer").evaluate(element => ({
       transitions:getComputedStyle(element).transitionProperty,
       durations:getComputedStyle(element).transitionDuration,
-      blur:getComputedStyle(element).backdropFilter
+      blur:getComputedStyle(element).backdropFilter,
+      pageState:document.documentElement.dataset.languageTransition
     }));
+    assert.equal(revealStyle.pageState,"revealing","The page begins regaining focus at the same time as the veil fades");
     assert.match(revealStyle.transitions,/backdrop-filter/,"The blur also fades out smoothly");
     assert.match(revealStyle.durations,/0\.9s/,"The exit fade has its own complete animation window");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
