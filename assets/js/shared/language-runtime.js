@@ -735,6 +735,8 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
           if(document.documentElement.hasAttribute("data-theme-pending")){
             theme=accountTheme;
             applyTheme();
+            const reducedMotion=Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+            await waitForTransition(reducedMotion?20:360);
           }else if(theme!==accountTheme){
             recordThemeReconciliation(cachedTheme,accountTheme);
             await animateThemeChange(accountTheme);
