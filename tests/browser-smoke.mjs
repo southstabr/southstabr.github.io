@@ -353,7 +353,9 @@ try {
     assert.match(hiddenCanvasState.bodyTransition,/background-color/,"The body background receives the transition");
     assert.match(hiddenCanvasState.bodyDuration,/0\.2s/,"The background phase runs for 200 milliseconds");
 
+    const backgroundPhaseStarted=Date.now();
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-in");
+    assert.ok(Date.now()-backgroundPhaseStarted>=280,"The 200 ms background change is followed by a 100 ms invisible pause");
     await page.waitForFunction(() => {
       if(document.documentElement.dataset.themeTransition!=="fade-in")return false;
       const layer=[...document.body.children].find(element=>{
@@ -374,7 +376,7 @@ try {
     });
     assert.ok(fadeInState.opacity<1,"Page-level content begins returning from zero opacity");
     assert.equal(fadeInState.animationName,"southstar-theme-fade-in","The reveal uses its dedicated opacity keyframes");
-    assert.match(fadeInState.animationDuration,/0\.52s/,"The content reveal has its own short transition");
+    assert.match(fadeInState.animationDuration,/0\.52s/,"The content reveal has its own longer transition");
     await page.waitForFunction(() => {
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
