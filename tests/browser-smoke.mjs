@@ -269,10 +269,23 @@ try {
     assert.equal(coverGeometry.position,"fixed","Language transition covers the viewport");
     assert.ok(coverGeometry.width>=360 && coverGeometry.height>=600,"Language transition covers the full visible page");
     assert.equal(coverGeometry.hidden,"false","Language transition is exposed as an active status");
+    const coverStyle = await page.locator("#language-transition-layer").evaluate(element => ({
+      background:getComputedStyle(element).backgroundColor,
+      blur:getComputedStyle(element).backdropFilter,
+      message:element.querySelector("[data-transition-message]")?.textContent,
+      brand:element.querySelector(".language-transition__brand")?.textContent
+    }));
+    assert.match(coverStyle.background,/^rgb\(/,"The language screen uses a fully opaque background");
+    assert.equal(coverStyle.blur,"none","The previous page is not shown through a blur");
+    assert.equal(coverStyle.message,"Preparando seu idioma","The branded language preparation message is shown");
+    assert.match(coverStyle.brand,/SOUTHSTABR/,"The loading screen carries the product identity");
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     assert.match(await page.locator("#home-title").textContent(), /As ferramentas que você procura,/,"The landing headline is translated into Brazilian Portuguese");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
     assert.equal(await page.locator("#language-transition-layer").getAttribute("aria-hidden"),"true","The transition layer leaves after the new language is applied");
+    await page.waitForFunction(() => document.querySelector(".language-transition__sparkles") !== null);
+    assert.equal(await page.locator(".language-transition__sparkles i").count(),6,"A brief star-polish animation follows the language change");
+    await page.waitForFunction(() => document.querySelector(".language-transition__sparkles") === null);
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="es-AR"]').click();
@@ -282,9 +295,13 @@ try {
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="en-CA"]').click();
-      element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
-    await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"') && localStorage.getItem("southstar.theme.preference.v1") === "dark" && document.querySelector("#language-transition-layer")?.dataset.state === "idle");
+    await page.waitForFunction(() => document.documentElement.lang === "en-CA" && document.querySelector("#language-transition-layer")?.dataset.state === "idle");
+    await page.locator(".language-switcher-host").evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "content");
+    assert.equal(await page.locator(".language-switcher-host").evaluate(element => element.shadowRoot.querySelector(".panel").hidden),true,"Theme transition temporarily blocks interaction with the language menu");
+    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "background");
+    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined && localStorage.getItem("southstar.theme.preference.v1") === "dark");
     assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
     assert.equal(await page.locator(".home-page").getAttribute("data-motion-ready"),"true","The landing page enables its reduced-motion-aware reveal system");
     await page.goto(origin + "/account/");
@@ -506,11 +523,11 @@ try {
     assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?12:14),true,"Legal sections are grouped as a structured document");
     assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"sticky","Desktop legal contents remain available while reading");
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
-    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && document.documentElement.dataset.themeTransition === undefined);
     const secondaryColor=await page.locator(".legal-content p").first().evaluate(element=>getComputedStyle(element).color);
     assert.equal(secondaryColor,"rgb(193, 204, 195)","Legal secondary text is light enough in dark mode");
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
-    await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "light" && document.documentElement.dataset.themeTransition === undefined);
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
@@ -673,12 +690,12 @@ try {
 
     const lightInk=await page.locator(".plan-space").evaluate(element=>getComputedStyle(element).color);
     await switcher.evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
-    await page.waitForFunction(()=>document.documentElement.dataset.theme==="dark");
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==="dark" && document.documentElement.dataset.themeTransition===undefined);
     const darkInk=await page.locator(".plan-space").evaluate(element=>getComputedStyle(element).color);
     assert.notEqual(darkInk,lightInk,"The spatial field changes its star and comet colour with the theme");
     assert.equal(darkInk,await page.locator(".plan-space").evaluate(element=>getComputedStyle(element).getPropertyValue("color").trim()));
     await switcher.evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
-    await page.waitForFunction(()=>document.documentElement.dataset.theme==="light");
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==="light" && document.documentElement.dataset.themeTransition===undefined);
 
     const planCodes=["essential-monthly","start-monthly","professional-monthly","family-essential-monthly","family-advanced-monthly","family-ultimate-monthly"];
     const planIds=["browser-smoke-essential","browser-smoke-start","browser-smoke-professional","browser-smoke-family-essential","browser-smoke-family-advanced","browser-smoke-family-ultimate"];
