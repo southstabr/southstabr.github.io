@@ -376,7 +376,7 @@ try {
     });
     assert.ok(fadeInState.opacity<1,"Page-level content begins returning from zero opacity");
     assert.equal(fadeInState.animationName,"southstar-theme-fade-in","The reveal uses its dedicated opacity keyframes");
-    assert.match(fadeInState.animationDuration,/0\.52s/,"The content reveal has its own longer transition");
+    assert.match(fadeInState.animationDuration,/0\.86s/,"The content reveal has its own longer transition");
     await page.waitForFunction(() => {
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
