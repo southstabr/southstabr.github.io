@@ -325,13 +325,15 @@ try {
       Object.defineProperty(window.screen, "height", { configurable:true, get:() => 852 });
       Object.defineProperty(navigator, "userAgent", {
         configurable:true,
-        get:() => "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Mobile Safari/537.36"
+        get:() => "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
       });
       Object.defineProperty(navigator, "maxTouchPoints", { configurable:true, get:() => 5 });
     });
     await page.goto(origin + "/");
     await waitForLanguage(page);
     await page.waitForFunction(() => document.documentElement.dataset.layoutFlow === "vertical");
+    assert.equal(await page.locator(".site-header .main-nav").count(),0,"The landing header has no duplicate navigation buttons");
+    assert.equal(await page.locator(".site-header .brand").count(),1,"The landing header keeps one brand anchor");
     const layout = await page.evaluate(() => ({
       deviceClass:document.documentElement.dataset.deviceClass,
       browserMode:document.documentElement.dataset.mobileBrowserMode,
@@ -346,11 +348,11 @@ try {
       productColumns:getComputedStyle(document.querySelector(".product-grid")).gridTemplateColumns
     }));
     assert.equal(layout.deviceClass, "handheld");
-    assert.equal(layout.browserMode, "desktop-requested");
+    assert.equal(layout.browserMode, "handheld-stable");
     assert.equal(layout.flow, "vertical");
-    assert.ok(layout.scale > 2.4 && layout.scale < 2.6, "Scale compensates for a 980px layout viewport on a 393px-wide phone");
-    assert.ok(Math.abs(layout.bodyZoom - layout.scale) < .01, "The page applies the calculated scale to the body");
-    assert.ok(Math.abs(layout.bodyBounds.width - layout.viewportWidth) < 3, "Scaled body fills the layout viewport without exceeding it");
+    assert.equal(layout.scale, 1, "A phone is never enlarged just because desktop mode was requested");
+    assert.equal(layout.bodyZoom, 1, "The phone keeps its native layout scale");
+    assert.ok(layout.bodyBounds.width <= layout.viewportWidth + 3, "The phone layout remains within its viewport");
     assert.equal(layout.documentWidth <= layout.viewportWidth + 2, true, "Phone desktop mode has no document-level horizontal overflow");
     assert.ok(layout.sampleCaptionFont >= 10, "Small preview labels keep a readable minimum size");
     assert.equal(layout.heroColumns.trim().split(/\s+/).length, 1, "Phone desktop mode stacks the hero");
