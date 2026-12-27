@@ -27,7 +27,7 @@ function ensureLanguageTransitionLayer() {
   layer.setAttribute("role", "status");
   layer.setAttribute("aria-live", "polite");
   layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML = '<div class="language-transition__panel"><div class="language-transition__brand"><span class="language-transition__brand-mark" aria-hidden="true"></span><span>SOUTHSTABR</span><span class="language-transition__brand-caption" data-transition-caption>LANGUAGE</span></div><div class="language-transition__exchange"><div class="language-transition__language"><span class="language-transition__label" data-transition-from-label>CURRENT LANGUAGE</span><strong data-transition-from>Português (Brasil)</strong></div><div class="language-transition__route" aria-hidden="true"><span></span></div><div class="language-transition__language language-transition__language--target"><span class="language-transition__label" data-transition-to-label>NEW LANGUAGE</span><strong data-transition-to>English (Canada)</strong></div></div><p class="language-transition__message" data-transition-message>Preparing your language</p></div>';
+  layer.innerHTML = '<div class="language-transition__panel"><div class="language-transition__brand"><span class="language-transition__brand-mark" aria-hidden="true"></span><span>SOUTHSTABR</span><span class="language-transition__brand-caption" data-transition-caption>LANGUAGE</span></div><div class="language-transition__exchange"><div class="language-transition__language"><span class="language-transition__label" data-transition-from-label>CURRENT LANGUAGE</span><strong data-transition-from>Português (Brasil)</strong></div><div class="language-transition__route" aria-hidden="true"><span></span><span></span><span></span></div><div class="language-transition__language language-transition__language--target"><span class="language-transition__label" data-transition-to-label>NEW LANGUAGE</span><strong data-transition-to>English (Canada)</strong></div></div><p class="language-transition__message" data-transition-message>Preparing your language</p></div>';
   document.body.append(layer);
   languageTransitionLayer = layer;
   return layer;
@@ -47,19 +47,19 @@ function blockLanguageTransitionInput(event) {
 }
 function transitionCopy(next) {
   return ({
-    "pt-BR": {caption:"IDIOMA",from:"IDIOMA ATUAL",to:"NOVO IDIOMA",message:"Preparando seu idioma"},
-    "es-AR": {caption:"IDIOMA",from:"IDIOMA ACTUAL",to:"NUEVO IDIOMA",message:"Preparando tu idioma"},
-    "en-CA": {caption:"LANGUAGE",from:"CURRENT LANGUAGE",to:"NEW LANGUAGE",message:"Preparing your language"}
-  })[next] || {caption:"LANGUAGE",from:"CURRENT LANGUAGE",to:"NEW LANGUAGE",message:"Preparing your language"};
+    "pt-BR": {caption:"IDIOMA",from:"IDIOMA ATUAL",to:"NOVO IDIOMA",message:"Preparando seu idioma",done:"Idioma atualizado",failed:"Não foi possível trocar o idioma"},
+    "es-AR": {caption:"IDIOMA",from:"IDIOMA ACTUAL",to:"NUEVO IDIOMA",message:"Preparando tu idioma",done:"Idioma actualizado",failed:"No se pudo cambiar el idioma"},
+    "en-CA": {caption:"LANGUAGE",from:"CURRENT LANGUAGE",to:"NEW LANGUAGE",message:"Preparing your language",done:"Language updated",failed:"The language could not be changed"}
+  })[next] || {caption:"LANGUAGE",from:"CURRENT LANGUAGE",to:"NEW LANGUAGE",message:"Preparing your language",done:"Language updated",failed:"The language could not be changed"};
 }
 async function applyLanguageWithTransition(next) {
   if (next === locale) return true;
   const token = ++languageTransitionToken;
   const layer = ensureLanguageTransitionLayer();
   const copy = transitionCopy(next);
+  const previous = locale;
   const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
   // Keep the complete Language Shift on screen long enough to read comfortably.
-  // The three stages total 4.5 seconds without changing the visual composition.
   const enterDuration = reducedMotion ? 1 : 900;
   const settleDuration = reducedMotion ? 1 : 2600;
   const revealDuration = reducedMotion ? 1 : 1000;
@@ -69,7 +69,7 @@ async function applyLanguageWithTransition(next) {
   const toLabel = layer.querySelector("[data-transition-to-label]");
   const caption = layer.querySelector("[data-transition-caption]");
   const message = layer.querySelector("[data-transition-message]");
-  if (from) from.textContent = NAMES[locale] || locale;
+  if (from) from.textContent = NAMES[previous] || previous;
   if (to) to.textContent = NAMES[next] || next;
   if (fromLabel) fromLabel.textContent = copy.from;
   if (toLabel) toLabel.textContent = copy.to;
@@ -82,22 +82,33 @@ async function applyLanguageWithTransition(next) {
   layer.dataset.state = "covering";
   document.addEventListener("click",blockLanguageTransitionInput,true);
   document.addEventListener("keydown",blockLanguageTransitionInput,true);
+  let succeeded = false;
   try {
     await waitForFrame();
     await waitForFrame();
     await waitForTransition(enterDuration);
     if (token !== languageTransitionToken) return false;
 
-    locale = next;
-    apply();
-    publishLanguageChange();
-    layer.dataset.state = "complete";
+    try {
+      locale = next;
+      apply();
+      publishLanguageChange();
+      succeeded = true;
+      layer.dataset.state = "complete";
+      if (message) message.textContent = copy.done;
+    } catch {
+      locale = previous;
+      try { apply(); } catch { /* Keep the transition surface available even if recovery also fails. */ }
+      layer.dataset.state = "failed";
+      if (message) message.textContent = copy.failed;
+    }
+
     await waitForTransition(settleDuration);
     if (token !== languageTransitionToken) return false;
 
     layer.dataset.state = "revealing";
     await waitForTransition(revealDuration);
-    return token === languageTransitionToken;
+    return succeeded && token === languageTransitionToken;
   } finally {
     if (token === languageTransitionToken) {
       layer.dataset.state = "idle";
