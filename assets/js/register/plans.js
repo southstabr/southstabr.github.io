@@ -1,5 +1,5 @@
-import { hubRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v5";
-import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v5";
+import { hubRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v6";
+import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v6";
 
 let selectedPlanId = "";
 let selectedPlan = null;
@@ -27,12 +27,11 @@ const SPACE_POINTS = Object.freeze([
 
 const STAR_POSITIONS = Object.freeze([
   [[50,50]],
-  [[44,51],[56,49]],
-  [[39,52],[50,43],[61,52]],
-  [[36,48],[45,57],[55,43],[64,52]],
-  [[32,49],[41,57],[50,43],[59,57],[68,49]],
-  [[29,50],[37,60],[45,43],[55,43],[63,60],[71,50]],
+  [[43,53],[57,47]],
+  [[38,55],[50,42],[62,55]],
 ]);
+const INDIVIDUAL_SIGNAL_SIZES = Object.freeze([72,116,160]);
+const SIGNAL_LEVELS = Object.freeze(["I","II","III"]);
 
 function prefersReducedMotion() {
   return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
@@ -129,15 +128,48 @@ function createRankStar(index, position, isReveal) {
   return star;
 }
 
-function renderRankStars(container, index, reveal = false) {
-  const count = Math.min(6, Math.max(1, index + 1));
+function getPlanGroup(plan) {
+  return planFacts(plan).guests > 0 ? "family" : "individual";
+}
+
+function getPlanGroupRank(plan) {
+  const group = getPlanGroup(plan);
+  const groupPlans = loadedPlans.filter(candidate => getPlanGroup(candidate) === group);
+  const rank = groupPlans.findIndex(candidate => candidate.id === plan.id);
+  return Math.max(0, rank) + 1;
+}
+
+function renderRankStars(container, group, groupRank, reveal = false) {
+  const count = group === "family" ? Math.min(3, Math.max(1, groupRank)) : 1;
   const positions = STAR_POSITIONS[count - 1];
   container.classList.remove("is-dimming");
+  container.classList.toggle("is-family-constellation", group === "family");
+  container.classList.toggle("is-individual-core", group === "individual");
   container.replaceChildren(...positions.map((position, starIndex) =>
     createRankStar(starIndex, position, reveal)
   ));
   container.dataset.starCount = String(count);
-  container.setAttribute("aria-label", "Plan star level");
+  container.setAttribute("aria-label",
+    group === "family" ? "Family constellation, " + count + (count === 1 ? " star" : " stars")
+      : "Individual membership star marker"
+  );
+}
+
+function renderIndividualSignals(container, groupRank, reveal = false, active = true) {
+  container.classList.remove("is-dimming");
+  container.hidden = !active;
+  container.replaceChildren();
+  if (!active) return;
+
+  const count = Math.min(3, Math.max(1, groupRank));
+  INDIVIDUAL_SIGNAL_SIZES.slice(0, count).forEach((size, index) => {
+    const ring = createElement("span", "individual-signal-ring");
+    ring.style.setProperty("--signal-order", String(index));
+    ring.style.setProperty("--signal-size", size + "px");
+    if (reveal) ring.classList.add("is-materialising");
+    container.append(ring);
+  });
+  container.dataset.signalLevel = String(count);
 }
 
 function createSpaceField() {
@@ -147,13 +179,16 @@ function createSpaceField() {
   const distant = createElement("div", "space-distant-glow");
   space.append(depth, distant);
   createAmbientField(space);
-  const ranks = createElement("div", "rank-stars");
-  ranks.dataset.starCount = "1";
-  space.append(ranks);
-  renderRankStars(ranks, 0, false);
-  return {space, ranks};
-}
 
+  const signals = createElement("div", "individual-signals");
+  signals.hidden = true;
+  const ranks = createElement("div", "rank-stars is-individual-core");
+  ranks.dataset.starCount = "1";
+  space.append(signals, ranks);
+  renderIndividualSignals(signals, 0, false, false);
+  renderRankStars(ranks, "individual", 1, false);
+  return {space, ranks, signals};
+}
 function addPlanFacts(container, plan) {
   const facts = planFacts(plan);
   const areaCount = createElement("strong", "", String(facts.totalAreas));
@@ -173,7 +208,7 @@ function createPlanCard(plan, index) {
   article.dataset.planIndex = String(index);
   const layout = createElement("div", "plan-select");
   const artFrame = createElement("div", "plan-art-frame");
-  const {space,ranks} = createSpaceField();
+  const {space,ranks,signals} = createSpaceField();
   artFrame.append(space);
 
   const content = createElement("div", "plan-card-content");
@@ -186,24 +221,30 @@ function createPlanCard(plan, index) {
   const description = createElement("span", "plan-card-desc");
   const facts = createElement("span", "plan-card-meta");
   const footer = createElement("span", "plan-card-foot");
-  const step = createElement("span", "plan-current-step");
-  const starCount = createElement("strong", "plan-star-count");
-  const starLabel = createElement("span", "plan-star-label", "STARS");
-  footer.append(step,starCount,starLabel);
+  const groupLabel = createElement("span", "plan-group-label");
+  const signalLabel = createElement("strong", "plan-signal-label");
+  footer.append(groupLabel,signalLabel);
   content.append(category,name,price,description,facts,footer);
   layout.append(artFrame,content);
   article.append(layout);
-  updatePlanCard(article,plan,index,{reveal:false,ranks});
+  updatePlanCard(article,plan,index,{reveal:false,ranks,signals});
   return article;
 }
-
-function updatePlanCard(article, plan, index, {reveal=false,ranks=article.querySelector(".rank-stars")}={}) {
+function updatePlanCard(article, plan, index, {
+  reveal=false,
+  ranks=article.querySelector(".rank-stars"),
+  signals=article.querySelector(".individual-signals")
+}={}) {
   const facts = planFacts(plan);
+  const group = getPlanGroup(plan);
+  const groupRank = getPlanGroupRank(plan);
   article.dataset.planCode = plan.code || "";
   article.dataset.planId = plan.id;
   article.dataset.planIndex = String(index);
-  article.classList.toggle("is-family-plan",facts.guests>0);
-  article.querySelector(".plan-card-state").textContent = facts.guests>0 ? "FAMILY MEMBERSHIP" : ({
+  article.dataset.planGroup = group;
+  article.classList.toggle("is-family-plan",group === "family");
+  article.classList.toggle("is-individual-plan",group === "individual");
+  article.querySelector(".plan-card-state").textContent = group === "family" ? "FAMILY MEMBERSHIP" : ({
     essential:"ESSENTIAL MEMBERSHIP",
     start:"START MEMBERSHIP",
     professional:"PROFESSIONAL MEMBERSHIP",
@@ -214,11 +255,15 @@ function updatePlanCard(article, plan, index, {reveal=false,ranks=article.queryS
   const meta = article.querySelector(".plan-card-meta");
   meta.replaceChildren();
   addPlanFacts(meta,plan);
-  article.querySelector(".plan-current-step").textContent = "PLAN";
-  article.querySelector(".plan-star-count").textContent = String(index+1).padStart(2,"0") + " / 06";
-  if (ranks) renderRankStars(ranks,index,reveal);
-}
 
+  article.querySelector(".plan-group-label").textContent = group === "family" ? "FAMILY" : "INDIVIDUAL";
+  article.querySelector(".plan-signal-label").textContent = group === "family"
+    ? groupRank + (groupRank === 1 ? " STAR" : " STARS")
+    : "SIGNAL " + (SIGNAL_LEVELS[Math.min(groupRank,3)-1] || String(groupRank));
+
+  if (ranks) renderRankStars(ranks,group,groupRank,reveal);
+  if (signals) renderIndividualSignals(signals,groupRank,reveal,group === "individual");
+}
 function updateNavigationState() {
   const lastIndex = loadedPlans.length - 1;
   elements.previousPlanButton.disabled = isTransitioning || selectedIndex <= 0;
@@ -227,8 +272,6 @@ function updateNavigationState() {
   const position = String(Math.max(0,selectedIndex+1)).padStart(2,"0") + " / " +
     String(loadedPlans.length || 6).padStart(2,"0");
   elements.planPosition.textContent = position;
-  const count = elements.planStep?.querySelector(".plan-step-count");
-  if (count) count.textContent = position;
 }
 
 function clearTransitionTimers() {
@@ -265,6 +308,8 @@ function navigateTo(index) {
   if (!reduced) card.classList.add("is-sweeping-" + direction);
   const previousRanks = card.querySelector(".rank-stars");
   previousRanks?.classList.add("is-dimming");
+  const previousSignals = card.querySelector(".individual-signals");
+  previousSignals?.classList.add("is-dimming");
 
   const updateDelay = reduced ? 80 : TRANSITION.update;
   const completeDelay = reduced ? 190 : TRANSITION.complete;
