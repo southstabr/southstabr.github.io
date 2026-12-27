@@ -26,9 +26,10 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) verifyPublicRoute();
 });
 
-// Keep the adaptive profile tied to the layout viewport.
-// Pinch zoom changes only the visual viewport: while that gesture is active,
-// do not recalculate responsive classes or any width values derived from them.
+// Separate physical device geometry from the browser's layout viewport.
+// Desktop mode on a phone uses a wide CSS viewport that the browser then shrinks
+// to fit the physical screen. Compensate for that shrink without reacting to
+// pinch zoom, which changes visualViewport.scale but not the physical screen.
 const coarsePointerQuery = window.matchMedia?.("(pointer: coarse)") || null;
 const visualViewport = window.visualViewport || null;
 let baselineVisualScale = Math.max(0.01, Number(visualViewport?.scale) || 1);
@@ -45,10 +46,13 @@ function updateAdaptiveProfile() {
   if (pinchZoomIsActive()) return;
 
   const root = document.documentElement;
+  const screen = window.screen;
   const layoutWidth = Math.max(1, Math.round(root.clientWidth || window.innerWidth || 1));
   const layoutHeight = Math.max(1, Math.round(window.innerHeight || root.clientHeight || 1));
-  const screenWidth = Math.max(1, Math.round(window.screen?.width || layoutWidth));
-  const screenHeight = Math.max(1, Math.round(window.screen?.height || layoutHeight));
+  const screenWidth = Math.max(1, Math.round(screen?.width || layoutWidth));
+  const screenHeight = Math.max(1, Math.round(screen?.height || layoutHeight));
+  const availableWidth = Math.max(1, Math.min(screenWidth, Math.round(screen?.availWidth || screenWidth)));
+  const availableHeight = Math.max(1, Math.min(screenHeight, Math.round(screen?.availHeight || screenHeight)));
   const shortEdge = Math.min(screenWidth, screenHeight);
   const touchPoints = Number(navigator.maxTouchPoints || 0);
   const touch = Boolean(coarsePointerQuery?.matches || touchPoints > 0);
@@ -57,28 +61,43 @@ function updateAdaptiveProfile() {
   const handheld = phoneUserAgent || (touch && shortEdge < 600);
   const tabletPlatform = /iPad|Tablet|Android(?!.*Mobile)/i.test(userAgent) ||
     (navigator.platform === "MacIntel" && touchPoints > 1) ||
-    (touch && shortEdge <= 780);
-  const landscape = layoutWidth > layoutHeight;
-  const mobileBrowserMode = handheld && layoutWidth > screenWidth * 1.25 ? "desktop-requested" : "standard";
-  // Desktop-requested phones use the browser's full layout viewport. Using the
-  // device's physical screen width here would shrink shared width calculations
-  // to a narrow mobile column inside a desktop-sized layout viewport.
-  const effectiveWidth = mobileBrowserMode === "desktop-requested"
-    ? layoutWidth
-    : Math.min(layoutWidth, screenWidth);
-  const profileWidth = handheld && landscape ? Math.min(effectiveWidth, shortEdge) : effectiveWidth;
+    (touch && shortEdge <= 900 && shortEdge >= 600);
+
+  // Physical orientation wins over the enlarged desktop layout viewport.
+  const physicalLandscape = screenWidth > screenHeight;
+  const orientation = physicalLandscape ? "landscape" : "portrait";
+  const compactTouchDevice = touch && (handheld || tabletPlatform);
+  const desktopRequested = compactTouchDevice && layoutWidth > availableWidth * 1.25;
+  const mobileBrowserMode = desktopRequested ? "desktop-requested" : "standard";
   const deviceClass = handheld ? "handheld" : (tabletPlatform ? "tablet" : "computer");
-  const profile = handheld || profileWidth < 700
+
+  // Reverse the browser's fit-to-screen reduction in desktop mode. This ratio
+  // never reads visualViewport dimensions or scale, so pinch zoom stays separate.
+  const uiScale = desktopRequested
+    ? Math.min(3.25, Math.max(1, layoutWidth / availableWidth))
+    : 1;
+  const bodyWidth = desktopRequested ? layoutWidth / uiScale : layoutWidth;
+  const effectiveWidth = desktopRequested ? layoutWidth : Math.min(layoutWidth, availableWidth);
+  const profileWidth = deviceClass === "handheld" && physicalLandscape
+    ? Math.min(effectiveWidth, shortEdge)
+    : effectiveWidth;
+  const profile = deviceClass === "handheld" || profileWidth < 700
     ? "compact"
     : (deviceClass === "tablet" || profileWidth < 1080 ? "tablet" : "wide");
   const inputMode = touch ? "touch" : "pointer";
-  const orientation = landscape ? "landscape" : "portrait";
-  // Prefer a vertical reading flow on phones and portrait tablets, even when
-  // the browser requests a desktop-sized layout viewport.
-  const layoutFlow = handheld || (tabletPlatform && !landscape) || layoutWidth <= 760
+
+  // Narrow and portrait devices favour a vertical flow. Landscape devices can
+  // use balanced columns when their physical width is sufficient.
+  const layoutFlow = (deviceClass === "handheld" && (!physicalLandscape || availableWidth < 760)) ||
+    (deviceClass === "tablet" && !physicalLandscape) ||
+    layoutWidth <= 760
     ? "vertical"
     : "balanced";
-  const state = {profile,deviceClass,mobileBrowserMode,inputMode,orientation,layoutFlow,effectiveWidth,layoutWidth,screenWidth};
+
+  const state = {
+    profile,deviceClass,mobileBrowserMode,inputMode,orientation,layoutFlow,
+    effectiveWidth,layoutWidth,screenWidth,screenHeight,availableWidth,availableHeight,uiScale
+  };
   const serialised = JSON.stringify(state);
 
   root.dataset.viewportProfile = profile;
@@ -89,6 +108,10 @@ function updateAdaptiveProfile() {
   root.dataset.layoutFlow = layoutFlow;
   root.style.setProperty("--adaptive-layout-flow", layoutFlow === "vertical" ? "column" : "balanced");
   root.style.setProperty("--adaptive-effective-width", effectiveWidth + "px");
+  root.style.setProperty("--adaptive-screen-width", availableWidth + "px");
+  root.style.setProperty("--adaptive-screen-height", availableHeight + "px");
+  root.style.setProperty("--adaptive-ui-scale", uiScale.toFixed(4));
+  root.style.setProperty("--adaptive-body-width", bodyWidth.toFixed(2) + "px");
 
   if (serialised !== previousViewportProfile) {
     previousViewportProfile = serialised;
@@ -98,18 +121,92 @@ function updateAdaptiveProfile() {
 
 function scheduleAdaptiveProfile() {
   updateAdaptiveProfile();
+  scheduleLayoutAudit();
 }
 
 function resetVisualScaleBaseline() {
   if (visualViewport) baselineVisualScale = Math.max(0.01, Number(visualViewport.scale) || baselineVisualScale);
   updateAdaptiveProfile();
+  scheduleLayoutAudit();
+}
+
+// Runtime geometry audit for structural containers.
+const layoutAuditSelector = [
+  "main",".home-hero",".home-products",".product-grid",
+  ".dashboard-main",".welcome-panel",".overview-grid",".system-grid",
+  ".access-shell",".register-shell",".auth-stage",".form-panel",
+  ".registration-grid",".registration-plans",".registration-fields",".plan-grid",
+  ".legal-page main",".legal-page .contents"
+].join(",");
+let layoutAuditQueued = false;
+
+function auditLayoutBounds() {
+  const viewportWidth = Math.max(1, document.documentElement.clientWidth || window.innerWidth || 1);
+  const requestedDesktop = document.documentElement.dataset.mobileBrowserMode === "desktop-requested";
+  const elements = Array.from(document.querySelectorAll(layoutAuditSelector));
+  let overflowCount = 0;
+  let underfilledCount = 0;
+
+  elements.forEach(element => {
+    if (!element.isConnected || element.hidden) return;
+    const style = window.getComputedStyle(element);
+    if (style.display === "none" || style.visibility === "hidden") return;
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const overflows = rect.left < -2 || rect.right > viewportWidth + 2 || rect.width > viewportWidth + 2;
+    if (overflows) {
+      element.dataset.layoutFit = "stack";
+      overflowCount++;
+    }
+
+    const isMainSurface = element.matches(
+      ".home-hero,.home-products,.product-grid,.dashboard-main,.access-shell,.register-shell,.auth-stage,.legal-page main"
+    );
+    if (requestedDesktop && isMainSurface && rect.width < viewportWidth * 0.82) {
+      element.dataset.layoutFit = "expand";
+      underfilledCount++;
+    }
+  });
+
+  const documentOverflow = document.documentElement.scrollWidth > viewportWidth + 2;
+  document.documentElement.dataset.layoutAudit = overflowCount || documentOverflow ? "overflow" : "clear";
+  document.documentElement.dataset.layoutUnderfilled = underfilledCount ? "true" : "false";
+  document.documentElement.dataset.layoutOverflowCount = String(overflowCount + (documentOverflow ? 1 : 0));
+}
+
+function scheduleLayoutAudit() {
+  if (layoutAuditQueued || typeof window.requestAnimationFrame !== "function") return;
+  layoutAuditQueued = true;
+  window.requestAnimationFrame(() => {
+    layoutAuditQueued = false;
+    auditLayoutBounds();
+  });
 }
 
 updateAdaptiveProfile();
-void languageReady.then(scheduleAdaptiveProfile);
+void languageReady.then(() => {
+  scheduleAdaptiveProfile();
+  scheduleLayoutAudit();
+});
 window.addEventListener("resize",scheduleAdaptiveProfile,{passive:true});
 window.addEventListener("orientationchange",resetVisualScaleBaseline,{passive:true});
 window.addEventListener("southstar:languagechange",scheduleAdaptiveProfile);
 window.screen?.orientation?.addEventListener?.("change",resetVisualScaleBaseline);
 coarsePointerQuery?.addEventListener?.("change",scheduleAdaptiveProfile);
 visualViewport?.addEventListener?.("resize",scheduleAdaptiveProfile,{passive:true});
+window.addEventListener("load",scheduleLayoutAudit,{once:true});
+document.fonts?.ready?.then(scheduleLayoutAudit);
+
+if (document.body && "ResizeObserver" in window) {
+  const layoutResizeObserver = new ResizeObserver(scheduleLayoutAudit);
+  layoutResizeObserver.observe(document.body);
+  document.querySelectorAll(layoutAuditSelector).forEach(element => layoutResizeObserver.observe(element));
+}
+if (document.body && "MutationObserver" in window) {
+  const layoutMutationObserver = new MutationObserver(scheduleLayoutAudit);
+  layoutMutationObserver.observe(document.body, {
+    childList:true,subtree:true,attributes:true,
+    attributeFilter:["class","style","hidden"]
+  });
+}
