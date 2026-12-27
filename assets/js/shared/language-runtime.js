@@ -130,17 +130,24 @@ async function applyLanguageWithTransition(next) {
 
     layer.dataset.state = "revealing";
     document.documentElement.dataset.languageTransition = "revealing";
+    // Let the browser commit the revealing styles before starting the full CSS window.
+    await waitForFrame();
     await waitForTransition(revealDuration);
     return succeeded && token === languageTransitionToken;
   } finally {
     if (token === languageTransitionToken) {
-      layer.dataset.state = "idle";
       layer.setAttribute("aria-hidden", "true");
+      layer.remove();
+      languageTransitionLayer = null;
       document.body.removeAttribute("aria-busy");
       delete document.documentElement.dataset.languageTransition;
       document.removeEventListener("click",blockLanguageTransitionInput,true);
       document.removeEventListener("keydown",blockLanguageTransitionInput,true);
-      showLanguageResultToast(succeeded ? copy.done : copy.failed, !succeeded);
+      // Do not create the toast until the veil is gone from the DOM and a fresh
+      // pair of frames has painted the fully restored page.
+      await waitForFrame();
+      await waitForFrame();
+      if (token === languageTransitionToken) showLanguageResultToast(succeeded ? copy.done : copy.failed, !succeeded);
     }
   }
 }
