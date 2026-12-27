@@ -305,15 +305,58 @@ try {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
-    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "content");
-    const stagedMotion=await page.locator("#home-title").evaluate(element=>({delay:getComputedStyle(element).transitionDelay,properties:getComputedStyle(element).transitionProperty}));
-    assert.match(stagedMotion.properties,/color/,"Theme transition animates typography");
-    assert.match(stagedMotion.properties,/background-color/,"Theme transition includes interface surfaces");
-    assert.match(stagedMotion.delay,/0.75s/,"Background changes are delayed behind the content phase");
+    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-out");
+    const fadeOutState=await page.evaluate(()=>{
+      const layer=[...document.body.children].find(element=>{
+        if(element.id==="language-transition-layer")return false;
+        const rect=element.getBoundingClientRect();
+        return rect.width>0&&rect.height>0;
+      });
+      const style=layer?getComputedStyle(layer):null;
+      return {opacity:style?.opacity,transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
+    });
+    assert.equal(fadeOutState.opacity,"0","All visible page-level content fades to zero opacity before the palette changes");
+    assert.equal(fadeOutState.transitionProperty,"opacity","The fade-out animates opacity only");
+    assert.match(fadeOutState.transitionDuration,/0\.36s/,"The content fade-out has its own short transition");
+
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     assert.equal(await page.evaluate(()=>document.documentElement.lang),"en-CA","Language selection is blocked during a theme transition");
     assert.equal(await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector(".panel").hidden),false,"The open menu cannot be activated while the theme is transitioning");
+
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "background");
+    const hiddenCanvasState=await page.evaluate(()=>{
+      const layer=[...document.body.children].find(element=>{
+        if(element.id==="language-transition-layer")return false;
+        const rect=element.getBoundingClientRect();
+        return rect.width>0&&rect.height>0;
+      });
+      return {
+        theme:document.documentElement.dataset.theme,
+        opacity:layer?getComputedStyle(layer).opacity:null,
+        htmlTransition:getComputedStyle(document.documentElement).transitionProperty,
+        bodyTransition:getComputedStyle(document.body).transitionProperty,
+        bodyDuration:getComputedStyle(document.body).transitionDuration
+      };
+    });
+    assert.equal(hiddenCanvasState.theme,"dark","The theme tokens change while page content is invisible");
+    assert.equal(hiddenCanvasState.opacity,"0","Text and interfaces stay hidden while the canvas changes");
+    assert.match(hiddenCanvasState.htmlTransition,/background-color/,"The page canvas background receives the transition");
+    assert.match(hiddenCanvasState.bodyTransition,/background-color/,"The body background receives the transition");
+    assert.match(hiddenCanvasState.bodyDuration,/0\.72s/,"The background phase runs for 720 milliseconds");
+
+    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-in");
+    const fadeInState=await page.evaluate(()=>{
+      const layer=[...document.body.children].find(element=>{
+        if(element.id==="language-transition-layer")return false;
+        const rect=element.getBoundingClientRect();
+        return rect.width>0&&rect.height>0;
+      });
+      const style=layer?getComputedStyle(layer):null;
+      return {opacity:style?.opacity,transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
+    });
+    assert.equal(fadeInState.opacity,"1","The page content returns to its preserved opacity");
+    assert.equal(fadeInState.transitionProperty,"opacity","The reveal animates opacity only");
+    assert.match(fadeInState.transitionDuration,/0\.42s/,"The content reveal has its own short transition");
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined && localStorage.getItem("southstar.theme.preference.v1") === "dark");
     assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
     assert.deepEqual(page.preferenceCalls,[],"The landing page stores language and theme locally without reading or writing account preferences");
