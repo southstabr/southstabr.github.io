@@ -301,25 +301,3 @@ html[data-device-class="handheld"] .access-page .register-panel .continue-plan-b
   color:#c1ccc3;
 }
 
-
-/* Keep the single-column sign-in form free of mobile card padding. */
-.account-signin-page .auth-stage {
-  display:block;
-  width:min(100%,440px);
-  max-width:440px;
-}
-.account-signin-page .form-panel {
-  width:100%;
-  max-width:none;
-  padding:0;
-  border:0;
-  background:transparent;
-  box-shadow:none;
-}
-@media(max-width:760px) {
-  .account-signin-page .auth-stage { padding:31px 0; }
-  .account-signin-page .form-panel { padding:0; }
-}
-@media(max-width:420px) {
-  .account-signin-page .form-panel { padding:0; }
-}
