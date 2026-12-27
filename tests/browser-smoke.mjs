@@ -315,7 +315,7 @@ try {
     }
     await page.locator("[data-preview-tab=dictionary]").click();
     assert.equal(await page.locator(".product-tile").count(), 4, "Every product has a purpose and a visible development state");
-    assert.equal(await page.locator(".product-tile-dictionary a[href='/dictionary/']").count(), 1, "The available dictionary remains directly accessible");
+    assert.equal(await page.locator(".product-tile-dictionary a[href='/register/']").count(), 1, "The available Dictionary product card opens registration");
     await page.locator("[data-preview-tab=moneta]").click();
     assert.equal(await page.locator("[data-preview-panel=moneta]").isVisible(), true, "Selecting MONETA reveals its preview");
     assert.equal(await page.locator("[data-preview-tab=moneta]").getAttribute("aria-selected"), "true");
