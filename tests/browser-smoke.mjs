@@ -593,21 +593,38 @@ try {
     await page.addInitScript(()=>{
       localStorage.setItem("southstar.theme.preference.v1","light");
       localStorage.setItem("southstar.theme.preference.source.v1","default");
-      window.__themePendingWasVisible=false;
-      const observer=new MutationObserver(()=>{
-        if(document.documentElement.hasAttribute("data-theme-pending"))window.__themePendingWasVisible=true;
-      });
-      observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme-pending"]});
+    });
+    await page.route(apiOrigin + "/preferences/theme",async route=>{
+      const request=route.request();
+      const headers={
+        "access-control-allow-origin":origin,
+        "access-control-allow-credentials":"true",
+        "access-control-allow-methods":"GET, POST, PUT, OPTIONS",
+        "access-control-allow-headers":"content-type, authorization",
+        "content-type":"application/json"
+      };
+      if(request.method()==="OPTIONS"){
+        await route.fulfill({status:204,headers,body:""});
+        return;
+      }
+      await new Promise(resolve=>setTimeout(resolve,500));
+      await route.fulfill({status:200,headers,body:JSON.stringify({theme:"dark"})});
     });
     await page.goto(origin + "/dashboard/");
+    await page.waitForFunction(()=>document.documentElement.hasAttribute("data-theme-pending"));
+    const restoring=await page.evaluate(()=>({
+      pending:document.documentElement.hasAttribute("data-theme-pending"),
+      bodyVisibility:getComputedStyle(document.body).visibility,
+      surface:getComputedStyle(document.documentElement,"::before").backgroundColor
+    }));
+    assert.equal(restoring.pending,true,"An untrusted default theme enters the restoring state before the account response");
+    assert.equal(restoring.bodyVisibility,"hidden","Dashboard content stays concealed while the saved theme is unknown");
     await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
     const state=await page.evaluate(()=>({
-      hadPending:window.__themePendingWasVisible,
       pending:document.documentElement.hasAttribute("data-theme-pending"),
       theme:document.documentElement.dataset.theme,
       bodyVisibility:getComputedStyle(document.body).visibility
     }));
-    assert.equal(state.hadPending,true,"A dashboard without a cached theme enters the restoring state before content appears");
     assert.equal(state.pending,false,"The restoring state ends after the account theme is known");
     assert.equal(state.theme,"dark","The dashboard reveals directly in the account-confirmed theme");
     assert.equal(state.bodyVisibility,"visible");
