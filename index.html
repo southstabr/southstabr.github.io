@@ -121,7 +121,7 @@
 
           <div class="preview-tabs" role="tablist" aria-label="Explore product previews">
             <button class="preview-tab is-active" id="preview-tab-dictionary" type="button" role="tab" aria-selected="true" aria-controls="preview-panel-dictionary" tabindex="0" data-preview-tab="dictionary">Dictionary</button>
-            <button class="preview-tab" id="preview-tab-moneta" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-moneta" tabindex="-1" data-preview-tab="moneta">MONETA</button>
+            <button class="preview-tab" id="preview-tab-moneta" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-moneta" tabindex="-1" data-preview-tab="moneta">FINANCE</button>
             <button class="preview-tab" id="preview-tab-learning" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-learning" tabindex="-1" data-preview-tab="learning">Learning</button>
             <button class="preview-tab" id="preview-tab-games" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-games" tabindex="-1" data-preview-tab="games">Games</button>
           </div>
@@ -155,7 +155,7 @@
 
             <section class="preview-panel" id="preview-panel-moneta" role="tabpanel" aria-labelledby="preview-tab-moneta" data-preview-panel="moneta" hidden>
               <div class="preview-panel-heading">
-                <span class="preview-product-label">MONETA</span>
+                <span class="preview-product-label">FINANCE</span>
                 <span class="preview-state developing">IN DEVELOPMENT</span>
               </div>
               <div class="moneta-sample">
@@ -216,7 +216,7 @@
       <div class="product-grid">
         <article class="product-tile product-tile-dictionary" data-reveal>
           <div class="tile-topline">
-            <span class="tile-icon dictionary-icon" aria-hidden="true">Aa</span>
+            
             <span class="tile-status available">AVAILABLE NOW</span>
           </div>
           <h3>Words worth keeping.</h3>
@@ -232,18 +232,18 @@
 
         <article class="product-tile product-tile-moneta" data-reveal>
           <div class="tile-topline">
-            <span class="tile-icon moneta-icon" aria-hidden="true">↗</span>
+            
             <span class="tile-status developing">IN DEVELOPMENT</span>
           </div>
           <h3>Money you can make sense of.</h3>
           <p>Record accounts, income, spending and commitments manually, with confirmed amounts kept separate from plans.</p>
-          <span class="tile-link tile-link-muted">MONETA</span>
+          <span class="tile-link tile-link-muted">FINANCE</span>
           <div class="tile-art moneta-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         </article>
 
         <article class="product-tile product-tile-learning" data-reveal>
           <div class="tile-topline">
-            <span class="tile-icon learning-icon" aria-hidden="true">✳</span>
+            
             <span class="tile-status developing">IN DEVELOPMENT</span>
           </div>
           <h3>Learning that stays with you.</h3>
@@ -254,7 +254,7 @@
 
         <article class="product-tile product-tile-games" data-reveal>
           <div class="tile-topline">
-            <span class="tile-icon games-icon" aria-hidden="true">♧</span>
+            
             <span class="tile-status developing">IN DEVELOPMENT</span>
           </div>
           <h3>Games made to bring people together.</h3>
@@ -270,10 +270,10 @@
 
   <footer class="site-footer" aria-label="Site information">
     <span class="footer-copy">© <span id="current-year">2026</span> SOUTHSTABR</span>
-    <span class="footer-separator" aria-hidden="true">·</span>
-    <a class="footer-link" href="/privacy/">Privacy</a>
-    <span class="footer-separator" aria-hidden="true">·</span>
-    <a class="footer-link" href="/terms/">Terms</a>
+    <nav class="footer-links" aria-label="Legal information">
+      <a class="footer-link" href="/privacy/">Privacy Notice</a>
+      <a class="footer-link" href="/terms/">Terms of Service</a>
+    </nav>
   </footer>
 
   <script type="module" src="/assets/js/system/home-experience.js?v=20261227-experience-v2"></script>
