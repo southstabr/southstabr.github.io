@@ -110,19 +110,23 @@ if (page) {
     secondaryCards.forEach(card => { card.hidden = compact; });
   }
 
+  function fallbackContentWidth(element) {
+    const style = getComputedStyle(element);
+    const padding = (parseFloat(style.paddingInlineStart) || 0) + (parseFloat(style.paddingInlineEnd) || 0);
+    return Math.max(0, element.clientWidth - padding);
+  }
+
   function readInlineSize(entry, element) {
     const box = entry?.contentBoxSize;
     const firstBox = Array.isArray(box) ? box[0] : box;
     if (Number.isFinite(firstBox?.inlineSize)) return firstBox.inlineSize;
     if (Number.isFinite(entry?.contentRect?.width)) return entry.contentRect.width;
-    const style = getComputedStyle(element);
-    const padding = (parseFloat(style.paddingInlineStart) || 0) + (parseFloat(style.paddingInlineEnd) || 0);
-    return Math.max(0, element.getBoundingClientRect().width - padding);
+    return fallbackContentWidth(element);
   }
 
   function measureAdaptiveRegions() {
-    if (preview) updatePreviewPresentation(preview.clientWidth);
-    if (products) updateProductPresentation(products.clientWidth);
+    if (preview) updatePreviewPresentation(fallbackContentWidth(preview));
+    if (products) updateProductPresentation(fallbackContentWidth(products));
     page.dataset.adaptiveContentReady = "true";
   }
 
