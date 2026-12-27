@@ -450,27 +450,49 @@ try {
     await page.close();
   }
 
-  // Signed-in preferences live in the account database, not in browser localStorage.
+  // Signed-in dashboard settings are database-backed and mirrored locally for first paint.
   {
     const page = await openPage({ authenticated: true });
     await page.addInitScript(() => {
       localStorage.setItem("southstar.language.preference.v1", JSON.stringify({locale:"es-AR",source:"manual"}));
       localStorage.setItem("spantial.interface-language.v1", "es-AR");
       localStorage.setItem("southstar.theme.preference.v1", "light");
+      localStorage.setItem("southstar.theme.preference.source.v1", "manual");
     });
     await page.goto(origin + "/dashboard/");
     await waitForLanguage(page);
-    await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1") === null && localStorage.getItem("spantial.interface-language.v1") === null && localStorage.getItem("southstar.theme.preference.v1") === null);
-    assert.equal(await page.evaluate(() => document.documentElement.lang), "en-CA", "The account language wins over any previous browser value");
-    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark", "The account theme wins over any previous browser value");
+    await page.waitForFunction(() =>
+      document.documentElement.lang === "en-CA" &&
+      document.documentElement.dataset.theme === "dark" &&
+      JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "en-CA" &&
+      localStorage.getItem("southstar.theme.preference.v1") === "dark" &&
+      localStorage.getItem("southstar.theme.preference.source.v1") === "account" &&
+      document.documentElement.dataset.themeTransition === undefined
+    );
+    assert.equal(await page.evaluate(() => localStorage.getItem("spantial.interface-language.v1")), "en-CA", "The legacy language mirror is kept in sync with the account");
+    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.reconciliation.v1") !== null), true, "The stale local theme is recorded before being corrected");
+
+    const languageWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/language" && request.method()==="PUT");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
-      element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
-    await page.waitForFunction(() => document.documentElement.lang === "pt-BR" && document.documentElement.dataset.theme === "light");
-    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.language.preference.v1")), null);
-    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.v1")), null);
+    await languageWrite;
+    await page.waitForFunction(() =>
+      document.documentElement.lang === "pt-BR" &&
+      JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "pt-BR" &&
+      document.querySelector("#language-transition-layer")?.dataset.state === "idle"
+    );
+
+    const themeWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/theme" && request.method()==="PUT");
+    await page.locator(".language-switcher-host").evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await themeWrite;
+    await page.waitForFunction(() =>
+      document.documentElement.dataset.theme === "light" &&
+      localStorage.getItem("southstar.theme.preference.v1") === "light" &&
+      document.documentElement.dataset.themeTransition === undefined
+    );
+    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.source.v1")), "account", "The dashboard retains an account-sourced local mirror after writes");
     await page.close();
   }
 
