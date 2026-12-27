@@ -17,7 +17,7 @@ function validateCredentials() {
 
   if (!planValid) {
     setFormMessage("Choose one of the monthly plans to continue.", "error");
-    elements.planGrid.querySelector(".plan-card")?.focus();
+    elements.planGrid.querySelector(".plan-select")?.focus();
     return null;
   }
 
