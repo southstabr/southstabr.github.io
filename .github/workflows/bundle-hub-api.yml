@@ -265,7 +265,6 @@ jobs:
                   markerFound,
                   legalCssFound: legalRoute ? legalCssFound : "not-applicable",
                   globalRuntimeFound: legalRoute ? globalRuntimeFound : "not-applicable",
-                  title: html.match(/<title[^>]*>(.*?)<\\/title>/i)?.[1] || null
                 };
                 if (response.ok && markerFound && legalAssetsFound) {
                   passed = true;
