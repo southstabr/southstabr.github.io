@@ -41,7 +41,7 @@
 </head>
 <body class="access-page">
 <main id="main" class="access-shell register-shell">
-<a class="skip-link" href="#plan-heading">Skip to plans</a>
+<a class="skip-link" href="#plan-heading">Skip to plan selector</a>
 <header class="access-header">
 <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/star.svg" alt="" width="30" height="30"><span>SOUTHSTABR</span></a>
 
@@ -56,20 +56,25 @@
 <a class="register-signin-link" href="/account/">Already have an account? <strong>Sign in <span aria-hidden="true">↗</span></strong></a>
 </div>
 <div class="form-panel register-panel">
-<div class="panel-topline"><span>01 / MEMBERSHIP SELECTION</span><span>SIX MONTHLY PLANS</span></div>
+<div class="panel-topline"><span>01 / PLAN SELECTION</span><span>SIX MONTHLY PLANS</span></div>
 <form id="register-form" novalidate>
 <fieldset id="register-fields" disabled>
 <div class="registration-stage" id="registration-plans-step" data-registration-step="plans">
 <div class="plan-step-heading">
-<div><span class="field-label" id="plan-heading">Choose your plan</span><p>Each membership includes a defined level of access. Select a plan to see its complete details before creating your account.</p></div>
-<span class="plan-step-count">01 — 02</span>
+<div><span class="field-label" id="plan-heading">Your membership</span><p>Explore one plan at a time. Use Previous and Next to compare the six monthly memberships, then confirm the plan you want before creating your account.</p></div>
+<span class="plan-step-count">01 / 06</span>
 </div>
-<div class="plan-grid" id="plan-grid" aria-label="Monthly subscription plans">
+<div class="plan-grid" id="plan-grid" aria-label="Selected monthly membership" aria-live="polite" aria-atomic="true">
 <p class="plans-loading">Loading available memberships…</p>
+</div>
+<div class="plan-navigation" aria-label="Membership navigation">
+<button class="plan-nav-button" id="previous-plan" type="button" disabled><span aria-hidden="true">←</span><span>Previous</span></button>
+<span class="plan-position" id="plan-position" aria-live="polite" aria-label="Plan position">01 / 06</span>
+<button class="plan-nav-button" id="next-plan" type="button" disabled><span>Next</span><span aria-hidden="true">→</span></button>
 </div>
 <div class="registration-step-actions">
 <p>All prices are shown in Brazilian reais and billed monthly. Payment is authorised on the provider's secure checkout screen.</p>
-<button class="submit-button continue-plan-button" id="continue-to-account" type="button" disabled><span>Continue with this plan</span><span aria-hidden="true">→</span></button>
+<button class="submit-button continue-plan-button" id="continue-to-account" type="button" disabled><span>Confirm plan</span><span aria-hidden="true">→</span></button>
 </div>
 </div>
 <input id="register-plan" name="planId" type="hidden">
