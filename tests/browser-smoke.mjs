@@ -871,9 +871,10 @@ try {
       return {right:rect.right,innerRight};
     });
     assert.equal(headerBounds.right>=headerBounds.innerRight-8,true,"Legal preference controls remain at the top-right edge inside the header padding");
-    assert.equal(await page.locator(".legal-sidebar").count(),1,"Legal pages expose a persistent contents rail");
+    assert.equal(await page.locator(".legal-sidebar").count(),0,"Legal pages do not render the retired contents rail");
+    assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Legal documents use the current single-column layout");
     assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?12:14),true,"Legal sections are grouped as a structured document");
-    assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"sticky","Desktop legal contents remain available while reading");
+    
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && document.documentElement.dataset.themeTransition === undefined);
     const secondaryColor=await page.locator(".legal-content p").first().evaluate(element=>getComputedStyle(element).color);
@@ -899,7 +900,8 @@ try {
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
     assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
-    assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"relative","Mobile legal contents move into normal document flow");
+    assert.equal(await page.locator(".legal-sidebar").count(),0,"Mobile legal pages do not render the retired contents rail");
+    assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Mobile legal documents keep the single-column layout");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Mobile legal document has no horizontal overflow");
     assert.deepEqual(browserErrors, [], path + " produced first-party browser errors: " + browserErrors.join(" | "));
     await page.close();
