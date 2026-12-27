@@ -1,6 +1,6 @@
-import { elements, updateCopyrightYear } from "./dom.js?v=southstar-registration-v4";
-import { bindPlanSteps, loadPlans } from "./plans.js?v=southstar-registration-v4";
-import { bindRegistrationForm } from "./submit.js?v=southstar-registration-v4";
+import { elements, updateCopyrightYear } from "./dom.js?v=southstar-registration-v5";
+import { bindPlanSteps, loadPlans } from "./plans.js?v=southstar-registration-v5";
+import { bindRegistrationForm } from "./submit.js?v=southstar-registration-v5";
 
 await window.SouthstarLanguage?.ready;
 
