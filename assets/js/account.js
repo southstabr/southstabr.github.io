@@ -9,6 +9,7 @@ const paymentReturn=document.querySelector("#payment-return");
 
 const setStatus=(text,kind="")=>{
   if(statusText)statusText.textContent=text;
+  if(status)status.hidden=!text;
   status?.classList.remove("is-online","is-error");
   if(kind)status?.classList.add("is-"+kind);
 };
