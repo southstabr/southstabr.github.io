@@ -224,6 +224,14 @@ try {
     ["/privacy/","Aviso de Privacidade.","Aviso de Privacidade | SOUTHSTABR"]
   ]) {
     const page = await openPage();
+    const browserErrors = [];
+    page.on("pageerror", error => browserErrors.push("uncaught: " + error.message));
+    page.on("console", message => {
+      const location = message.location();
+      if (message.type() === "error" && (!location.url || location.url.startsWith(origin))) {
+        browserErrors.push("console: " + message.text());
+      }
+    });
     await page.goto(origin + path);
     await waitForLanguage(page);
     const selector = page.locator(".language-switcher-host");
@@ -265,6 +273,7 @@ try {
     await page.setViewportSize({width:390,height:780});
     assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"relative","Mobile legal contents move into normal document flow");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Mobile legal document has no horizontal overflow");
+    assert.deepEqual(browserErrors, [], path + " produced first-party browser errors: " + browserErrors.join(" | "));
     await page.close();
   }
   {
