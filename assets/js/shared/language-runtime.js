@@ -10,6 +10,71 @@ const attributeSources = new WeakMap();
 let locale = "pt-BR", product = "hub", signedIn = null, syncPending = false;
 let theme = "light", themeSyncPending = false, themeVersion = 0;
 let manualVersion = 0, observer = null, switcher = null, ready = null;
+let languageTransitionToken = 0, languageTransitionLayer = null;
+
+function ensureLanguageTransitionLayer() {
+  if (languageTransitionLayer?.isConnected) return languageTransitionLayer;
+  const existing = document.getElementById("language-transition-layer");
+  if (existing) {
+    languageTransitionLayer = existing;
+    return existing;
+  }
+  const layer = document.createElement("div");
+  layer.id = "language-transition-layer";
+  layer.dataset.state = "idle";
+  layer.setAttribute("data-no-translate", "");
+  layer.setAttribute("role", "status");
+  layer.setAttribute("aria-live", "polite");
+  layer.setAttribute("aria-hidden", "true");
+  layer.innerHTML = '<span class="language-transition__spinner" aria-hidden="true"></span><span class="language-transition__screen-reader" data-no-translate>Updating language</span>';
+  document.body.append(layer);
+  languageTransitionLayer = layer;
+  return layer;
+}
+
+function waitForFrame() {
+  return new Promise(resolve => requestAnimationFrame(() => resolve()));
+}
+function waitForTransition(milliseconds) {
+  return new Promise(resolve => setTimeout(resolve, milliseconds));
+}
+
+async function applyLanguageWithTransition(next) {
+  if (next === locale) return true;
+  const token = ++languageTransitionToken;
+  const layer = ensureLanguageTransitionLayer();
+  const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  const coverDuration = reducedMotion ? 24 : 190;
+  const revealDuration = reducedMotion ? 24 : 190;
+
+  document.documentElement.dataset.languageTransition = "active";
+  document.body.setAttribute("aria-busy", "true");
+  layer.setAttribute("aria-hidden", "false");
+  layer.dataset.state = "covering";
+  await waitForFrame();
+  await waitForFrame();
+  await waitForTransition(coverDuration);
+  if (token !== languageTransitionToken) return false;
+
+  locale = next;
+  apply();
+  publishLanguageChange();
+  await waitForFrame();
+  await waitForFrame();
+  await waitForTransition(reducedMotion ? 16 : 70);
+  if (token !== languageTransitionToken) return false;
+
+  layer.dataset.state = "revealing";
+  await waitForTransition(revealDuration);
+  if (token !== languageTransitionToken) return false;
+
+  layer.dataset.state = "idle";
+  layer.setAttribute("aria-hidden", "true");
+  document.body.removeAttribute("aria-busy");
+  delete document.documentElement.dataset.languageTransition;
+  return true;
+}
+
 
 export function normaliseLanguage(value) {
   const raw = String(value || "").trim().replaceAll("_", "-").toLowerCase();
@@ -395,10 +460,10 @@ export async function setTheme(value){
 export async function setLanguage(value) {
   const next = normaliseLanguage(value);
   if (!next) throw new TypeError("Unsupported SOUTHSTAR language.");
-  manualVersion++;
-  locale = next;
-  apply();
-  publishLanguageChange();
+  if (next === locale) return true;
+  const revision = ++manualVersion;
+  const applied = await applyLanguageWithTransition(next);
+  if (!applied || revision !== manualVersion) return true;
   if(signedIn===true)return saveRemote();
   if(signedIn===false)persistLocal(next,"manual");
   return true;
@@ -504,7 +569,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
     });
     window.addEventListener("storage",event=>{
       if(signedIn===true)return;
-      if(event.key===KEY&&event.newValue){try{const next=normaliseLanguage(JSON.parse(event.newValue).locale);if(next){locale=next;apply();publishLanguageChange();}}catch{}}
+      if(event.key===KEY&&event.newValue){try{const next=normaliseLanguage(JSON.parse(event.newValue).locale);if(next&&next!==locale)void applyLanguageWithTransition(next);}catch{}}
       if(event.key===THEME_KEY&&event.newValue){const next=normaliseTheme(event.newValue);if(next){theme=next;applyTheme();}}
     });
     return locale;
