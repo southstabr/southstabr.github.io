@@ -8,7 +8,7 @@ let selectedIndex = -1;
 let isTransitioning = false;
 let transitionTimers = [];
 
-const TRANSITION = Object.freeze({ exit: 310, comet: 1120, complete: 1530 });
+const TRANSITION = Object.freeze({ exit: 280, comet: 900, complete: 1270 });
 const PLAN_ART = Object.freeze({
   "essential-monthly": "/assets/plans/essential.svg",
   "start-monthly": "/assets/plans/start.svg",
@@ -202,7 +202,7 @@ function createCometSvg() {
   flight.append(glowTail,bodyTail,filament,ember,nucleusGlow,nucleus);
 
   const motion = document.createElementNS(svg.namespaceURI, "animateMotion");
-  motion.setAttribute("dur", "1.12s");
+  motion.setAttribute("dur", "0.9s");
   motion.setAttribute("fill", "freeze");
   motion.setAttribute("rotate", "auto");
   motion.setAttribute("path", "M -180 255 C 86 36, 350 290, 610 126 S 930 30, 1180 148");
