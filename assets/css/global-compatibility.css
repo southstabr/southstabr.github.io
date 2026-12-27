@@ -503,12 +503,8 @@ html[data-auth-route-pending="true"] body {
   border-radius:50%;
   filter:blur(3px);
 }
-.language-transition__sparkles i:nth-child(1){top:17%;left:12%;animation-delay:0ms}
-.language-transition__sparkles i:nth-child(2){top:26%;right:15%;width:13px;height:13px;animation-delay:90ms}
-.language-transition__sparkles i:nth-child(3){top:58%;left:7%;width:7px;height:7px;animation-delay:150ms}
-.language-transition__sparkles i:nth-child(4){right:9%;bottom:22%;width:11px;height:11px;animation-delay:40ms}
-.language-transition__sparkles i:nth-child(5){top:73%;left:34%;width:6px;height:6px;animation-delay:210ms}
-.language-transition__sparkles i:nth-child(6){top:11%;right:37%;width:6px;height:6px;animation-delay:180ms}
+.language-transition__sparkles i:nth-child(2n){width:12px;height:12px}
+.language-transition__sparkles i:nth-child(3n){width:7px;height:7px}
 @keyframes language-progress {
   0%{transform:translateX(-125%)}
   100%{transform:translateX(290%)}
@@ -544,7 +540,7 @@ html[data-theme-transition] *::after {
   transition-property:color,border-color,outline-color,text-decoration-color,fill,stroke,box-shadow,background-color,background-image !important;
   transition-duration:.75s !important;
   transition-timing-function:cubic-bezier(.22,.7,.2,1) !important;
-  transition-delay:0s,.75s,.75s,.75s,0s,0s,0s,.75s,.75s !important;
+  transition-delay:0s,0s,0s,0s,0s,0s,0s,.75s,.75s !important;
 }
 html[data-theme-transition="background"] *,
 html[data-theme-transition="background"] *::before,
