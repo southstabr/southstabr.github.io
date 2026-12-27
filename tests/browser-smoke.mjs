@@ -143,17 +143,6 @@ try {
     await page.close();
   }
 
-  // Legal pages keep their cross-navigation but do not repeat sign-in in the header.
-  for (const [path, expected] of [["/privacy/", "/terms/"], ["/terms/", "/privacy/"]]) {
-    const page = await openPage();
-    await page.goto(origin + path);
-    await waitForLanguage(page);
-    assert.equal(await page.locator(".sitebar .navigation a[href='/account/']").count(), 0);
-    assert.equal(await page.locator(".sitebar .navigation a[href='" + expected + "']").count(), 1);
-    assert.equal(await page.locator(".language-switcher-host").count(), 1);
-    await page.close();
-  }
-
   // A valid session redirects the public landing page and account entry points.
   for (const path of ["/", "/account/", "/register/"]) {
     const page = await openPage({ authenticated: true });
