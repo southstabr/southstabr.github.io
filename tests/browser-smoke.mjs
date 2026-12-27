@@ -333,6 +333,15 @@ try {
     assert.equal(await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector(".panel").hidden),false,"The open menu cannot be activated while the theme is transitioning");
 
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "background-and-fade-in");
+    await page.waitForFunction(() => {
+      const layer=[...document.body.children].find(element=>{
+        if(element.id==="language-transition-layer")return false;
+        const rect=element.getBoundingClientRect();
+        return rect.width>0&&rect.height>0;
+      });
+      const opacity=layer?Number(getComputedStyle(layer).opacity):0;
+      return opacity>0&&opacity<1;
+    });
     const simultaneousState=await page.evaluate(()=>{
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
