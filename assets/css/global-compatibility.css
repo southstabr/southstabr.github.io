@@ -314,10 +314,10 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   -webkit-backdrop-filter:blur(0px) saturate(1);
   backdrop-filter:blur(0px) saturate(1);
   transition:
-    opacity 1s cubic-bezier(.22,.72,.18,1),
-    -webkit-backdrop-filter 1s cubic-bezier(.22,.72,.18,1),
-    backdrop-filter 1s cubic-bezier(.22,.72,.18,1),
-    background-color 1s cubic-bezier(.22,.72,.18,1),
+    opacity .9s cubic-bezier(.22,.72,.18,1),
+    -webkit-backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
+    backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
+    background-color .9s cubic-bezier(.22,.72,.18,1),
     visibility 0s;
 }
 :root[data-theme="dark"] #language-transition-layer[data-state="revealing"] {
@@ -347,8 +347,8 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   opacity:0;
   transform:translateY(-5px);
   transition:
-    opacity 1s cubic-bezier(.22,.72,.18,1),
-    transform 1s cubic-bezier(.22,.72,.18,1);
+    opacity .9s cubic-bezier(.22,.72,.18,1),
+    transform .9s cubic-bezier(.22,.72,.18,1);
 }
 .language-transition__exchange {
   display:grid;
