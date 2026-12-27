@@ -823,3 +823,30 @@ html[data-device-class="handheld"] .home-page .hero-actions .button-text {
   padding-inline:10px;
   font-size:14px;
 }
+
+
+/* The device profile is authoritative even if a handset exposes a desktop-width
+   layout viewport. Keep its composition vertical and reclaim unused card height. */
+html[data-device-class="handheld"] .home-page .home-hero {
+  grid-template-columns:minmax(0,1fr) !important;
+  align-items:start !important;
+}
+html[data-device-class="handheld"] .home-page .preview-wrap {
+  width:100% !important;
+  max-width:none !important;
+  justify-self:stretch !important;
+}
+html[data-device-class="handheld"] .home-page .home-products {
+  width:calc(100% - 32px) !important;
+}
+html[data-device-class="handheld"] .home-page .product-grid {
+  grid-template-columns:minmax(0,1fr) !important;
+  gap:1px !important;
+}
+html[data-device-class="handheld"] .home-page .product-tile {
+  min-height:220px !important;
+  padding:20px !important;
+}
+html[data-device-class="handheld"] .home-page .product-tile h3 {
+  margin-top:16px;
+}
