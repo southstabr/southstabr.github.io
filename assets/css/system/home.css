@@ -1687,3 +1687,13 @@ html[data-device-class="handheld"] .home-page .product-tile h3 {
   .games-history { align-items:flex-start; flex-direction:column; gap:5px; }
   .games-history strong { text-align:left; }
 }
+
+
+/* Some tablet browsers retain a vertical device profile at wide viewport widths.
+   Keep the homepage surfaces broad enough to use the available canvas. */
+@media(min-width:821px) and (max-width:1080px) {
+  html[data-layout-flow="vertical"] .home-page .home-hero,
+  html[data-layout-flow="vertical"] .home-page .home-products {
+    width:min(calc(100% - 32px),max(760px,84vw)) !important;
+  }
+}
