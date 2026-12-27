@@ -62,6 +62,8 @@ textarea:focus-visible, [tabindex]:focus-visible {
   white-space: nowrap;
 }
 .brand img, .footer-brand img { display: block; flex: 0 0 auto; }
+:root:not([data-theme="dark"]) .brand img,
+:root:not([data-theme="dark"]) .footer-brand img { filter: brightness(0) saturate(100%); }
 .language-switcher-host { flex: 0 0 auto; align-self: center; }
 .eyebrow, .stage-index, .section-index, .panel-topline, .panel-note,
 .feature-meta, .home-overline, .home-kicker, .system-card-top,
