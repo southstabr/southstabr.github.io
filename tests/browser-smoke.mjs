@@ -53,6 +53,22 @@ function profile(accessStatus = "active") {
 async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
+  await page.addInitScript(() => {
+    window.__southstarLanguageToastInsertions = [];
+    const nativeAppend = Element.prototype.append;
+    Element.prototype.append = function(...nodes) {
+      for (const node of nodes) {
+        if (node instanceof Element && node.id === "language-result-toast") {
+          window.__southstarLanguageToastInsertions.push({
+            transitionActive:document.documentElement.hasAttribute("data-language-transition"),
+            transitionLayerPresent:Boolean(document.getElementById("language-transition-layer")),
+            stack:new Error("Language result toast insertion").stack
+          });
+        }
+      }
+      return nativeAppend.apply(this,nodes);
+    };
+  });
   page.checkoutRequests = [];
   page.preferenceCalls = [];
   await page.route(apiOrigin + "/**", async route => {
@@ -268,6 +284,23 @@ try {
       element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
     });
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === "active" && document.querySelector("#language-transition-layer")?.dataset.state === "covering");
+    assert.equal(await page.locator("#language-result-toast").count(),0,"No result toast is present when the blur begins");
+    assert.deepEqual(await page.evaluate(() => window.__southstarLanguageToastInsertions),[],"No toast is inserted alongside the transition veil");
+    // Simulate a second cache-busted import attempting to start its own transition.
+    // It must be rejected by the shared coordinator rather than creating another toast.
+    const duplicateRuntimeState = await page.evaluate(async () => {
+      const duplicate = await import("/assets/js/shared/language-runtime.js?duplicate-runtime-probe=1");
+      await duplicate.initialiseLanguage({}, "hub");
+      await duplicate.setLanguage("es-AR");
+      return {
+        language:document.documentElement.lang,
+        transitionState:document.documentElement.dataset.languageTransition,
+        veilCount:document.querySelectorAll("#language-transition-layer").length
+      };
+    });
+    assert.equal(duplicateRuntimeState.language,"pt-BR","A second module instance cannot overwrite the active transition language");
+    assert.equal(duplicateRuntimeState.transitionState,"active","The original Language Shift remains in control");
+    assert.equal(duplicateRuntimeState.veilCount,1,"Only one transition veil may exist at a time");
     const coverGeometry = await page.locator("#language-transition-layer").evaluate(element => {
       const rect=element.getBoundingClientRect();
       const style=getComputedStyle(element);
@@ -338,7 +371,14 @@ try {
       return {top:rect.top,left:rect.left,opacity:getComputedStyle(element).opacity};
     });
     assert.ok(toastPosition.top>=0 && toastPosition.left>=0,"The result toast is fully visible in the upper-left corner");
-    assert.equal(toastPosition.opacity,"1","The result toast fades in after the transition");
+    await page.waitForFunction(() => {
+      const toast=document.querySelector("#language-result-toast");
+      return toast && Number(getComputedStyle(toast).opacity) >= 0.99;
+    });
+    const toastInsertions=await page.evaluate(() => window.__southstarLanguageToastInsertions);
+    assert.equal(toastInsertions.length,1,"Exactly one language result toast is inserted for one selection");
+    assert.equal(toastInsertions[0].transitionActive,false,"The result toast is not inserted while the transition state is active");
+    assert.equal(toastInsertions[0].transitionLayerPresent,false,"The result toast is not inserted while a transition veil exists");
     const languageTransitionElapsed = Date.now() - languageTransitionStarted;
     assert.ok(languageTransitionElapsed >= 4200 && languageTransitionElapsed < 6000, "Language Shift remains readable for approximately 4.5 seconds");
     assert.equal(await page.locator("#language-transition-layer").count(),0,"The transition veil is removed before the result toast is created");

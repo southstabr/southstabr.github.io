@@ -11,7 +11,17 @@ const attributeSources = new WeakMap();
 let locale = "pt-BR", product = "hub", signedIn = null, syncPending = false;
 let theme = "light", themeSyncPending = false, themeVersion = 0;
 let manualVersion = 0, observer = null, switcher = null, ready = null;
-let languageTransitionToken = 0, languageTransitionLayer = null, languageResultToastTimer = null;
+let languageTransitionLayer = null;
+const languageShiftCoordinator = (() => {
+  const key = "__southstarLanguageShiftCoordinator";
+  const existing = globalThis.window?.[key];
+  if (existing && typeof existing === "object") return existing;
+  const state = {token:0,activePromise:null,activeTarget:null,toastTimer:null};
+  if (globalThis.window) Object.defineProperty(globalThis.window,key,{
+    value:state,configurable:false,enumerable:false,writable:false
+  });
+  return state;
+})();
 
 function ensureLanguageTransitionLayer() {
   if (languageTransitionLayer?.isConnected) return languageTransitionLayer;
@@ -37,9 +47,12 @@ function waitForFrame() {
   return new Promise(resolve => requestAnimationFrame(() => resolve()));
 }
 function showLanguageResultToast(message, failed = false) {
+  // A result can only be announced after every active Language Shift veil is gone.
+  if (document.documentElement.hasAttribute("data-language-transition") ||
+      document.getElementById("language-transition-layer")) return;
   const previous = document.getElementById("language-result-toast");
   if (previous) previous.remove();
-  if (languageResultToastTimer) clearTimeout(languageResultToastTimer);
+  if (languageShiftCoordinator.toastTimer) clearTimeout(languageShiftCoordinator.toastTimer);
   const toast = document.createElement("div");
   toast.id = "language-result-toast";
   toast.dataset.state = "entering";
@@ -51,10 +64,10 @@ function showLanguageResultToast(message, failed = false) {
   requestAnimationFrame(() => {
     if (toast.isConnected) toast.dataset.state = "visible";
   });
-  languageResultToastTimer = setTimeout(() => {
+  languageShiftCoordinator.toastTimer = setTimeout(() => {
     if (!toast.isConnected) return;
     toast.dataset.state = "leaving";
-    languageResultToastTimer = setTimeout(() => toast.remove(), 420);
+    languageShiftCoordinator.toastTimer = setTimeout(() => toast.remove(), 420);
   }, 2400);
 }
 function waitForTransition(milliseconds) {
@@ -73,13 +86,12 @@ function transitionCopy(next) {
     "en-CA": {message:"Changing language",done:"Language updated",failed:"The language could not be changed"}
   })[next] || {message:"Changing language",done:"Language updated",failed:"The language could not be changed"};
 }
-async function applyLanguageWithTransition(next) {
+async function runLanguageTransition(next, token) {
   if (next === locale) return true;
-  const token = ++languageTransitionToken;
   // A previous confirmation must never be carried underneath a new blur veil.
   document.getElementById("language-result-toast")?.remove();
-  if (languageResultToastTimer) clearTimeout(languageResultToastTimer);
-  languageResultToastTimer = null;
+  if (languageShiftCoordinator.toastTimer) clearTimeout(languageShiftCoordinator.toastTimer);
+  languageShiftCoordinator.toastTimer = null;
   const layer = ensureLanguageTransitionLayer();
   const copy = transitionCopy(next);
   const previous = locale;
@@ -107,7 +119,7 @@ async function applyLanguageWithTransition(next) {
     await waitForFrame();
     await waitForFrame();
     await waitForTransition(enterDuration);
-    if (token !== languageTransitionToken) return false;
+    if (token !== languageShiftCoordinator.token) return false;
 
     try {
       locale = next;
@@ -123,23 +135,23 @@ async function applyLanguageWithTransition(next) {
     }
 
     await waitForTransition(settleDuration);
-    if (token !== languageTransitionToken) return false;
+    if (token !== languageShiftCoordinator.token) return false;
 
     if (succeeded) {
       layer.dataset.state = "complete";
       if (message) message.textContent = "";
     }
     await waitForTransition(confirmDuration);
-    if (token !== languageTransitionToken) return false;
+    if (token !== languageShiftCoordinator.token) return false;
 
     layer.dataset.state = "revealing";
     document.documentElement.dataset.languageTransition = "revealing";
     // Let the browser commit the revealing styles before starting the full CSS window.
     await waitForFrame();
     await waitForTransition(revealDuration);
-    return succeeded && token === languageTransitionToken;
+    return succeeded && token === languageShiftCoordinator.token;
   } finally {
-    if (token === languageTransitionToken) {
+    if (token === languageShiftCoordinator.token) {
       layer.setAttribute("aria-hidden", "true");
       layer.remove();
       languageTransitionLayer = null;
@@ -151,9 +163,32 @@ async function applyLanguageWithTransition(next) {
       // pair of frames has painted the fully restored page.
       await waitForFrame();
       await waitForFrame();
-      if (token === languageTransitionToken) showLanguageResultToast(succeeded ? copy.done : copy.failed, !succeeded);
+      if (token === languageShiftCoordinator.token) showLanguageResultToast(succeeded ? copy.done : copy.failed, !succeeded);
     }
   }
+}
+
+function applyLanguageWithTransition(next) {
+  if (next === locale) return Promise.resolve(true);
+  // Cache-busted imports can still create separate ES module instances. They
+  // must share one in-flight transition and one completion notification.
+  if (languageShiftCoordinator.activePromise) {
+    return languageShiftCoordinator.activeTarget === next
+      ? languageShiftCoordinator.activePromise
+      : Promise.resolve(false);
+  }
+  const token = ++languageShiftCoordinator.token;
+  languageShiftCoordinator.activeTarget = next;
+  const operation = runLanguageTransition(next, token);
+  languageShiftCoordinator.activePromise = operation;
+  const release = () => {
+    if (languageShiftCoordinator.activePromise === operation) {
+      languageShiftCoordinator.activePromise = null;
+      languageShiftCoordinator.activeTarget = null;
+    }
+  };
+  operation.then(release, release);
+  return operation;
 }
 
 export function normaliseLanguage(value) {

@@ -242,8 +242,8 @@ jobs:
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
             ["/dashboard/", "moneta-card"],
-            ["/privacy/", 'data-publication-revision="legal-pages-20261226-r2"'],
-            ["/terms/", 'data-publication-revision="legal-pages-20261226-r2"']
+            ["/privacy/", 'data-publication-revision="legal-editorial-20261227-r2"'],
+            ["/terms/", 'data-publication-revision="legal-editorial-20261227-r2"']
             // DICTIONARY and MONETA are separately deployed product apps, not files in this HUB repository.
           ];
           for (const [path, marker] of routes) {
