@@ -565,3 +565,51 @@ html[data-theme-transition="background"] *::after {
   html[data-theme-transition] *::before,
   html[data-theme-transition] *::after {transition-duration:.01ms!important;transition-delay:0s!important}
 }
+
+
+/* FIRST-PAINT THEME RESTORE
+   If an authenticated dashboard has no local mirror yet, keep its content
+   concealed until the account preference arrives or the bounded fallback fires. */
+html[data-theme-pending="true"] {
+  min-height:100%;
+  overflow:hidden;
+  background:#09130f !important;
+  color-scheme:dark;
+}
+html[data-theme-pending="true"] body {
+  visibility:hidden !important;
+}
+html[data-theme-pending="true"]::before {
+  position:fixed;
+  z-index:2147483600;
+  inset:0;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  color:#eaf2ec;
+  background:
+    radial-gradient(circle at 50% 42%,rgba(89,150,108,.14),transparent 34%),
+    #09130f;
+  content:"✳  SOUTHSTABR\A\A Restoring your workspace";
+  white-space:pre;
+  text-align:center;
+  font:650 13px/2.1 "Manrope","Segoe UI",system-ui,sans-serif;
+  letter-spacing:.09em;
+}
+html[data-theme-pending="true"]::after {
+  position:fixed;
+  z-index:2147483601;
+  top:calc(50% + 65px);
+  left:calc(50% - 14px);
+  width:28px;
+  height:28px;
+  border:2px solid rgba(184,231,196,.2);
+  border-top-color:#b8e7c4;
+  border-radius:50%;
+  content:"";
+  animation:theme-bootstrap-spin .8s linear infinite;
+}
+@keyframes theme-bootstrap-spin {to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce) {
+  html[data-theme-pending="true"]::after {animation-duration:1.5s}
+}
