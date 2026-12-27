@@ -394,6 +394,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Family Advanced":"Família Avançada",
       "Family Ultimate":"Família Ultimate",
 
+      "FAMILY-EXCLUSIVE":"ÁREAS EXCLUSIVAS À FAMÍLIA",
     },
     "es-AR": {
       "Manual records and forecasts.":"Registros manuales y previsiones.",
@@ -784,6 +785,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Family Advanced":"Familia Avanzada",
       "Family Ultimate":"Familia Ultimate",
 
+      "FAMILY-EXCLUSIVE":"ÁREAS EXCLUSIVAS PARA LA FAMILIA",
     }
   },
   dictionary: {
