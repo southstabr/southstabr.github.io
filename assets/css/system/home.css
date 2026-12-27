@@ -20,9 +20,6 @@
 }
 .home-page .brand{gap:10px;color:var(--home-ink);font-size:12px;letter-spacing:.14em}
 .home-page .brand img{width:27px;height:27px}
-.home-page .main-nav{display:flex;align-items:center;gap:clamp(22px,3vw,42px);margin-left:auto}
-.home-page .main-nav button{padding:8px 0;border:0;background:transparent;color:var(--home-muted);font-family:inherit;font-size:12px;font-weight:650;text-decoration:none;cursor:pointer;transition:color .2s ease}
-.home-page .main-nav button:hover{color:var(--home-ink)}
 .home-page .button-primary svg{width:16px;height:16px;transition:transform .2s ease}
 .home-page .button-primary:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(31,70,49,.17)}
 .home-page .button-primary:hover svg{transform:translateX(3px)}
@@ -199,11 +196,12 @@
   .home-page .home-products{width:calc(100% - 48px);padding-top:32px;padding-bottom:44px}
 }
 @media(max-width:560px){
-  .home-page .site-header{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 10px;padding:13px 17px}
-  .home-page .brand{grid-column:1;grid-row:1;font-size:10px}
+  .home-page .site-header{min-height:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;padding:13px 17px}
+  .home-page .brand{flex:0 0 auto;margin-right:auto;font-size:10px}
   .home-page .brand img{width:24px;height:24px}
-    .home-page .header-signin{font-size:11px}
-    .home-page .site-header>.language-switcher-host{grid-column:2;grid-row:1;justify-self:end}
+  .home-page .site-header>.language-switcher-host,
+  .home-page .site-header>[data-theme-toggle],
+  .home-page .site-header>.theme-switcher-host{flex:0 0 auto;justify-self:auto}
   .home-page .home-hero{width:calc(100% - 36px);gap:43px;padding:58px 0 48px}
   .home-page .hero-kicker{margin-bottom:21px;font-size:8px}
   .home-page .hero-copy h1{font-size:clamp(42px,11.1vw,59px);line-height:1.02}
@@ -565,4 +563,42 @@
   .home-page .preview-wrap {
     overflow-x: clip;
   }
+}
+
+
+/* Soft, consistent readability across the landing page. */
+.home-page {
+  font-family:"Manrope","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.home-page .hero-kicker,
+.home-page .section-kicker,
+.home-page .preview-overline,
+.home-page .preview-window-label,
+.home-page .preview-product-label,
+.home-page .sample-caption,
+.home-page .preview-state,
+.home-page .tile-status,
+.home-page .footer-copy,
+.home-page .footer-links a {
+  font-family:"Manrope","Segoe UI",system-ui,sans-serif;
+  font-size:max(10px,.78em);
+  font-weight:650;
+  letter-spacing:.045em;
+  line-height:1.55;
+}
+.home-page .hero-description,
+.home-page .product-tile>p {font-size:15px;line-height:1.78;font-weight:500}
+.home-page .hero-availability {font-size:12px;font-weight:600}
+.home-page .button-primary,.home-page .button-text {font-size:13px;font-weight:700}
+.home-page .preview-tab {font-size:11px;font-weight:700}
+.home-page .dictionary-word>p,.home-page .dictionary-context p {font-size:11px;line-height:1.7;font-weight:500}
+.home-page .word-type,.home-page .word-chips span {font-size:9px;font-weight:650}
+.home-page .product-tile h3 {font-weight:750;letter-spacing:-.045em}
+@media(max-width:560px) {
+  .home-page .hero-description,.home-page .product-tile>p {font-size:14px}
+  .home-page .button-primary,.home-page .button-text {font-size:12px}
+  .home-page .preview-tab {font-size:10px}
+  .home-page .dictionary-word>p,.home-page .dictionary-context p {font-size:11px}
 }
