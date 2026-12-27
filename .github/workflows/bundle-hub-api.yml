@@ -256,7 +256,7 @@ jobs:
                 const html = await response.text();
                 const markerFound = html.includes(marker);
                 const legalCssFound = html.includes('/assets/css/system/legal.css?v=20261226-documents-v5');
-                const globalRuntimeFound = html.includes('/assets/js/global-compatibility.js?v=southstar-theme-v26');
+                const globalRuntimeFound = html.includes('/assets/js/global-compatibility.js?v=southstar-language-shift-v13');
                 const legalAssetsFound = !legalRoute || (legalCssFound && globalRuntimeFound);
                 lastObservation = {
                   status: response.status,
@@ -288,7 +288,7 @@ jobs:
             ["/assets/css/system/home.css", ".home-page"],
             ["/assets/css/system/dashboard.css", ".workspace-page"],
             ["/assets/css/system/legal.css", ".legal-page"],
-            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-theme-v18"],
+            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v13"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
             ["/assets/js/shared/language-catalogs.js", "Privacy Notice."],
             ["/assets/js/global-compatibility.js", "language-catalogs.js?v=southstar-catalogues-v15"],
