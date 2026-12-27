@@ -39,6 +39,7 @@ export function setRegistrationStep(step) {
   const headline = document.querySelector(".panel-topline span:first-child");
   if (headline) headline.textContent = account ? "02 / ACCOUNT DETAILS" : "01 / MEMBERSHIP SELECTION";
   if (account) {
+    elements.submitButton.disabled = !elements.planInput.value;
     elements.username.focus({preventScroll:true});
   } else {
     elements.continueButton.focus({preventScroll:true});
