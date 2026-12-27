@@ -549,7 +549,7 @@ html[data-theme-transition] body :is(button,a,input,select,textarea,[role="butto
 }
 /* Phase 1: fade the complete page composition gradually to zero. */
 html[data-theme-transition="fade-out"] body > :not(#language-transition-layer) {
-  animation:southstar-theme-fade-out .76s cubic-bezier(.22,.72,.18,1) both !important;
+  animation:southstar-theme-fade-out .8s cubic-bezier(.22,.72,.18,1) both !important;
 }
 /* Phase 2: keep the composition hidden while the palette and canvas change. */
 html[data-theme-transition="background"] body > :not(#language-transition-layer) {
@@ -558,7 +558,7 @@ html[data-theme-transition="background"] body > :not(#language-transition-layer)
 }
 html[data-theme-transition="background"],
 html[data-theme-transition="background"] body {
-  transition:background-color .2s cubic-bezier(.22,.72,.18,1),background-image .2s cubic-bezier(.22,.72,.18,1) !important;
+  transition:background-color .6s cubic-bezier(.22,.72,.18,1),background-image .6s cubic-bezier(.22,.72,.18,1) !important;
 }
 /* Phase 3: gradually restore each page group to its exact previous opacity. */
 html[data-theme-transition="fade-in"] body > :not(#language-transition-layer) {
