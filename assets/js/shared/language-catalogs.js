@@ -2992,7 +2992,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Keep cloud version":"Conservar la versión en la nube",
       "Compare versions":"Comparar versiones",
       "Create recovery copy":"Crear una copia de recuperación",
-      "Recovery copy saved.":"Se guardó la copia de recuperación."
+      "Recovery copy saved.":"Se guardó la copia de recuperación.",
 
       "1. Who operates the service":"1. Quién opera el servicio",
       "2. What information is collected":"2. Qué información se recopila",
