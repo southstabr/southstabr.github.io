@@ -8,7 +8,7 @@ let selectedIndex = -1;
 let isTransitioning = false;
 let transitionTimers = [];
 
-const TRANSITION = Object.freeze({ exit: 320, comet: 900, complete: 1500 });
+const TRANSITION = Object.freeze({ update: 300, complete: 1120 });
 const PLAN_ART = Object.freeze({
   "essential-monthly": "/assets/plans/essential.svg",
   "start-monthly": "/assets/plans/start.svg",
@@ -154,64 +154,6 @@ function createSpaceField() {
   return {space, ranks};
 }
 
-function createCometSvg() {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 1000 320");
-  svg.setAttribute("preserveAspectRatio", "none");
-  svg.setAttribute("class", "space-comet");
-  svg.setAttribute("aria-hidden", "true");
-  svg.dataset.cometActive = "true";
-
-  const defs = document.createElementNS(svg.namespaceURI, "defs");
-  const gradient = document.createElementNS(svg.namespaceURI, "linearGradient");
-  gradient.id = "plan-comet-tail";
-  gradient.setAttribute("x1", "0");
-  gradient.setAttribute("y1", "0");
-  gradient.setAttribute("x2", "1");
-  gradient.setAttribute("y2", "0");
-  [["0%","0"],["48%","0.2"],["78%","0.72"],["100%","1"]].forEach(([offset, opacity]) => {
-    const stop = document.createElementNS(svg.namespaceURI, "stop");
-    stop.setAttribute("offset", offset);
-    stop.setAttribute("stop-color", "currentColor");
-    stop.setAttribute("stop-opacity", opacity);
-    gradient.append(stop);
-  });
-  defs.append(gradient);
-  svg.append(defs);
-
-  const flight = document.createElementNS(svg.namespaceURI, "g");
-  flight.setAttribute("class", "comet-flight");
-  const glowTail = document.createElementNS(svg.namespaceURI, "path");
-  glowTail.setAttribute("class", "comet-tail comet-tail--glow");
-  glowTail.setAttribute("d", "M-218 1 C-165 -25 -105 -10 -58 -2 C-32 3 -14 1 0 0 C-55 30 -141 31 -218 1Z");
-  const bodyTail = document.createElementNS(svg.namespaceURI, "path");
-  bodyTail.setAttribute("class", "comet-tail comet-tail--body");
-  bodyTail.setAttribute("d", "M-204 0 C-152 -12 -103 4 -58 -3 C-36 -5 -16 -2 0 0 C-66 17 -132 16 -204 0Z");
-  const filament = document.createElementNS(svg.namespaceURI, "path");
-  filament.setAttribute("class", "comet-filament");
-  filament.setAttribute("d", "M-190 4 C-139 -4 -102 12 -52 2 C-32 -2 -13 0 0 0");
-  const ember = document.createElementNS(svg.namespaceURI, "path");
-  ember.setAttribute("class", "comet-ember");
-  ember.setAttribute("d", "M-160 -7 C-123 -16 -82 -4 -45 -1 C-23 1 -9 0 0 0");
-  const nucleusGlow = document.createElementNS(svg.namespaceURI, "circle");
-  nucleusGlow.setAttribute("class", "comet-nucleus-glow");
-  nucleusGlow.setAttribute("r", "11");
-  const nucleus = document.createElementNS(svg.namespaceURI, "circle");
-  nucleus.setAttribute("class", "comet-nucleus");
-  nucleus.setAttribute("r", "4.8");
-  flight.append(glowTail,bodyTail,filament,ember,nucleusGlow,nucleus);
-
-  const motion = document.createElementNS(svg.namespaceURI, "animateMotion");
-  motion.setAttribute("dur", "0.9s");
-  motion.setAttribute("fill", "freeze");
-  motion.setAttribute("rotate", "auto");
-  motion.setAttribute("path", "M -180 255 C 86 36, 350 290, 610 126 S 930 30, 1180 148");
-  motion.setAttribute("begin", "indefinite");
-  flight.append(motion);
-  svg.append(flight);
-  return {svg,motion};
-}
-
 function addPlanFacts(container, plan) {
   const facts = planFacts(plan);
   const areaCount = createElement("strong", "", String(facts.totalAreas));
@@ -319,35 +261,21 @@ function navigateTo(index) {
   updateNavigationState();
   elements.planGrid.setAttribute("aria-busy","true");
   card.classList.add("is-transitioning");
+  const direction = index > selectedIndex ? "next" : "previous";
+  if (!reduced) card.classList.add("is-sweeping-" + direction);
   const previousRanks = card.querySelector(".rank-stars");
   previousRanks?.classList.add("is-dimming");
 
-  const exitDelay = reduced ? 90 : TRANSITION.exit;
+  const updateDelay = reduced ? 80 : TRANSITION.update;
   const completeDelay = reduced ? 190 : TRANSITION.complete;
-  if (!reduced) {
-    const space = card.querySelector(".plan-space");
-    const {svg,motion} = createCometSvg();
-    space.append(svg);
-    schedule(() => {
-      try {
-        motion.beginElement();
-      } catch {
-        svg.classList.add("is-css-fallback");
-      }
-    },exitDelay);
-    schedule(() => {
-      svg.dataset.cometActive = "false";
-      svg.remove();
-    },exitDelay+TRANSITION.comet+100);
-  }
   schedule(() => {
     setSelectedPlan(nextPlan,index);
     updatePlanCard(card,nextPlan,index,{reveal:!reduced});
-  },exitDelay);
+  },updateDelay);
 
   schedule(() => {
     isTransitioning = false;
-    card.classList.remove("is-transitioning");
+    card.classList.remove("is-transitioning","is-sweeping-next","is-sweeping-previous");
     elements.planGrid.removeAttribute("aria-busy");
     updateNavigationState();
   },completeDelay);
