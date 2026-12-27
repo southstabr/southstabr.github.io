@@ -269,48 +269,61 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === "active" && document.querySelector("#language-transition-layer")?.dataset.state === "covering");
     const coverGeometry = await page.locator("#language-transition-layer").evaluate(element => {
       const rect=element.getBoundingClientRect();
-      return {position:getComputedStyle(element).position,width:rect.width,height:rect.height,hidden:element.getAttribute("aria-hidden")};
+      const style=getComputedStyle(element);
+      return {
+        position:style.position,width:rect.width,height:rect.height,
+        hidden:element.getAttribute("aria-hidden"),
+        transitions:style.transitionProperty,
+        durations:style.transitionDuration
+      };
     });
     assert.equal(coverGeometry.position,"fixed","Language Shift covers the viewport");
     assert.ok(coverGeometry.width>=360 && coverGeometry.height>=600,"Language Shift spans the visible page");
     assert.equal(coverGeometry.hidden,"false","Language Shift is exposed as an active status");
+    assert.match(coverGeometry.transitions,/backdrop-filter/,"The veil animates its blur instead of switching it abruptly");
+    assert.match(coverGeometry.transitions,/opacity/,"The veil fades in and out");
+    assert.match(coverGeometry.durations,/0\.9s/,"The entrance uses a deliberate fade-in duration");
     const coverStyle = await page.locator("#language-transition-layer").evaluate(element => ({
-      background:getComputedStyle(element).backgroundColor,
-      blur:getComputedStyle(element).backdropFilter,
       message:element.querySelector("[data-transition-message]")?.textContent,
-      brand:element.querySelector(".language-transition__brand")?.textContent,
+      hasBrand:Boolean(element.querySelector(".language-transition__brand")),
       from:element.querySelector("[data-transition-from]")?.textContent,
-      to:element.querySelector("[data-transition-to]")?.textContent
+      to:element.querySelector("[data-transition-to]")?.textContent,
+      panelShadow:getComputedStyle(element.querySelector(".language-transition__panel")).boxShadow,
+      panelRadius:getComputedStyle(element.querySelector(".language-transition__panel")).borderRadius
     }));
-    assert.match(coverStyle.background,/^rgba\(/,"The transition veil lets the softened page remain subtly visible");
-    assert.match(coverStyle.blur,/blur\(15px\)/,"The previous page receives a deliberate glass-like blur");
-    assert.equal(coverStyle.message,"Preparando seu idioma","The language preparation message follows the selected locale");
-    assert.match(coverStyle.brand,/SOUTHSTABR/,"The transition retains the product identity");
+    assert.equal(coverStyle.message,"Trocando o idioma","The transition copy follows the selected locale");
+    assert.equal(coverStyle.hasBrand,false,"The transition avoids a redundant brand header");
+    assert.equal(coverStyle.panelShadow,"none","The transition is typographic, not a floating AI-style card");
+    assert.equal(coverStyle.panelRadius,"0px","The composition has no unnecessary rounded panel");
     assert.equal(coverStyle.from,"English (Canada)","The transition identifies the current language");
     assert.equal(coverStyle.to,"Português (Brasil)","The transition identifies the selected language");
-    const particleMotion = await page.locator(".language-transition__route").evaluate(element => {
-      const particles = [...element.querySelectorAll("span")];
-      return particles.map(particle => ({
-        animation: getComputedStyle(particle).animationName,
-        iterations: getComputedStyle(particle).animationIterationCount,
-        delay: getComputedStyle(particle).animationDelay
-      }));
+    await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "transferring");
+    const routeMotion = await page.locator(".language-transition__route").evaluate(element => {
+      const line=element.querySelector("span"),style=getComputedStyle(line);
+      return {transform:style.transform,duration:style.transitionDuration};
     });
-    assert.equal(particleMotion.length,3,"The route carries three successive transfer particles");
-    assert.ok(particleMotion.every(particle => particle.animation === "language-shift-particle" && particle.iterations === "infinite"),"Transfer particles repeat continuously while the language is being prepared");
+    assert.match(routeMotion.duration,/2\.35s/,"The transfer line has a continuous, deliberate drawing motion");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "complete");
     const completedTarget = await page.locator(".language-transition__language--target").evaluate(element => ({
-      transform: getComputedStyle(element).transform,
-      shadow: getComputedStyle(element).boxShadow,
-      message: document.querySelector("[data-transition-message]")?.textContent
+      transform:getComputedStyle(element).transform,
+      weight:getComputedStyle(element).fontWeight,
+      message:document.querySelector("[data-transition-message]")?.textContent
     }));
-    assert.notEqual(completedTarget.transform,"none","The chosen language receives a subtle completion lift");
-    assert.notEqual(completedTarget.shadow,"none","The chosen language receives a soft completion glow");
+    assert.notEqual(completedTarget.transform,"none","The selected language receives a subtle typographic emphasis");
+    assert.equal(completedTarget.weight,"650","The selected language becomes the clear visual focus");
     assert.equal(completedTarget.message,"Idioma atualizado","The panel confirms the language change without a success button");
     const softenedPage=await page.locator("#home-title").evaluate(element=>getComputedStyle(element.closest("body > *")).filter);
-    assert.match(softenedPage,/blur\(10px\)/,"The previous page softens behind the transition");
+    assert.match(softenedPage,/blur\(10px\)/,"The previous page remains softly blurred during the transition");
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     assert.match(await page.locator("#home-title").textContent(), /As ferramentas que você procura,/,"The landing headline is translated into Brazilian Portuguese");
+    await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "revealing");
+    const revealStyle=await page.locator("#language-transition-layer").evaluate(element => ({
+      transitions:getComputedStyle(element).transitionProperty,
+      durations:getComputedStyle(element).transitionDuration,
+      blur:getComputedStyle(element).backdropFilter
+    }));
+    assert.match(revealStyle.transitions,/backdrop-filter/,"The blur also fades out smoothly");
+    assert.match(revealStyle.durations,/1s/,"The exit fade has its own complete animation window");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
     const languageTransitionElapsed = Date.now() - languageTransitionStarted;
     assert.ok(languageTransitionElapsed >= 4200 && languageTransitionElapsed < 6000, "Language Shift remains readable for approximately 4.5 seconds");
