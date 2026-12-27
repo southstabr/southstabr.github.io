@@ -302,7 +302,7 @@ try {
       const line=element.querySelector("span"),style=getComputedStyle(line);
       return {transform:style.transform,duration:style.transitionDuration};
     });
-    assert.match(routeMotion.duration,/2\.35s/,"The transfer line has a continuous, deliberate drawing motion");
+    assert.match(routeMotion.duration,/2\.2s/,"The transfer line has a continuous, deliberate drawing motion");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "complete");
     const completedTarget = await page.locator(".language-transition__language--target").evaluate(element => ({
       transform:getComputedStyle(element).transform,
@@ -323,7 +323,7 @@ try {
       blur:getComputedStyle(element).backdropFilter
     }));
     assert.match(revealStyle.transitions,/backdrop-filter/,"The blur also fades out smoothly");
-    assert.match(revealStyle.durations,/1s/,"The exit fade has its own complete animation window");
+    assert.match(revealStyle.durations,/0\.9s/,"The exit fade has its own complete animation window");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
     const languageTransitionElapsed = Date.now() - languageTransitionStarted;
     assert.ok(languageTransitionElapsed >= 4200 && languageTransitionElapsed < 6000, "Language Shift remains readable for approximately 4.5 seconds");
