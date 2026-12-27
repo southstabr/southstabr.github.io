@@ -270,26 +270,29 @@ try {
       const rect=element.getBoundingClientRect();
       return {position:getComputedStyle(element).position,width:rect.width,height:rect.height,hidden:element.getAttribute("aria-hidden")};
     });
-    assert.equal(coverGeometry.position,"fixed","Language transition covers the viewport");
-    assert.ok(coverGeometry.width>=360 && coverGeometry.height>=600,"Language transition covers the full visible page");
-    assert.equal(coverGeometry.hidden,"false","Language transition is exposed as an active status");
+    assert.equal(coverGeometry.position,"fixed","Language Shift covers the viewport");
+    assert.ok(coverGeometry.width>=360 && coverGeometry.height>=600,"Language Shift spans the visible page");
+    assert.equal(coverGeometry.hidden,"false","Language Shift is exposed as an active status");
     const coverStyle = await page.locator("#language-transition-layer").evaluate(element => ({
       background:getComputedStyle(element).backgroundColor,
       blur:getComputedStyle(element).backdropFilter,
       message:element.querySelector("[data-transition-message]")?.textContent,
-      brand:element.querySelector(".language-transition__brand")?.textContent
+      brand:element.querySelector(".language-transition__brand")?.textContent,
+      from:element.querySelector("[data-transition-from]")?.textContent,
+      to:element.querySelector("[data-transition-to]")?.textContent
     }));
-    assert.match(coverStyle.background,/^rgb\(/,"The language screen uses a fully opaque background");
-    assert.equal(coverStyle.blur,"none","The previous page is not shown through a blur");
-    assert.equal(coverStyle.message,"Preparando seu idioma","The branded language preparation message is shown");
-    assert.match(coverStyle.brand,/SOUTHSTABR/,"The loading screen carries the product identity");
+    assert.match(coverStyle.background,/^rgba\(/,"The transition veil lets the softened page remain subtly visible");
+    assert.match(coverStyle.blur,/blur\(15px\)/,"The previous page receives a deliberate glass-like blur");
+    assert.equal(coverStyle.message,"Preparando seu idioma","The language preparation message follows the selected locale");
+    assert.match(coverStyle.brand,/SOUTHSTABR/,"The transition retains the product identity");
+    assert.equal(coverStyle.from,"English (Canada)","The transition identifies the current language");
+    assert.equal(coverStyle.to,"Português (Brasil)","The transition identifies the selected language");
+    const softenedPage=await page.locator("#home-title").evaluate(element=>getComputedStyle(element.closest("body > *")).filter);
+    assert.match(softenedPage,/blur\(10px\)/,"The previous page softens behind the transition");
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     assert.match(await page.locator("#home-title").textContent(), /As ferramentas que você procura,/,"The landing headline is translated into Brazilian Portuguese");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
     assert.equal(await page.locator("#language-transition-layer").getAttribute("aria-hidden"),"true","The transition layer leaves after the new language is applied");
-    await page.waitForFunction(() => document.querySelector(".language-transition__sparkles") !== null);
-    assert.equal(await page.locator(".language-transition__sparkles i").count(),6,"A brief star-polish animation follows the language change");
-    await page.waitForFunction(() => document.querySelector(".language-transition__sparkles") === null);
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="es-AR"]').click();
