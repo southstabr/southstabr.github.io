@@ -53,6 +53,7 @@ function profile(accessStatus = "active") {
 async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
+  page.checkoutRequests = [];
   await page.route(apiOrigin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -90,6 +91,7 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
         ]
       };
     } else if (url.pathname === "/checkout/create" && request.method() === "POST") {
+      page.checkoutRequests.push(request.postDataJSON());
       body = { ok:true,status:"awaiting_payment",checkoutUrl:"https://payments.example.test/checkout" };
     } else if (url.pathname === "/auth/logout") {
       status = logoutStatus;
@@ -478,6 +480,8 @@ try {
     await page.locator("#register-submit").click();
     const checkoutRequest=await checkoutRequestPromise;
     assert.equal(checkoutRequest.postDataJSON().planId,"browser-smoke-start","The checkout receives the selected plan UUID, not its name or array position");
+    assert.equal(page.checkoutRequests.length,1,"Exactly one checkout is created by the final account submission, never by plan navigation or confirmation");
+    assert.equal(page.checkoutRequests[0].planId,"browser-smoke-start");
     await page.close();
   }
 
