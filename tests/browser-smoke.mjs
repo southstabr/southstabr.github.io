@@ -402,6 +402,7 @@ try {
       document.querySelector("#language-result-toast")?.dataset.state === "visible"
     );
     await page.locator(".language-switcher-host").evaluate(element => {
+      element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-out");
