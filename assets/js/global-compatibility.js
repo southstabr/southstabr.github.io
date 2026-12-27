@@ -1,11 +1,12 @@
-import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-dashboard-preferences-v1";
+import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-dashboard-preferences-v2";
 import { hubRequest } from "./shared/hub-api.js";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v15";
 
 const pathname = window.location.pathname;
-const product = pathname.startsWith("/dictionary/") ? "dictionary" :
-  pathname.startsWith("/moneta/") ? "moneta" : "hub";
+const declaredProduct = String(document.querySelector('meta[name="application-name"]')?.content || "").trim().toLowerCase();
+const product = pathname.startsWith("/dictionary/") || declaredProduct === "personal dictionary" ? "dictionary" :
+  pathname.startsWith("/moneta/") || declaredProduct === "moneta" ? "moneta" : "hub";
 const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
 let authRouteCheck = null;
 function verifyPublicRoute() {
