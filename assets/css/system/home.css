@@ -4,6 +4,9 @@
   --home-ink:#17221c;--home-muted:#66746b;--home-line:rgba(28,49,37,.13);
   --home-green:#27845f;--home-green-soft:#e5f3eb;--home-blue:#547bd9;
   --home-orange:#dc9361;--home-violet:#8176c9;
+  --preview-bg:#ffffff;--preview-surface:#f3f6f2;--preview-soft:#e9efe9;
+  --preview-ink:#17221c;--preview-muted:#647268;--preview-line:rgba(28,49,37,.13);
+  --preview-shadow:0 24px 58px rgba(23,45,32,.10);
   min-height:100vh;overflow-x:clip;background:var(--home-bg);color:var(--home-ink);
 }
 :root[data-theme="dark"] .home-page {
@@ -11,6 +14,9 @@
   --home-ink:#edf3ed;--home-muted:#adbbb1;--home-line:rgba(222,238,225,.14);
   --home-green:#82c8a0;--home-green-soft:#243d2d;--home-blue:#90a9f1;
   --home-orange:#e6ae83;--home-violet:#b2a9ee;
+  --preview-bg:#141d17;--preview-surface:#1c2921;--preview-soft:#26352b;
+  --preview-ink:#edf3ed;--preview-muted:#b5c2b8;--preview-line:rgba(222,238,225,.14);
+  --preview-shadow:0 28px 68px rgba(0,0,0,.28);
 }
 .home-page .site-header {
   position:sticky;z-index:50;top:0;min-height:78px;display:flex;align-items:center;
@@ -50,34 +56,34 @@
 .home-page .preview-window{
   --pointer-x:68%;--pointer-y:22%;position:relative;isolation:isolate;width:100%;max-width:570px;min-height:490px;
   margin:0 auto;padding:20px 22px 19px;overflow:hidden;border:1px solid rgba(255,255,255,.1);
-  border-radius:20px;background:#18241e;color:#f0f6f0;
-  box-shadow:0 36px 90px rgba(23,45,32,.22),0 4px 12px rgba(23,45,32,.08);
+  border-radius:20px;background:var(--preview-bg);color:var(--preview-ink);
+  box-shadow:var(--preview-shadow);
   transition:transform .3s ease,box-shadow .3s ease;
 }
-.home-page .preview-window:before{position:absolute;z-index:-1;inset:-2px;background:radial-gradient(310px circle at var(--pointer-x) var(--pointer-y),rgba(104,183,142,.17),transparent 70%);content:"";pointer-events:none}
+.home-page .preview-window:before{position:absolute;z-index:-1;inset:-2px;background:radial-gradient(310px circle at var(--pointer-x) var(--pointer-y),color-mix(in srgb,var(--home-green) 12%,transparent),transparent 70%);content:"";pointer-events:none}
 .home-page .preview-window-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.home-page .preview-brand{display:inline-flex;align-items:center;gap:8px;color:#f3f7f3;font-size:9px;font-weight:800;letter-spacing:.13em}
-.home-page .preview-brand-mark{color:#9ad4ae;font-size:19px;line-height:1}
-.home-page .preview-window-label{color:#8ca398;font-size:8px}
+.home-page .preview-brand{display:inline-flex;align-items:center;gap:8px;color:var(--preview-ink);font-size:9px;font-weight:800;letter-spacing:.13em}
+.home-page .preview-brand-mark{color:var(--home-green);font-size:19px;line-height:1}
+.home-page .preview-window-label{color:var(--preview-muted);font-size:8px}
 .home-page .preview-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:27px 0 21px}
-.home-page .preview-overline{margin:0 0 8px;color:#9cc7ad;font-size:8px}
-.home-page .preview-intro h2{margin:0;color:#f3f7f3;font-size:clamp(20px,2.2vw,25px);font-weight:650;line-height:1.15;letter-spacing:-.055em}
-.home-page .preview-intro h2 span{color:#9eb6a5}
-.home-page .preview-spark{margin:4px 4px 0 0;color:#e4b98e;font-size:24px;animation:home-spark 5s ease-in-out infinite}
-.home-page .preview-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border:1px solid rgba(232,243,234,.12);border-radius:10px;background:rgba(7,16,11,.25)}
-.home-page .preview-tab{min-width:0;min-height:37px;padding:0 7px;border:1px solid transparent;border-radius:7px;background:transparent;color:#9fb0a4;font-size:10px;font-weight:650;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease}
-.home-page .preview-tab:hover{color:#f2f6f2;background:rgba(255,255,255,.06)}
-.home-page .preview-tab.is-active,.home-page .preview-tab[aria-selected="true"]{border-color:rgba(159,211,176,.25);background:rgba(133,194,151,.15);color:#eaf6ed}
+.home-page .preview-overline{margin:0 0 8px;color:var(--home-green);font-size:8px}
+.home-page .preview-intro h2{margin:0;color:var(--preview-ink);font-size:clamp(20px,2.2vw,25px);font-weight:650;line-height:1.15;letter-spacing:-.055em}
+.home-page .preview-intro h2 span{color:var(--preview-muted)}
+.home-page .preview-spark{margin:4px 4px 0 0;color:var(--home-orange);font-size:24px;animation:home-spark 5s ease-in-out infinite}
+.home-page .preview-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border:1px solid var(--preview-line);border-radius:10px;background:var(--preview-surface)}
+.home-page .preview-tab{min-width:0;min-height:39px;padding:0 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--preview-muted);font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease}
+.home-page .preview-tab:hover{color:var(--preview-ink);background:var(--preview-soft)}
+.home-page .preview-tab.is-active,.home-page .preview-tab[aria-selected="true"]{border-color:color-mix(in srgb,var(--home-green) 28%,var(--preview-line));background:var(--home-green-soft);color:var(--preview-ink)}
 .home-page .preview-tab:active{transform:scale(.97)}
 .home-page .preview-panels{padding-top:17px}
 .home-page .preview-panel{min-height:265px;animation:home-panel-enter .32s cubic-bezier(.2,.75,.25,1) both}
 .home-page .preview-panel[hidden]{display:none!important}
 .home-page .preview-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}
-.home-page .preview-product-label{color:#b8c8bd;font-size:8px}
+.home-page .preview-product-label{color:var(--preview-muted);font-size:8px}
 .home-page .preview-state{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:7px;letter-spacing:.09em;white-space:nowrap}
 .home-page .preview-state:before{width:5px;height:5px;border-radius:50%;background:currentColor;content:""}
-.home-page .preview-state.available{color:#9bd5ad}
-.home-page .preview-state.developing{color:#e5bd8e}
+.home-page .preview-state.available{color:var(--home-green)}
+.home-page .preview-state.developing{color:var(--home-orange)}
 .home-page .dictionary-sample{display:grid;grid-template-columns:1fr .82fr;gap:13px;padding:16px;border:1px solid rgba(255,255,255,.55);border-radius:12px;background:#f5f7f1;color:#1b2820}
 .home-page .dictionary-word{grid-row:span 2;min-width:0}
 .home-page .sample-caption{display:block;margin-bottom:8px;color:#758379;font-size:7px}
@@ -214,7 +220,7 @@
   .home-page .preview-intro{margin:22px 0 16px}
   .home-page .preview-intro h2{font-size:20px}
   .home-page .preview-tabs{gap:3px;padding:4px}
-  .home-page .preview-tab{min-height:36px;padding-inline:3px;font-size:8px}
+  .home-page .preview-tab{min-height:39px;padding-inline:8px;font-size:11px}
   .home-page .preview-panels{padding-top:14px}
   .home-page .preview-panel{min-height:260px}
   .home-page .preview-product-label{font-size:7px}
@@ -244,7 +250,7 @@
 }
 @media(max-width:360px){
   .home-page .preview-window{padding-inline:10px}
-  .home-page .preview-tab{font-size:7px}
+  .home-page .preview-tab{font-size:11px}
   .home-page .preview-intro h2{font-size:18px}
   .home-page .games-sample{gap:8px}
   .home-page .game-card-stack{margin-left:-8px;transform:scale(.72)}
@@ -314,12 +320,10 @@
   padding-bottom: 66px;
 }
 .home-page .preview-window {
-  border-color: rgba(176, 216, 188, .18);
-  background: linear-gradient(142deg, #1d3025 0%, #18241e 54%, #1d2c2a 100%);
-  box-shadow:
-    0 30px 76px rgba(12, 28, 18, .2),
-    0 1px 0 rgba(231, 247, 234, .055) inset,
-    0 4px 12px rgba(23, 45, 32, .08);
+  border-color: var(--preview-line);
+  background: var(--preview-bg);
+  color: var(--preview-ink);
+  box-shadow: var(--preview-shadow);
 }
 .home-page .home-products {
   position: relative;
@@ -848,4 +852,173 @@ html[data-device-class="handheld"] .home-page .product-tile {
 }
 html[data-device-class="handheld"] .home-page .product-tile h3 {
   margin-top:16px;
+}
+
+
+/* --------------------------------------------------------------------------
+   Adaptive content system
+   ESSENTIAL: product identity, status, selected content and primary actions.
+   SECONDARY: supporting navigation, labels and illustrations that can be
+   reduced when the component itself has insufficient inline space.
+   -------------------------------------------------------------------------- */
+.home-page :where(h1,h2,h3,p,a,button,span) {
+  min-width:0;
+  word-break:normal;
+  overflow-wrap:normal;
+  hyphens:none;
+}
+.home-page .preview-window {
+  container-type:inline-size;
+  container-name:southstar-preview;
+}
+.home-page .home-products {
+  container-type:inline-size;
+  container-name:southstar-products;
+}
+.home-page .preview-tab {
+  min-width:0;
+  white-space:nowrap;
+  word-break:normal;
+  overflow-wrap:normal;
+  hyphens:none;
+}
+.home-page .preview-window-label,
+.home-page .preview-product-label,
+.home-page .preview-state,
+.home-page .tile-status {
+  word-break:normal;
+  overflow-wrap:normal;
+  hyphens:none;
+}
+.home-page .preview-panel-heading {
+  min-width:0;
+  flex-wrap:wrap;
+  gap:8px 14px;
+}
+.home-page .preview-product-label,
+.home-page .preview-state,
+.home-page .tile-status { white-space:nowrap; }
+.home-page .product-tile { min-width:0; }
+.home-page .product-tile h3,
+.home-page .product-tile > p,
+.home-page .preview-intro h2,
+.home-page .dictionary-word > p,
+.home-page .dictionary-context p,
+.home-page .moneta-sample h3,
+.home-page .learning-sample h3,
+.home-page .games-sample h3 {
+  word-break:normal;
+  overflow-wrap:normal;
+  hyphens:none;
+}
+
+/* Compact preview: the two essential tabs remain; secondary labels and
+   illustrations are omitted without removing their product panels or data. */
+.home-page .preview-window[data-content-mode="compact"] .preview-tabs {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.home-page .preview-window[data-content-mode="compact"] [data-content-priority="secondary"] {
+  display:none;
+}
+.home-page .preview-window[data-content-mode="compact"] .preview-tab {
+  min-height:42px;
+  padding-inline:12px;
+  font-size:12px;
+}
+.home-page .preview-window[data-content-mode="compact"] .preview-intro {
+  margin-top:18px;
+  margin-bottom:16px;
+}
+.home-page .preview-window[data-content-mode="compact"] .preview-panel-heading {
+  margin-bottom:12px;
+}
+.home-page .preview-window[data-content-mode="compact"] .dictionary-sample,
+.home-page .preview-window[data-content-mode="compact"] .moneta-sample,
+.home-page .preview-window[data-content-mode="compact"] .learning-sample,
+.home-page .preview-window[data-content-mode="compact"] .games-sample { padding:13px; }
+
+/* Compact directory: only the first two cards are shown. Their heading,
+   status, description and available action remain intact. */
+.home-page .home-products[data-content-mode="compact"] .product-grid {
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  padding:0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.home-page .home-products[data-content-mode="compact"] .product-tile[data-content-priority="secondary"],
+.home-page .home-products[data-content-mode="compact"] .tile-art[data-content-priority="secondary"] { display:none; }
+.home-page .home-products[data-content-mode="compact"] .product-tile[data-content-priority="essential"] {
+  min-height:0;
+  padding:23px 22px 24px;
+  border:1px solid var(--home-line);
+  border-radius:14px;
+  background:var(--home-surface);
+}
+.home-page .home-products[data-content-mode="compact"] .product-tile h3 {
+  margin-top:16px;
+  font-size:clamp(21px,5vw,24px);
+}
+.home-page .home-products[data-content-mode="compact"] .product-tile > p {
+  max-width:none;
+  font-size:14px;
+  line-height:1.72;
+}
+.home-page .home-products[data-content-mode="compact"] .tile-link {
+  margin-top:15px;
+  font-size:12px;
+}
+
+/* Container queries select the visual mode before the observer has completed
+   its first measurement. JavaScript mirrors the decision to hidden and tab
+   state so keyboard and assistive-technology navigation match what is shown. */
+@container southstar-preview (max-width:540px) {
+  .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  [data-content-priority="secondary"] { display:none; }
+  .preview-tab { min-height:42px; padding-inline:12px; font-size:12px; }
+  .preview-intro { margin-top:18px; margin-bottom:16px; }
+  .preview-panel-heading { margin-bottom:12px; }
+  .dictionary-sample,.moneta-sample,.learning-sample,.games-sample { padding:13px; }
+}
+@container southstar-products (max-width:560px) {
+  .product-grid {
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    padding:0;
+    overflow:visible;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  .product-tile[data-content-priority="secondary"],
+  .tile-art[data-content-priority="secondary"] { display:none; }
+  .product-tile[data-content-priority="essential"] {
+    min-height:0;
+    padding:23px 22px 24px;
+    border:1px solid var(--home-line);
+    border-radius:14px;
+    background:var(--home-surface);
+  }
+  .product-tile h3 { margin-top:16px; font-size:clamp(21px,5vw,24px); }
+  .product-tile > p { max-width:none; font-size:14px; line-height:1.72; }
+  .tile-link { margin-top:15px; font-size:12px; }
+}
+@supports not (container-type:inline-size) {
+  @media(max-width:560px) {
+    .home-page .preview-tab[data-content-priority="secondary"],
+    .home-page .tile-art[data-content-priority="secondary"],
+    .home-page .product-tile[data-content-priority="secondary"] { display:none; }
+    .home-page .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .home-page .product-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-page .preview-window:before { display:none; }
+  .home-page .preview-window,
+  .home-page .preview-tabs,
+  .home-page .preview-tab { transition:none; }
 }
