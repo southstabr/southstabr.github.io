@@ -1478,30 +1478,10 @@ html[data-device-class="handheld"] .home-page .product-tile h3 {
 }
 .home-page .learning-steps li {
   display:grid;
-  grid-template-columns:25px minmax(0,1fr);
-  gap:9px;
+  grid-template-columns:minmax(0,1fr);
+  gap:0;
   padding:9px 0;
   border-top:1px solid var(--preview-line);
-}
-.home-page .learning-step-number {
-  display:grid;
-  width:23px;
-  height:23px;
-  place-items:center;
-  border:1px solid var(--preview-line);
-  border-radius:50%;
-  color:var(--preview-muted);
-  font-family:var(--mono);
-  font-size:8px;
-}
-.home-page .learning-steps li.is-complete .learning-step-number {
-  border-color:color-mix(in srgb,var(--home-green) 38%,var(--preview-line));
-  background:var(--home-green-soft);
-  color:var(--home-green);
-}
-.home-page .learning-steps li.is-current .learning-step-number {
-  border-color:var(--home-green);
-  color:var(--home-green);
 }
 .home-page .learning-steps li > div {
   display:grid;
@@ -1607,7 +1587,7 @@ html[data-device-class="handheld"] .home-page .product-tile h3 {
   padding-left:17px;
   border-left:1px solid var(--preview-line);
 }
-.home-page .game-mode-number {
+.home-page .game-mode-label {
   color:var(--home-green);
   font-family:var(--mono);
   font-size:8px;
@@ -1695,5 +1675,25 @@ html[data-device-class="handheld"] .home-page .product-tile h3 {
   html[data-layout-flow="vertical"] .home-page .home-hero,
   html[data-layout-flow="vertical"] .home-page .home-products {
     width:min(calc(100% - 32px),max(760px,84vw)) !important;
+  }
+}
+
+
+/* Let the homepage introduction use the full width of its own grid column. */
+.home-page .hero-copy {
+  width:100%;
+  max-width:none;
+}
+.home-page .hero-copy h1,
+.home-page .hero-description {
+  width:100%;
+  max-width:none;
+}
+@media (max-width:1080px) {
+  .home-page .hero-copy,
+  .home-page .hero-copy h1,
+  .home-page .hero-description {
+    width:100%;
+    max-width:none;
   }
 }
