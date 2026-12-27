@@ -300,6 +300,8 @@ function applyTheme(){
   if(!globalThis.document?.documentElement)return;
   document.documentElement.dataset.theme=theme;
   document.documentElement.style.colorScheme=theme;
+  const themeMeta=document.querySelector('meta[name="theme-color"]');
+  if(themeMeta)themeMeta.content=theme==="dark"?"#09130f":"#f1f2ee";
   updateThemeToggle();
 }
 async function themePreference(method,next){
