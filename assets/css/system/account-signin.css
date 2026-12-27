@@ -1,0 +1,149 @@
+/* Sign-in page: one form, one clear hierarchy. */
+.account-signin-page {
+  min-height:100vh;
+  color-scheme:light;
+  background:var(--ss-canvas);
+  color:var(--ss-ink);
+}
+:root[data-theme="dark"] .account-signin-page { color-scheme:dark; }
+.account-signin-page .access-shell {
+  width:min(calc(100% - 40px),440px);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  margin:0 auto;
+  padding:18px 0 max(18px,env(safe-area-inset-bottom));
+}
+.account-signin-page .access-header {
+  min-height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  padding:0 0 14px;
+  border-bottom:1px solid var(--ss-line);
+}
+.account-signin-page .access-header .brand { font-size:11px; letter-spacing:.12em; }
+.account-signin-page .access-header .brand img { width:25px; height:25px; }
+.account-signin-page .auth-stage {
+  width:100%;
+  max-width:none;
+  flex:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin:0;
+  padding:52px 0;
+}
+.account-signin-page .form-panel {
+  width:100%;
+  max-width:none;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+}
+.account-signin-page .form-panel h1 {
+  margin:0 0 30px;
+  color:var(--ss-ink);
+  font-size:clamp(32px,5vw,38px);
+  font-weight:650;
+  line-height:1.08;
+  letter-spacing:-.06em;
+}
+.account-signin-page form { margin:0; }
+.account-signin-page form > label {
+  display:block;
+  margin:19px 0 8px;
+  color:var(--ss-ink);
+  font-size:12px;
+  font-weight:650;
+}
+.account-signin-page form > label:first-of-type { margin-top:0; }
+.account-signin-page input:not([type="checkbox"]):not([type="radio"]) {
+  width:100%;
+  min-height:52px;
+  padding:13px 14px;
+  border:1px solid var(--ss-line-dark);
+  border-radius:6px;
+  background:var(--ss-paper);
+  color:var(--ss-ink);
+  font:13px/1.5 var(--font);
+  box-shadow:none;
+}
+.account-signin-page input:focus {
+  border-color:var(--ss-accent);
+  outline:3px solid color-mix(in srgb,var(--ss-accent) 16%,transparent);
+  outline-offset:1px;
+}
+.account-signin-page input.is-invalid,
+.account-signin-page [aria-invalid="true"] { border-color:var(--ss-danger); }
+.account-signin-page .submit-button {
+  width:100%;
+  min-height:52px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-top:24px;
+  padding:12px 16px;
+  border:1px solid var(--ss-ink);
+  border-radius:6px;
+  background:var(--ss-ink);
+  color:var(--ss-canvas);
+  font:700 12px/1.5 var(--font);
+  cursor:pointer;
+  text-align:center;
+  box-shadow:none;
+}
+.account-signin-page .submit-button:hover:not(:disabled) {
+  border-color:var(--ss-accent);
+  background:var(--ss-accent);
+  color:var(--ss-canvas);
+}
+.account-signin-page .submit-button:disabled { cursor:wait; opacity:.62; }
+.account-signin-page .form-message {
+  min-height:0;
+  margin:0;
+  color:var(--ss-muted);
+  font-size:12px;
+  line-height:1.6;
+}
+.account-signin-page .form-message:not(:empty) { margin-top:12px; }
+.account-signin-page .account-create-button {
+  width:100%;
+  min-height:49px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-top:12px;
+  padding:11px 16px;
+  border:1px solid var(--ss-line-dark);
+  border-radius:6px;
+  background:transparent;
+  color:var(--ss-ink);
+  font:650 12px/1.5 var(--font);
+  text-decoration:none;
+  transition:border-color .16s ease,background .16s ease,color .16s ease;
+}
+.account-signin-page .account-create-button:hover {
+  border-color:var(--ss-accent);
+  background:var(--ss-accent-soft);
+  color:var(--ss-ink);
+}
+.account-signin-page .service-status {
+  width:100%;
+  margin:14px 0 0;
+  color:var(--ss-muted);
+  font:11px/1.6 var(--font);
+}
+.account-signin-page .service-status[hidden] { display:none !important; }
+.account-signin-page .payment-return { width:min(100%,440px); margin:auto; }
+.account-signin-page .payment-wait-content { width:100%; }
+.account-signin-page .payment-wait-summary span {
+  font:11px/1.5 var(--font);
+  letter-spacing:0;
+}
+@media(max-width:560px) {
+  .account-signin-page .access-shell { width:calc(100% - 36px); }
+  .account-signin-page .auth-stage { padding:38px 0; }
+  .account-signin-page .form-panel h1 { margin-bottom:26px; }
+}
