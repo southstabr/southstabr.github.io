@@ -512,3 +512,42 @@
   }
   .home-page .preview-wrap { width: 100%; }
 }
+
+/* On phones and compact tablet-sized viewports, let the preview follow the
+   introduction vertically instead of squeezing two unrelated columns together.
+   This also covers phones whose browser is requesting the desktop site. */
+@media (max-width: 1080px) {
+  .home-page .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(34px, 5vw, 54px);
+    min-height: 0;
+    padding-top: clamp(48px, 7vw, 76px);
+    padding-bottom: clamp(38px, 5vw, 58px);
+  }
+  .home-page .hero-copy {
+    width: 100%;
+    max-width: 760px;
+  }
+  .home-page .hero-copy h1 {
+    max-width: 760px;
+  }
+  .home-page .hero-description {
+    max-width: 650px;
+  }
+  .home-page .preview-wrap {
+    width: min(760px, 100%);
+    min-width: 0;
+    justify-self: center;
+  }
+  .home-page .preview-window {
+    width: 100%;
+    max-width: none;
+  }
+}
+@media (min-width: 1081px) {
+  .home-page .home-hero {
+    grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr);
+    align-items: center;
+  }
+}
