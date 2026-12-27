@@ -22,7 +22,7 @@
 </script>
 <meta name="theme-color" content="#f1f2ee">
 <meta name="description" content="Sign in to your SOUTHSTAR HUB account.">
-<title>Account access | SOUTHSTABR</title>
+<title>Sign in | SOUTHSTABR</title>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -135,16 +135,10 @@ if(paymentParams.get("payment")==="pending"){
 <a class="back-link" href="/">Back to SOUTHSTAR <span aria-hidden="true">↗</span></a>
 </header>
 
-<div class="service-status" id="service-status" role="status" aria-live="polite"><span class="status-indicator"></span><span id="service-status-text">Your account is ready when you are.</span></div>
+<div class="service-status" id="service-status" role="status" aria-live="polite" hidden><span class="status-indicator"></span><span id="service-status-text"></span></div>
 <section class="auth-stage" id="signin-view" aria-labelledby="signin-title">
-<div class="stage-copy">
-<div class="stage-index">ACCOUNT / SIGN IN</div>
-<h2 id="signin-title">Your space<br><span>is waiting.</span></h2>
-<p>Sign in with your username and password. No email address is needed.</p>
-<a class="stage-link" href="/register/">New to SOUTHSTAR? Create an account <span>↗</span></a>
-</div>
 <div class="form-panel">
-<div class="panel-topline"><span>ACCOUNT ACCESS</span><span>SECURE SESSION</span></div>
+<h1 id="signin-title">Sign in</h1>
 <form id="signin-form" novalidate>
 <label for="signin-username">Username</label>
 <input id="signin-username" name="username" type="text" autocomplete="username" maxlength="50" placeholder="Your username" aria-describedby="signin-message">
@@ -153,7 +147,7 @@ if(paymentParams.get("payment")==="pending"){
 <button class="submit-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
 <p class="form-message" id="signin-message" role="status" aria-live="polite"></p>
 </form>
-<div class="panel-note"><span>PRIVATE ACCOUNT</span><span>NO EMAIL REQUIRED</span></div>
+<a class="account-create-button" href="/register/">Create an account <span aria-hidden="true">→</span></a>
 </div>
 </section>
 <section class="payment-return" id="payment-return" hidden aria-live="polite">
@@ -178,11 +172,6 @@ if(paymentParams.get("payment")==="pending"){
 <div class="payment-state" id="payment-state" role="status" aria-live="polite"><span class="state-dot"></span><span id="payment-state-text">Connecting to the payment service…</span></div>
 <a id="retry-link" class="stage-link" href="/register/" hidden>Start a new payment <span>↗</span></a>
 </div>
-</section>
-<footer class="access-footer">
-<a class="footer-brand" href="/"><img src="../assets/brand/star.svg" alt="" width="22" height="22"><span>SOUTHSTABR</span></a>
-<span>Independent software projects.</span><span>© <span id="year">2026</span></span>
-</footer>
-</main>
+</section></main>
 </body>
 </html>
