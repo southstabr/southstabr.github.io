@@ -517,11 +517,16 @@
 .access-page .register-panel .plan-card[data-plan-code="family-ultimate-monthly"] .plan-art { transform:scale(1.08); }
 .access-page .family-energy-trail { position:absolute; z-index:3; inset:0; display:block; overflow:hidden; border-radius:inherit; pointer-events:none; }
 .access-page .family-energy-trail[hidden] { display:none !important; }
-.access-page .family-energy-trail i { position:absolute; top:0; left:0; display:block; width:8px; height:8px; border-radius:50%; background:radial-gradient(circle,#fff9de 0 18%,#f0c879 38%,rgba(235,165,80,0) 72%); box-shadow:0 0 7px 3px rgba(242,189,103,.64),0 0 17px 6px rgba(238,147,65,.28); offset-path:inset(4px round 15px); offset-rotate:auto; offset-distance:0%; animation:family-flame-orbit 2.5s steps(100,end) infinite; }
+.access-page .family-energy-trail i { position:absolute; top:4px; left:4px; display:block; width:8px; height:8px; border-radius:50%; background:radial-gradient(circle,#fff9de 0 18%,#f0c879 38%,rgba(235,165,80,0) 72%); box-shadow:0 0 7px 3px rgba(242,189,103,.64),0 0 17px 6px rgba(238,147,65,.28); transform-origin:50% 50%; animation:family-flame-orbit 2.5s steps(100,end) infinite; }
 .access-page .family-energy-trail i::after { content:""; position:absolute; top:2px; right:4px; width:27px; height:4px; border-radius:99px; background:linear-gradient(90deg,rgba(235,146,61,0),rgba(255,217,146,.65),rgba(255,255,231,.9)); filter:blur(1.8px); transform:rotate(-8deg); transform-origin:right center; }
-.access-page .family-energy-trail i:nth-child(2) { animation-delay:-.83s; opacity:.8; transform:scale(.8); }
-.access-page .family-energy-trail i:nth-child(3) { animation-delay:-1.66s; opacity:.65; transform:scale(.65); }
-@keyframes family-flame-orbit { from { offset-distance:0%; } to { offset-distance:100%; } }
+.access-page .family-energy-trail i:nth-child(2) { animation-delay:-.83s; opacity:.8; scale:.8; }
+.access-page .family-energy-trail i:nth-child(3) { animation-delay:-1.66s; opacity:.65; scale:.65; }
+@keyframes family-flame-orbit {
+  0%,100% { top:4px; left:4px; transform:rotate(0deg); }
+  25% { top:4px; left:calc(100% - 12px); transform:rotate(90deg); }
+  50% { top:calc(100% - 12px); left:calc(100% - 12px); transform:rotate(180deg); }
+  75% { top:calc(100% - 12px); left:4px; transform:rotate(270deg); }
+}
 .access-page .registration-step-actions { display:flex; align-items:center; justify-content:space-between; gap:24px; margin-top:22px; padding-top:18px; border-top:1px solid var(--ss-line); }
 .access-page .registration-step-actions p { max-width:520px; margin:0; color:var(--ss-muted); font-size:11px; line-height:1.7; }
 .access-page .register-panel .continue-plan-button { width:auto; min-width:245px; max-width:none; margin:0; }
