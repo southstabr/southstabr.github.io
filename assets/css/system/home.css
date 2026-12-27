@@ -1248,7 +1248,7 @@ html[data-device-class="handheld"] .home-page .product-tile h3 {
   font-size:10px;
   line-height:1.65;
 }
-.home-page .dictionary-related { margin-top:15px; }
+.home-page .dictionary-related { margin-top:15px; padding:0; border:0; }
 .home-page .dictionary-related .sample-caption { margin-bottom:5px; }
 .home-page .dictionary-workspace {
   display:flex;
