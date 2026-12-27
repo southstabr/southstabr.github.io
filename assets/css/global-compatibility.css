@@ -312,6 +312,10 @@ html[data-auth-route-pending="true"] body {
 }
 
 
+/* Theme-specific veil colours stay fully opaque as well. */
+:root[data-theme="light"] #language-transition-layer {background:#122018!important;color:#edf5ee}
+:root[data-theme="dark"] #language-transition-layer {background:#09130f!important;color:#edf5ee}
+
 /* Opaque, branded language preparation screen. The previous page is never visible through it. */
 #language-transition-layer {
   position:fixed;
