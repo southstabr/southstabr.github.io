@@ -411,19 +411,48 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   position:absolute;
   top:50%;
   left:0;
-  width:5px;
-  height:5px;
+  width:6px;
+  height:6px;
   border-radius:50%;
-  background:#6f9a76;
-  box-shadow:0 0 0 4px rgba(111,154,118,.12);
-  transform:translateY(-50%);
+  opacity:0;
+  background:#8ab891;
+  box-shadow:0 0 0 4px rgba(111,154,118,.10),0 0 12px rgba(111,154,118,.48);
+  transform:translate(-50%,-50%);
 }
 #language-transition-layer[data-state="covering"] .language-transition__route span {
-  animation:language-shift-route .72s cubic-bezier(.22,.72,.18,1) both;
+  animation:language-shift-particle 1.12s cubic-bezier(.45,.05,.55,.95) infinite;
 }
-#language-transition-layer[data-state="complete"] .language-transition__route span {
-  left:calc(100% - 5px);
-  transition:left .18s ease;
+#language-transition-layer[data-state="covering"] .language-transition__route span:nth-child(2) {animation-delay:-.37s}
+#language-transition-layer[data-state="covering"] .language-transition__route span:nth-child(3) {animation-delay:-.74s}
+#language-transition-layer[data-state="complete"] .language-transition__route span,
+#language-transition-layer[data-state="failed"] .language-transition__route span {
+  animation:none;
+  opacity:0;
+}
+#language-transition-layer[data-state="complete"] .language-transition__language--target {
+  border-color:rgba(91,139,101,.72);
+  background:rgba(224,239,225,.88);
+  box-shadow:0 0 0 1px rgba(111,154,118,.10),0 0 28px rgba(111,154,118,.20),0 12px 30px rgba(35,75,43,.08);
+  transform:translateY(-3px) scale(1.035);
+}
+#language-transition-layer[data-state="failed"] .language-transition__language--target {
+  border-color:rgba(177,119,91,.55);
+  background:rgba(244,231,222,.62);
+  box-shadow:0 0 22px rgba(177,119,91,.12);
+}
+#language-transition-layer[data-state="failed"] .language-transition__message {color:#a45d42}
+:root[data-theme="dark"] #language-transition-layer[data-state="complete"] .language-transition__language--target {
+  border-color:rgba(133,184,143,.72);
+  background:rgba(117,165,126,.17);
+  box-shadow:0 0 0 1px rgba(133,184,143,.12),0 0 30px rgba(117,165,126,.18),0 12px 30px rgba(0,0,0,.12);
+}
+:root[data-theme="dark"] #language-transition-layer[data-state="failed"] .language-transition__language--target {
+  border-color:rgba(208,143,111,.52);
+  background:rgba(177,119,91,.10);
+}
+:root[data-theme="dark"] #language-transition-layer[data-state="failed"] .language-transition__message {color:#d49b7f}
+.language-transition__language--target {
+  transition:transform .72s cubic-bezier(.2,.8,.2,1),border-color .72s ease,background .72s ease,box-shadow .72s ease;
 }
 .language-transition__message {
   margin:0;
@@ -433,9 +462,11 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   text-align:center;
 }
 :root[data-theme="dark"] .language-transition__message {color:#a9b9ad}
-@keyframes language-shift-route {
-  from {left:0}
-  to {left:calc(100% - 5px)}
+@keyframes language-shift-particle {
+  0% {left:0;opacity:0;transform:translate(-50%,-50%) scale(.55)}
+  12% {opacity:1}
+  78% {opacity:.92}
+  100% {left:100%;opacity:0;transform:translate(-50%,-50%) scale(1.12)}
 }
 @media(max-width:520px) {
   #language-transition-layer {padding:18px}
@@ -452,7 +483,7 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   #language-transition-layer[data-state="complete"],
   #language-transition-layer[data-state="revealing"],
   .language-transition__panel {transition-duration:.01ms}
-  #language-transition-layer[data-state="covering"] .language-transition__route span {animation:none;left:calc(100% - 5px)}
+  #language-transition-layer[data-state="covering"] .language-transition__route span {animation:none;opacity:0}
 }
 /* Theme transitions fade the page out, then change the canvas and reveal
    the page together. Keyframes keep opacity interpolation explicit. */
@@ -489,7 +520,7 @@ html[data-theme-transition="background-and-fade-in"] body {
   #language-transition-layer[data-state="covering"],
   #language-transition-layer[data-state="complete"],
   #language-transition-layer[data-state="revealing"] {transition-duration:.01ms}
-  .language-transition__route span {animation:none!important}
+  .language-transition__route span {animation:none!important;opacity:0!important}
   html[data-theme-transition="fade-out"] body > :not(#language-transition-layer),
   html[data-theme-transition="background-and-fade-in"] body > :not(#language-transition-layer) {animation-duration:.01ms!important}
   html[data-theme-transition="background-and-fade-in"],
