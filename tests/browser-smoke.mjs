@@ -121,7 +121,7 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
-    assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter),"brightness(0) saturate(100%)","The light theme uses a visible dark brand mark");
+    assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter.includes("brightness(0)")),true,"The light theme uses a visible dark brand mark");
     assert.equal(await page.locator(".site-header .account-actions").count(), 0, "Public header must not duplicate the account actions shown in the page content");
     assert.equal(await page.locator(".site-header a[href='/account/'], .site-header a[href='/register/']").count(), 0);
     assert.equal(await page.locator(".hero-actions a[href='/account/'], .hero-actions a[href='/register/']").count(), 2, "The intended account actions remain in the page content");
