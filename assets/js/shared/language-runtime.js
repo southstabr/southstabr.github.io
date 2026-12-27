@@ -573,9 +573,9 @@ async function animateThemeChange(next) {
   themeTransitionLocked=true;
   const root=document.documentElement;
   const reducedMotion=Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-  const fadeOutDuration=reducedMotion?12:360;
-  const backgroundDuration=reducedMotion?12:720;
-  const fadeInDuration=reducedMotion?12:420;
+  const fadeOutDuration=reducedMotion?12:760;
+  const backgroundDuration=reducedMotion?12:200;
+  const fadeInDuration=reducedMotion?12:520;
   const contentLayers=Array.from(document.body.children).filter(element=>element.id!=="language-transition-layer");
   // Preserve intentional translucency in page-level surfaces while using
   // their opacity as a single composited fade for all text and controls.
