@@ -26,7 +26,7 @@ function ensureLanguageTransitionLayer() {
   layer.setAttribute("role", "status");
   layer.setAttribute("aria-live", "polite");
   layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML = '<span class="language-transition__spinner" aria-hidden="true"></span><span class="language-transition__screen-reader" data-no-translate>Updating language</span>';
+  layer.innerHTML = '<div class="language-transition__panel"><div class="language-transition__brand"><span class="language-transition__brand-star" aria-hidden="true">✳</span><span>SOUTHSTABR</span></div><div class="language-transition__visual" aria-hidden="true"><span class="language-transition__orbit language-transition__orbit--one"></span><span class="language-transition__orbit language-transition__orbit--two"></span><span class="language-transition__core">✦</span></div><p class="language-transition__eyebrow" data-transition-step>PERSONALISING YOUR SPACE</p><p class="language-transition__message" data-transition-message>Preparing your language</p><p class="language-transition__detail" data-transition-detail>Getting everything ready for you.</p><div class="language-transition__progress" aria-hidden="true"><span></span></div><p class="language-transition__complete" data-transition-complete>Ready</p></div>';
   document.body.append(layer);
   languageTransitionLayer = layer;
   return layer;
@@ -38,14 +38,37 @@ function waitForFrame() {
 function waitForTransition(milliseconds) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
+function transitionCopy(next) {
+  return ({
+    "pt-BR": {step:"PERSONALIZANDO SEU ESPAÇO",message:"Preparando seu idioma",detail:"Estamos ajustando tudo às suas preferências.",complete:"Tudo pronto"},
+    "es-AR": {step:"PERSONALIZANDO TU ESPACIO",message:"Preparando tu idioma",detail:"Estamos ajustando todo a tus preferencias.",complete:"Todo listo"},
+    "en-CA": {step:"PERSONALISING YOUR SPACE",message:"Preparing your language",detail:"Getting everything ready for you.",complete:"All set"}
+  })[next] || {step:"SOUTHSTABR",message:"Preparing your language",detail:"Getting everything ready for you.",complete:"Ready"};
+}
+function showLanguageSparkles() {
+  const sparkles = document.createElement("div");
+  sparkles.className = "language-transition__sparkles";
+  sparkles.setAttribute("aria-hidden", "true");
+  sparkles.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>';
+  document.body.append(sparkles);
+  window.setTimeout(() => sparkles.remove(), 1050);
+}
 
 async function applyLanguageWithTransition(next) {
   if (next === locale) return true;
   const token = ++languageTransitionToken;
   const layer = ensureLanguageTransitionLayer();
+  const copy = transitionCopy(next);
   const reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
-  const coverDuration = reducedMotion ? 24 : 190;
-  const revealDuration = reducedMotion ? 24 : 190;
+  const duration = reducedMotion ? 30 : 260;
+  const message = layer.querySelector("[data-transition-message]");
+  const detail = layer.querySelector("[data-transition-detail]");
+  const step = layer.querySelector("[data-transition-step]");
+  const complete = layer.querySelector("[data-transition-complete]");
+  if (message) message.textContent = copy.message;
+  if (detail) detail.textContent = copy.detail;
+  if (step) step.textContent = copy.step;
+  if (complete) complete.textContent = copy.complete;
 
   document.documentElement.dataset.languageTransition = "active";
   document.body.setAttribute("aria-busy", "true");
@@ -54,7 +77,7 @@ async function applyLanguageWithTransition(next) {
   try {
     await waitForFrame();
     await waitForFrame();
-    await waitForTransition(coverDuration);
+    await waitForTransition(duration);
     if (token !== languageTransitionToken) return false;
 
     locale = next;
@@ -62,23 +85,24 @@ async function applyLanguageWithTransition(next) {
     publishLanguageChange();
     await waitForFrame();
     await waitForFrame();
-    await waitForTransition(reducedMotion ? 16 : 70);
     if (token !== languageTransitionToken) return false;
 
+    layer.dataset.state = "complete";
+    await waitForTransition(reducedMotion ? 35 : 360);
+    if (token !== languageTransitionToken) return false;
     layer.dataset.state = "revealing";
-    await waitForTransition(revealDuration);
+    await waitForTransition(reducedMotion ? 20 : 280);
     return token === languageTransitionToken;
   } finally {
-    // Only the newest requested locale may release the cover.
     if (token === languageTransitionToken) {
       layer.dataset.state = "idle";
       layer.setAttribute("aria-hidden", "true");
       document.body.removeAttribute("aria-busy");
       delete document.documentElement.dataset.languageTransition;
+      if (!reducedMotion) showLanguageSparkles();
     }
   }
 }
-
 
 export function normaliseLanguage(value) {
   const raw = String(value || "").trim().replaceAll("_", "-").toLowerCase();
@@ -453,13 +477,53 @@ function publishLanguageChange() {
     window.dispatchEvent(new CustomEvent("southstar:languagechange", { detail: { language: locale } }));
   }
 }
+let themeTransitionToken = 0;
+let themeTransitionLocked = false;
+function blockThemeTransitionInput(event) {
+  if (!themeTransitionLocked) return;
+  if (event.type === "keydown" && !["Enter"," ","Spacebar","Escape","Tab"].includes(event.key)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
 export async function setTheme(value){
-  const next=normaliseTheme(value);if(!next)throw new TypeError("Unsupported SOUTHSTAR theme.");
-  themeVersion++;theme=next;applyTheme();
-  if(globalThis.window&&typeof CustomEvent==="function")window.dispatchEvent(new CustomEvent("southstar:themechange",{detail:{theme}}));
-  if(signedIn===true)return saveRemoteTheme();
-  if(signedIn===false)persistLocalTheme(next);
-  return true;
+  const next=normaliseTheme(value);
+  if(!next)throw new TypeError("Unsupported SOUTHSTAR theme.");
+  if(next===theme)return true;
+  if(themeTransitionLocked)return false;
+  const token=++themeTransitionToken;
+  themeTransitionLocked=true;
+  const root=document.documentElement;
+  const reducedMotion=Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+  const firstPhase=reducedMotion?20:750;
+  const secondPhase=reducedMotion?20:750;
+  root.dataset.themeTransition="content";
+  document.body.setAttribute("aria-busy","true");
+  document.addEventListener("click",blockThemeTransitionInput,true);
+  document.addEventListener("keydown",blockThemeTransitionInput,true);
+  try{
+    themeVersion++;
+    theme=next;
+    applyTheme();
+    if(globalThis.window&&typeof CustomEvent==="function")window.dispatchEvent(new CustomEvent("southstar:themechange",{detail:{theme}}));
+    await waitForFrame();
+    await waitForFrame();
+    await waitForTransition(firstPhase);
+    if(token!==themeTransitionToken)return false;
+    root.dataset.themeTransition="background";
+    await waitForTransition(secondPhase);
+    if(token!==themeTransitionToken)return false;
+    if(signedIn===true)return await saveRemoteTheme();
+    if(signedIn===false)persistLocalTheme(next);
+    return true;
+  }finally{
+    if(token===themeTransitionToken){
+      delete root.dataset.themeTransition;
+      document.body.removeAttribute("aria-busy");
+      themeTransitionLocked=false;
+      document.removeEventListener("click",blockThemeTransitionInput,true);
+      document.removeEventListener("keydown",blockThemeTransitionInput,true);
+    }
+  }
 }
 export async function setLanguage(value) {
   const next = normaliseLanguage(value);
