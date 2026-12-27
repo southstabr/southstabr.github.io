@@ -602,3 +602,23 @@
   .home-page .preview-tab {font-size:10px}
   .home-page .dictionary-word>p,.home-page .dictionary-context p {font-size:11px}
 }
+
+
+/* Device-based home header sizing also applies when a phone requests desktop mode. */
+html[data-device-class="handheld"] .home-page .site-header {
+  min-height:0;
+  padding:13px 17px;
+  gap:8px;
+}
+html[data-device-class="handheld"] .home-page .brand {
+  flex:0 0 auto;
+  margin-right:auto;
+  font-size:10px;
+}
+html[data-device-class="handheld"] .home-page .brand img {
+  width:24px;
+  height:24px;
+}
+html[data-device-class="handheld"] .home-page .site-header>.language-switcher-host {
+  flex:0 0 auto;
+}
