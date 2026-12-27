@@ -12,7 +12,8 @@
   color: #111817;
   font: 700 .9rem/1.4 var(--font, system-ui, sans-serif);
 }
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus-visible { transform: translateY(0); }
+.skip-link:focus:not(:focus-visible) { transform: translateY(-160%); }
 
 /* GLOBAL DISPLAY COMPATIBILITY SYSTEM
    Shared by every first-party SOUTHSTABR HUB route.
