@@ -8,7 +8,7 @@ let selectedIndex = -1;
 let isTransitioning = false;
 let transitionTimers = [];
 
-const TRANSITION = Object.freeze({ exit: 280, comet: 900, complete: 1270 });
+const TRANSITION = Object.freeze({ exit: 320, comet: 900, complete: 1500 });
 const PLAN_ART = Object.freeze({
   "essential-monthly": "/assets/plans/essential.svg",
   "start-monthly": "/assets/plans/start.svg",
