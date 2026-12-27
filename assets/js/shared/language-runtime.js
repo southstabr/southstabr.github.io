@@ -35,8 +35,6 @@ function ensureLanguageTransitionLayer() {
   layer.id = "language-transition-layer";
   layer.dataset.state = "idle";
   layer.setAttribute("data-no-translate", "");
-  layer.setAttribute("role", "status");
-  layer.setAttribute("aria-live", "polite");
   layer.setAttribute("aria-hidden", "true");
   layer.innerHTML = '<div class="language-transition__panel"><div class="language-transition__exchange"><div class="language-transition__language language-transition__language--from" data-transition-from>English (Canada)</div><div class="language-transition__route" aria-hidden="true"><span></span></div><div class="language-transition__language language-transition__language--target" data-transition-to>Português (Brasil)</div></div><p class="language-transition__message" data-transition-message>Changing language</p></div>';
   document.body.append(layer);
