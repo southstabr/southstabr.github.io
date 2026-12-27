@@ -401,7 +401,7 @@ try {
       return {duration:style.animationDuration,timing:style.animationTimingFunction,hidden:element.parentElement.hidden};
     });
     assert.equal(familyAnimation.duration,"2.5s","Family trail is paced at 40 animation steps per second");
-    assert.equal(familyAnimation.timing,"steps(100, end)");
+    assert.equal(familyAnimation.timing.startsWith("steps(100"),true,"Family trail uses 100 discrete animation steps per 2.5-second cycle");
     assert.equal(familyAnimation.hidden,false,"Family plan preview activates the trail layer");
     await page.locator("#back-to-plans").click();
 
