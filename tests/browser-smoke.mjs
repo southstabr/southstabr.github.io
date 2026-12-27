@@ -154,6 +154,62 @@ try {
     await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
     await page.waitForFunction(() => window.scrollY === 0, {timeout:3000});
     assert.equal(await page.locator(".home-hero").isVisible(), true, "Visitors can return to the top after exploring products");
+
+    // The homepage should use the available width at phone, tablet and desktop sizes.
+    for (const width of [360, 691, 980, 1280, 1920]) {
+      await page.setViewportSize({width,height:900});
+      const dimensions = await page.evaluate(() => {
+        const rect = selector => {
+          const element = document.querySelector(selector);
+          const box = element.getBoundingClientRect();
+          return {left:box.left,right:box.right,width:box.width};
+        };
+        return {
+          viewport:document.documentElement.clientWidth,
+          documentWidth:document.documentElement.scrollWidth,
+          hero:rect(".home-hero"),
+          products:rect(".home-products"),
+          preview:rect(".preview-window")
+        };
+      });
+      assert.equal(dimensions.documentWidth <= dimensions.viewport + 1, true, `Homepage has no horizontal overflow at ${width}px`);
+      assert.equal(dimensions.hero.left >= -1 && dimensions.hero.right <= dimensions.viewport + 1, true, `Hero stays inside the viewport at ${width}px`);
+      assert.equal(dimensions.products.left >= -1 && dimensions.products.right <= dimensions.viewport + 1, true, `Product directory stays inside the viewport at ${width}px`);
+      assert.equal(dimensions.hero.width / dimensions.viewport >= .8, true, `Hero uses the available width at ${width}px`);
+      assert.equal(dimensions.products.width / dimensions.viewport >= .8, true, `Product directory uses the available width at ${width}px`);
+      assert.equal(dimensions.preview.width <= dimensions.hero.width + 1, true, `Preview stays inside the hero at ${width}px`);
+    }
+    await page.setViewportSize({width:1280,height:900});
+
+    // A pinch-zoom scale change must not recalculate the adaptive layout profile.
+    const pinchResult = await page.evaluate(() => {
+      const visual = window.visualViewport;
+      if (!visual) return {supported:false};
+      const originalScale = Number(visual.scale) || 1;
+      const before = {
+        profile:document.documentElement.dataset.viewportProfile,
+        deviceClass:document.documentElement.dataset.deviceClass,
+        browserMode:document.documentElement.dataset.mobileBrowserMode,
+        effectiveWidth:document.documentElement.style.getPropertyValue("--adaptive-effective-width")
+      };
+      try {
+        Object.defineProperty(visual,"scale",{configurable:true,value:originalScale * 1.6});
+        window.dispatchEvent(new Event("resize"));
+        const during = {
+          profile:document.documentElement.dataset.viewportProfile,
+          deviceClass:document.documentElement.dataset.deviceClass,
+          browserMode:document.documentElement.dataset.mobileBrowserMode,
+          effectiveWidth:document.documentElement.style.getPropertyValue("--adaptive-effective-width")
+        };
+        return {supported:true,before,during};
+      } finally {
+        delete visual.scale;
+        window.dispatchEvent(new Event("resize"));
+      }
+    });
+    if (pinchResult.supported) {
+      assert.deepEqual(pinchResult.during,pinchResult.before,"Pinch zoom does not trigger a responsive profile recalculation");
+    }
     await page.locator("[data-preview-tab=dictionary]").click();
     assert.equal(await page.locator(".product-tile").count(), 4, "Every product has a purpose and a visible development state");
     assert.equal(await page.locator(".product-tile-dictionary a[href='/dictionary/']").count(), 1, "The available dictionary remains directly accessible");
