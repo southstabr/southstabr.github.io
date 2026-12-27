@@ -26,20 +26,19 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) verifyPublicRoute();
 });
 
-// Classify the usable viewport without blocking small screens or browser zoom.
+// Classify the layout viewport, not the magnified visual viewport.
+// Pinch zoom changes visualViewport dimensions; it must never change the page layout profile.
 const coarsePointerQuery = window.matchMedia?.("(pointer: coarse)") || null;
 let previousViewportProfile = "";
 
 function updateAdaptiveProfile() {
   const root = document.documentElement;
   const layoutWidth = Math.max(1, Math.round(root.clientWidth || window.innerWidth || 1));
-  const layoutHeight = Math.max(1, Math.round(window.visualViewport?.height || window.innerHeight || root.clientHeight || 1));
+  const layoutHeight = Math.max(1, Math.round(window.innerHeight || root.clientHeight || 1));
   const screenWidth = Math.max(1, Math.round(window.screen?.width || layoutWidth));
   const screenHeight = Math.max(1, Math.round(window.screen?.height || layoutHeight));
   const shortEdge = Math.min(screenWidth, screenHeight);
-  const visualWidth = Math.max(1, Math.round(window.visualViewport?.width || layoutWidth));
-  const effectiveWidth = Math.min(layoutWidth, visualWidth, screenWidth);
-  const viewportScale = Number(window.visualViewport?.scale || 1);
+  const effectiveWidth = Math.min(layoutWidth, screenWidth);
   const touchPoints = Number(navigator.maxTouchPoints || 0);
   const touch = Boolean(coarsePointerQuery?.matches || touchPoints > 0);
   const userAgent = String(navigator.userAgent || "");
@@ -57,7 +56,7 @@ function updateAdaptiveProfile() {
   const mobileBrowserMode = handheld && layoutWidth > screenWidth * 1.25 ? "desktop-requested" : "standard";
   const inputMode = touch ? "touch" : "pointer";
   const orientation = landscape ? "landscape" : "portrait";
-  const state = {profile,deviceClass,mobileBrowserMode,inputMode,orientation,effectiveWidth,layoutWidth,screenWidth,visualWidth,viewportScale};
+  const state = {profile,deviceClass,mobileBrowserMode,inputMode,orientation,effectiveWidth,layoutWidth,screenWidth};
   const serialised = JSON.stringify(state);
 
   root.dataset.viewportProfile = profile;
@@ -65,7 +64,6 @@ function updateAdaptiveProfile() {
   root.dataset.mobileBrowserMode = mobileBrowserMode;
   root.dataset.inputMode = inputMode;
   root.dataset.viewportOrientation = orientation;
-  root.dataset.viewportScale = String(viewportScale);
   root.style.setProperty("--adaptive-effective-width", effectiveWidth + "px");
 
   if (serialised !== previousViewportProfile) {
@@ -83,6 +81,5 @@ void languageReady.then(scheduleAdaptiveProfile);
 window.addEventListener("resize",scheduleAdaptiveProfile,{passive:true});
 window.addEventListener("orientationchange",scheduleAdaptiveProfile,{passive:true});
 window.addEventListener("southstar:languagechange",scheduleAdaptiveProfile);
-window.visualViewport?.addEventListener("resize",scheduleAdaptiveProfile,{passive:true});
 window.screen?.orientation?.addEventListener?.("change",scheduleAdaptiveProfile);
 coarsePointerQuery?.addEventListener?.("change",scheduleAdaptiveProfile);
