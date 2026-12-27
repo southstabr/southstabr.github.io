@@ -205,9 +205,9 @@ try {
       assert.equal(dimensions.preview.width <= dimensions.hero.width + 1, true, `Preview stays inside the hero at ${width}px`);
       const columns = await page.locator(".home-hero").evaluate(element => getComputedStyle(element).gridTemplateColumns);
       if (width <= 1080) {
-        assert.equal(columns.trim().split(/\\s+/).length, 1, `Preview stacks below the introduction at ${width}px`);
+        assert.equal(columns.trim().split(/\s+/).length, 1, `Preview stacks below the introduction at ${width}px`);
       } else {
-        assert.equal(columns.trim().split(/\\s+/).length, 2, `Hero uses two columns on wide screens at ${width}px`);
+        assert.equal(columns.trim().split(/\s+/).length, 2, `Hero uses two columns on wide screens at ${width}px`);
       }
     }
     await page.setViewportSize({width:1280,height:900});
