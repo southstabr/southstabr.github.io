@@ -278,8 +278,12 @@ async function preference(method, next) {
   const options = {method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
   if (method === "PUT") options.body = JSON.stringify({language:next});
   let response;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),2400);
+  options.signal=controller.signal;
   try { response = await fetch(API+"/preferences/language",options); }
   catch { throw new Error("SOUTHSTAR account preferences are temporarily unavailable."); }
+  finally { clearTimeout(timer); }
   let data = {};
   try { data = await response.json(); } catch {}
   if (response.status === 401) return {authenticated:false};
@@ -302,7 +306,12 @@ async function themePreference(method,next){
   const options={method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
   if(method==="PUT")options.body=JSON.stringify({theme:next});
   let response;
-  try{response=await fetch(API+"/preferences/theme",options);}catch{throw new Error("SOUTHSTAR account preferences are temporarily unavailable.");}
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),2400);
+  options.signal=controller.signal;
+  try{response=await fetch(API+"/preferences/theme",options);}
+  catch{throw new Error("SOUTHSTAR account preferences are temporarily unavailable.");}
+  finally{clearTimeout(timer);}
   let data={};try{data=await response.json();}catch{}
   if(response.status===401)return {authenticated:false};
   if(!response.ok)throw new Error(data.message||"The theme preference could not be saved.");
@@ -638,7 +647,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
   const cachedTheme=readLocalTheme();
   theme=cachedTheme||"light";
   applyTheme();
-  const themeWasPending=document.documentElement.hasAttribute("data-theme-pending");
+  
   const runtime = {
     ready: Promise.resolve(),
     getLanguage: () => locale,
@@ -709,7 +718,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
           persistLocalTheme(theme);
           if(!accountThemeError)await saveRemoteTheme();
         }else if(accountTheme){
-          if(themeWasPending){
+          if(document.documentElement.hasAttribute("data-theme-pending")){
             theme=accountTheme;
             applyTheme();
           }else if(theme!==accountTheme){
