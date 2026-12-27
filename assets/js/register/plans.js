@@ -1,5 +1,5 @@
-import { hubRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v4";
-import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v4";
+import { hubRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v5";
+import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v5";
 
 let selectedPlanId = "";
 let selectedPlan = null;
@@ -8,7 +8,7 @@ let selectedIndex = -1;
 let isTransitioning = false;
 let transitionTimers = [];
 
-const TRANSITION = Object.freeze({ update: 300, complete: 1120 });
+const TRANSITION = Object.freeze({ update: 420, complete: 1450 });
 const PLAN_ART = Object.freeze({
   "essential-monthly": "/assets/plans/essential.svg",
   "start-monthly": "/assets/plans/start.svg",
