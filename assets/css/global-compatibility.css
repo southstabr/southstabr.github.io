@@ -489,11 +489,7 @@ html[data-theme-transition="background-and-fade-in"] body {
   #language-transition-layer[data-state="covering"],
   #language-transition-layer[data-state="complete"],
   #language-transition-layer[data-state="revealing"] {transition-duration:.01ms}
-  .language-transition__brand-star,
-  .language-transition__orbit,
-  .language-transition__core,
-  .language-transition__progress span,
-  .language-transition__sparkles i {animation:none!important}
+  .language-transition__route span {animation:none!important}
   html[data-theme-transition="fade-out"] body > :not(#language-transition-layer),
   html[data-theme-transition="background-and-fade-in"] body > :not(#language-transition-layer) {animation-duration:.01ms!important}
   html[data-theme-transition="background-and-fade-in"],
