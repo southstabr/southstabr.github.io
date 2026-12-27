@@ -90,7 +90,9 @@ function updateAdaptiveProfile() {
   // desktop viewport. A phone therefore keeps one composition in both modes.
   // Wider real displays reclaim columns only when their actual available width
   // is above the same breakpoint used by the homepage's responsive structure.
-  const layoutFlow = handheld || effectiveWidth <= 1080 ? "vertical" : "balanced";
+  const layoutFlow = handheld || (deviceClass === "tablet" ? effectiveWidth <= 1080 : layoutWidth <= 1080)
+    ? "vertical"
+    : "balanced";
 
   const state = {
     profile,deviceClass,mobileBrowserMode,inputMode,orientation,layoutFlow,
