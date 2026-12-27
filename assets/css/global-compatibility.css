@@ -1,20 +1,4 @@
 
-.skip-link {
-  position: absolute;
-  z-index: 100000;
-  top: 1rem;
-  left: 1rem;
-  min-height: 2.75rem;
-  padding: .7rem 1rem;
-  transform: translateY(-160%);
-  border: 1px solid #e8eee9;
-  background: #f3f5f2;
-  color: #111817;
-  font: 700 .9rem/1.4 var(--font, system-ui, sans-serif);
-}
-.skip-link:focus-visible { transform: translateY(0); }
-.skip-link:focus:not(:focus-visible) { transform: translateY(-160%); }
-
 /* GLOBAL DISPLAY COMPATIBILITY SYSTEM
    Shared by every first-party SOUTHSTABR HUB route.
    No fixed viewport, forced zoom, or landscape-only content dependency. */
