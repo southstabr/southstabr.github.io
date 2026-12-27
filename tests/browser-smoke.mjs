@@ -328,6 +328,7 @@ try {
     assert.match(revealStyle.durations,/0\.9s/,"The exit fade has its own complete animation window");
     await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
     const resultToast = page.locator("#language-result-toast");
+    await page.waitForFunction(() => document.querySelector("#language-result-toast")?.dataset.state === "visible");
     await resultToast.waitFor({state:"visible"});
     assert.equal(await resultToast.textContent(),"Idioma atualizado","The language result appears after the blur has exited");
     assert.equal(await resultToast.getAttribute("data-state"),"visible","The result toast completes its entrance animation");
