@@ -78,7 +78,7 @@ if (page) {
       : preview.dataset.contentMode === "complete"
         ? false
         : null;
-    const compact = compactDecision(width, wasCompact, 540, 564);
+    const compact = compactDecision(width, wasCompact, 440, 464);
     if (compact === null || compact === wasCompact) return;
 
     preview.dataset.contentMode = compact ? "compact" : "complete";
