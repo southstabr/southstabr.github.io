@@ -703,15 +703,17 @@ try {
       assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, "Dashboard horizontal overflow at " + width + "px");
       assert.equal(await page.locator(".language-switcher-host").count(), 1);
     }
+    const languageWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/language" && request.method()==="PUT");
     await page.locator(".language-switcher-host").evaluate(element=>{
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
     });
+    await languageWrite;
     await page.waitForFunction(()=>document.documentElement.lang==="pt-BR" && document.querySelector("#language-transition-layer")?.dataset.state==="idle");
-    await page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/language" && request.method()==="PUT");
+    const themeWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/theme" && request.method()==="PUT");
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await themeWrite;
     await page.waitForFunction(()=>document.documentElement.dataset.theme==="light" && document.documentElement.dataset.themeTransition===undefined);
-    await page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/theme" && request.method()==="PUT");
     assert.deepEqual(
       page.preferenceCalls.filter(call=>call.method==="PUT").map(call=>call.path).sort(),
       ["/preferences/language","/preferences/theme"],
