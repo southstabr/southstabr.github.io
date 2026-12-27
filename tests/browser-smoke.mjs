@@ -617,17 +617,17 @@ try {
     assert.equal(profile.device,"handheld");
     assert.equal(profile.mode,"desktop-requested");
     assert.equal(profile.viewport,"compact");
-    const landingLayout=await page.locator(".hero").evaluate(element=>({
-      height:element.getBoundingClientRect().height,
-      footPosition:getComputedStyle(document.querySelector(".hero-foot")).position,
+    const landingLayout=await page.locator(".home-hero").evaluate(element=>({
+      width:element.getBoundingClientRect().width,
+      previewWidth:document.querySelector(".preview-window").getBoundingClientRect().width,
       scrollWidth:document.documentElement.scrollWidth,
       viewportWidth:document.documentElement.clientWidth
     }));
-    assert.equal(landingLayout.footPosition,"relative","The landing footer remains in normal document flow on handhelds");
     assert.equal(landingLayout.scrollWidth<=landingLayout.viewportWidth+1,true,"Desktop-requested handheld has no horizontal overflow");
+    assert.equal(landingLayout.previewWidth>=landingLayout.viewportWidth*.88,true,"Desktop-requested handheld uses the available width for the product preview");
     await page.setViewportSize({width:844,height:390});
-    const landscape=await page.locator(".hero").evaluate(element=>({
-      height:element.getBoundingClientRect().height,
+    const landscape=await page.locator(".home-hero").evaluate(element=>({
+      width:element.getBoundingClientRect().width,
       scrollWidth:document.documentElement.scrollWidth,
       viewportWidth:document.documentElement.clientWidth
     }));
