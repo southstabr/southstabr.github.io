@@ -321,3 +321,13 @@ html[data-device-class="handheld"] .access-page .register-panel .continue-plan-b
   width:100%;
   min-width:0;
 }
+
+/* All ordinary explanatory copy remains readable when the canvas is dark. */
+:root[data-theme="dark"] .home-page p:not(.eyebrow),
+:root[data-theme="dark"] .access-page p:not(.stage-index):not(.form-message),
+:root[data-theme="dark"] .workspace-page p:not(.eyebrow),
+:root[data-theme="dark"] .workspace-page small,
+:root[data-theme="dark"] .workspace-page .membership-details span,
+:root[data-theme="dark"] .workspace-page .panel-note {
+  color:#c1ccc3;
+}
