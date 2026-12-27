@@ -124,9 +124,23 @@ if (page) {
     return fallbackContentWidth(element);
   }
 
+  function readAdaptiveRegionWidth(entry, element) {
+    const measured = readInlineSize(entry, element);
+    const root = document.documentElement;
+    if (root.dataset.deviceClass !== "handheld") return measured;
+
+    // Desktop-site mode can expose a much wider layout viewport on a phone.
+    // The rendered region is capped by the device's true available screen width
+    // so compact/complete decisions do not change when that browser option flips.
+    const physicalWidth = parseFloat(root.style.getPropertyValue("--adaptive-effective-width"));
+    const renderedWidth = element.getBoundingClientRect().width;
+    if (!Number.isFinite(physicalWidth) || physicalWidth <= 0) return measured;
+    return Math.max(0, Math.min(physicalWidth, renderedWidth > 0 ? renderedWidth : measured));
+  }
+
   function measureAdaptiveRegions() {
-    if (preview) updatePreviewPresentation(fallbackContentWidth(preview));
-    if (products) updateProductPresentation(fallbackContentWidth(products));
+    if (preview) updatePreviewPresentation(readAdaptiveRegionWidth(null, preview));
+    if (products) updateProductPresentation(readAdaptiveRegionWidth(null, products));
     page.dataset.adaptiveContentReady = "true";
   }
 
@@ -134,9 +148,9 @@ if (page) {
     const adaptiveObserver = new ResizeObserver(entries => {
       entries.forEach(entry => {
         if (entry.target === preview) {
-          updatePreviewPresentation(readInlineSize(entry, preview));
+          updatePreviewPresentation(readAdaptiveRegionWidth(entry, preview));
         } else if (entry.target === products) {
-          updateProductPresentation(readInlineSize(entry, products));
+          updateProductPresentation(readAdaptiveRegionWidth(entry, products));
         }
       });
       page.dataset.adaptiveContentReady = "true";
