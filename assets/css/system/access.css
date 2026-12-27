@@ -483,6 +483,13 @@
 .access-page .register-signin-link:hover strong { color:var(--ss-accent); }
 .access-page .register-panel { padding:clamp(20px,3.2vw,38px); border-radius:18px; box-shadow:0 22px 65px rgba(20,30,23,.07); }
 .access-page .register-panel form { margin-top:22px; }
+.access-page .register-panel fieldset {
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+}
+
 .access-page .register-panel .panel-topline { padding-bottom:14px; border-bottom:1px solid var(--ss-line); color:var(--ss-muted); }
 .access-page .registration-stage[hidden] { display:none !important; }
 .access-page .plan-step-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:22px; margin:0 0 19px; }
@@ -530,6 +537,47 @@
   border-right:1px solid var(--ss-line);
   background:var(--ss-canvas);
   contain:paint;
+}
+
+.access-page .register-panel .plan-art-frame::before,
+.access-page .register-panel .plan-art-frame::after {
+  position:absolute;
+  z-index:5;
+  top:0;
+  bottom:0;
+  left:0;
+  display:block;
+  content:"";
+  pointer-events:none;
+  opacity:0;
+}
+.access-page .register-panel .plan-art-frame::before {
+  width:34%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);
+  filter:blur(8px);
+}
+.access-page .register-panel .plan-art-frame::after {
+  width:2px;
+  background:#fff;
+  box-shadow:0 0 5px 2px rgba(255,255,255,.78),0 0 18px 7px rgba(255,255,255,.34);
+}
+.access-page .register-panel .plan-card.is-sweeping-next .plan-art-frame::before,
+.access-page .register-panel .plan-card.is-sweeping-next .plan-art-frame::after {
+  opacity:1;
+  animation:plan-clean-right .86s cubic-bezier(.2,.72,.25,1) both;
+}
+.access-page .register-panel .plan-card.is-sweeping-previous .plan-art-frame::before,
+.access-page .register-panel .plan-card.is-sweeping-previous .plan-art-frame::after {
+  opacity:1;
+  animation:plan-clean-left .86s cubic-bezier(.2,.72,.25,1) both;
+}
+@keyframes plan-clean-right {
+  from { transform:translateX(-45vw); }
+  to { transform:translateX(60vw); }
+}
+@keyframes plan-clean-left {
+  from { transform:translateX(60vw); }
+  to { transform:translateX(-45vw); }
 }
 .access-page .plan-space {
   position:absolute;
@@ -779,8 +827,7 @@
   .access-page .registration-fields { padding:16px 13px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .access-page .space-point,.access-page .rank-star,.access-page .space-comet { animation:none !important; transition:none !important; }
-  .access-page .space-comet { display:none !important; }
+  .access-page .space-point,.access-page .rank-star { animation:none !important; transition:none !important; }
   .access-page .rank-star.is-materialising { opacity:.94; transform:translate(-50%,-50%); }
   .access-page .plan-nav-button,.access-page .plan-card { transition:none; }
   .access-page .family-energy-trail i { animation:none; }
