@@ -351,7 +351,7 @@ try {
     assert.equal(hiddenCanvasState.opacity,"0","Text and interfaces stay hidden while the canvas changes");
     assert.match(hiddenCanvasState.htmlTransition,/background-color/,"The page canvas background receives the transition");
     assert.match(hiddenCanvasState.bodyTransition,/background-color/,"The body background receives the transition");
-    assert.match(hiddenCanvasState.bodyDuration,/0\.6s/,"The background phase runs for 200 milliseconds");
+    assert.match(hiddenCanvasState.bodyDuration,/0\.6s/,"The background phase runs for 600 milliseconds");
 
     const backgroundPhaseStarted=Date.now();
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-in");
