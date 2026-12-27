@@ -4,6 +4,7 @@ const API = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon
 const KEY = "southstar.language.preference.v1";
 const LEGACY_KEY = "spantial.interface-language.v1";
 const THEME_KEY = "southstar.theme.preference.v1";
+const THEME_SOURCE_KEY = "southstar.theme.preference.source.v1";
 const catalogs = Object.create(null);
 const textSources = new WeakMap();
 const attributeSources = new WeakMap();
@@ -292,9 +293,21 @@ async function preference(method, next) {
 }
 function normaliseTheme(value){return value==="light"||value==="dark"?value:null;}
 function readLocalTheme(){try{return normaliseTheme(localStorageRef()?.getItem(THEME_KEY));}catch{return null;}}
-function persistLocalTheme(value){try{localStorageRef()?.setItem(THEME_KEY,value);}catch{}}
+function readLocalThemeSource(){
+  try{
+    const source=localStorageRef()?.getItem(THEME_SOURCE_KEY);
+    return ["default","manual","account"].includes(source)?source:null;
+  }catch{return null;}
+}
+function persistLocalTheme(value,source="manual"){
+  try{
+    const store=localStorageRef();
+    store?.setItem(THEME_KEY,value);
+    store?.setItem(THEME_SOURCE_KEY,["default","manual","account"].includes(source)?source:"manual");
+  }catch{}
+}
 function clearLocalLanguage(){try{const store=localStorageRef();store?.removeItem(KEY);store?.removeItem(LEGACY_KEY);}catch{}}
-function clearLocalTheme(){try{localStorageRef()?.removeItem(THEME_KEY);}catch{}}
+function clearLocalTheme(){try{const store=localStorageRef();store?.removeItem(THEME_KEY);store?.removeItem(THEME_SOURCE_KEY);}catch{}}
 function clearAccountMirrors(){clearLocalLanguage();clearLocalTheme();}
 function applyTheme(){
   if(!globalThis.document?.documentElement)return;
@@ -328,11 +341,11 @@ async function saveRemoteTheme(){
     const result=await themePreference("PUT",theme);
     signedIn=result.authenticated===true;
     themeSyncPending=false;
-    persistLocalTheme(theme);
+    persistLocalTheme(theme,signedIn?"account":"manual");
     return true;
   }catch{
     themeSyncPending=true;
-    persistLocalTheme(theme);
+    persistLocalTheme(theme,"manual");
     return false;
   }
 }
@@ -583,7 +596,7 @@ export async function setTheme(value){
   if(!next)throw new TypeError("Unsupported SOUTHSTAR theme.");
   if(next===theme)return true;
   if(!await animateThemeChange(next))return false;
-  persistLocalTheme(next);
+  persistLocalTheme(next,"manual");
   if(isDashboardPreferenceRoute()&&signedIn===true)return saveRemoteTheme();
   return true;
 }
@@ -709,14 +722,14 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
 
       if(signedIn===false){
         persistLocal(locale,stored?.source||"detected");
-        persistLocalTheme(theme);
+        persistLocalTheme(theme,cachedTheme? (readLocalThemeSource()||"manual") : "default");
         syncPending=false;
         themeSyncPending=false;
       }else if(signedIn===true){
         // Resolve the theme first, so a dashboard without a cached value never
         // paints the default light surface before the account preference arrives.
         if(themeVersion!==themeRevisionAtStart){
-          persistLocalTheme(theme);
+          persistLocalTheme(theme,"manual");
           await saveRemoteTheme();
         }else if(accountTheme){
           if(document.documentElement.hasAttribute("data-theme-pending")){
@@ -726,11 +739,11 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
             recordThemeReconciliation(cachedTheme,accountTheme);
             await animateThemeChange(accountTheme);
           }
-          persistLocalTheme(accountTheme);
+          persistLocalTheme(accountTheme,"account");
         }else if(!accountThemeError){
           await saveRemoteTheme();
         }else{
-          persistLocalTheme(theme);
+          persistLocalTheme(theme,readLocalThemeSource()||(cachedTheme?"manual":"default"));
         }
 
         if(manualVersion!==revisionAtStart){
@@ -747,7 +760,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
       }else{
         // Offline or unavailable session check: preserve the known local values.
         persistLocal(locale,stored?.source||"detected");
-        persistLocalTheme(theme);
+        persistLocalTheme(theme,readLocalThemeSource()||(cachedTheme?"manual":"default"));
       }
       releaseThemeBootstrap();
     }else{
@@ -755,7 +768,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
       // endpoint is queried and no language/theme change is written to the DB.
       signedIn=null;
       persistLocal(locale,stored?.source||"detected");
-      persistLocalTheme(theme);
+      persistLocalTheme(theme,readLocalThemeSource()||(cachedTheme?"manual":"default"));
       releaseThemeBootstrap();
     }
 
