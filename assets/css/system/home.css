@@ -21,7 +21,7 @@
 .home-page .brand{gap:10px;color:var(--home-ink);font-size:12px;letter-spacing:.14em}
 .home-page .brand img{width:27px;height:27px}
 .home-page .main-nav{display:flex;align-items:center;gap:clamp(22px,3vw,42px);margin-left:auto}
-.home-page .main-nav button{color:var(--home-muted);font-size:12px;font-weight:650;text-decoration:none;transition:color .2s ease}
+.home-page .main-nav button{padding:8px 0;border:0;background:transparent;color:var(--home-muted);font-family:inherit;font-size:12px;font-weight:650;text-decoration:none;cursor:pointer;transition:color .2s ease}
 .home-page .main-nav button:hover{color:var(--home-ink)}
 .home-page .button-primary svg{width:16px;height:16px;transition:transform .2s ease}
 .home-page .button-primary:hover{transform:translateY(-2px);box-shadow:0 9px 24px rgba(31,70,49,.17)}
