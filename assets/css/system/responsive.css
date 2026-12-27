@@ -231,3 +231,12 @@ html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot 
   .legal-page .sitebar,.access-page .access-header { justify-content:space-between; }
   .legal-page .sitebar > .language-switcher-host,.access-page .access-header > .language-switcher-host { margin-left:auto; }
 }
+
+:root[data-theme="dark"] .workspace-page .welcome-copy h1 span {
+  color:#aebbb1;
+}
+:root[data-theme="dark"] .access-page input::placeholder,
+:root[data-theme="dark"] .access-page textarea::placeholder {
+  color:#a9b6ac;
+  opacity:1;
+}
