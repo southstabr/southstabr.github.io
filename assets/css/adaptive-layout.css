@@ -329,86 +329,31 @@ html[data-layout-flow="vertical"] .workspace-page .system-grid > * {
   max-width: 100%;
 }
 
-/* Physical-screen viewport compensation
-   In mobile desktop-site mode, browsers may expose a wide CSS viewport and
-   then shrink it to fit the phone. CSS zoom reverses that reduction while the
-   inverse body width keeps the page inside the physical screen. */
-html[data-mobile-browser-mode="desktop-requested"] {
-  overflow-x: clip;
+/* Legibility layer: strengthen small interface text without turning it into display typography. */
+:root {
+  --readable-font: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --readable-small: 11px;
 }
-@supports (zoom: 1) {
-  html[data-mobile-browser-mode="desktop-requested"] body {
-    width: var(--adaptive-body-width);
-    min-width: 0 !important;
-    max-width: none !important;
-    min-height: var(--adaptive-screen-height, 100vh) !important;
-    margin: 0 !important;
-    zoom: var(--adaptive-ui-scale, 1);
-    overflow-x: clip;
-  }
+body {
+  font-family: var(--readable-font);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-
-/* Desktop-mode pages on phones use the full physical width after compensation. */
-html[data-mobile-browser-mode="desktop-requested"] :is(
-  .home-page .home-hero,
-  .home-page .home-products,
-  .workspace-page .dashboard-main,
-  .access-page .access-shell,
-  .access-page .register-shell,
-  .legal-page main
-) {
-  width: calc(100% - 32px) !important;
-  max-width: none !important;
-  margin-inline: auto !important;
+:where(small,figcaption,.meta,.eyebrow,.stage-index,.panel-topline,.panel-note,
+.field-label,.plan-card-meta,.plan-card-foot,.activity-time,.membership-label,
+.system-status,.service-status,.tile-status,.footer-copy,.footer-links a) {
+  font-family: var(--readable-font);
+  font-size: max(var(--readable-small), .82em);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: .005em;
 }
-html[data-mobile-browser-mode="desktop-requested"] .home-page .preview-wrap,
-html[data-mobile-browser-mode="desktop-requested"] .home-page .preview-window {
-  width: 100%;
-  max-width: none;
+:where(button,input,select,textarea,a) {
+  -webkit-tap-highlight-color: transparent;
 }
-
-/* Small status labels stay readable after the browser's desktop-fit scaling. */
-html[data-mobile-browser-mode="desktop-requested"] body :is(
-  small,figcaption,
-  .hero-kicker,.section-kicker,.preview-overline,.preview-window-label,
-  .preview-product-label,.sample-caption,.preview-state,.tile-status,
-  .footer-copy,.footer-links a,.meta,.eyebrow,.stage-index,
-  .panel-topline,.panel-note,.field-label,.plan-card-meta,.plan-card-foot,
-  .activity-time,.membership-label,.system-status,.service-status
-) {
-  font-size: max(10px, .76em) !important;
-  line-height: 1.45;
-}
-
-/* Structural guardrails applied only when the runtime audit finds a problem. */
-html [data-layout-fit="stack"],
-html [data-layout-fit="expand"] {
-  box-sizing: border-box !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  overflow-wrap: anywhere;
-}
-html [data-layout-fit="expand"] {
-  width: calc(100% - 32px) !important;
-  max-width: none !important;
-  margin-inline: auto !important;
-}
-html [data-layout-fit="stack"]:is(
-  .home-hero,.product-grid,.overview-grid,.system-grid,.welcome-panel,
-  .auth-stage,.registration-grid,.plan-grid,.contents,.ecosystem-feature,.project-grid
-) {
-  grid-template-columns: minmax(0, 1fr) !important;
-  grid-auto-flow: row;
-}
-html [data-layout-fit="stack"]:is(
-  .home-hero,.home-products,.dashboard-main,.access-shell,.register-shell,
-  .auth-stage,.registration-grid,.legal-page main,.legal-page .contents,
-  .form-panel,.registration-plans,.registration-fields,.plan-grid
-) {
-  width: calc(100% - 32px) !important;
-  max-width: 100% !important;
-  margin-inline: auto !important;
-}
-html[data-layout-audit="overflow"] {
-  overflow-x: clip;
+@media(prefers-contrast:more) {
+  :where(small,figcaption,.meta,.eyebrow,.stage-index,.panel-topline,.panel-note,
+  .field-label,.plan-card-meta,.plan-card-foot,.activity-time,.membership-label,
+  .system-status,.service-status) { font-weight: 700; }
 }
