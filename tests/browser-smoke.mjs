@@ -143,6 +143,11 @@ try {
     assert.equal(await page.locator(".section-heading, .invitation-copy, .home-invitation").count(), 0, "The two standalone section title blocks are removed");
     assert.equal(await page.locator(".hero-actions a[href='/register/']").count(), 1, "Create account sits beside Explore the spaces");
     assert.equal(await page.locator(".hero-actions a[href='/account/']").count(), 1, "Sign in sits beside Explore the spaces");
+    assert.equal(await page.getByText("Personal Dictionary is available now.",{exact:true}).count(),0,"The redundant availability line is removed");
+    assert.equal(await page.getByText("Choose a space above to see what it is being built for.",{exact:true}).count(),0,"The redundant preview instruction is removed");
+    assert.equal(await page.locator(".site-footer .footer-brand").count(),0,"The footer does not repeat the header brand");
+    assert.equal(await page.locator(".site-footer .footer-link").count(),2,"The footer keeps both legal links");
+    assert.equal(await page.locator(".hero-actions .button-text").count(),2,"Account actions remain beside Explore");
     assert.equal(await page.locator(".directory-actions").count(), 0, "No duplicate account actions remain below the product directory");
     assert.equal(await page.locator("main").evaluate(element=>getComputedStyle(element,"::before").backgroundImage.includes("radial-gradient")),true,"The page uses one continuous ambient background across its main sections");
     assert.equal(await page.locator(".product-grid").evaluate(element=>getComputedStyle(element).gap),"1px","The product tiles read as one connected surface");
