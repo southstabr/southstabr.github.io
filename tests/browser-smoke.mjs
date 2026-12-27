@@ -135,8 +135,13 @@ try {
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter.includes("brightness(0)")),true,"The light theme uses a visible dark brand mark");
-    assert.equal(await page.locator(".header-actions a[href='/account/'], .header-actions a[href='/register/']").count(), 2, "Account actions remain visible in the public header");
+    assert.equal(await page.locator(".header-actions, .header-signin, .header-create, .site-header a[href='/account/'], .site-header a[href='/register/']").count(), 0, "Account actions do not occupy the public header");
+    assert.equal(await page.locator("#spaces, [href='#spaces'], [data-scroll-to='spaces']").count(), 0, "The old #spaces route is fully retired");
+    assert.equal(await page.locator(".home-products#product-directory .product-tile").count(), 4, "The useful product directory is integrated into the main page");
     assert.equal(await page.locator(".preview-tab").count(), 4, "The landing page exposes four explorable product previews");
+    await page.locator("[data-scroll-to=product-directory]").first().click();
+    assert.equal(new URL(page.url()).hash, "", "Product navigation scrolls without creating a fragment route");
+    await page.locator("[data-preview-tab=dictionary]").click();
     assert.equal(await page.locator(".product-tile").count(), 4, "Every product has a purpose and a visible development state");
     assert.equal(await page.locator(".product-tile-dictionary a[href='/dictionary/']").count(), 1, "The available dictionary remains directly accessible");
     await page.locator("[data-preview-tab=moneta]").click();
@@ -369,13 +374,15 @@ try {
     const page = await openPage();
     await page.goto(origin + "/");
     await waitForLanguage(page);
-    for (const width of [1440, 1280, 1152, 1024, 960, 768, 430, 390, 360, 320]) {
+    for (const width of [1440, 1280, 1152, 1024, 960, 768, 691, 430, 390, 360, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const dimensions = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
-        viewportWidth: window.innerWidth
+        viewportWidth: window.innerWidth,
+        previewWidth: document.querySelector(".preview-window").getBoundingClientRect().width
       }));
       assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, "Landing horizontal overflow at " + width + "px");
+      if (width <= 768) assert.equal(dimensions.previewWidth >= dimensions.viewportWidth * .88, true, "Product preview should use the available mobile width at " + width + "px");
     }
     await page.close();
   }
