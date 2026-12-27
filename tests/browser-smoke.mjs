@@ -306,6 +306,14 @@ try {
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-out");
+    await page.waitForFunction(() => {
+      const layer=[...document.body.children].find(element=>{
+        if(element.id==="language-transition-layer")return false;
+        const rect=element.getBoundingClientRect();
+        return rect.width>0&&rect.height>0;
+      });
+      return layer && getComputedStyle(layer).opacity === "0";
+    });
     const fadeOutState=await page.evaluate(()=>{
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
@@ -345,6 +353,14 @@ try {
     assert.match(hiddenCanvasState.bodyDuration,/0\.72s/,"The background phase runs for 720 milliseconds");
 
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "fade-in");
+    await page.waitForFunction(() => {
+      const layer=[...document.body.children].find(element=>{
+        if(element.id==="language-transition-layer")return false;
+        const rect=element.getBoundingClientRect();
+        return rect.width>0&&rect.height>0;
+      });
+      return layer && getComputedStyle(layer).opacity === "1";
+    });
     const fadeInState=await page.evaluate(()=>{
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
