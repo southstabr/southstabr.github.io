@@ -135,7 +135,7 @@ try {
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
     await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"') && localStorage.getItem("southstar.theme.preference.v1") === "dark");
-    assert.equal(await page.locator(".project-status").first().evaluate(element=>getComputedStyle(element).color),"rgb(192, 203, 194)","Project availability remains readable in dark mode");
+    assert.equal(await page.locator(".project-status").first().evaluate(element=>getComputedStyle(element).color),"rgb(167, 199, 175)","Project availability remains readable in dark mode");
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
