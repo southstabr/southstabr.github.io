@@ -4,7 +4,7 @@
   --home-ink:#17221c;--home-muted:#66746b;--home-line:rgba(28,49,37,.13);
   --home-green:#27845f;--home-green-soft:#e5f3eb;--home-blue:#547bd9;
   --home-orange:#dc9361;--home-violet:#8176c9;
-  min-height:100vh;overflow:clip;background:var(--home-bg);color:var(--home-ink);
+  min-height:100vh;overflow-x:clip;background:var(--home-bg);color:var(--home-ink);
 }
 :root[data-theme="dark"] .home-page {
   --home-bg:#111713;--home-surface:#1a241e;--home-surface-soft:#202d25;
@@ -131,9 +131,6 @@
 .home-page .games-points span{color:#586b5e;font-size:8px}
 .home-page .games-points span:before{margin-right:7px;color:#568b68;content:"•"}
 .home-page .preview-note{position:absolute;right:6px;bottom:0;margin:0;color:var(--home-muted);font-size:9px;text-align:right}
-.home-page .home-signals{width:min(1200px,calc(100% - 64px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 auto;padding:21px 0;border-top:1px solid var(--home-line);border-bottom:1px solid var(--home-line)}
-.home-page .home-signals>div{display:flex;align-items:center;gap:12px;color:var(--home-muted);font-size:10px;font-weight:650}
-.home-page .signal-number{color:var(--home-green);font-family:var(--mono);font-size:9px}
 .home-page .home-products{width:min(1120px,calc(100% - 64px));margin:0 auto;padding:clamp(94px,11vw,148px) 0 128px;scroll-margin-top:90px}
 .home-page .section-heading{max-width:710px;margin-bottom:46px}
 .home-page .section-kicker{margin:0 0 17px;color:var(--home-green);font-size:9px}
@@ -219,7 +216,6 @@
   .home-page .hero-description{max-width:570px}
   .home-page .preview-wrap{width:min(590px,100%);justify-self:center}
   .home-page .preview-window{max-width:none}
-  .home-page .home-signals{width:calc(100% - 48px);grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}
   .home-page .home-products{width:calc(100% - 48px)}
   .home-page .home-approach{width:calc(100% - 48px);grid-template-columns:minmax(0,1fr);gap:28px;padding:39px}
   .home-page .principle-list{max-width:600px}
@@ -269,9 +265,6 @@
   .home-page .games-points{gap:5px}
   .home-page .games-points span{font-size:7px}
   .home-page .preview-note{right:0;font-size:8px}
-  .home-page .home-signals{width:calc(100% - 36px);gap:13px 9px;padding:17px 0}
-  .home-page .home-signals>div{align-items:flex-start;gap:7px;font-size:9px}
-  .home-page .signal-number{padding-top:1px;font-size:8px}
   .home-page .home-products{width:calc(100% - 36px);padding:82px 0 85px}
   .home-page .section-heading{margin-bottom:30px}
   .home-page .section-heading h2{font-size:clamp(34px,9vw,45px)}
