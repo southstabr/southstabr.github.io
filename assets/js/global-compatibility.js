@@ -73,7 +73,12 @@ function updateAdaptiveProfile() {
     : (deviceClass === "tablet" || profileWidth < 1080 ? "tablet" : "wide");
   const inputMode = touch ? "touch" : "pointer";
   const orientation = landscape ? "landscape" : "portrait";
-  const state = {profile,deviceClass,mobileBrowserMode,inputMode,orientation,effectiveWidth,layoutWidth,screenWidth};
+  // Prefer a vertical reading flow on phones and portrait tablets, even when
+  // the browser requests a desktop-sized layout viewport.
+  const layoutFlow = handheld || (tabletPlatform && !landscape) || layoutWidth <= 760
+    ? "vertical"
+    : "balanced";
+  const state = {profile,deviceClass,mobileBrowserMode,inputMode,orientation,layoutFlow,effectiveWidth,layoutWidth,screenWidth};
   const serialised = JSON.stringify(state);
 
   root.dataset.viewportProfile = profile;
@@ -81,6 +86,8 @@ function updateAdaptiveProfile() {
   root.dataset.mobileBrowserMode = mobileBrowserMode;
   root.dataset.inputMode = inputMode;
   root.dataset.viewportOrientation = orientation;
+  root.dataset.layoutFlow = layoutFlow;
+  root.style.setProperty("--adaptive-layout-flow", layoutFlow === "vertical" ? "column" : "balanced");
   root.style.setProperty("--adaptive-effective-width", effectiveWidth + "px");
 
   if (serialised !== previousViewportProfile) {
