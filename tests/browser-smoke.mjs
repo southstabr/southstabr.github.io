@@ -350,9 +350,9 @@ try {
     assert.equal(layout.deviceClass, "handheld");
     assert.equal(layout.browserMode, "handheld-stable");
     assert.equal(layout.flow, "vertical");
-    assert.equal(layout.scale, 1, "A phone is never enlarged just because desktop mode was requested");
-    assert.equal(layout.bodyZoom, 1, "The phone keeps its native layout scale");
-    assert.ok(layout.bodyBounds.width <= layout.viewportWidth + 3, "The phone layout remains within its viewport");
+    assert.ok(layout.scale > 2.4 && layout.scale < 2.6, "The phone restores its physical screen scale while keeping handheld layout");
+    assert.ok(Math.abs(layout.bodyZoom - layout.scale) < .01, "Only the browser's desktop-fit reduction is compensated");
+    assert.ok(Math.abs(layout.bodyBounds.width - layout.viewportWidth) < 3, "The scaled phone canvas fills the available screen width");
     assert.equal(layout.documentWidth <= layout.viewportWidth + 2, true, "Phone desktop mode has no document-level horizontal overflow");
     assert.ok(layout.sampleCaptionFont >= 10, "Small preview labels keep a readable minimum size");
     assert.equal(layout.heroColumns.trim().split(/\s+/).length, 1, "Phone desktop mode stacks the hero");
@@ -742,7 +742,7 @@ try {
     await waitForLanguage(page);
     const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,mode:element.dataset.mobileBrowserMode}));
     assert.equal(profile.device,"handheld");
-    assert.equal(profile.mode,"desktop-requested");
+    assert.equal(profile.mode,"handheld-stable");
     assert.equal(await page.locator(".plan-card").count(),1);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true);
     const card=await page.locator(".plan-select").evaluate(element=>({
@@ -785,7 +785,7 @@ try {
     await waitForLanguage(page);
     const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,mode:element.dataset.mobileBrowserMode,viewport:element.dataset.viewportProfile}));
     assert.equal(profile.device,"handheld");
-    assert.equal(profile.mode,"desktop-requested");
+    assert.equal(profile.mode,"handheld-stable");
     assert.equal(profile.viewport,"compact");
     const landingLayout=await page.locator(".home-hero").evaluate(element=>({
       width:element.getBoundingClientRect().width,
