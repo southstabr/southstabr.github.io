@@ -55,6 +55,33 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
   await page.addInitScript(() => {
     window.__southstarLanguageToastInsertions = [];
+    window.__southstarLanguageUiTrace = [];
+    let tracingLanguageAction = false;
+    const traceElement = (node, source, stack = "") => {
+      const element = node instanceof Element ? node : node?.parentElement;
+      if (!tracingLanguageAction || !element || element.id === "language-transition-layer" || element.id === "language-result-toast") return;
+      requestAnimationFrame(() => {
+        if (!tracingLanguageAction || !element.isConnected) return;
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        const text = (element.innerText || element.textContent || "").trim().slice(0,180);
+        const semantic = element.matches('[role="status"],[role="alert"],[aria-live],[class*="toast"],[id*="toast"],[class*="notice"],[id*="notice"],[class*="notification"],[id*="notification"]');
+        const compactTopLeft = style.position === "fixed" && rect.top < 180 && rect.left < 360 && rect.width > 0 && rect.width < innerWidth * .85 && rect.height > 0 && rect.height < 240;
+        if (!semantic && !compactTopLeft) return;
+        window.__southstarLanguageUiTrace.push({
+          source,tag:element.tagName,id:element.id,className:typeof element.className === "string" ? element.className : "",
+          text,html:element.outerHTML.slice(0,700),role:element.getAttribute("role"),ariaLive:element.getAttribute("aria-live"),
+          position:style.position,top:Math.round(rect.top),left:Math.round(rect.left),width:Math.round(rect.width),height:Math.round(rect.height),
+          background:style.backgroundColor,color:style.color,opacity:style.opacity,zIndex:style.zIndex,stack
+        });
+      });
+    };
+    document.addEventListener("click", event => {
+      if (!event.composedPath().some(node => node instanceof Element && node.matches("[data-language]"))) return;
+      tracingLanguageAction = true;
+      window.__southstarLanguageUiTrace = [];
+      setTimeout(() => { tracingLanguageAction = false; },6500);
+    },true);
     const nativeAppend = Element.prototype.append;
     Element.prototype.append = function(...nodes) {
       for (const node of nodes) {
@@ -65,9 +92,27 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
             stack:new Error("Language result toast insertion").stack
           });
         }
+        traceElement(node,"Element.append",new Error("Element.append").stack);
       }
       return nativeAppend.apply(this,nodes);
     };
+    const nativeAppendChild = Node.prototype.appendChild;
+    Node.prototype.appendChild = function(node) {
+      traceElement(node,"Node.appendChild",new Error("Node.appendChild").stack);
+      return nativeAppendChild.call(this,node);
+    };
+    const nativeInsertBefore = Node.prototype.insertBefore;
+    Node.prototype.insertBefore = function(node,reference) {
+      traceElement(node,"Node.insertBefore",new Error("Node.insertBefore").stack);
+      return nativeInsertBefore.call(this,node,reference);
+    };
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === "childList") for (const node of record.addedNodes) traceElement(node,"MutationObserver.added");
+        else traceElement(record.target,"MutationObserver."+record.type);
+      }
+    });
+    observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
   });
   page.checkoutRequests = [];
   page.preferenceCalls = [];
@@ -379,6 +424,8 @@ try {
     assert.equal(toastInsertions.length,1,"Exactly one language result toast is inserted for one selection");
     assert.equal(toastInsertions[0].transitionActive,false,"The result toast is not inserted while the transition state is active");
     assert.equal(toastInsertions[0].transitionLayerPresent,false,"The result toast is not inserted while a transition veil exists");
+    const languageUiTrace = await page.evaluate(() => window.__southstarLanguageUiTrace);
+    console.log("SOUTHSTAR LANGUAGE UI TRACE " + JSON.stringify(languageUiTrace));
     const languageTransitionElapsed = Date.now() - languageTransitionStarted;
     assert.ok(languageTransitionElapsed >= 4200 && languageTransitionElapsed < 6000, "Language Shift remains readable for approximately 4.5 seconds");
     assert.equal(await page.locator("#language-transition-layer").count(),0,"The transition veil is removed before the result toast is created");
