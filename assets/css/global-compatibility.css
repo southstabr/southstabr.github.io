@@ -562,7 +562,7 @@ html[data-theme-transition="background"] body {
 }
 /* Phase 3: gradually restore each page group to its exact previous opacity. */
 html[data-theme-transition="fade-in"] body > :not(#language-transition-layer) {
-  animation:southstar-theme-fade-in .52s cubic-bezier(.22,.72,.18,1) both !important;
+  animation:southstar-theme-fade-in .86s cubic-bezier(.22,.72,.18,1) both !important;
 }
 @media(prefers-reduced-motion:reduce) {
   #language-transition-layer,
