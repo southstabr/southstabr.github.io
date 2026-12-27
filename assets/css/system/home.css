@@ -169,17 +169,6 @@
 .home-page .games-art-small span:nth-child(2){color:#d28d6a;transform:translateY(-5px) rotate(-2deg)}
 .home-page .games-art-small span:nth-child(3){color:#6d88d2;transform:translateY(-2px) rotate(5deg)}
 .home-page .games-art-small span:nth-child(4){color:#c77b79;transform:rotate(12deg)}
-.home-page .home-approach{position:relative;isolation:isolate;width:min(1200px,calc(100% - 64px));display:grid;grid-template-columns:minmax(0,1.08fr) minmax(290px,.92fr);gap:clamp(40px,8vw,100px);margin:0 auto;padding:clamp(48px,6vw,76px);overflow:hidden;border-radius:18px;background:#17231d;color:#eef5ef;scroll-margin-top:100px}
-.home-page .approach-glow{position:absolute;z-index:-1;top:-160px;right:8%;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(76,159,118,.28),transparent 68%);animation:home-ambient-drift 15s ease-in-out infinite alternate}
-.home-page .approach-main .section-kicker{color:#92c9a7}
-.home-page .approach-main h2{max-width:620px;margin:0;color:#f0f5f0;font-size:clamp(34px,4vw,52px);font-weight:650;line-height:1.08;letter-spacing:-.07em}
-.home-page .approach-main>p:last-child{max-width:590px;margin:20px 0 0;color:#b5c4b9;font-size:12px;line-height:1.9}
-.home-page .principle-list{position:relative;z-index:1;align-self:center}
-.home-page .principle-item{display:grid;grid-template-columns:30px minmax(0,1fr);gap:13px;padding:17px 0;border-bottom:1px solid rgba(230,242,232,.13)}
-.home-page .principle-item:first-child{border-top:1px solid rgba(230,242,232,.13)}
-.home-page .principle-index{padding-top:4px;color:#91c5a4;font-family:var(--mono);font-size:9px}
-.home-page .principle-item h3{margin:0;color:#edf4ed;font-size:13px;font-weight:700}
-.home-page .principle-item p{margin:5px 0 0;color:#aebdb2;font-size:10px;line-height:1.65}
 .home-page .home-invitation{width:min(1120px,calc(100% - 64px));display:flex;align-items:flex-end;justify-content:space-between;gap:36px;margin:0 auto;padding:clamp(84px,10vw,130px) 0}
 .home-page .invitation-copy{max-width:700px}
 .home-page .invitation-copy h2{font-size:clamp(36px,4.5vw,55px)}
@@ -205,7 +194,6 @@
   .home-page .home-hero{grid-template-columns:minmax(0,.9fr) minmax(390px,1.1fr);gap:28px}
   .home-page .hero-copy h1{font-size:clamp(46px,5.2vw,64px)}
   .home-page .preview-window{padding-inline:17px}
-  .home-page .home-approach{padding:45px}
 }
 @media(max-width:820px){
   .home-page .site-header{min-height:72px;gap:16px;padding-inline:24px}
@@ -217,8 +205,6 @@
   .home-page .preview-wrap{width:min(590px,100%);justify-self:center}
   .home-page .preview-window{max-width:none}
   .home-page .home-products{width:calc(100% - 48px)}
-  .home-page .home-approach{width:calc(100% - 48px);grid-template-columns:minmax(0,1fr);gap:28px;padding:39px}
-  .home-page .principle-list{max-width:600px}
   .home-page .home-invitation{width:calc(100% - 48px);align-items:flex-start;flex-direction:column;gap:24px}
 }
 @media(max-width:560px){
@@ -275,12 +261,6 @@
   .home-page .product-tile h3{max-width:320px;margin-top:17px;font-size:21px}
   .home-page .product-tile>p{max-width:340px;font-size:10px}
   .home-page .tile-art{right:13px;bottom:13px;transform:scale(.82);transform-origin:bottom right}
-  .home-page .home-approach{width:calc(100% - 30px);gap:24px;padding:30px 22px;border-radius:14px}
-  .home-page .approach-main h2{font-size:clamp(31px,8.6vw,40px)}
-  .home-page .approach-main>p:last-child{margin-top:15px;font-size:10px}
-  .home-page .principle-item{gap:9px;padding:14px 0}
-  .home-page .principle-item h3{font-size:12px}
-  .home-page .principle-item p{font-size:9px}
   .home-page .home-invitation{width:calc(100% - 36px);gap:22px;padding:82px 0}
   .home-page .invitation-copy h2{font-size:clamp(34px,9vw,45px)}
   .home-page .invitation-copy h2 br{display:none}
@@ -301,7 +281,7 @@
   .home-page .games-copy h3{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){
-  .home-page .preview-orbit,.home-page .home-hero:before,.home-page .approach-glow,.home-page .preview-spark{animation:none!important}
+  .home-page .preview-orbit,.home-page .home-hero:before,.home-page .preview-spark{animation:none!important}
   .home-page[data-motion-ready="true"] [data-reveal]{opacity:1;transform:none;transition:none}
   .home-page .preview-tab,.home-page .product-tile,.home-page .button-primary{transition:none}
 }
