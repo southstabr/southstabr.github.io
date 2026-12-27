@@ -68,6 +68,7 @@ The legal identity and official privacy contact of the service operator have not
 <li><strong>Membership and payment information:</strong> selected plan, price, billing period, payment status, provider order and transaction references, and receipt details returned by the payment provider. SOUTHSTAR does not request or store a full card number or card security code in the HUB.</li>
 <li><strong>Product content:</strong> information you enter into MONETA, Personal Dictionary or another product feature, including financial records and personal reference material that you choose to save.</li>
 <li><strong>Technical information:</strong> basic request, browser and service diagnostic data required to operate the site, maintain security and investigate service failures.</li>
+<li><strong>Interface preferences:</strong> your selected language and light-or-dark appearance. While signed in, these preferences are stored in the SOUTHSTAR account database. While signed out, they are stored only in this browser's localStorage. A signed-out visitor does not create an account-preference record in the database.</li>
 </ul>
 <p>Do not enter passwords, full payment-card credentials, government identifiers or other highly sensitive information into fields that do not expressly request them.</p>
 <p>On your first visit, the interface language may be inferred from your browser's language preferences and device time zone. A third-party regional lookup may be used only when those signals do not identify a supported language; the lookup provider receives the network request and may process its technical metadata under its own privacy terms. SOUTHSTAR does not store your IP address or inferred country as account-profile fields. The language and appearance selectors are always available, and your language choice takes precedence over automatic detection. When you are signed in, your language and light-or-dark theme preferences are saved to your SOUTHSTAR account and follow you across supported sites and products. When you are signed out, these preferences are saved in this browser.</p>
@@ -102,6 +103,7 @@ The legal identity and official privacy contact of the service operator have not
 <h2>8. Cookies and browser storage</h2>
 <p>The HUB uses an essential secure session cookie to recognise an authenticated browser. MONETA may store a local working copy and recovery metadata in browser storage so that the application can remain responsive and preserve work during a temporary outage. This local copy is not shared automatically with another browser; cloud synchronisation occurs after successful account authentication.</p>
 <p>Removing cookies or site data may end a browser session or remove its local cache. Removing local browser data does not, by itself, delete the cloud workspace stored in Content account.</p>
+<p>When no valid account session is present, the language and appearance choices remain in localStorage on that browser. After a valid account session is detected, the account record becomes authoritative and the runtime removes the persistent local preference copies. Changes made while signed in are written to the account record rather than to a separate anonymous preference record.</p>
 </section>
 <section id="retention">
 <h2>9. Retention and deletion</h2>
@@ -112,7 +114,8 @@ The legal identity and official privacy contact of the service operator have not
 <section id="rights">
 <h2>10. Your privacy rights</h2>
 <p>Subject to applicable law, including the LGPD, you may request confirmation of processing, access, correction, anonymisation, blocking or deletion of unnecessary or excessive data, portability where applicable, information about sharing, and review of certain processing decisions. You may also withdraw consent where processing is based on consent, without affecting the lawfulness of processing carried out before withdrawal.</p>
-<p>Requests may require identity verification to prevent unauthorised disclosure. A response may be limited where a legal obligation requires retention or where another lawful basis applies.</p>
+<p>Requests may require identity verification to prevent unauthorised disclosure. A response may be limited where a legal obligation requires retention or where another lawful basis applies. The rights listed here are not absolute: for example, a valid statutory retention duty may prevent immediate deletion of a particular record.</p>
+<p class="small">Official reference materials: <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm" target="_blank" rel="noopener noreferrer">Brazilian General Data Protection Law (Law No. 13,709/2018)</a>; <a href="https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd/resolucao-cd-anpd-no-19-de-23-de-agosto-de-2024" target="_blank" rel="noopener noreferrer">ANPD Resolution No. 19/2024 on international data transfers</a>; and <a href="https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares" target="_blank" rel="noopener noreferrer">ANPD guidance on data-subject rights</a>.</p>
 </section>
 <section id="security">
 <h2>11. Security</h2>
