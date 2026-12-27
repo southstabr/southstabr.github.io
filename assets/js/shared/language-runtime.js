@@ -76,6 +76,10 @@ function transitionCopy(next) {
 async function applyLanguageWithTransition(next) {
   if (next === locale) return true;
   const token = ++languageTransitionToken;
+  // A previous confirmation must never be carried underneath a new blur veil.
+  document.getElementById("language-result-toast")?.remove();
+  if (languageResultToastTimer) clearTimeout(languageResultToastTimer);
+  languageResultToastTimer = null;
   const layer = ensureLanguageTransitionLayer();
   const copy = transitionCopy(next);
   const previous = locale;
