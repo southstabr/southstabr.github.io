@@ -368,8 +368,7 @@ html[data-language-transition="active"] body > :not(#language-transition-layer) 
   opacity:.68;
   transition:
     opacity .6s cubic-bezier(.22,.72,.18,1),
-    transform .6s cubic-bezier(.22,.72,.18,1),
-    font-weight .45s cubic-bezier(.22,.72,.18,1);
+    transform .6s cubic-bezier(.22,.72,.18,1);
 }
 .language-transition__language--from {text-align:right}
 .language-transition__language--target {
