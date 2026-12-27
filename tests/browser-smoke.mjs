@@ -54,9 +54,13 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
   let session = authenticated;
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
   page.checkoutRequests = [];
+  page.preferenceCalls = [];
   await page.route(apiOrigin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.pathname === "/preferences/language" || url.pathname === "/preferences/theme") {
+      page.preferenceCalls.push({path:url.pathname,method:request.method()});
+    }
     const headers = {
       "access-control-allow-origin": origin,
       "access-control-allow-credentials": "true",
@@ -312,6 +316,8 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === "background");
     await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined && localStorage.getItem("southstar.theme.preference.v1") === "dark");
     assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
+    assert.deepEqual(page.preferenceCalls,[],"The landing page stores language and theme locally without reading or writing account preferences");
+
     assert.equal(await page.locator(".home-page").getAttribute("data-motion-ready"),"true","The landing page enables its reduced-motion-aware reveal system");
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
@@ -551,6 +557,8 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
     assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy updates when the locale changes again");
+    assert.deepEqual(page.preferenceCalls,[],"Legal pages use local preferences and never call the account preference endpoints");
+
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
     assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
@@ -589,6 +597,73 @@ try {
     await page.close();
   }
 
+  // Cached theme is applied in the document head before any stylesheet can paint.
+  {
+    const page = await openPage({ authenticated:true });
+    await page.addInitScript(() => {
+      localStorage.setItem("southstar.theme.preference.v1","dark");
+      window.__themePaintHistory=[];
+      const observer=new MutationObserver(() => {
+        const value=document.documentElement.dataset.theme;
+        if(value)window.__themePaintHistory.push(value);
+      });
+      observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+    });
+    await page.goto(origin + "/dashboard/");
+    await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
+    const paint=await page.evaluate(()=>({
+      first:window.__themePaintHistory[0],
+      history:window.__themePaintHistory,
+      theme:document.documentElement.dataset.theme,
+      pending:document.documentElement.hasAttribute("data-theme-pending")
+    }));
+    assert.equal(paint.first,"dark","A cached dark theme is applied before the page's first stylesheet paint");
+    assert.equal(paint.history.every(value=>value==="dark"),true,"The dashboard never flashes to light while confirming the same database theme");
+    assert.equal(paint.theme,"dark");
+    assert.equal(paint.pending,false,"The dashboard bootstrap is released after preferences are confirmed");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.theme.preference.v1")),"dark","The confirmed theme remains cached locally for the next refresh");
+    await page.close();
+  }
+
+  // A stale local mirror is reconciled once, recorded, and repaired for future visits.
+  {
+    const page=await openPage({authenticated:true});
+    await page.addInitScript(()=>localStorage.setItem("southstar.theme.preference.v1","light"));
+    await page.goto(origin + "/dashboard/");
+    await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==="dark" && document.documentElement.dataset.themeTransition===undefined);
+    const reconciliation=await page.evaluate(()=>JSON.parse(localStorage.getItem("southstar.theme.preference.reconciliation.v1")||"null"));
+    assert.equal(reconciliation.cachedTheme,"light","A stale theme cache is recorded for diagnostics");
+    assert.equal(reconciliation.confirmedTheme,"dark","The database-confirmed theme is recorded");
+    assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.theme.preference.v1")),"dark","The local cache is repaired to match the account preference");
+    await page.close();
+  }
+
+  // If no local theme exists yet, the dashboard shows a branded restoring surface rather than a wrong light page.
+  {
+    const page=await openPage({authenticated:true});
+    await page.addInitScript(()=>{
+      window.__themePendingWasVisible=false;
+      const observer=new MutationObserver(()=>{
+        if(document.documentElement.hasAttribute("data-theme-pending"))window.__themePendingWasVisible=true;
+      });
+      observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme-pending"]});
+    });
+    await page.goto(origin + "/dashboard/");
+    await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
+    const state=await page.evaluate(()=>({
+      hadPending:window.__themePendingWasVisible,
+      pending:document.documentElement.hasAttribute("data-theme-pending"),
+      theme:document.documentElement.dataset.theme,
+      bodyVisibility:getComputedStyle(document.body).visibility
+    }));
+    assert.equal(state.hadPending,true,"A dashboard without a cached theme enters the restoring state before content appears");
+    assert.equal(state.pending,false,"The restoring state ends after the account theme is known");
+    assert.equal(state.theme,"dark","The dashboard reveals directly in the account-confirmed theme");
+    assert.equal(state.bodyVisibility,"visible");
+    await page.close();
+  }
+
   // The existing landing and authenticated dashboard headers remain within compact viewports.
   {
     const page = await openPage();
@@ -610,6 +685,12 @@ try {
     const page = await openPage({ authenticated: true });
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
+    await page.waitForFunction(() => localStorage.getItem("southstar.theme.preference.v1") === "dark" && localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"'));
+    assert.deepEqual(
+      page.preferenceCalls.filter(call=>call.method==="GET").map(call=>call.path).sort(),
+      ["/preferences/language","/preferences/theme"],
+      "Only the dashboard reads account-level language and theme preferences"
+    );
     for (const width of [1440, 1280, 1152, 1024, 960, 768, 430, 390, 360, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
       const dimensions = await page.evaluate(() => ({
