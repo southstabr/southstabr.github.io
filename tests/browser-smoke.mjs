@@ -322,6 +322,7 @@ try {
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    assert.deepEqual(page.preferenceCalls,[],"The account page keeps preferences local instead of querying the profile database");
     assert.equal(await page.locator("#signin-username").count(), 1);
     assert.equal(await page.locator("#signin-password").count(), 1);
     assert.equal(await page.locator(".account-create-button[href='/register/']").count(), 1);
@@ -334,6 +335,7 @@ try {
     await page.waitForURL("**/register/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    assert.deepEqual(page.preferenceCalls,[],"Registration stores its theme and language locally");
     await page.locator("#register-form").waitFor();
     await page.locator(".plan-card").first().waitFor();
     await page.close();
@@ -572,6 +574,7 @@ try {
     await page.goto(origin + "/renewal/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 0, "Renewal is not an authorised language-switcher environment");
+    assert.deepEqual(page.preferenceCalls,[],"Renewal never reads or writes account theme and language preferences");
     await page.close();
   }
 
@@ -700,6 +703,20 @@ try {
       assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, "Dashboard horizontal overflow at " + width + "px");
       assert.equal(await page.locator(".language-switcher-host").count(), 1);
     }
+    await page.locator(".language-switcher-host").evaluate(element=>{
+      element.shadowRoot.querySelector(".language-trigger").click();
+      element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
+    });
+    await page.waitForFunction(()=>document.documentElement.lang==="pt-BR" && document.querySelector("#language-transition-layer")?.dataset.state==="idle");
+    await page.waitForFunction(()=>page.preferenceCalls.some(call=>call.path==="/preferences/language" && call.method==="PUT"));
+    await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==="light" && document.documentElement.dataset.themeTransition===undefined);
+    await page.waitForFunction(()=>page.preferenceCalls.some(call=>call.path==="/preferences/theme" && call.method==="PUT"));
+    assert.deepEqual(
+      page.preferenceCalls.filter(call=>call.method==="PUT").map(call=>call.path).sort(),
+      ["/preferences/language","/preferences/theme"],
+      "Only explicit dashboard changes are written to account preferences"
+    );
     await page.close();
   }
 
