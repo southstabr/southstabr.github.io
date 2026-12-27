@@ -133,13 +133,11 @@
 .home-page .product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .home-page .product-tile{position:relative;min-height:300px;display:flex;flex-direction:column;align-items:flex-start;padding:25px 26px 24px;overflow:hidden;border:1px solid var(--home-line);border-radius:14px;background:var(--home-surface);transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
 .home-page .product-tile:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--home-green) 38%,var(--home-line));box-shadow:0 17px 42px rgba(31,56,40,.08)}
-.home-page .tile-topline{position:relative;z-index:1;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.home-page .tile-icon{display:grid;width:39px;height:39px;place-items:center;border-radius:11px;font-size:17px;font-weight:750}
-.home-page .dictionary-icon{background:#e4f1e8;color:#39825e}.home-page .moneta-icon{background:#e6ecfb;color:#5577ca}
-.home-page .learning-icon{background:#f7ecdf;color:#b57950}.home-page .games-icon{background:#ece9f8;color:#7a70b8}
-.home-page .tile-status{font-family:var(--mono);font-size:8px;letter-spacing:.09em}
+.home-page .tile-topline{position:relative;z-index:1;width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px}
+.home-page .tile-status{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;font-weight:650;letter-spacing:.075em;line-height:1.5}
+.home-page .tile-status:before{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:currentColor;content:"";opacity:.82}
 .home-page .tile-status.available{color:var(--home-green)}.home-page .tile-status.developing{color:var(--home-muted)}
-.home-page .product-tile h3{position:relative;z-index:1;max-width:370px;margin:20px 0 9px;color:var(--home-ink);font-size:23px;font-weight:700;line-height:1.16;letter-spacing:-.055em}
+.home-page .product-tile h3{position:relative;z-index:1;max-width:370px;margin:19px 0 10px;color:var(--home-ink);font-size:23px;font-weight:700;line-height:1.16;letter-spacing:-.055em}
 .home-page .product-tile>p{position:relative;z-index:1;max-width:390px;margin:0;color:var(--home-muted);font-size:11px;line-height:1.8}
 .home-page .tile-link{position:relative;z-index:2;display:inline-flex;align-items:center;gap:9px;margin-top:17px;color:var(--home-green);font-size:10px;font-weight:750;text-decoration:none}
 .home-page .tile-link span{transition:transform .2s ease}.home-page .tile-link:hover span{transform:translate(2px,-2px)}
@@ -171,11 +169,8 @@
 .home-page .footer-links a:hover{color:var(--home-ink);text-decoration:underline;text-underline-offset:4px}
 .home-page .footer-copy{white-space:nowrap}
 .home-page [data-reveal]{opacity:1;transform:none}
-.home-page[data-motion-ready="true"] [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1)}
+.home-page[data-motion-ready="true"] [data-reveal]{opacity:0;transform:translateY(16px);transition:opacity .58s ease,transform .58s cubic-bezier(.2,.7,.2,1)}
 .home-page[data-motion-ready="true"] [data-reveal].is-visible{opacity:1;transform:translateY(0)}
-.home-page .product-tile:nth-child(2){transition-delay:.06s}
-.home-page .product-tile:nth-child(3){transition-delay:.12s}
-.home-page .product-tile:nth-child(4){transition-delay:.18s}
 @keyframes home-panel-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @keyframes home-spark{0%,100%{transform:rotate(0) scale(1);opacity:.8}50%{transform:rotate(16deg) scale(1.13);opacity:1}}
 @keyframes home-ambient-drift{from{transform:translate3d(0,-8px,0) scale(.96)}to{transform:translate3d(-26px,18px,0) scale(1.06)}}
@@ -246,11 +241,6 @@
   .home-page .product-tile h3{max-width:320px;margin-top:17px;font-size:21px}
   .home-page .product-tile>p{max-width:340px;font-size:10px}
   .home-page .tile-art{right:13px;bottom:13px;transform:scale(.82);transform-origin:bottom right}
-  .home-page .site-footer{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px;padding:19px 18px max(19px,env(safe-area-inset-bottom))}
-  .home-page .footer-brand{grid-column:1;grid-row:1}
-  .home-page .footer-copy{grid-column:2;grid-row:1;font-size:8px}
-  .home-page .footer-links{grid-column:1/-1;grid-row:2;gap:18px}
-  .home-page .footer-links a{font-size:9px}
 }
 @media(max-width:360px){
   .home-page .preview-window{padding-inline:10px}
@@ -668,26 +658,31 @@ html[data-device-class="handheld"] .home-page .site-header>.language-switcher-ho
   outline-offset:3px;
 }
 
-/* The footer is one quiet line; the brand is already present in the header. */
+/* The footer separates ownership from legal navigation without adding visual noise. */
 .home-page .site-footer {
-  min-height:64px;
+  min-height:78px;
   display:flex;
-  flex-wrap:nowrap;
+  flex-wrap:wrap;
   align-items:center;
-  justify-content:center;
-  gap:10px;
-  padding:16px 20px max(16px,env(safe-area-inset-bottom));
-  white-space:nowrap;
+  justify-content:space-between;
+  gap:12px 28px;
+  padding:20px clamp(20px,5.2vw,76px) max(20px,env(safe-area-inset-bottom));
 }
 .home-page .footer-copy,
 .home-page .footer-link {
   margin:0;
   color:var(--home-muted);
-  font:600 11px/1.4 "Manrope","Segoe UI",system-ui,sans-serif;
+  font:600 12px/1.55 "Manrope","Segoe UI",system-ui,sans-serif;
   text-decoration:none;
 }
-.home-page .footer-separator {color:var(--home-muted);opacity:.6}
-.home-page .footer-link:hover {color:var(--home-ink)}
+.home-page .footer-links {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:12px clamp(20px,2.8vw,36px);
+}
+.home-page .footer-link:hover {color:var(--home-ink);text-decoration:underline;text-underline-offset:4px}
 @media(max-width:560px) {
   .home-page .hero-actions {gap:8px;margin-top:25px}
   .home-page .hero-actions .button-primary,
@@ -699,20 +694,24 @@ html[data-device-class="handheld"] .home-page .site-header>.language-switcher-ho
     font-size:12px;
   }
   .home-page .site-footer {
-    min-height:56px;
-    gap:7px;
-    padding-inline:12px;
+    min-height:0;
+    align-items:flex-start;
+    flex-direction:column;
+    gap:10px;
+    padding:20px 18px max(20px,env(safe-area-inset-bottom));
+  }
+  .home-page .footer-links {
+    width:100%;
+    justify-content:flex-start;
+    gap:10px 24px;
   }
   .home-page .footer-copy,
-  .home-page .footer-link {font-size:10px}
+  .home-page .footer-link {font-size:12px}
 }
 @media(max-width:360px) {
   .home-page .hero-actions {gap:6px}
   .home-page .hero-actions .button-primary,
   .home-page .hero-actions .button-text {padding-inline:9px;font-size:11px}
-  .home-page .site-footer {gap:5px}
-  .home-page .footer-copy,
-  .home-page .footer-link {font-size:9px}
 }
 
 
