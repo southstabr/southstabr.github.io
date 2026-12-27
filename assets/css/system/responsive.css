@@ -242,7 +242,7 @@ html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot 
 }
 
 
-/* The two-step registration uses a compact phone composition even when the browser requests desktop layout. */
+/* Single-plan carousel geometry for phones requesting desktop layout. */
 html[data-device-class="handheld"] .access-page .register-shell {
   width:min(calc(var(--adaptive-effective-width,390px) - 28px),1320px);
   max-width:none;
@@ -252,74 +252,43 @@ html[data-device-class="handheld"] .access-page .register-signin-link {
   display:flex; align-items:center; gap:6px; margin-top:12px; padding:0; border:0;
 }
 html[data-device-class="handheld"] .access-page .register-panel { padding:16px 13px; }
-html[data-device-class="handheld"] .access-page .register-panel .plan-grid {
-  grid-template-columns:minmax(0,1fr);
-  gap:10px;
-}
+html[data-device-class="handheld"] .access-page .register-panel .plan-grid { display:block; width:100%; }
 html[data-device-class="handheld"] .access-page .register-panel .plan-card {
-  display:block;
-  min-height:0;
-  padding:0;
+  display:block; min-height:0; padding:0;
 }
 html[data-device-class="handheld"] .access-page .register-panel .plan-select {
-  display:grid;
-  width:100%;
-  grid-column:auto;
-  grid-row:auto;
-  grid-template-columns:108px minmax(0,1fr);
-  grid-template-rows:auto;
-  min-height:148px;
+  display:grid; width:100%; min-height:0;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:185px auto;
+  cursor:default;
 }
 html[data-device-class="handheld"] .access-page .register-panel .plan-art-frame {
-  grid-column:1;
-  grid-row:1;
-  min-height:148px;
-  height:100%;
-}
-html[data-device-class="handheld"] .access-page .register-panel .plan-art {
-  width:100%;
-  height:138px;
+  grid-column:auto; grid-row:auto; min-height:185px; height:auto;
 }
 html[data-device-class="handheld"] .access-page .register-panel .plan-card-content {
-  grid-column:2;
-  grid-row:1;
-  padding:12px 12px 11px;
+  grid-column:auto; grid-row:auto; display:flex; padding:18px 16px;
 }
-html[data-device-class="handheld"] .access-page .register-panel .plan-card-title { font-size:15px; }
-html[data-device-class="handheld"] .access-page .register-panel .plan-card-price { margin-top:7px; }
-html[data-device-class="handheld"] .access-page .register-panel .plan-card-price strong { font-size:23px; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-title { font-size:clamp(21px,5vw,27px); }
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-price { margin-top:10px; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-price strong { font-size:29px; }
 html[data-device-class="handheld"] .access-page .register-panel .plan-card-desc {
-  display:block;
-  min-height:0;
-  margin-top:6px;
-  font-size:10px;
-  line-height:1.5;
+  display:block; min-height:0; margin-top:9px; font-size:12px; line-height:1.7;
 }
-html[data-device-class="handheld"] .access-page .register-panel .plan-card-meta { margin-top:7px; font-size:8px; }
+html[data-device-class="handheld"] .access-page .register-panel .plan-card-meta { margin-top:12px; font-size:9px; }
 html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot {
-  display:flex;
-  margin-top:8px;
-  padding-top:8px;
-  font-size:8px;
+  display:flex; margin-top:14px; padding-top:12px; font-size:9px;
 }
-html[data-device-class="handheld"] .access-page .register-panel .plan-help-button { display:none; }
 html[data-device-class="handheld"] .access-page .registration-grid { grid-template-columns:minmax(0,1fr); }
 html[data-device-class="handheld"] .access-page .registration-preview {
-  position:relative;
-  top:auto;
-  display:block;
-  padding:13px;
+  position:relative; top:auto; display:block; padding:13px;
 }
 html[data-device-class="handheld"] .access-page .preview-art-frame { height:170px; }
 html[data-device-class="handheld"] .access-page .registration-fields { padding:16px 13px; }
 html[data-device-class="handheld"] .access-page .registration-step-actions {
-  align-items:stretch;
-  flex-direction:column;
-  gap:12px;
+  align-items:stretch; flex-direction:column; gap:12px;
 }
 html[data-device-class="handheld"] .access-page .register-panel .continue-plan-button {
-  width:100%;
-  min-width:0;
+  width:100%; min-width:0;
 }
 
 /* All ordinary explanatory copy remains readable when the canvas is dark. */
