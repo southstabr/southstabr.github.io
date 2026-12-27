@@ -261,6 +261,7 @@ try {
     assert.equal(await page.locator("[data-preview-panel=dictionary]").isVisible(), false, "Only the selected preview remains visible");
     await page.locator("[data-preview-tab=dictionary]").click();
     assert.equal(await page.locator("[data-preview-panel=dictionary]").isVisible(), true);
+    assert.equal(await page.locator("#language-result-toast").count(),0,"No language result toast is present before the user starts a language change");
     const languageTransitionStarted = Date.now();
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
