@@ -597,6 +597,7 @@ export async function setLanguage(value) {
   return true;
 }
 async function reconcile(revision) {
+  if (!isDashboardPreferenceRoute()) return;
   const result = await preference("GET");
   signedIn = result.authenticated === true;
   if (!signedIn) return;
@@ -692,7 +693,6 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
         accountLocale=normaliseLanguage(languageResult.value.language);
       }else{
         accountLanguageError=true;
-        syncPending=true;
       }
       if(themeResult.status==="fulfilled"){
         if(themeResult.value.authenticated===true){
@@ -703,7 +703,6 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
         }
       }else{
         accountThemeError=true;
-        themeSyncPending=true;
       }
 
       if(signedIn===false){
@@ -716,7 +715,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
         // paints the default light surface before the account preference arrives.
         if(themeVersion!==themeRevisionAtStart){
           persistLocalTheme(theme);
-          if(!accountThemeError)await saveRemoteTheme();
+          await saveRemoteTheme();
         }else if(accountTheme){
           if(document.documentElement.hasAttribute("data-theme-pending")){
             theme=accountTheme;
@@ -734,7 +733,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
 
         if(manualVersion!==revisionAtStart){
           persistLocal(locale,"account-mirror");
-          if(!accountLanguageError)await saveRemote();
+          await saveRemote();
         }else if(accountLocale){
           if(locale!==accountLocale)await applyLanguageWithTransition(accountLocale);
           persistLocal(accountLocale,"account-mirror");
