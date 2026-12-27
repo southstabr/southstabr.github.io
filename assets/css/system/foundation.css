@@ -85,6 +85,6 @@ button:disabled, .submit-button:disabled { cursor: not-allowed; opacity: .55; }
 }
 
 
-:root[data-theme="dark"]{color-scheme:dark;--ss-canvas:#111613;--ss-paper:#181f1b;--ss-white:#202923;--ss-ink:#edf2ed;--ss-muted:#b0bdb4;--ss-soft:#87968c;--ss-line:#35423a;--ss-line-dark:rgba(224,236,226,.2);--ss-accent:#9ab9a2;--ss-accent-soft:#26382d;--ss-dark:#0c110e;--ss-dark-muted:#aeb8b1;--ss-danger:#e18d84;--ss-success:#8fcea5}
+:root[data-theme="dark"]{color-scheme:dark;--ss-canvas:#111613;--ss-paper:#181f1b;--ss-white:#202923;--ss-ink:#edf2ed;--ss-muted:#c0cbc2;--ss-soft:#a8b4ab;--ss-line:#3b4940;--ss-line-dark:rgba(224,236,226,.24);--ss-accent:#a7c7af;--ss-accent-soft:#26382d;--ss-dark:#0c110e;--ss-dark-muted:#aeb8b1;--ss-danger:#e18d84;--ss-success:#8fcea5}
 .site-header,.sitebar,.access-header,.dashboard-header{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:clamp(14px,2.2vw,30px)}
 .header-tools{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
