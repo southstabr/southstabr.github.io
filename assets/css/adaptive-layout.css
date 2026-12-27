@@ -357,3 +357,29 @@ body {
   .field-label,.plan-card-meta,.plan-card-foot,.activity-time,.membership-label,
   .system-status,.service-status) { font-weight: 700; }
 }
+
+
+/* Desktop-site mode on a physical phone: restore the phone-sized canvas,
+   rather than rendering a desktop composition and shrinking its text. */
+html[data-mobile-browser-mode="handheld-stable"] {
+  overflow-x: clip;
+}
+@supports (zoom: 1) {
+  html[data-mobile-browser-mode="handheld-stable"] body {
+    width: var(--adaptive-body-width, 100%);
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: var(--adaptive-screen-height, 100vh) !important;
+    margin: 0 !important;
+    zoom: var(--adaptive-ui-scale, 1);
+    overflow-x: clip;
+  }
+}
+html[data-mobile-browser-mode="handheld-stable"] body :where(
+  small,figcaption,.meta,.eyebrow,.stage-index,.panel-topline,.panel-note,
+  .field-label,.plan-card-meta,.plan-card-foot,.activity-time,.membership-label,
+  .system-status,.service-status
+) {
+  font-size: max(11px,.82em);
+  font-weight: 650;
+}
