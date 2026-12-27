@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" fill="none" role="img" aria-hidden="true">
+<defs>
+ <linearGradient id="metal" x1="78" y1="24" x2="278" y2="236" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFDF4"/><stop offset=".3" stop-color="#F6D99C"/><stop offset=".56" stop-color="#FFF8DF"/><stop offset=".78" stop-color="#B88943"/><stop offset="1" stop-color="#FFF4D4"/></linearGradient>
+ <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFBE8"/><stop offset=".5" stop-color="#D5AA61"/><stop offset="1" stop-color="#FFF4D8"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#F6D99C" stop-opacity=".3"/><stop offset="1" stop-color="#F6D99C" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <path id="star" d="M0 -55 C7 -20 18 -8 55 0 C18 8 7 20 0 55 C-7 20 -18 8 -55 0 C-18 -8 -7 -20 0 -55Z"/>
+</defs>
+<circle cx="180" cy="130" r="116" fill="url(#halo)"/>
+<g fill="#F7DDA9"><circle cx="67" cy="72" r="2.3"/><circle cx="296" cy="64" r="1.8"/><circle cx="71" cy="189" r="1.5"/><circle cx="286" cy="194" r="2"/><circle cx="180" cy="25" r="1.7"/><circle cx="179" cy="235" r="1.8"/></g>
+<g transform="translate(180 130) rotate(0) scale(1.1)" opacity="1" filter="url(#glow)"><use href="#star" fill="url(#metal)"/><path d="M0 -34.1 L0 34.1 M-34.1 0 L34.1 0" stroke="#FFF9E9" stroke-width="1.32" opacity=".65"/></g>
+</svg>
