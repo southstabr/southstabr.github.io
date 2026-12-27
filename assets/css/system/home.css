@@ -473,3 +473,8 @@
     transition: none;
   }
 }
+
+.home-page .home-products,
+.home-page .home-invitation {
+  isolation: isolate;
+}
