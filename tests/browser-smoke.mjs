@@ -1210,20 +1210,80 @@ try {
     await page.close();
   }
 
-  // A phone requesting the desktop site remains a handheld device with compact usable geometry.
+  // A physical phone keeps the same content profile when its browser requests a desktop site.
   {
-    const page = await openPage({viewport:{width:980,height:844},hasTouch:true});
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
-      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
-      Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
+    const applyPhysicalPhoneProfile = async page => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"});
+        Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
+        Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
+        Object.defineProperty(screen,"height",{configurable:true,get:()=>844});
+      });
+    };
+    const snapshotHandheldHomepage = async page => page.evaluate(() => {
+      const rect = element => element.getBoundingClientRect();
+      const preview = document.querySelector(".preview-window");
+      const sample = document.querySelector(".dictionary-sample");
+      const workspace = document.querySelector(".dictionary-workspace");
+      const definition = document.querySelector(".dictionary-definition");
+      const secondaryTabs = Array.from(document.querySelectorAll(".preview-tab[data-content-priority='secondary']"));
+      const secondaryCards = Array.from(document.querySelectorAll(".product-tile[data-content-priority='secondary']"));
+      return {
+        device:document.documentElement.dataset.deviceClass,
+        flow:document.documentElement.dataset.layoutFlow,
+        previewMode:preview.dataset.contentMode,
+        visibleTabs:Array.from(document.querySelectorAll(".preview-tab")).filter(tab=>!tab.hidden&&getComputedStyle(tab).display!=="none").map(tab=>tab.dataset.previewTab),
+        secondaryTabsHidden:secondaryTabs.every(tab=>tab.hidden||getComputedStyle(tab).display==="none"),
+        secondaryCardsHidden:secondaryCards.every(card=>card.hidden||getComputedStyle(card).display==="none"),
+        dictionaryColumns:getComputedStyle(sample).gridTemplateColumns.trim().split(/\\s+/).length,
+        workspaceWidthRatio:rect(workspace).width/rect(sample).width,
+        definitionWidthRatio:rect(definition).width/rect(sample).width,
+        previewWidthRatio:rect(preview).width/document.documentElement.clientWidth,
+        titleFontSize:parseFloat(getComputedStyle(document.querySelector(".hero-copy h1")).fontSize),
+        documentWidth:document.documentElement.scrollWidth,
+        viewportWidth:document.documentElement.clientWidth,
+        sampleOverflow:sample.scrollWidth>sample.clientWidth+1
+      };
     });
+
+    const phone = await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:3});
+    await applyPhysicalPhoneProfile(phone);
+    await phone.goto(origin + "/");
+    await waitForLanguage(phone);
+    const phoneSnapshot = await snapshotHandheldHomepage(phone);
+    assert.equal(phoneSnapshot.device,"handheld");
+    assert.equal(phoneSnapshot.flow,"vertical");
+    assert.equal(phoneSnapshot.previewMode,"compact");
+    assert.deepEqual(phoneSnapshot.visibleTabs,["dictionary","moneta"]);
+    assert.equal(phoneSnapshot.secondaryTabsHidden,true);
+    assert.equal(phoneSnapshot.secondaryCardsHidden,true);
+    assert.equal(phoneSnapshot.dictionaryColumns,1);
+    assert.ok(phoneSnapshot.workspaceWidthRatio>.88,"Dictionary workspace uses the full compact sample width");
+    assert.ok(phoneSnapshot.definitionWidthRatio>.88,"Dictionary definition uses the available compact width");
+    assert.equal(phoneSnapshot.sampleOverflow,false);
+    await phone.close();
+
+    const page = await openPage({viewport:{width:980,height:844},hasTouch:true,deviceScaleFactor:3});
+    await applyPhysicalPhoneProfile(page);
     await page.goto(origin + "/");
     await waitForLanguage(page);
     const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,mode:element.dataset.mobileBrowserMode,viewport:element.dataset.viewportProfile}));
     assert.equal(profile.device,"handheld");
     assert.equal(profile.mode,"handheld-stable");
     assert.equal(profile.viewport,"compact");
+    const desktopRequestSnapshot = await snapshotHandheldHomepage(page);
+    assert.equal(desktopRequestSnapshot.device,"handheld");
+    assert.equal(desktopRequestSnapshot.flow,"vertical");
+    assert.equal(desktopRequestSnapshot.previewMode,"compact");
+    assert.deepEqual(desktopRequestSnapshot.visibleTabs,phoneSnapshot.visibleTabs);
+    assert.equal(desktopRequestSnapshot.secondaryTabsHidden,true);
+    assert.equal(desktopRequestSnapshot.secondaryCardsHidden,true);
+    assert.equal(desktopRequestSnapshot.dictionaryColumns,1);
+    assert.ok(desktopRequestSnapshot.workspaceWidthRatio>.88);
+    assert.ok(desktopRequestSnapshot.definitionWidthRatio>.88);
+    assert.equal(desktopRequestSnapshot.sampleOverflow,false);
+    assert.ok(Math.abs(desktopRequestSnapshot.titleFontSize-phoneSnapshot.titleFontSize)<1);
+    assert.ok(Math.abs(desktopRequestSnapshot.previewWidthRatio-phoneSnapshot.previewWidthRatio)<.06);
     const landingLayout=await page.locator(".home-hero").evaluate(element=>({
       width:element.getBoundingClientRect().width,
       previewWidth:document.querySelector(".preview-window").getBoundingClientRect().width,
@@ -1243,9 +1303,10 @@ try {
 
     const register=await openPage({viewport:{width:980,height:844},hasTouch:true});
     await register.addInitScript(() => {
-      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
+      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"});
       Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
       Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>844});
     });
     await register.goto(origin+"/register/");
     await register.locator(".plan-card").first().waitFor();
