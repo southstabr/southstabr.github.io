@@ -39,6 +39,12 @@ function waitForFrame() {
 function waitForTransition(milliseconds) {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
+function blockLanguageTransitionInput(event) {
+  if (!document.documentElement.hasAttribute("data-language-transition")) return;
+  if (event.type === "keydown" && (event.metaKey || event.ctrlKey || event.altKey)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
 function transitionCopy(next) {
   return ({
     "pt-BR": {caption:"IDIOMA",from:"IDIOMA ATUAL",to:"NOVO IDIOMA",message:"Preparando seu idioma"},
@@ -72,6 +78,8 @@ async function applyLanguageWithTransition(next) {
   document.body.setAttribute("aria-busy", "true");
   layer.setAttribute("aria-hidden", "false");
   layer.dataset.state = "covering";
+  document.addEventListener("click",blockLanguageTransitionInput,true);
+  document.addEventListener("keydown",blockLanguageTransitionInput,true);
   try {
     await waitForFrame();
     await waitForFrame();
@@ -94,6 +102,8 @@ async function applyLanguageWithTransition(next) {
       layer.setAttribute("aria-hidden", "true");
       document.body.removeAttribute("aria-busy");
       delete document.documentElement.dataset.languageTransition;
+      document.removeEventListener("click",blockLanguageTransitionInput,true);
+      document.removeEventListener("keydown",blockLanguageTransitionInput,true);
     }
   }
 }
