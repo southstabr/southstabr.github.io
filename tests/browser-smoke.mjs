@@ -261,20 +261,30 @@ try {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
     });
+    await page.waitForFunction(() => document.documentElement.dataset.languageTransition === "active" && document.querySelector("#language-transition-layer")?.dataset.state === "covering");
+    const coverGeometry = await page.locator("#language-transition-layer").evaluate(element => {
+      const rect=element.getBoundingClientRect();
+      return {position:getComputedStyle(element).position,width:rect.width,height:rect.height,hidden:element.getAttribute("aria-hidden")};
+    });
+    assert.equal(coverGeometry.position,"fixed","Language transition covers the viewport");
+    assert.ok(coverGeometry.width>=360 && coverGeometry.height>=600,"Language transition covers the full visible page");
+    assert.equal(coverGeometry.hidden,"false","Language transition is exposed as an active status");
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     assert.match(await page.locator("#home-title").textContent(), /As ferramentas que você procura,/,"The landing headline is translated into Brazilian Portuguese");
+    await page.waitForFunction(() => document.querySelector("#language-transition-layer")?.dataset.state === "idle" && document.documentElement.dataset.languageTransition === undefined);
+    assert.equal(await page.locator("#language-transition-layer").getAttribute("aria-hidden"),"true","The transition layer leaves after the new language is applied");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="es-AR"]').click();
     });
-    await page.waitForFunction(() => document.documentElement.lang === "es-AR");
+    await page.waitForFunction(() => document.documentElement.lang === "es-AR" && document.querySelector("#language-transition-layer")?.dataset.state === "idle");
     assert.match(await page.locator("#home-title").textContent(), /Las herramientas que venís buscando,/,"The landing headline is translated into Rioplatense Spanish");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="en-CA"]').click();
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
-    await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"') && localStorage.getItem("southstar.theme.preference.v1") === "dark");
+    await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"') && localStorage.getItem("southstar.theme.preference.v1") === "dark" && document.querySelector("#language-transition-layer")?.dataset.state === "idle");
     assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
     assert.equal(await page.locator(".home-page").getAttribute("data-motion-ready"),"true","The landing page enables its reduced-motion-aware reveal system");
     await page.goto(origin + "/account/");
