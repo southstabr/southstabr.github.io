@@ -132,6 +132,7 @@ function createRankStar(index, position, isReveal) {
 function renderRankStars(container, index, reveal = false) {
   const count = Math.min(6, Math.max(1, index + 1));
   const positions = STAR_POSITIONS[count - 1];
+  container.classList.remove("is-dimming");
   container.replaceChildren(...positions.map((position, starIndex) =>
     createRankStar(starIndex, position, reveal)
   ));
@@ -320,23 +321,24 @@ function navigateTo(index) {
   const previousRanks = card.querySelector(".rank-stars");
   previousRanks?.classList.add("is-dimming");
 
+  const exitDelay = reduced ? 90 : TRANSITION.exit;
+  const completeDelay = reduced ? 190 : TRANSITION.complete;
   if (!reduced) {
     const space = card.querySelector(".plan-space");
     const {svg,motion} = createCometSvg();
     space.append(svg);
-    try {
-      motion.beginElement();
-    } catch {
-      svg.classList.add("is-css-fallback");
-    }
+    schedule(() => {
+      try {
+        motion.beginElement();
+      } catch {
+        svg.classList.add("is-css-fallback");
+      }
+    },exitDelay);
     schedule(() => {
       svg.dataset.cometActive = "false";
       svg.remove();
-    },TRANSITION.comet+100);
+    },exitDelay+TRANSITION.comet+100);
   }
-
-  const exitDelay = reduced ? 90 : TRANSITION.exit;
-  const completeDelay = reduced ? 190 : TRANSITION.complete;
   schedule(() => {
     setSelectedPlan(nextPlan,index);
     updatePlanCard(card,nextPlan,index,{reveal:!reduced});
