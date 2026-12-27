@@ -544,7 +544,13 @@ try {
         const value=document.documentElement.dataset.theme;
         if(value)window.__themePaintHistory.push(value);
       });
-      observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+      document.addEventListener("readystatechange",()=>{
+        if(document.readyState==="interactive" && !observer.__started){
+          window.__themePaintHistory.push(document.documentElement.dataset.theme);
+          observer.__started=true;
+          observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+        }
+      });
     });
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
