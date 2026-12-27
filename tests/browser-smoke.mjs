@@ -138,6 +138,7 @@ try {
     assert.equal(await page.locator(".header-actions, .header-signin, .header-create, .site-header a[href='/account/'], .site-header a[href='/register/']").count(), 0, "Account actions do not occupy the public header");
     assert.equal(await page.locator("#spaces, [href='#spaces'], [data-scroll-to='spaces']").count(), 0, "The old #spaces route is fully retired");
     assert.equal(await page.locator(".home-signals, .signal-number").count(), 0, "The redundant four-item slogan strip is removed");
+    assert.equal(await page.locator(".home-approach, .principle-list, .principle-item").count(), 0, "The redundant point of view panel is removed");
     assert.equal(await page.locator(".home-products#product-directory .product-tile").count(), 4, "The useful product directory is integrated into the main page");
     assert.equal(await page.locator(".preview-tab").count(), 4, "The landing page exposes four explorable product previews");
     assert.notEqual(await page.locator("body").evaluate(element=>getComputedStyle(element).overflowY),"clip","The page body must remain vertically scrollable");
