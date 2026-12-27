@@ -49,7 +49,32 @@ function showLanguageSparkles() {
   const sparkles = document.createElement("div");
   sparkles.className = "language-transition__sparkles";
   sparkles.setAttribute("aria-hidden", "true");
-  sparkles.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>';
+  const width = Math.max(1, document.documentElement.clientWidth);
+  const height = Math.max(1, window.innerHeight);
+  const targets = Array.from(document.querySelectorAll("h1,h2,.home-title,.hero-title,.section-title"))
+    .filter(element => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < height && style.visibility !== "hidden" && style.display !== "none";
+    }).slice(0, 3);
+  const positions = [];
+  targets.forEach((element,index) => {
+    const rect = element.getBoundingClientRect();
+    positions.push(
+      {x:Math.min(width-12,Math.max(8,rect.right+5)),y:Math.max(8,rect.top-4),delay:index*55},
+      {x:Math.max(8,rect.left-5),y:Math.min(height-12,rect.bottom+3),delay:110+index*45}
+    );
+  });
+  if (!positions.length) {
+    positions.push({x:width*.12,y:height*.18,delay:0},{x:width*.86,y:height*.25,delay:90},{x:width*.08,y:height*.7,delay:150},{x:width*.9,y:height*.78,delay:40},{x:width*.34,y:height*.9,delay:210},{x:width*.63,y:height*.1,delay:180});
+  }
+  sparkles.innerHTML = positions.slice(0,6).map(() => "<i></i>").join("");
+  sparkles.querySelectorAll("i").forEach((star,index) => {
+    const point=positions[index];
+    star.style.left=point.x+"px";
+    star.style.top=point.y+"px";
+    star.style.animationDelay=point.delay+"ms";
+  });
   document.body.append(sparkles);
   window.setTimeout(() => sparkles.remove(), 1050);
 }
