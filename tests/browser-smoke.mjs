@@ -121,6 +121,7 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter),"brightness(0) saturate(100%)","The light theme uses a visible dark brand mark");
     assert.equal(await page.locator(".site-header .account-actions").count(), 0, "Public header must not duplicate the account actions shown in the page content");
     assert.equal(await page.locator(".site-header a[href='/account/'], .site-header a[href='/register/']").count(), 0);
     assert.equal(await page.locator(".hero-actions a[href='/account/'], .hero-actions a[href='/register/']").count(), 2, "The intended account actions remain in the page content");
@@ -130,6 +131,7 @@ try {
       element.shadowRoot.querySelector("[data-theme-toggle]").click();
     });
     await page.waitForFunction(() => localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"') && localStorage.getItem("southstar.theme.preference.v1") === "dark");
+    assert.equal(await page.locator(".hero-description").evaluate(element=>getComputedStyle(element).color),"rgb(193, 204, 195)","Landing secondary copy is readable in dark mode");
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
@@ -263,8 +265,8 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
     assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy updates when the locale changes again");
-    assert.equal(await page.locator("footer a[href='/terms/']").count(),1,"Terms remain available in the legal footer");
-    assert.equal(await page.locator("footer a[href='/privacy/']").count(),1,"Privacy remains available in the legal footer");
+    const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
+    assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
     assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"relative","Mobile legal contents move into normal document flow");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Mobile legal document has no horizontal overflow");
