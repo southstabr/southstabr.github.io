@@ -234,7 +234,7 @@ try {
     });
     assert.equal(headerBounds.right>=headerBounds.innerRight-8,true,"Legal preference controls remain at the top-right edge inside the header padding");
     assert.equal(await page.locator(".legal-sidebar").count(),1,"Legal pages expose a persistent contents rail");
-    assert.equal(await page.locator(".legal-content > section").count()>=13,true,"Legal sections are grouped as a structured document");
+    assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?12:14),true,"Legal sections are grouped as a structured document");
     assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"sticky","Desktop legal contents remain available while reading");
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
@@ -248,8 +248,8 @@ try {
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, expectedHeading);
     await page.waitForFunction(expected => document.title === expected, expectedTitle);
     const sourceLead = path === "/terms/"
-      ? "These terms explain how SOUTHSTAR accounts, memberships, digital products, invited guest access, payments and saved content work. Please read them before creating an account or purchasing a membership."
-      : "This notice describes what information SOUTHSTAR processes, why it is used, where it is stored, and the choices available to account holders.";
+      ? "A practical agreement explaining account creation, product status, membership access, checkout, content, restrictions and the rights that remain protected under Brazilian law. Read it before registering or paying."
+      : "A plain-language account of the personal data used by SOUTHSTABR, the providers involved, the controls available to you and the items the operator has not yet completed.";
     assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy follows the selected locale");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
