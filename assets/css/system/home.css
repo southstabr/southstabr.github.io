@@ -977,7 +977,7 @@ html[data-device-class="handheld"] .home-page .product-tile h3 {
 /* Container queries select the visual mode before the observer has completed
    its first measurement. JavaScript mirrors the decision to hidden and tab
    state so keyboard and assistive-technology navigation match what is shown. */
-@container southstar-preview (max-width:540px) {
+@container southstar-preview (max-width:440px) {
   .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
   [data-content-priority="secondary"] { display:none; }
   .preview-tab { min-height:42px; padding-inline:12px; font-size:12px; }
