@@ -315,7 +315,7 @@ function mountSwitcher() {
   const legalRoute = isLegalLanguageRoute(route);
   if (!legalRoute && !isLanguageSwitcherRoute(route,window.location.search)) return;
   const hostSelector = legalRoute ? ".legal-page .sitebar .navigation" : ({
-    "/":".site-header .account-actions",
+    "/":".site-header",
     "/dashboard":".dashboard-header .header-account",
     "/account":".access-header",
     "/register":".access-header"
