@@ -326,7 +326,7 @@ try {
     });
     assert.ok(fadeOutState.opacity<1,"Visible page-level content begins fading before the palette changes");
     assert.equal(fadeOutState.animationName,"southstar-theme-fade-out","The fade-out uses its dedicated opacity keyframes");
-    assert.match(fadeOutState.transitionDuration,/0\.36s/,"The content fade-out has its own short transition");
+    assert.match(fadeOutState.animationDuration,/0\.36s/,"The content fade-out has its own short transition");
 
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     assert.equal(await page.evaluate(()=>document.documentElement.lang),"en-CA","Language selection is blocked during a theme transition");
@@ -370,11 +370,11 @@ try {
         return rect.width>0&&rect.height>0;
       });
       const style=layer?getComputedStyle(layer):null;
-      return {opacity:Number(style?.opacity),transitionProperty:style?.transitionProperty,transitionDuration:style?.transitionDuration};
+      return {opacity:Number(style?.opacity),animationName:style?.animationName,animationDuration:style?.animationDuration};
     });
     assert.ok(fadeInState.opacity<1,"Page-level content begins returning from zero opacity");
     assert.equal(fadeInState.animationName,"southstar-theme-fade-in","The reveal uses its dedicated opacity keyframes");
-    assert.match(fadeInState.transitionDuration,/0\.42s/,"The content reveal has its own short transition");
+    assert.match(fadeInState.animationDuration,/0\.42s/,"The content reveal has its own short transition");
     await page.waitForFunction(() => {
       const layer=[...document.body.children].find(element=>{
         if(element.id==="language-transition-layer")return false;
