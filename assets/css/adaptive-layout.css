@@ -224,3 +224,107 @@ html[data-viewport-blocked="true"] body>*:not(#viewport-compatibility-gate){visi
 html[data-device-class="tablet"] .dashboard-main { width: min(calc(100% - 40px), 76rem); }
 html[data-device-class="tablet"] .welcome-panel { padding-inline: clamp(24px, 4vw, 48px); }
 html[data-device-class="tablet"] .system-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+
+/* Shared orientation-aware composition policy.
+   JavaScript sets data-layout-flow from the real device profile and layout
+   viewport. Narrow/tall devices stack multi-column regions instead of
+   compressing their contents into unreadable horizontal strips. */
+html[data-layout-flow="vertical"] :is(
+  .home-page .home-hero,
+  .home-page .product-grid,
+  .home-page .dictionary-sample,
+  .workspace-page .welcome-panel,
+  .workspace-page .overview-grid,
+  .workspace-page .system-grid,
+  .workspace-page .membership-details,
+  .access-page .auth-stage,
+  .access-page .registration-grid,
+  .legal-page .contents,
+  .ecosystem-feature,
+  .project-grid
+) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-auto-flow: row;
+}
+html[data-layout-flow="vertical"] :is(
+  .home-page .home-hero,
+  .workspace-page .welcome-panel,
+  .access-page .auth-stage
+) {
+  align-items: start;
+}
+html[data-layout-flow="vertical"] .home-page .home-hero {
+  width: min(calc(100% - 32px), 760px);
+  min-height: 0;
+  gap: clamp(30px, 5vh, 52px);
+  padding-top: clamp(42px, 7vh, 76px);
+  padding-bottom: clamp(38px, 5vh, 58px);
+}
+html[data-layout-flow="vertical"] .home-page .hero-copy {
+  width: 100%;
+  max-width: 760px;
+}
+html[data-layout-flow="vertical"] .home-page .hero-copy h1 {
+  max-width: 760px;
+}
+html[data-layout-flow="vertical"] .home-page .hero-description {
+  max-width: 650px;
+}
+html[data-layout-flow="vertical"] .home-page .preview-wrap {
+  width: min(760px, 100%);
+  max-width: 100%;
+  min-width: 0;
+  justify-self: center;
+}
+html[data-layout-flow="vertical"] .home-page .preview-window {
+  width: 100%;
+  max-width: none;
+}
+html[data-layout-flow="vertical"] .home-page .home-products {
+  width: min(calc(100% - 32px), 760px);
+  max-width: none;
+}
+html[data-layout-flow="vertical"] .home-page .product-tile {
+  min-width: 0;
+  width: 100%;
+}
+html[data-layout-flow="vertical"] .home-page .dictionary-sample {
+  grid-template-columns: minmax(0, 1fr);
+}
+html[data-layout-flow="vertical"] .home-page .dictionary-word {
+  grid-row: auto;
+}
+html[data-layout-flow="vertical"] .home-page .dictionary-context,
+html[data-layout-flow="vertical"] .home-page .dictionary-related {
+  grid-column: 1;
+  padding: 11px 0 0;
+  border-top: 1px solid #dce5dc;
+  border-left: 0;
+}
+html[data-layout-flow="vertical"] .home-page .games-sample {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+html[data-layout-flow="vertical"] .home-page .games-copy {
+  width: 100%;
+}
+html[data-layout-flow="vertical"] :is(
+  .workspace-page .dashboard-main,
+  .access-page .access-shell,
+  .access-page .register-shell,
+  .legal-page main
+) {
+  width: min(calc(100% - 32px), 760px);
+  max-width: 100%;
+  margin-inline: auto;
+}
+html[data-layout-flow="vertical"] .workspace-page .membership-details {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+html[data-layout-flow="vertical"] .access-page .registration-grid > *,
+html[data-layout-flow="vertical"] .workspace-page .overview-grid > *,
+html[data-layout-flow="vertical"] .workspace-page .system-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
