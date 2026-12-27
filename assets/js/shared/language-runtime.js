@@ -108,6 +108,7 @@ async function applyLanguageWithTransition(next) {
     if (token !== languageTransitionToken) return false;
 
     layer.dataset.state = "revealing";
+    document.documentElement.dataset.languageTransition = "revealing";
     await waitForTransition(revealDuration);
     return succeeded && token === languageTransitionToken;
   } finally {
