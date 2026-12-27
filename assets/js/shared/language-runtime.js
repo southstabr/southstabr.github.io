@@ -309,13 +309,21 @@ async function themePreference(method,next){
   return {authenticated:true,...data};
 }
 async function saveRemoteTheme(){
+  // Keep a local mirror even for authenticated accounts. It is the first-paint
+  // source on the next visit while the dashboard confirms the database value.
+  persistLocalTheme(theme);
+  if(!isDashboardPreferenceRoute())return true;
   try{
     const result=await themePreference("PUT",theme);
     signedIn=result.authenticated===true;
     themeSyncPending=false;
-    if(signedIn)clearLocalTheme();else persistLocalTheme(theme);
+    persistLocalTheme(theme);
     return true;
-  }catch{themeSyncPending=true;return false;}
+  }catch{
+    themeSyncPending=true;
+    persistLocalTheme(theme);
+    return false;
+  }
 }
 
 function translate(value) {
@@ -415,8 +423,10 @@ function switcherMarkup(){
 }
 
 function syncSwitcherRoute() {
-  const allowed = isLanguageSwitcherRoute(window.location.pathname,window.location.search) ||
-    isLegalLanguageRoute(window.location.pathname);
+  const allowed = product === "hub" && (
+    isLanguageSwitcherRoute(window.location.pathname,window.location.search) ||
+    isLegalLanguageRoute(window.location.pathname)
+  );
   if (!allowed) {
     switcher?.remove();
     switcher = null;
@@ -488,14 +498,27 @@ function updateThemeToggle(){
   button.setAttribute("aria-label",labels[locale][theme]);button.setAttribute("title",labels[locale][theme]);
 }
 
+function isDashboardPreferenceRoute(pathname = globalThis.location?.pathname || "/") {
+  return normalisePathname(pathname) === "/dashboard";
+}
 async function saveRemote() {
+  // Only the dashboard owns account-level preference writes.
+  if (!isDashboardPreferenceRoute()) {
+    persistLocal(locale,"manual");
+    return true;
+  }
+  persistLocal(locale,"account-mirror");
   try {
     const result = await preference("PUT",locale);
     signedIn = result.authenticated === true;
     syncPending = false;
-    if(signedIn)clearLocalLanguage();else persistLocal(locale,"manual");
+    persistLocal(locale,signedIn?"account-mirror":"manual");
     return true;
-  } catch { syncPending = true; return false; }
+  } catch {
+    syncPending = true;
+    persistLocal(locale,"account-mirror");
+    return false;
+  }
 }
 function publishLanguageChange() {
   if (globalThis.window && typeof CustomEvent === "function") {
@@ -510,9 +533,7 @@ function blockThemeTransitionInput(event) {
   event.preventDefault();
   event.stopImmediatePropagation();
 }
-export async function setTheme(value){
-  const next=normaliseTheme(value);
-  if(!next)throw new TypeError("Unsupported SOUTHSTAR theme.");
+async function animateThemeChange(next) {
   if(next===theme)return true;
   if(themeTransitionLocked)return false;
   const token=++themeTransitionToken;
@@ -526,7 +547,6 @@ export async function setTheme(value){
   document.addEventListener("click",blockThemeTransitionInput,true);
   document.addEventListener("keydown",blockThemeTransitionInput,true);
   try{
-    themeVersion++;
     theme=next;
     applyTheme();
     if(globalThis.window&&typeof CustomEvent==="function")window.dispatchEvent(new CustomEvent("southstar:themechange",{detail:{theme}}));
@@ -536,10 +556,7 @@ export async function setTheme(value){
     if(token!==themeTransitionToken)return false;
     root.dataset.themeTransition="background";
     await waitForTransition(secondPhase);
-    if(token!==themeTransitionToken)return false;
-    if(signedIn===true)return await saveRemoteTheme();
-    if(signedIn===false)persistLocalTheme(next);
-    return true;
+    return token===themeTransitionToken;
   }finally{
     if(token===themeTransitionToken){
       delete root.dataset.themeTransition;
@@ -550,6 +567,15 @@ export async function setTheme(value){
     }
   }
 }
+export async function setTheme(value){
+  const next=normaliseTheme(value);
+  if(!next)throw new TypeError("Unsupported SOUTHSTAR theme.");
+  if(next===theme)return true;
+  if(!await animateThemeChange(next))return false;
+  persistLocalTheme(next);
+  if(isDashboardPreferenceRoute()&&signedIn===true)return saveRemoteTheme();
+  return true;
+}
 export async function setLanguage(value) {
   const next = normaliseLanguage(value);
   if (!next) throw new TypeError("Unsupported SOUTHSTAR language.");
@@ -557,8 +583,8 @@ export async function setLanguage(value) {
   const revision = ++manualVersion;
   const applied = await applyLanguageWithTransition(next);
   if (!applied || revision !== manualVersion) return true;
-  if(signedIn===true)return saveRemote();
-  if(signedIn===false)persistLocal(next,"manual");
+  persistLocal(next,isDashboardPreferenceRoute()&&signedIn===true?"account-mirror":"manual");
+  if(isDashboardPreferenceRoute()&&signedIn===true)return saveRemote();
   return true;
 }
 async function reconcile(revision) {
@@ -571,7 +597,7 @@ async function reconcile(revision) {
   else { await saveRemote(); }
 }
 async function retrySync() {
-  if ((!syncPending&&!themeSyncPending) || !navigator.onLine) return;
+  if (!isDashboardPreferenceRoute() || (!syncPending&&!themeSyncPending) || !navigator.onLine) return;
   try {
     const state=await preference("GET");
     signedIn=state.authenticated===true;
@@ -585,14 +611,34 @@ async function retrySync() {
   }catch{}
 }
 
+function releaseThemeBootstrap() {
+  const root=document.documentElement;
+  if(root.hasAttribute("data-theme-pending")){
+    root.removeAttribute("data-theme-pending");
+    if(window.__southstarThemeBootstrapTimer){
+      clearTimeout(window.__southstarThemeBootstrapTimer);
+      delete window.__southstarThemeBootstrapTimer;
+    }
+  }
+}
+function recordThemeReconciliation(cachedTheme,confirmedTheme) {
+  try{
+    localStorageRef()?.setItem("southstar.theme.preference.reconciliation.v1",JSON.stringify({
+      cachedTheme,confirmedTheme,source:"dashboard-account",updatedAt:new Date().toISOString()
+    }));
+  }catch{}
+}
+
 export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub") {
   if (ready) return ready;
   Object.assign(catalogs,initialCatalogs);
   product = ["hub","moneta","dictionary"].includes(initialProduct) ? initialProduct : "hub";
   const stored = readLocal();
   locale = resolveInitialLanguage(stored?.locale);
-  theme=readLocalTheme()||"light";
+  const cachedTheme=readLocalTheme();
+  theme=cachedTheme||"light";
   applyTheme();
+  const themeWasPending=document.documentElement.hasAttribute("data-theme-pending");
   const runtime = {
     ready: Promise.resolve(),
     getLanguage: () => locale,
@@ -619,51 +665,113 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
     window.addEventListener("southstar:navigation", syncSwitcherRoute);
     observe();
     apply();
-    const revisionAtStart=manualVersion,themeRevisionAtStart=themeVersion;
+
+    const dashboardPreferences=isDashboardPreferenceRoute();
+    const revisionAtStart=manualVersion;
+    const themeRevisionAtStart=themeVersion;
     let accountChecked=false,accountLocale=null,accountTheme=null;
-    try {
-      const account = await preference("GET");
-      signedIn = account.authenticated === true;
-      accountChecked = true;
-      accountLocale=normaliseLanguage(account.language);
-    } catch { syncPending=true; }
-    try{
-      const appearance=await themePreference("GET");
-      if(appearance.authenticated===true){signedIn=true;accountTheme=normaliseTheme(appearance.theme);}
-      else if(signedIn===null)signedIn=false;
-    }catch{themeSyncPending=true;}
+    let accountLanguageError=false,accountThemeError=false;
 
-    if(signedIn===true)clearAccountMirrors();
-    else if(signedIn===false){persistLocal(locale,stored?.source||"detected");persistLocalTheme(theme);}
+    if(dashboardPreferences){
+      const results=await Promise.allSettled([preference("GET"),themePreference("GET")]);
+      const languageResult=results[0];
+      const themeResult=results[1];
 
-    if(themeVersion!==themeRevisionAtStart){if(signedIn===true)await saveRemoteTheme();else if(signedIn===false)persistLocalTheme(theme);}
-    else if(accountTheme){theme=accountTheme;clearLocalTheme();applyTheme();}
-    else if(signedIn===true){await saveRemoteTheme();}
-
-    if (manualVersion !== revisionAtStart) {
-      if (signedIn===true) await saveRemote();
-      else if(signedIn===false)persistLocal(locale,"manual");
-    } else if (accountLocale) {
-      if (locale !== accountLocale) {
-        locale = accountLocale;
-        apply();
-        publishLanguageChange();
+      if(languageResult.status==="fulfilled"){
+        signedIn=languageResult.value.authenticated===true;
+        accountChecked=true;
+        accountLocale=normaliseLanguage(languageResult.value.language);
+      }else{
+        accountLanguageError=true;
+        syncPending=true;
       }
-      clearLocalLanguage();
-    } else if (signedIn===true) {
-      await saveRemote();
+      if(themeResult.status==="fulfilled"){
+        if(themeResult.value.authenticated===true){
+          signedIn=true;
+          accountTheme=normaliseTheme(themeResult.value.theme);
+        }else if(signedIn===null){
+          signedIn=false;
+        }
+      }else{
+        accountThemeError=true;
+        themeSyncPending=true;
+      }
+
+      if(signedIn===false){
+        persistLocal(locale,stored?.source||"detected");
+        persistLocalTheme(theme);
+        syncPending=false;
+        themeSyncPending=false;
+      }else if(signedIn===true){
+        // Resolve the theme first, so a dashboard without a cached value never
+        // paints the default light surface before the account preference arrives.
+        if(themeVersion!==themeRevisionAtStart){
+          persistLocalTheme(theme);
+          if(!accountThemeError)await saveRemoteTheme();
+        }else if(accountTheme){
+          if(themeWasPending){
+            theme=accountTheme;
+            applyTheme();
+          }else if(theme!==accountTheme){
+            recordThemeReconciliation(cachedTheme,accountTheme);
+            await animateThemeChange(accountTheme);
+          }
+          persistLocalTheme(accountTheme);
+        }else if(!accountThemeError){
+          await saveRemoteTheme();
+        }else{
+          persistLocalTheme(theme);
+        }
+
+        if(manualVersion!==revisionAtStart){
+          persistLocal(locale,"account-mirror");
+          if(!accountLanguageError)await saveRemote();
+        }else if(accountLocale){
+          if(locale!==accountLocale)await applyLanguageWithTransition(accountLocale);
+          persistLocal(accountLocale,"account-mirror");
+        }else if(!accountLanguageError){
+          await saveRemote();
+        }else{
+          persistLocal(locale,"account-mirror");
+        }
+      }else{
+        // Offline or unavailable session check: preserve the known local values.
+        persistLocal(locale,stored?.source||"detected");
+        persistLocalTheme(theme);
+      }
+      releaseThemeBootstrap();
+    }else{
+      // Every other surface uses only local preferences. No account preference
+      // endpoint is queried and no language/theme change is written to the DB.
+      signedIn=null;
+      persistLocal(locale,stored?.source||"detected");
+      persistLocalTheme(theme);
+      releaseThemeBootstrap();
     }
 
     apply();
-    if (accountChecked && signedIn===false) syncPending = false;
-    window.addEventListener("online",()=>{void retrySync();if(themeSyncPending)void saveRemoteTheme();});
+    if (dashboardPreferences && accountChecked && signedIn===false) {
+      syncPending=false;
+      themeSyncPending=false;
+    }
+    window.addEventListener("online",()=>{void retrySync();});
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") void retrySync();
     });
     window.addEventListener("storage",event=>{
-      if(signedIn===true)return;
-      if(event.key===KEY&&event.newValue){try{const next=normaliseLanguage(JSON.parse(event.newValue).locale);if(next&&next!==locale)void applyLanguageWithTransition(next);}catch{}}
-      if(event.key===THEME_KEY&&event.newValue){const next=normaliseTheme(event.newValue);if(next){theme=next;applyTheme();}}
+      if(event.key===KEY&&event.newValue){
+        try{
+          const next=normaliseLanguage(JSON.parse(event.newValue).locale);
+          if(next&&next!==locale)void applyLanguageWithTransition(next);
+        }catch{}
+      }
+      if(event.key===THEME_KEY&&event.newValue){
+        const next=normaliseTheme(event.newValue);
+        if(next&&next!==theme){
+          theme=next;
+          applyTheme();
+        }
+      }
     });
     return locale;
   })();
