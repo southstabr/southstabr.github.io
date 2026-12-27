@@ -200,3 +200,17 @@
 }
 .home-page .footer-copy { font-family: var(--mono); font-size: 10px; }
 
+
+
+/* The home introduction now gives the product presentation the full layout. */
+.home-page .hero-layout {
+  grid-template-columns:minmax(0,1fr);
+  gap:0;
+}
+.home-page .hero-copy {
+  width:100%;
+  max-width:860px;
+}
+.home-page .hero {
+  padding-bottom:clamp(64px,10vw,120px);
+}
