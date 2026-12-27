@@ -265,6 +265,29 @@ try {
     await page.close();
   }
 
+  // Real desktop viewports keep their native scale and balanced layout.
+  {
+    const page = await openPage({ viewport:{width:1440,height:900} });
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    const geometry = await page.evaluate(() => ({
+      mode:document.documentElement.dataset.mobileBrowserMode,
+      deviceClass:document.documentElement.dataset.deviceClass,
+      flow:document.documentElement.dataset.layoutFlow,
+      scale:Number(document.documentElement.style.getPropertyValue("--adaptive-ui-scale")),
+      bodyZoom:Number(getComputedStyle(document.body).zoom),
+      viewport:document.documentElement.clientWidth,
+      documentWidth:document.documentElement.scrollWidth
+    }));
+    assert.equal(geometry.mode,"standard","A regular desktop is not mistaken for a phone requesting desktop mode");
+    assert.equal(geometry.deviceClass,"computer");
+    assert.equal(geometry.flow,"balanced");
+    assert.equal(geometry.scale,1,"Real computers are never magnified by the phone compensation");
+    assert.equal(geometry.bodyZoom,1);
+    assert.equal(geometry.documentWidth<=geometry.viewport+2,true,"Desktop layout remains inside its viewport");
+    await page.close();
+  }
+
   // A phone requesting the desktop site must keep a vertical-first composition.
   {
     const page = await openPage({
