@@ -227,10 +227,12 @@ try {
     assert.equal(await selector.evaluate(element => element.classList.contains("is-legal")), true);
     assert.equal(await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").textContent.includes("English (Canada)")), true);
     const headerBounds=await selector.evaluate(element=>{
-      const rect=element.getBoundingClientRect(),header=element.parentElement.getBoundingClientRect();
-      return {left:rect.left,right:rect.right,headerRight:header.right};
+      const rect=element.getBoundingClientRect(),parent=element.parentElement;
+      const header=parent.getBoundingClientRect(),style=getComputedStyle(parent);
+      const innerRight=header.right-parseFloat(style.paddingRight||"0");
+      return {right:rect.right,innerRight};
     });
-    assert.equal(headerBounds.right>=headerBounds.headerRight-8,true,"Legal preference controls remain at the top-right edge");
+    assert.equal(headerBounds.right>=headerBounds.innerRight-8,true,"Legal preference controls remain at the top-right edge inside the header padding");
     assert.equal(await page.locator(".legal-sidebar").count(),1,"Legal pages expose a persistent contents rail");
     assert.equal(await page.locator(".legal-content > section").count()>=13,true,"Legal sections are grouped as a structured document");
     assert.equal(await page.locator(".legal-sidebar").evaluate(element=>getComputedStyle(element).position),"sticky","Desktop legal contents remain available while reading");
@@ -366,8 +368,9 @@ try {
     const switcher=page.locator(".language-switcher-host");
     assert.equal(await switcher.count(),1,"Registration retains the shared language and theme controls");
     const headerPosition=await switcher.evaluate(element=>{
-      const rect=element.getBoundingClientRect(),header=element.parentElement.getBoundingClientRect();
-      return rect.right>=header.right-8;
+      const rect=element.getBoundingClientRect(),parent=element.parentElement;
+      const header=parent.getBoundingClientRect(),style=getComputedStyle(parent);
+      return rect.right>=header.right-parseFloat(style.paddingRight||"0")-8;
     });
     assert.equal(headerPosition,true,"Registration preference controls align to the top-right");
 
