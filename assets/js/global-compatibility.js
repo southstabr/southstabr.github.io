@@ -1,4 +1,4 @@
-import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-dashboard-preferences-v8";
+import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-theme-opacity-v1";
 import { hubRequest } from "./shared/hub-api.js";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v15";
