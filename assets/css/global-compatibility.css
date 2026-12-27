@@ -254,8 +254,8 @@ html[data-auth-route-pending="true"] body {
   pointer-events:none;
   color:#d8f0df;
   background:rgba(8,14,10,.72);
-  -webkit-backdrop-filter:blur(14px) saturate(.76);
-  backdrop-filter:blur(14px) saturate(.76);
+  -webkit-backdrop-filter:blur(7px) saturate(.84);
+  backdrop-filter:blur(7px) saturate(.84);
   transition:opacity .19s cubic-bezier(.2,.7,.2,1),visibility 0s linear .21s;
 }
 :root[data-theme="light"] #language-transition-layer {
