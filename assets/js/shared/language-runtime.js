@@ -66,8 +66,17 @@ function showLanguageSparkles() {
       {x:Math.max(8,rect.left-5),y:Math.min(height-12,rect.bottom+3),delay:110+index*45}
     );
   });
-  if (!positions.length) {
-    positions.push({x:width*.12,y:height*.18,delay:0},{x:width*.86,y:height*.25,delay:90},{x:width*.08,y:height*.7,delay:150},{x:width*.9,y:height*.78,delay:40},{x:width*.34,y:height*.9,delay:210},{x:width*.63,y:height*.1,delay:180});
+  const fallbackPositions=[
+    {x:width*.12,y:height*.18,delay:0},
+    {x:width*.86,y:height*.25,delay:90},
+    {x:width*.08,y:height*.7,delay:150},
+    {x:width*.9,y:height*.78,delay:40},
+    {x:width*.34,y:height*.9,delay:210},
+    {x:width*.63,y:height*.1,delay:180}
+  ];
+  let fallbackIndex=0;
+  while(positions.length<6){
+    positions.push(fallbackPositions[fallbackIndex++ % fallbackPositions.length]);
   }
   sparkles.innerHTML = positions.slice(0,6).map(() => "<i></i>").join("");
   sparkles.querySelectorAll("i").forEach((star,index) => {
