@@ -426,37 +426,6 @@
 .home-page .home-products,
 
 
-/* Account actions remain part of the product directory, not a separate section. */
-.home-page .directory-actions {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 22px;
-  margin-top: 26px;
-  padding: 15px 4px 0;
-}
-.home-page .directory-actions::before {
-  position: absolute;
-  z-index: -1;
-  inset: -16px -4vw -20px;
-  background:
-    radial-gradient(ellipse 66% 120% at 78% 50%, var(--home-flow-green), transparent 76%),
-    radial-gradient(ellipse 45% 100% at 12% 70%, var(--home-flow-blue), transparent 76%);
-  content: "";
-  pointer-events: none;
-}
-@media (max-width: 560px) {
-  .home-page .directory-actions {
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 17px;
-    margin-top: 19px;
-    padding-top: 10px;
-  }
-}
-
-
 /* With the section headings gone, bring the directory closer to the hero. */
 .home-page .home-products {
   padding-top: clamp(34px, 4vw, 52px);
@@ -472,8 +441,5 @@
   .home-page .home-products {
     padding-top: 26px;
     padding-bottom: 32px;
-  }
-  .home-page .directory-actions {
-    margin-top: 16px;
   }
 }
