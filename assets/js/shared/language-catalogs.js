@@ -1,4 +1,4 @@
-export const Southstabr_LANGUAGE_CATALOGS = {
+export const SOUTHSTAR_LANGUAGE_CATALOGS = {
   hub: {
     "pt-BR": {
       "Manual records and forecasts.":"Registros manuais e previsões.",
