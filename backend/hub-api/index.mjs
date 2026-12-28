@@ -1088,18 +1088,18 @@ export default {
       try {
       if (req.method==="GET" && path==="/health") {
         const [accountsA,accountsB,directory]=await Promise.all([
-          accountPools.A.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists")
-            .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists,plansTableExists:result.rows[0].plans_table_exists}))
+          accountPools.A.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists")
+            .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists,plansTableExists:result.rows[0].plans_table_exists,entitlementFunctionExists:result.rows[0].entitlement_function_exists}))
             .catch(()=>({state:"unavailable"})),
-          accountPools.B.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists")
-            .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists,plansTableExists:result.rows[0].plans_table_exists}))
+          accountPools.B.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists")
+            .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists,plansTableExists:result.rows[0].plans_table_exists,entitlementFunctionExists:result.rows[0].entitlement_function_exists}))
             .catch(()=>({state:"unavailable"})),
           directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts")
             .then(result=>({state:"connected",database:result.rows[0].database_name,activeShards:result.rows[0].active_shards,mappedAccounts:result.rows[0].mapped_accounts}))
             .catch(()=>({state:"unavailable"}))
         ]);
-        const ok=accountsA.state==="connected"&&accountsA.accountTableExists===true&&accountsA.plansTableExists===true&&
-          accountsB.state==="connected"&&accountsB.accountTableExists===true&&accountsB.plansTableExists===true&&
+        const ok=accountsA.state==="connected"&&accountsA.accountTableExists===true&&accountsA.plansTableExists===true&&accountsA.entitlementFunctionExists===true&&
+          accountsB.state==="connected"&&accountsB.accountTableExists===true&&accountsB.plansTableExists===true&&accountsB.entitlementFunctionExists===true&&
           directory.state==="connected"&&directory.activeShards===2;
         return json({
           ok,
