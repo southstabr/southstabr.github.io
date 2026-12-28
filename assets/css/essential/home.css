@@ -122,6 +122,12 @@
 }
 
 
+/* The HTML hidden state remains authoritative even if optional CSS is missing. */
+.home-page .home-hero > .preview-wrap[hidden],
+.home-page .home-hero > .home-products[hidden] {
+  display:none !important;
+}
+
 /* Essential handheld composition and graceful extension fallback.
    A physical phone keeps the directory layout even when its browser requests
    the desktop site. The page height follows rendered content, never a reserved
