@@ -35,7 +35,7 @@
   display:grid;grid-template-columns:minmax(0,.98fr) minmax(440px,1.02fr);align-items:center;
   gap:clamp(36px,5.5vw,78px);margin:0 auto;padding:clamp(74px,9vw,122px) 0 86px;
 }
-.home-page .home-hero:before{position:absolute;z-index:-2;top:5%;right:-18%;width:680px;height:600px;border-radius:50%;background:radial-gradient(ellipse,rgba(105,178,144,.13),transparent 68%);content:"";pointer-events:none;animation:home-ambient-drift 18s ease-in-out infinite alternate}
+.home-page .home-hero:before{position:absolute;z-index:-2;top:5%;right:0;width:min(680px,100%);height:600px;border-radius:50%;background:radial-gradient(ellipse,rgba(105,178,144,.13),transparent 68%);content:"";pointer-events:none;animation:home-ambient-drift 18s ease-in-out infinite alternate}
 .home-page .hero-copy{position:relative;z-index:1;max-width:570px}
 .home-page .hero-kicker,.home-page .section-kicker,.home-page .preview-overline,.home-page .preview-window-label,.home-page .preview-product-label,.home-page .sample-caption{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.12em;line-height:1.6}
 .home-page .hero-kicker{display:inline-flex;align-items:center;gap:10px;margin:0 0 26px;color:var(--home-muted);text-transform:uppercase}
