@@ -264,6 +264,8 @@ try {
     assert.equal(view.cardHeights.length, 4);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
     assert.deepEqual(view.footerLinks, ["Privacy Notice", "Terms of Service"]);
+    await page.locator(".hero-actions .button-primary").click();
+    assert.equal(new URL(page.url()).hash, "#product-directory", "The native Explore anchor must still work when page JavaScript is unavailable");
     assert.equal(pageErrors.length, 0);
     await page.close();
   }
