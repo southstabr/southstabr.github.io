@@ -1,1 +1,9 @@
-@media(min-width:1000px){.legal-page .legal-layout{display:grid;grid-template-columns:minmax(190px,238px) minmax(0,1fr);align-items:start;gap:clamp(30px,5vw,76px);margin-top:54px}.legal-index{position:sticky;top:24px;align-self:start;margin:0;padding:20px}.legal-index-heading{display:grid;gap:4px;margin-bottom:17px}.legal-index-links{display:grid;gap:5px}.legal-index-links a{padding:9px 10px;border-radius:8px;font-size:11px}.legal-page .legal-content>section{padding:34px 0 37px}.legal-page .legal-content p,.legal-page .legal-content li{font-size:15.5px;line-height:1.92}.legal-page .legal-intro{min-height:370px}}
+/* Optional wide-screen editorial refinement. The document remains one readable column. */
+@media(min-width:1120px){
+  .legal-page main.legal-document{padding-top:clamp(72px,8vw,112px)}
+  .legal-page .legal-intro{padding-bottom:62px}
+  .legal-page .legal-layout{width:min(100%,940px)}
+  .legal-page .legal-content>section+section{margin-top:44px}
+  .legal-page .legal-content p,.legal-page .legal-content li{font-size:15.5px;line-height:1.95}
+  .legal-page .legal-content h2{font-size:30px}
+}
