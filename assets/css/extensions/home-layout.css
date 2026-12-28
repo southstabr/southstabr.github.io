@@ -135,9 +135,7 @@
 .home-page .preview-product-label,
 .home-page .sample-caption,
 .home-page .preview-state,
-.home-page .tile-status,
-.home-page .footer-copy,
-.home-page .footer-links a {
+.home-page .tile-status {
   font-family:"Manrope","Segoe UI",system-ui,sans-serif;
   font-size:max(11px,.82em);
   font-weight:650;
