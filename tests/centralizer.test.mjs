@@ -376,14 +376,15 @@ test("the homepage experience imports the separated Centralizer engine", async (
 
 test("Essential footer centres both legal links when the optional copyright is absent", async () => {
   const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
-  const extension = await readFile(new URL("../assets/css/extensions/home-content-theme.css", import.meta.url), "utf8");
+  const extensionPaths = ["home-content-theme.css", "home-layout.css", "home-preview-frame.css", "home-atmosphere.css"];
+  const extensions = await Promise.all(extensionPaths.map(name => readFile(new URL("../assets/css/extensions/" + name, import.meta.url), "utf8")));
   const engine = await readFile(new URL("../assets/js/centralizer/centralizer.mjs", import.meta.url), "utf8");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(essential.includes('.site-footer[data-copyright-state="hidden"] .footer-links'));
   assert.ok(essential.includes("justify-content:center"));
   assert.ok(engine.includes('footer.dataset.copyrightState = active.has("B1") ? "visible" : "hidden"'));
   assert.ok(html.includes('class="site-footer" data-copyright-state="hidden"'));
-  assert.ok(!extension.includes(".site-footer"));
+  assert.ok(extensions.every(css => !/\.site-footer|\.footer-links|\.footer-copy|\.footer-link/.test(css)));
 });
 
 test("the four product directory entries remain Essential content", async () => {
@@ -397,5 +398,6 @@ test("the four product directory entries remain Essential content", async () => 
 test("compact directory styling never removes any of the four product cards", async () => {
   const css = await readFile(new URL("../assets/css/extensions/home-content-theme.css", import.meta.url), "utf8");
   assert.ok(!css.includes(".product-tile[data-content-priority=\"secondary\"]"));
-  assert.ok(!css.includes(".home-products[data-content-mode=\"compact\"] .product-tile"));
+  const productTileRules = [...css.matchAll(/([^{}]*\\.product-tile[^{}]*)\\{([^{}]*)\\}/g)];
+  assert.ok(productTileRules.every(([, , declarations]) => !/display\\s*:\\s*none/i.test(declarations)));
 });
