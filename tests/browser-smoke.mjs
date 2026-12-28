@@ -896,6 +896,33 @@ try {
     await page.close();
   }
 
+  // Account-owned preference mirrors must never be reused by a different signed-in account.
+  {
+    const page=await openPage({authenticated:true});
+    await page.addInitScript(() => {
+      localStorage.setItem("southstar.language.preference.v1",JSON.stringify({locale:"es-AR",source:"account-mirror"}));
+      localStorage.setItem("spantial.interface-language.v1","es-AR");
+      localStorage.setItem("southstar.theme.preference.v1","dark");
+      localStorage.setItem("southstar.theme.preference.source.v1","account");
+      localStorage.setItem("southstar.account.preference-owner.v1","browser-smoke-user");
+    });
+    page.setMockUserId("browser-smoke-other");
+    page.setMockPreferences("browser-smoke-other",{language:null,theme:"light"});
+    await page.goto(origin+"/dashboard/");
+    await waitForLanguage(page);
+    await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
+    await page.waitForFunction(() =>
+      localStorage.getItem("southstar.account.preference-owner.v1")==="browser-smoke-other" &&
+      localStorage.getItem("southstar.theme.preference.v1")==="light" &&
+      localStorage.getItem("southstar.theme.preference.source.v1")==="account" &&
+      !JSON.parse(localStorage.getItem("southstar.language.preference.v1")||"null")?.locale?.startsWith("es")
+    );
+    assert.equal(await page.evaluate(()=>localStorage.getItem("spantial.interface-language.v1")==="es-AR"),false,"The previous account language mirror is not carried into the new account");
+    assert.ok(page.preferenceWrites.every(write=>write.userId==="browser-smoke-other"&&write.expectedUserId==="browser-smoke-other"),"Every preference write is bound to the currently verified account");
+    assert.equal(page.preferenceWrites.some(write=>write.expectedUserId==="browser-smoke-user"),false,"No preference write from the previous account is replayed into the new account");
+    await page.close();
+  }
+
   // Browser back/forward and fragment navigation must re-check the authoritative session.
   {
     const page = await openPage();
@@ -1132,10 +1159,33 @@ try {
     const page = await openPage({ authenticated: true });
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
+    await page.evaluate(() => {
+      localStorage.setItem("personal-dictionary.library.v2","preserve-dictionary");
+      localStorage.setItem("moneta.profile-index.v2","preserve-finance");
+    });
+    assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.account.preference-owner.v1")),"browser-smoke-user","The dashboard binds preference mirrors to the signed-in account");
     await page.locator("#signout-button").click();
     await page.waitForURL("**/");
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     assert.equal(new URL(page.url()).pathname, "/");
+    const cleared=await page.evaluate(()=>({
+      language:localStorage.getItem("southstar.language.preference.v1"),
+      legacyLanguage:localStorage.getItem("spantial.interface-language.v1"),
+      theme:localStorage.getItem("southstar.theme.preference.v1"),
+      themeSource:localStorage.getItem("southstar.theme.preference.source.v1"),
+      owner:localStorage.getItem("southstar.account.preference-owner.v1"),
+      reconciliation:localStorage.getItem("southstar.theme.preference.reconciliation.v1"),
+      dictionary:localStorage.getItem("personal-dictionary.library.v2"),
+      finance:localStorage.getItem("moneta.profile-index.v2")
+    }));
+    assert.equal(cleared.language,null,"Sign-out clears the language mirror");
+    assert.equal(cleared.legacyLanguage,null,"Sign-out clears the legacy language mirror");
+    assert.equal(cleared.theme,null,"Sign-out clears the theme mirror");
+    assert.equal(cleared.themeSource,null,"Sign-out clears the theme source marker");
+    assert.equal(cleared.owner,null,"Sign-out clears the account ownership marker");
+    assert.equal(cleared.reconciliation,null,"Sign-out clears the theme reconciliation marker");
+    assert.equal(cleared.dictionary,"preserve-dictionary","Sign-out does not destroy local dictionary content");
+    assert.equal(cleared.finance,"preserve-finance","Sign-out does not destroy local financial content");
     await page.close();
   }
   {
