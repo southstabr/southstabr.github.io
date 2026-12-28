@@ -48,7 +48,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: bundle-hub-api-main
+  group: bundle-core-api-main
   cancel-in-progress: true
 
 permissions:
@@ -475,6 +475,7 @@ jobs:
   live-data-infrastructure:
     name: Verify Neon routing and Cloudflare Finance storage
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check live Neon directory and both account shards
         run: |
