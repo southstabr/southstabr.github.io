@@ -272,7 +272,10 @@ try {
           preview:rect(".preview-window"),
           presentation:document.querySelector(".home-page").dataset.productShowcase,
           previewVisible:!document.querySelector(".preview-wrap").hidden,
-          productsVisible:!document.querySelector(".home-products").hidden
+          productsVisible:!document.querySelector(".home-products").hidden,
+          activeExtensions:window.__SOUTHSTABR_CENTRALIZER__?.getState().activeExtensions || [],
+          groupSelections:window.__SOUTHSTABR_CENTRALIZER__?.getState().groups || {},
+          diagnostics:window.__SOUTHSTABR_CENTRALIZER__?.getDiagnostics() || {}
         };
       });
       if (dimensions.documentWidth > dimensions.viewport + 1) {
@@ -305,6 +308,11 @@ try {
       assert.equal(dimensions.products.left >= -1 && dimensions.products.right <= dimensions.viewport + 1, true, `Product directory stays inside the viewport at ${width}px`);
       assert.equal(dimensions.hero.width / dimensions.viewport >= .8, true, `Hero uses the available width at ${width}px`);
       assert.equal(dimensions.previewVisible !== dimensions.productsVisible, true, `Only one product showcase is visible at ${width}px`);
+      assert.ok(Array.isArray(dimensions.groupSelections.A), `The audit API reports Group A at ${width}px`);
+      assert.ok(dimensions.diagnostics.A?.candidates?.some(candidate => candidate.id === "A1"), `A1 is evaluated at ${width}px`);
+      assert.ok(dimensions.diagnostics.A?.candidates?.some(candidate => candidate.id === "A2"), `A2 is evaluated at ${width}px`);
+      if (width === 320) assert.deepEqual(dimensions.groupSelections.A, ["A2"], "The compact cards alternative wins at 320px when its score is better");
+      if (width === 1280) assert.deepEqual(dimensions.groupSelections.A, ["A1"], "The interactive preview wins at 1280px when its score is better");
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
       if (dimensions.presentation === "preview") {
         assert.equal(await page.locator(".preview-tab:visible").count(), 4, `All four product tabs remain available at ${width}px`);
@@ -341,13 +349,19 @@ try {
       });
       assert.equal(footerState.legalLinks.length,2,`Both legal links remain in the DOM at ${width}px`);
       assert.equal(footerState.legalLinks.every(link=>link.visible && link.left>=-1 && link.right<=footerState.viewportWidth+1),true,`Both legal links remain visible and inside the viewport at ${width}px`);
-      if(width===320) assert.equal(footerState.copyright.visible,false,`Copyright yields when the narrow footer cannot fit it at ${width}px`);
+      if(width===320) {
+        assert.equal(footerState.copyright.visible,false,`Copyright yields when the narrow footer cannot fit it at ${width}px`);
+        assert.equal(dimensions.activeExtensions.includes("B1"),false,"Group B can remain empty when copyright does not fit");
+      }
       if(!footerState.copyright.visible) {
         const footerCentre=(footerState.footer.left+footerState.footer.right)/2;
         const linksCentre=(footerState.linksContainer.left+footerState.linksContainer.right)/2;
         assert.equal(Math.abs(footerCentre-linksCentre)<=2,true,`Legal links centre in the footer when copyright is absent at ${width}px`);
       }
-      if(width>=768) assert.equal(footerState.copyright.visible,true,`Copyright returns when footer space is sufficient at ${width}px`);
+      if(width>=768) {
+        assert.equal(footerState.copyright.visible,true,`Copyright returns when footer space is sufficient at ${width}px`);
+        assert.equal(dimensions.activeExtensions.includes("B1"),true,"B1 reactivates when the footer has room");
+      }
       if(footerState.copyright.visible) {
         const linkTops=footerState.legalLinks.map(link=>link.top);
         assert.equal(Math.max(...linkTops)-Math.min(...linkTops)<=2,true,`Both legal links share one row while copyright is visible at ${width}px`);
@@ -656,7 +670,7 @@ try {
   // Real desktop viewports keep their native scale and balanced layout.
   {
     const page = await openPage({ viewport:{width:1440,height:900} });
-    await page.goto(origin + "/");
+    await page.goto(origin + "/?centralizerAudit=1");
     await waitForLanguage(page);
     const geometry = await page.evaluate(() => ({
       mode:document.documentElement.dataset.mobileBrowserMode,
