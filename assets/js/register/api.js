@@ -1,6 +1,6 @@
-import { hubRequest, HubRequestError } from "../shared/hub-api.js";
+import { coreRequest, CoreRequestError } from "../shared/core-api.js";
 
-export { hubRequest, HubRequestError };
+export { coreRequest, CoreRequestError };
 
 export function formatPlanPrice(priceCents) {
   const locale = window.SouthstarLanguage?.getLanguage?.() || "en-CA";
