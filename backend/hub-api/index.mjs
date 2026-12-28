@@ -16,7 +16,7 @@ const accountContext = new AsyncLocalStorage();
 function createDatabasePool(connectionString,label) {
   if(!connectionString)throw new Error(label+" database connection is not configured.");
   const database=new Pool({connectionString:pooledNeonConnectionString(connectionString,label),max:5,idleTimeoutMillis:10000,connectionTimeoutMillis:8000});
-  database.on("error",error=>console.error("[hub-api] "+label+" database client error",error.message));
+  database.on("error",error=>console.error("[southstabr-core-api] "+label+" database client error",error.message));
   return database;
 }
 const accountPools=Object.freeze({
@@ -799,7 +799,7 @@ async function registerFamilyInvitation(req, origin) {
   try{
     await commitDirectoryRegistration(createdUser.id,createdUser.username,null,"active");
   }catch(error){
-    console.error("[hub-api] Family invite account routing failed",error.message);
+    console.error("[southstabr-core-api] Family invite account routing failed",error.message);
     return json({error:"account_routing_unavailable",message:"The invited account was created, but central account routing could not be completed. Retry the invitation link."},503,origin);
   }
   const token = await createPersistentSession(createdUser.id);
@@ -1136,14 +1136,14 @@ export default {
       return json({error:"not_found"},404,origin);
       } catch (error) {
         const status=Number.isInteger(error.status)?error.status:500;
-        if(status>=500)console.error("[hub-api] request failed",error.message);
+        if(status>=500)console.error("[southstabr-core-api] request failed",error.message);
         return json({error:status>=500?"internal_error":"invalid_request",
           message:status>=500?"The service could not complete this request.":error.message},status,origin);
       }
       });
     } catch(error) {
       const status=Number.isInteger(error.status)?error.status:503;
-      if(status>=500)console.error("[hub-api] shard resolution failed",error.message);
+      if(status>=500)console.error("[southstabr-core-api] shard resolution failed",error.message);
       return json({error:"routing_unavailable",message:"The account routing service is temporarily unavailable."},status>=500?503:status,origin);
     }
   }
