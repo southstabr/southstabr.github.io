@@ -1,7 +1,7 @@
 import{createRequire as ___cr}from'node:module';import{fileURLToPath as ___f}from'node:url';import{dirname as ___d}from'node:path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(import.meta.url);
 
 // index.mjs
-import { createHash as createHash2, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash as createHash3, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { promisify } from "node:util";
 
@@ -5300,18 +5300,18 @@ var AUDIT_SQL = Object.freeze({
   registrationCreated: `
     INSERT INTO public.audit_log(event_type,entity_type,entity_id,details)
     VALUES('checkout_created','user',$1,
-      jsonb_build_object('plan_id',$2::text,'provider','infinitepay','order_nsu',$3::text))
+      jsonb_build_object('plan_id',$2::text,'provider','stripe','provider_order_id',$3::text))
   `,
   renewalCheckoutCreated: `
     INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details)
     VALUES($1,'membership_renewal_checkout_created','subscription',$2,
-      jsonb_build_object('plan_id',$3::text,'provider','infinitepay','order_nsu',$4::text))
+      jsonb_build_object('plan_id',$3::text,'provider','stripe','provider_order_id',$4::text))
   `,
   paymentConfirmed: `
     INSERT INTO public.audit_log(event_type,entity_type,entity_id,details)
-    VALUES('infinitepay_payment_confirmed','payment',$1,
-      jsonb_build_object('order_nsu',$2::text,'transaction_nsu',$3::text,
-        'invoice_slug',$4::text,'amount',$5::bigint))
+    VALUES('stripe_payment_confirmed','payment',$1,
+      jsonb_build_object('provider','stripe','provider_order_id',$2::text,
+        'checkout_session_id',$3::text,'payment_link_id',$4::text,'amount_cents',$5::bigint))
   `,
   systemOpened: `
     INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details)
@@ -5319,40 +5319,6 @@ var AUDIT_SQL = Object.freeze({
       jsonb_build_object('system_code',$3::text))
   `
 });
-
-// modules/checkout-payload.mjs
-var INFINITEPAY_WEBHOOK_URL = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/infinitepay";
-function buildInfinitePayCheckoutPayload({
-  handle,
-  orderNsu,
-  redirectUrl,
-  description,
-  priceCents,
-  validUntil
-}) {
-  if (!handle || !orderNsu || !redirectUrl || !description) {
-    throw new TypeError("A complete InfinitePay checkout configuration is required.");
-  }
-  if (!Number.isSafeInteger(Number(priceCents)) || Number(priceCents) < 100) {
-    throw new RangeError("The checkout amount must be a valid integer in cents.");
-  }
-  return {
-    handle,
-    order_nsu: orderNsu,
-    redirect_url: redirectUrl,
-    webhook: {
-      url: INFINITEPAY_WEBHOOK_URL,
-      events: ["paid", "settled", "refunded", "canceled", "payment_failed"]
-    },
-    items: [{ quantity: 1, price: Number(priceCents), description }],
-    options: {
-      single_payment: true,
-      valid_until: validUntil,
-      payment_methods_enabled: ["pix"],
-      require_delivery_address: false
-    }
-  };
-}
 
 // modules/session-cookie.mjs
 var SESSION_COOKIE_NAME = "__Host-southstar_hub_session";
@@ -5380,45 +5346,27 @@ function clearSessionCookie() {
 
 // modules/security-identifiers.mjs
 import { createHash } from "node:crypto";
-var PAYMENT_EVENTS = /* @__PURE__ */ new Set(["created", "paid", "settled", "canceled", "refunded", "payment_failed"]);
-function loginAttemptKey(username, clientAddress2) {
-  const identity2 = String(username || "").trim().toLowerCase().slice(0, 50);
-  const address = String(clientAddress2 || "unknown").trim().slice(0, 100);
-  return createHash("sha256").update(identity2 + "|" + address).digest("hex");
-}
-function webhookEventType(body) {
-  const supplied = [body?.event, body?.event_type, body?.type].find((value) => typeof value === "string" && value.trim());
-  if (supplied) {
-    const normalized = supplied.trim().toLowerCase().replace(/^payment[._-]/, "");
-    return PAYMENT_EVENTS.has(normalized) ? normalized : "unknown";
-  }
-  if (typeof body?.transaction_nsu === "string" && (typeof body?.invoice_slug === "string" || typeof body?.slug === "string")) {
-    return "payment_notice";
-  }
-  return body?.order_nsu ? "created" : "unknown";
-}
-function webhookEventId(body, eventType) {
-  const supplied = [body?.event_id, body?.notification_id, body?.id].find((value) => typeof value === "string" && value.trim());
-  if (supplied) return ("provider:" + supplied.trim()).slice(0, 255);
-  const order = String(body?.order_nsu || "missing").slice(0, 100);
-  const transaction = String(body?.transaction_nsu || body?.invoice_slug || body?.slug || "none").slice(0, 100);
-  return (order + ":" + transaction + ":" + eventType).slice(0, 255);
-}
-function webhookPayloadHash(body) {
-  return createHash("sha256").update(JSON.stringify(body ?? {})).digest("hex");
+function loginAttemptKey(username, address) {
+  const normalized = String(username || "").trim().toLowerCase();
+  const client = String(address || "unknown").trim().slice(0, 100);
+  return createHash("sha256").update(normalized + "\0" + client).digest("hex");
 }
 
-// modules/payment-window.mjs
-var PAYMENT_WINDOW_MINUTES = 10;
-var CHECKOUT_ATTEMPT_RETRY_SECONDS = 90;
-var PAYMENT_WINDOW_TOLERANCE_MS = 5e3;
-function isWithinTenMinuteCheckoutWindow(createdAt, dueAt) {
-  const start = new Date(createdAt).getTime();
-  const end = new Date(dueAt).getTime();
-  return Number.isFinite(start) && Number.isFinite(end) && end > start && end - start <= PAYMENT_WINDOW_MINUTES * 6e4 + PAYMENT_WINDOW_TOLERANCE_MS;
+// modules/stripe-checkout.mjs
+function buildStripePaymentLink(paymentLink, orderId) {
+  if (typeof paymentLink !== "string" || typeof orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
+    throw new TypeError("A valid Stripe Payment Link and order reference are required.");
+  }
+  const url = new URL(paymentLink);
+  if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "buy.stripe.com") {
+    throw new TypeError("The configured Stripe Payment Link is not trusted.");
+  }
+  url.searchParams.set("client_reference_id", orderId);
+  return url.toString();
 }
 
 // modules/registration-flow.mjs
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function createRegistrationHandler(dependencies) {
   const {
     pool: pool2,
@@ -5428,10 +5376,10 @@ function createRegistrationHandler(dependencies) {
     passwordHash: passwordHash2,
     passwordMatches: passwordMatches2,
     randomUUID: randomUUID2,
-    buildInfinitePayCheckoutPayload: buildInfinitePayCheckoutPayload2,
-    SITE_RETURN_URL: SITE_RETURN_URL2,
+    STRIPE_PAYMENT_LINK: STRIPE_PAYMENT_LINK2,
+    STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
+    STRIPE_PRICE_ID: STRIPE_PRICE_ID2,
     AUDIT_SQL: AUDIT_SQL2,
-    INFINITEPAY_API: INFINITEPAY_API2,
     createPendingRegistrationSession: createPendingRegistrationSession2,
     buildSessionCookie: buildSessionCookie2,
     PENDING_SESSION_MAX_AGE: PENDING_SESSION_MAX_AGE2,
@@ -5441,568 +5389,338 @@ function createRegistrationHandler(dependencies) {
     const body = await bodyOf2(req);
     const username = usernameOf2(body.username);
     const password = typeof body.password === "string" ? body.password : "";
-    const passwordConfirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
-    const termsAccepted = body.termsAccepted === true;
     const planId = typeof body.planId === "string" ? body.planId : "";
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username))
-      return json2({ error: "invalid_username", message: "Use 3\u201350 characters: letters, numbers, full stops, underscores, or hyphens." }, 400, origin);
-    if (password.length < 10 || password.length > 128)
-      return json2({ error: "invalid_password", message: "Your password must contain 10\u2013128 characters." }, 400, origin);
-    if (password !== passwordConfirmation)
-      return json2({ error: "password_confirmation_mismatch", message: "Your password confirmation does not match." }, 400, origin);
-    if (!termsAccepted)
-      return json2({ error: "terms_acceptance_required", message: "Please accept the Terms of Service and Privacy Notice before continuing." }, 400, origin);
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId))
-      return json2({ error: "invalid_plan", message: "Choose an available subscription plan." }, 400, origin);
-    const apiKey = process.env.INFINITEPAY_API_KEY;
-    const handle = process.env.INFINITEPAY_HANDLE;
-    if (!apiKey || !handle)
-      return json2({ error: "payment_unavailable", message: "Online payments are temporarily unavailable. Your account has not been charged." }, 503, origin);
+    const termsAccepted = body.termsAccepted === true;
+    const privacyAccepted = body.privacyAccepted === true;
+    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 || !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
+      return json2({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
+    }
+    if (!STRIPE_PAYMENT_LINK2 || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "") || !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID2 || "")) {
+      return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
+    }
     const planResult = await pool2.query(
-      "SELECT id,name,price_cents,currency,billing_interval FROM public.plans WHERE id=$1 AND is_active=TRUE LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.billing_interval !== "monthly" || plan.currency !== "BRL" || Number(plan.price_cents) < 100)
-      return json2({ error: "plan_unavailable", message: "Choose a valid available monthly plan." }, 409, origin);
-    const newPasswordHash = await passwordHash2(password);
+    if (!plan || plan.code !== "essential-monthly" || plan.is_active !== true || plan.is_purchasable !== true || Number(plan.price_cents) !== 1500 || plan.currency !== "BRL" || plan.billing_interval !== "monthly") {
+      return json2({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
+    }
+    const normalized = username.toLowerCase();
+    const passwordDigest = await passwordHash2(password);
     const client = await pool2.connect();
+    let createdUser = null;
     let payment = null;
-    let existingCheckout = null;
+    let reused = false;
     try {
       await client.query("BEGIN");
-      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [username.toLowerCase()]);
-      const existingUserResult = await client.query(
-        "SELECT id,username,password_hash,status FROM public.users WHERE LOWER(username)=LOWER($1) FOR UPDATE",
-        [username]
+      const existing = await client.query(
+        "SELECT id,username,password_hash,status FROM public.users WHERE username_normalized=$1 FOR UPDATE",
+        [normalized]
       );
-      let user = existingUserResult.rows[0] || null;
-      if (user) {
-        const existingPasswordMatches = await passwordMatches2(password, user.password_hash);
-        if (user.status !== "pending" || !existingPasswordMatches) {
+      if (existing.rowCount) {
+        const row = existing.rows[0];
+        const matches = await passwordMatches2(password, row.password_hash);
+        if (row.status !== "pending" || !matches) {
           await client.query("ROLLBACK");
-          return json2({ error: "registration_unavailable", message: "We could not complete registration with those details. Sign in or try different credentials." }, 409, origin);
+          return json2({ error: "registration_unavailable", message: "This registration cannot be completed with the supplied details." }, 409, origin);
         }
+        createdUser = row;
       } else {
-        const created = await client.query(
-          "INSERT INTO public.users(username,password_hash,status) VALUES($1,$2,'pending') RETURNING id,username,status",
-          [username, newPasswordHash]
+        const inserted = await client.query(
+          "INSERT INTO public.users(username,username_normalized,password_hash,status,role) VALUES($1,$2,$3,'pending','user') RETURNING id,username,password_hash,status",
+          [username, normalized, passwordDigest]
         );
-        user = created.rows[0];
+        createdUser = inserted.rows[0];
       }
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'2026-12-28','2026-12-28','registration_checkout') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
-        [user.id]
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at) VALUES($1,'2026-12-28','2026-12-28',NOW()) ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        [createdUser.id]
       );
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.user_id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
-        [user.id]
+        "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 2 FOR UPDATE OF pay,sub",
+        [createdUser.id]
       );
-      const livePayments = pendingResult.rows;
-      const legacyOrDuplicateCheckout = livePayments.length > 1 || livePayments.some((row) => !isWithinTenMinuteCheckoutWindow(row.created_at, row.due_at));
-      if (legacyOrDuplicateCheckout) {
+      if (pendingResult.rows.length > 1) {
         await client.query("ROLLBACK");
-        return json2({
-          error: "legacy_checkout_conflict",
-          message: "An earlier payment link is still active outside the HUB's ten-minute payment policy. InfinitePay does not let the HUB shorten or cancel an issued link. To prevent duplicate charges, a new checkout is blocked until the earlier link expires or is disabled by the payment provider."
-        }, 409, origin);
+        return json2({ error: "duplicate_checkout_conflict", message: "More than one pending checkout exists for this account. Contact support before paying again." }, 409, origin);
       }
-      const pending = livePayments[0] || null;
+      const pending = pendingResult.rows[0] || null;
       if (pending && pending.plan_id !== planId) {
         await client.query("ROLLBACK");
-        return json2({
-          error: "checkout_plan_locked",
-          message: "An existing " + pending.plan_name + " checkout is still active. Complete it or wait for its original expiry before choosing another plan."
-        }, 409, origin);
+        return json2({ error: "checkout_plan_locked", message: "An existing payment is already associated with a different membership. Complete or resolve it before starting another checkout." }, 409, origin);
       }
       if (pending) {
-        if (pending.status === "expired") {
-          await client.query("UPDATE public.payments SET status='pending_review' WHERE id=$1 AND status='expired'", [pending.id]);
-          await client.query("UPDATE public.subscriptions SET status='pending_review',updated_at=NOW() WHERE id=$1 AND status='expired'", [pending.subscription_id]);
+        const checkoutUrl = pending.checkout_url || buildStripePaymentLink(STRIPE_PAYMENT_LINK2, pending.provider_order_id);
+        if (!pending.checkout_url) {
+          await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
         }
-        payment = pending;
-        if (pending.checkout_url) existingCheckout = pending.checkout_url;
+        payment = {
+          id: pending.id,
+          user_id: createdUser.id,
+          subscription_id: pending.subscription_id,
+          plan_id: pending.plan_id,
+          provider: "stripe",
+          provider_order_id: pending.provider_order_id,
+          checkout_url: checkoutUrl,
+          amount_cents: pending.amount_cents
+        };
+        reused = true;
       } else {
-        const expired = await client.query(
-          "UPDATE public.payments SET status='expired' WHERE user_id=$1 AND provider='infinitepay' AND status='pending_review' AND due_at IS NOT NULL AND due_at<=NOW() RETURNING subscription_id",
-          [user.id]
+        const subscriptionResult = await client.query(
+          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,billing_interval,cancel_at_period_end) VALUES($1,$2,'pending_review',$3,'BRL','monthly',FALSE) RETURNING id",
+          [createdUser.id, plan.id, plan.price_cents]
         );
-        if (expired.rowCount) {
-          await client.query(
-            "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=ANY($1::uuid[]) AND status='pending_review'",
-            [expired.rows.map((row) => row.subscription_id)]
-          );
-        }
-        const expiryResult = await client.query(
-          "SELECT clock_timestamp()+($1::int*INTERVAL '1 minute') AS due_at",
-          [PAYMENT_WINDOW_MINUTES]
+        const subscriptionId = subscriptionResult.rows[0].id;
+        const orderId = randomUUID2();
+        const checkoutUrl = buildStripePaymentLink(STRIPE_PAYMENT_LINK2, orderId);
+        const paymentResult = await client.query(
+          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_order_id,checkout_url,amount_cents",
+          [createdUser.id, subscriptionId, "pending:" + orderId, orderId, checkoutUrl, plan.price_cents]
         );
-        const dueAt = expiryResult.rows[0].due_at;
-        const orderNsu2 = "HUB10-" + randomUUID2().replace(/-/g, "").toUpperCase();
-        const subscription = await client.query(
-          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency) VALUES($1,$2,'pending_review',$3,$4) RETURNING id",
-          [user.id, planId, plan.price_cents, plan.currency]
-        );
-        const insertedPayment = await client.query(
-          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',$6) RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
-          [user.id, subscription.rows[0].id, orderNsu2, plan.price_cents, plan.currency, dueAt]
-        );
-        payment = { ...insertedPayment.rows[0], plan_id: planId, user_id: user.id };
-        await client.query(AUDIT_SQL2.registrationCreated, [user.id, planId, orderNsu2]);
+        payment = {
+          ...paymentResult.rows[0],
+          user_id: createdUser.id,
+          subscription_id: subscriptionId,
+          plan_id: plan.id,
+          provider: "stripe"
+        };
+        await client.query(AUDIT_SQL2.registrationCreated, [createdUser.id, plan.id, orderId]);
       }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {
       });
-      if (error.code === "23505")
-        return json2({ error: "registration_unavailable", message: "We could not complete registration with those details. Sign in or try different credentials." }, 409, origin);
-      const reference = randomUUID2().slice(0, 8).toUpperCase();
-      console.error("[hub-api] registration persistence failed", { reference, code: error.code || "unknown", constraint: error.constraint || null });
-      return json2({
-        error: "account_record_failed",
-        reference,
-        message: "We could not save your account request. No checkout was opened and no payment should be made. Contact support with reference " + reference + "."
-      }, 500, origin);
+      if (error.code === "23505") {
+        return json2({ error: "registration_unavailable", message: "This registration cannot be completed with the supplied details." }, 409, origin);
+      }
+      console.error("[hub-api] Stripe registration persistence failed", error.message);
+      return json2({ error: "account_record_failed", message: "The account and payment record could not be saved. No checkout was opened and no payment should be made." }, 503, origin);
     } finally {
       client.release();
     }
-    if (typeof commitDirectoryRegistration2 === "function") {
-      try {
-        await commitDirectoryRegistration2(payment.user_id, username, payment, "pending");
-      } catch (error) {
-        console.error("[hub-api] account directory registration could not be committed", error.message);
-        return json2({ error: "account_routing_unavailable", message: "Your account request is saved, but secure account routing could not be completed. Retry using the same username before opening another checkout." }, 503, origin);
-      }
+    try {
+      await commitDirectoryRegistration2(createdUser.id, createdUser.username, payment, "pending");
+    } catch (error) {
+      console.error("[hub-api] Stripe registration routing failed", error.message);
+      return json2({ error: "account_routing_unavailable", message: "Your pending account was saved, but account routing could not be completed. Retry this registration before paying." }, 503, origin);
     }
-    if (existingCheckout) {
-      const pendingToken2 = await createPendingRegistrationSession2(payment.user_id);
-      return json2(
-        { ok: true, status: "awaiting_payment", existing: true, checkoutUrl: existingCheckout, orderNsu: payment.provider_order_id },
-        200,
-        origin,
-        { "Set-Cookie": buildSessionCookie2(pendingToken2, PENDING_SESSION_MAX_AGE2) }
-      );
-    }
-    const claim = await pool2.query(
-      "UPDATE public.payments SET checkout_attempted_at=NOW() WHERE id=$1 AND status='pending_review' AND checkout_url IS NULL AND due_at>NOW() AND (checkout_attempted_at IS NULL OR checkout_attempted_at<NOW()-($2::int*INTERVAL '1 second')) RETURNING id",
-      [payment.id, CHECKOUT_ATTEMPT_RETRY_SECONDS]
-    );
-    if (!claim.rowCount) {
-      const current = await pool2.query("SELECT checkout_url,provider_order_id FROM public.payments WHERE id=$1", [payment.id]);
-      if (current.rows[0]?.checkout_url) {
-        const pendingToken2 = await createPendingRegistrationSession2(payment.user_id);
-        return json2(
-          { ok: true, status: "awaiting_payment", existing: true, checkoutUrl: current.rows[0].checkout_url, orderNsu: current.rows[0].provider_order_id },
-          200,
-          origin,
-          { "Set-Cookie": buildSessionCookie2(pendingToken2, PENDING_SESSION_MAX_AGE2) }
-        );
-      }
-      return json2({ error: "checkout_in_progress", message: "Your account request is saved and the secure checkout is being prepared. Please wait briefly and try again." }, 409, origin);
-    }
-    const validUntil = new Date(payment.due_at).toISOString();
-    const orderNsu = payment.provider_order_id;
-    const payload = buildInfinitePayCheckoutPayload2({
-      handle,
-      orderNsu,
-      redirectUrl: SITE_RETURN_URL2,
-      description: "SOUTHSTAR HUB monthly access",
-      priceCents: Number(payment.amount_cents),
-      validUntil
+    const token = await createPendingRegistrationSession2(createdUser.id);
+    return json2({
+      ok: true,
+      status: "awaiting_payment",
+      existingCheckout: reused,
+      orderReference: payment.provider_order_id,
+      checkoutUrl: payment.checkout_url,
+      amountCents: payment.amount_cents,
+      currency: "BRL",
+      accessDays: 30,
+      renewal: "manual"
+    }, reused ? 200 : 201, origin, {
+      "Set-Cookie": buildSessionCookie2(token, PENDING_SESSION_MAX_AGE2)
     });
-    let checkout;
-    try {
-      const response = await fetch(INFINITEPAY_API2 + "/links", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(15e3)
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || typeof result.url !== "string" || !/^https:\/\//.test(result.url)) {
-        await pool2.query("UPDATE public.payments SET checkout_attempted_at=NULL WHERE id=$1 AND checkout_url IS NULL", [payment.id]);
-        console.error("[hub-api] InfinitePay link creation failed", { status: response.status, providerError: typeof result.error === "string" ? result.error.slice(0, 100) : "unknown" });
-        return json2({ error: "checkout_creation_failed", message: "Your account request is safely saved, but the payment link could not be created. Submit again to retry; you will not need to choose a new username." }, 502, origin);
-      }
-      checkout = result;
-    } catch (error) {
-      await pool2.query("UPDATE public.payments SET checkout_attempted_at=NULL WHERE id=$1 AND checkout_url IS NULL", [payment.id]).catch(() => {
-      });
-      console.error("[hub-api] InfinitePay link request failed", error.message);
-      return json2({ error: "checkout_unavailable", message: "Your account request is saved, but the payment service did not respond. Please retry shortly." }, 502, origin);
-    }
-    try {
-      const saved = await pool2.query(
-        "UPDATE public.payments SET checkout_url=$2,provider_invoice_slug=$3 WHERE id=$1 AND status='pending_review' RETURNING id",
-        [payment.id, checkout.url, checkout.invoice_slug || null]
-      );
-      if (!saved.rowCount) throw new Error("The persisted payment order changed before checkout was saved.");
-    } catch (error) {
-      console.error("[hub-api] checkout link persistence failed", { paymentId: payment.id, error: error.message });
-      return json2({ error: "checkout_link_save_failed", message: "The account request is saved, but its checkout link could not be attached. Do not pay from another link. Retry the registration with the same username and password." }, 500, origin);
-    }
-    const pendingToken = await createPendingRegistrationSession2(payment.user_id);
-    return json2(
-      { ok: true, status: "awaiting_payment", checkoutUrl: checkout.url, orderNsu },
-      201,
-      origin,
-      { "Set-Cookie": buildSessionCookie2(pendingToken, PENDING_SESSION_MAX_AGE2) }
-    );
   };
 }
 
 // modules/payment-flow.mjs
+import { createHash as createHash2, createHmac, timingSafeEqual } from "node:crypto";
+function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, now = Date.now(), toleranceSeconds = 300) {
+  if (typeof rawBody !== "string" || typeof signatureHeader !== "string" || !secret) return false;
+  const fields = signatureHeader.split(",").map((part) => part.trim().split("=", 2));
+  const timestamp = fields.find(([key]) => key === "t")?.[1];
+  const signatures = fields.filter(([key]) => key === "v1").map(([, value]) => value).filter(Boolean);
+  if (!timestamp || !/^\d+$/.test(timestamp) || !signatures.length) return false;
+  const seconds = Number(timestamp);
+  if (!Number.isSafeInteger(seconds) || Math.abs(Math.floor(now / 1e3) - seconds) > toleranceSeconds) return false;
+  const expected = createHmac("sha256", secret).update(timestamp + "." + rawBody, "utf8").digest();
+  return signatures.some((value) => {
+    if (!/^[a-f0-9]{64}$/i.test(value)) return false;
+    const supplied = Buffer.from(value, "hex");
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  });
+}
 function createPaymentHandlers(dependencies) {
-  const {
-    pool: pool2,
-    bodyOf: bodyOf2,
-    json: json2,
-    INFINITEPAY_API: INFINITEPAY_API2,
-    getSessionForRequest: getSessionForRequest2,
-    extendSession: extendSession2,
-    SESSION_MAX_AGE: SESSION_MAX_AGE2,
-    buildSessionCookie: buildSessionCookie2,
-    AUDIT_SQL: AUDIT_SQL2,
-    onPaymentConfirmed
-  } = dependencies;
-  async function requestInfinitePayStatus(orderNsu, transactionNsu, invoiceSlug) {
-    const apiKey = process.env.INFINITEPAY_API_KEY;
-    const handle = process.env.INFINITEPAY_HANDLE;
-    if (!apiKey || !handle) throw new Error("InfinitePay payment verification is not configured.");
-    const response = await fetch(INFINITEPAY_API2 + "/payment_check", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
-      body: JSON.stringify({ handle, order_nsu: orderNsu, transaction_nsu: transactionNsu, slug: invoiceSlug }),
-      signal: AbortSignal.timeout(12e3)
-    });
-    const result = await response.json().catch(() => ({}));
-    return { httpOk: response.ok, result };
-  }
-  async function confirmInfinitePayPayment(orderNsu, transactionNsu, invoiceSlug, receiptUrl, captureMethod) {
-    if (!orderNsu || !transactionNsu || !invoiceSlug) return { ok: false, reason: "missing_payment_reference" };
-    const existing = await pool2.query(
-      "SELECT p.id,p.status,p.amount_cents,p.user_id,p.subscription_id,p.provider_invoice_slug,p.provider_transaction_id FROM public.payments p WHERE p.provider='infinitepay' AND p.provider_order_id=$1 LIMIT 1",
-      [orderNsu]
+  const { pool: pool2, json: json2, STRIPE_WEBHOOK_SECRET: STRIPE_WEBHOOK_SECRET2, STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2, AUDIT_SQL: AUDIT_SQL2, onPaymentConfirmed = async () => {
+  } } = dependencies;
+  async function updateEvent(eventRowId, status, result) {
+    await pool2.query(
+      "UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
+      [eventRowId, status, JSON.stringify(result || {})]
     );
-    const payment = existing.rows[0];
-    if (!payment) return { ok: false, reason: "unknown_order" };
-    if (payment.status === "approved") {
-      if (payment.provider_transaction_id !== transactionNsu || payment.provider_invoice_slug !== invoiceSlug)
-        return { ok: false, reason: "payment_reference_mismatch" };
-      if (typeof onPaymentConfirmed === "function") await onPaymentConfirmed(payment.user_id);
-      return { ok: true, alreadyConfirmed: true, userId: payment.user_id };
+  }
+  async function stripeWebhook2(req) {
+    if (!STRIPE_WEBHOOK_SECRET2) return json2({ error: "webhook_not_configured" }, 503);
+    const rawBody = await req.text();
+    if (rawBody.length > 1024 * 1024) return json2({ error: "payload_too_large" }, 413);
+    if (!verifyStripeWebhookSignature(rawBody, req.headers.get("stripe-signature") || "", STRIPE_WEBHOOK_SECRET2)) {
+      return json2({ error: "invalid_signature" }, 400);
     }
-    if (!["pending_review", "expired"].includes(payment.status))
-      return { ok: false, reason: "payment_not_pending" };
-    if (payment.provider_invoice_slug && payment.provider_invoice_slug !== invoiceSlug)
-      return { ok: false, reason: "invoice_reference_mismatch" };
-    const checked = await requestInfinitePayStatus(orderNsu, transactionNsu, invoiceSlug);
-    const result = checked.result;
-    if (!checked.httpOk || result.success !== true || result.paid !== true)
-      return { ok: false, reason: "payment_not_confirmed" };
-    if (Number(result.amount) !== Number(payment.amount_cents))
-      return { ok: false, reason: "amount_mismatch" };
+    let event;
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      return json2({ error: "invalid_event_json" }, 400);
+    }
+    if (typeof event.id !== "string" || !event.id.startsWith("evt_") || typeof event.type !== "string") {
+      return json2({ error: "invalid_event" }, 400);
+    }
+    const supported = /* @__PURE__ */ new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired"]);
+    if (!supported.has(event.type)) return json2({ ok: true, ignored: true }, 200);
+    const session = event.data?.object || {};
+    const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
+    const paymentResult = orderReference ? await pool2.query(
+      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
+      [orderReference]
+    ) : { rows: [] };
+    const payment = paymentResult.rows[0] || null;
+    const payloadHash = createHash2("sha256").update(rawBody).digest("hex");
+    const insertedEvent = await pool2.query(
+      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
+      [event.id, payment?.id || null, event.type, payloadHash]
+    );
+    if (!insertedEvent.rowCount) return json2({ ok: true, duplicate: true }, 200);
+    const eventRowId = insertedEvent.rows[0].id;
+    if (!payment) {
+      await updateEvent(eventRowId, "ignored", { reason: "order_reference_not_found" });
+      return json2({ ok: true, ignored: true }, 200);
+    }
+    if (event.type === "checkout.session.async_payment_failed" || event.type === "checkout.session.expired") {
+      await updateEvent(eventRowId, "processed", { reason: event.type });
+      return json2({ ok: true, pending: true }, 200);
+    }
+    if (event.type === "checkout.session.completed" && session.payment_status !== "paid") {
+      await updateEvent(eventRowId, "processed", { reason: "awaiting_async_payment_confirmation" });
+      return json2({ ok: true, pending: true }, 200);
+    }
+    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
+    const validSession = session.livemode === true && session.mode === "payment" && session.status === "complete" && session.payment_status === "paid" && session.payment_link === STRIPE_PAYMENT_LINK_ID2 && session.currency === "brl" && Number(session.amount_total) === 1500 && Boolean(paymentIntentId) && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    if (!validSession) {
+      await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
+      return json2({ ok: true, manualReview: true }, 200);
+    }
     const client = await pool2.connect();
+    let confirmedUserId = null;
+    let alreadyConfirmed = false;
     try {
       await client.query("BEGIN");
       const locked = await client.query(
-        "SELECT id,status,user_id,subscription_id,amount_cents,provider_invoice_slug,provider_transaction_id FROM public.payments WHERE id=$1 FOR UPDATE",
+        "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.provider_payment_id,pay.provider_transaction_id,pay.provider_order_id,pay.amount_cents,pay.currency FROM public.payments pay WHERE pay.id=$1 FOR UPDATE",
         [payment.id]
       );
-      const row = locked.rows[0];
-      if (row.status === "approved") {
-        const sameReference = row.provider_transaction_id === transactionNsu && row.provider_invoice_slug === invoiceSlug;
+      const current = locked.rows[0];
+      if (!current) {
+        await client.query("ROLLBACK");
+        await updateEvent(eventRowId, "ignored", { reason: "payment_record_disappeared" });
+        return json2({ ok: true, ignored: true }, 200);
+      }
+      if (current.status === "approved") {
+        if (current.provider_payment_id === session.id) {
+          alreadyConfirmed = true;
+          confirmedUserId = current.user_id;
+          await client.query(
+            "UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+            [eventRowId, JSON.stringify({ alreadyConfirmed: true, checkoutSessionId: session.id })]
+          );
+          await client.query("COMMIT");
+        } else {
+          await client.query(
+            "UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+            [eventRowId, JSON.stringify({ reason: "second_paid_checkout_for_same_order", checkoutSessionId: session.id })]
+          );
+          await client.query("COMMIT");
+          return json2({ ok: true, manualReview: true }, 200);
+        }
+      } else if (!["pending_review", "expired"].includes(current.status)) {
+        await client.query(
+          "UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+          [eventRowId, JSON.stringify({ reason: "payment_not_eligible_for_approval", status: current.status })]
+        );
         await client.query("COMMIT");
-        if (sameReference && typeof onPaymentConfirmed === "function") await onPaymentConfirmed(row.user_id);
-        return sameReference ? { ok: true, alreadyConfirmed: true, userId: row.user_id } : { ok: false, reason: "payment_reference_mismatch" };
+        return json2({ ok: true, manualReview: true }, 200);
+      } else {
+        await client.query(
+          "UPDATE public.payments SET status='approved',provider_payment_id=$2,provider_transaction_id=$3,provider_invoice_slug=$4,provider_capture_method='stripe_checkout',provider_paid_amount_cents=$5,paid_at=NOW(),payment_confirmed_at=NOW() WHERE id=$1",
+          [current.id, session.id, paymentIntentId, session.payment_link, Number(session.amount_total)]
+        );
+        await client.query(
+          "UPDATE public.subscriptions SET status='active',current_period_start=NOW(),current_period_end=NOW()+INTERVAL '30 days',cancel_at_period_end=FALSE,updated_at=NOW() WHERE id=$1",
+          [current.subscription_id]
+        );
+        await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1", [current.user_id]);
+        await client.query(AUDIT_SQL2.paymentConfirmed, [current.id, current.provider_order_id, session.id, session.payment_link, Number(session.amount_total)]);
+        await client.query(
+          "UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+          [eventRowId, JSON.stringify({ checkoutSessionId: session.id, paymentIntentId, amountCents: Number(session.amount_total), accessDays: 30 })]
+        );
+        confirmedUserId = current.user_id;
+        await client.query("COMMIT");
       }
-      if (!["pending_review", "expired"].includes(row.status)) {
-        await client.query("ROLLBACK");
-        return { ok: false, reason: "payment_state_changed" };
-      }
-      if (row.provider_invoice_slug && row.provider_invoice_slug !== invoiceSlug) {
-        await client.query("ROLLBACK");
-        return { ok: false, reason: "invoice_reference_mismatch" };
-      }
-      if (Number(row.amount_cents) !== Number(result.amount)) {
-        await client.query("ROLLBACK");
-        return { ok: false, reason: "amount_mismatch" };
-      }
-      const updated = await client.query(
-        "UPDATE public.payments SET status='approved',paid_at=NOW(),payment_confirmed_at=NOW(),provider_transaction_id=$2,provider_invoice_slug=$3,provider_capture_method=$4,provider_paid_amount_cents=$5,provider_receipt_url=$6 WHERE id=$1 AND status IN ('pending_review','expired') RETURNING id",
-        [row.id, transactionNsu, invoiceSlug, String(result.capture_method || captureMethod || "").slice(0, 40), Number(result.paid_amount || result.amount), typeof receiptUrl === "string" && /^https:\/\//.test(receiptUrl) ? receiptUrl : null]
-      );
-      if (!updated.rowCount) {
-        await client.query("ROLLBACK");
-        return { ok: false, reason: "payment_state_changed" };
-      }
-      await client.query(
-        "UPDATE public.subscriptions sub SET status='active',starts_at=NOW(),current_period_start=NOW(),current_period_end=CASE WHEN p.billing_interval='yearly' THEN NOW()+INTERVAL '1 year' ELSE NOW()+INTERVAL '1 month' END,updated_at=NOW() FROM public.plans p WHERE sub.id=$1 AND p.id=sub.plan_id",
-        [row.subscription_id]
-      );
-      await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1 AND status='pending'", [row.user_id]);
-      await client.query(AUDIT_SQL2.paymentConfirmed, [row.id, orderNsu, transactionNsu, invoiceSlug, Number(result.amount)]);
-      await client.query("COMMIT");
-      if (typeof onPaymentConfirmed === "function") await onPaymentConfirmed(row.user_id);
-      return { ok: true, alreadyConfirmed: false, userId: row.user_id };
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {
       });
-      if (error.code === "23505") return { ok: false, reason: "transaction_already_used" };
-      throw error;
+      await updateEvent(eventRowId, "failed", { reason: "database_processing_failed" }).catch(() => {
+      });
+      console.error("[hub-api] Stripe webhook processing failed", error.message);
+      return json2({ error: "payment_processing_failed" }, 500);
     } finally {
       client.release();
     }
+    try {
+      if (confirmedUserId) await onPaymentConfirmed(confirmedUserId);
+    } catch (error) {
+      await updateEvent(eventRowId, "failed", { reason: "account_directory_sync_failed" }).catch(() => {
+      });
+      console.error("[hub-api] Stripe account directory sync failed", error.message);
+      return json2({ error: "account_activation_sync_failed" }, 500);
+    }
+    return json2({ ok: true, confirmed: true, alreadyConfirmed }, 200);
   }
-  async function verifyPayment2(req, origin) {
-    const body = await bodyOf2(req);
-    const browserSession = await getSessionForRequest2(req);
-    const result = await confirmInfinitePayPayment(
-      typeof body.order_nsu === "string" ? body.order_nsu : "",
-      typeof body.transaction_nsu === "string" ? body.transaction_nsu : "",
-      typeof body.slug === "string" ? body.slug : "",
-      typeof body.receipt_url === "string" ? body.receipt_url : "",
-      typeof body.capture_method === "string" ? body.capture_method : ""
-    );
-    if (!result.ok)
-      return json2({ ok: false, status: "pending", reason: result.reason, message: "The payment is not yet confirmed. Access will be enabled only after InfinitePay verifies the transaction." }, 409, origin);
-    if (!browserSession)
-      return json2({
-        ok: true,
-        status: "approved",
-        signedIn: false,
-        message: "Payment confirmed and your account is active. Sign in with your username and password to continue."
-      }, 200, origin);
-    if (browserSession.user_id !== result.userId)
-      return json2({ error: "checkout_session_mismatch", message: "This payment belongs to a different account session. Sign in with the account used to create the checkout." }, 403, origin);
-    await extendSession2(browserSession.id);
-    await pool2.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'", [result.userId]);
-    await pool2.query(
-      "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'user_signed_in_after_payment','user',$1,jsonb_build_object('provider','infinitepay'))",
-      [result.userId]
-    );
-    return json2({
-      ok: true,
-      status: "approved",
-      signedIn: true,
-      alreadyConfirmed: !!result.alreadyConfirmed,
-      message: "Payment confirmed. Your account is active and you are now signed in."
-    }, 200, origin, { "Set-Cookie": buildSessionCookie2(browserSession.token, SESSION_MAX_AGE2) });
-  }
-  async function reviewNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug) {
-    const checked = await requestInfinitePayStatus(payment.provider_order_id, transactionNsu, invoiceSlug);
-    const result = checked.result || {};
-    const referencesMatch = checked.httpOk === true && result.success === true && Number(result.amount) === Number(payment.amount_cents);
-    return {
-      reason: referencesMatch ? "negative_event_requires_manual_review" : "negative_event_not_independently_verified",
-      providerCheck: referencesMatch ? "references_match_paid_false_or_nonfinal" : "reference_or_provider_check_failed",
-      providerSuccess: result.success === true,
-      providerPaid: result.paid === true,
-      eventType
-    };
-  }
-  async function infinitePayWebhook2(req) {
-    const body = await bodyOf2(req);
-    const orderNsu = typeof body.order_nsu === "string" ? body.order_nsu : "";
-    const transactionNsu = typeof body.transaction_nsu === "string" ? body.transaction_nsu : "";
-    const invoiceSlug = typeof body.invoice_slug === "string" ? body.invoice_slug : typeof body.slug === "string" ? body.slug : "";
-    if (!orderNsu) return json2({ error: "invalid_webhook", message: "The payment order reference is missing." }, 400);
-    const eventType = webhookEventType(body);
-    const eventId = webhookEventId(body, eventType);
-    const paymentResult = await pool2.query(
-      "SELECT id,user_id,subscription_id,status,amount_cents,provider_order_id,provider_invoice_slug,provider_transaction_id FROM public.payments WHERE provider='infinitepay' AND provider_order_id=$1 LIMIT 1",
-      [orderNsu]
-    );
-    const payment = paymentResult.rows[0] || null;
-    const payloadHash = webhookPayloadHash(body);
-    const inserted = await pool2.query(
-      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,processing_status,payload_sha256,result) VALUES('infinitepay',$1,$2,$3,'received',$4,'{}'::jsonb) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
-      [eventId, payment?.id || null, eventType, payloadHash]
-    );
-    if (!inserted.rowCount) return json2({ ok: true, duplicate: true, processed: false }, 200);
-    const eventRowId = inserted.rows[0].id;
-    if (!payment) {
-      await pool2.query(
-        "UPDATE public.payment_events SET processing_status='ignored',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-        [eventRowId, JSON.stringify({ reason: "unknown_order", orderNsu })]
-      );
-      return json2({ ok: true, ignored: true }, 200);
-    }
-    if (eventType === "created") {
-      await pool2.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=jsonb_build_object('recorded',true) WHERE id=$1", [eventRowId]);
-      return json2({ ok: true, recorded: true, event: "created" }, 200);
-    }
-    const negativeEvent = ["refunded", "canceled", "payment_failed"].includes(eventType);
-    if (!transactionNsu || !invoiceSlug) {
-      await pool2.query(
-        "UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-        [eventRowId, JSON.stringify({ reason: "missing_transaction_reference" })]
-      );
-      return json2({ ok: true, manualReview: true }, 200);
-    }
-    if (negativeEvent) {
-      const reviewed = await reviewNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug);
-      await pool2.query(
-        "UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-        [eventRowId, JSON.stringify(reviewed)]
-      );
-      return json2({ ok: true, processed: false, manualReview: true }, 200);
-    }
-    const confirmed = await confirmInfinitePayPayment(
-      orderNsu,
-      transactionNsu,
-      invoiceSlug,
-      typeof body.receipt_url === "string" ? body.receipt_url : "",
-      typeof body.capture_method === "string" ? body.capture_method : ""
-    );
-    if (confirmed.ok) {
-      await pool2.query(
-        "UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-        [eventRowId, JSON.stringify({ confirmed: true, alreadyConfirmed: !!confirmed.alreadyConfirmed })]
-      );
-      return json2({ ok: true, confirmed: true }, 200);
-    }
-    const processingStatus = confirmed.reason === "payment_not_confirmed" ? "failed" : "manual_review";
-    await pool2.query(
-      "UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
-      [eventRowId, processingStatus, JSON.stringify({ reason: confirmed.reason })]
-    );
-    if (processingStatus === "failed") return json2({ error: "payment_not_confirmed" }, 400);
-    return json2({ ok: true, manualReview: true }, 200);
-  }
-  return { verifyPayment: verifyPayment2, infinitePayWebhook: infinitePayWebhook2 };
+  return { stripeWebhook: stripeWebhook2 };
 }
 
 // modules/payment-status.mjs
 function createPaymentStatusHandler(dependencies) {
-  const {
-    pool: pool2,
-    getSessionForRequest: getSessionForRequest2,
-    extendSession: extendSession2,
-    buildSessionCookie: buildSessionCookie2,
-    SESSION_MAX_AGE: SESSION_MAX_AGE2,
-    json: json2
-  } = dependencies;
+  const { pool: pool2, getSessionForRequest: getSessionForRequest2, extendSession: extendSession2, buildSessionCookie: buildSessionCookie2, SESSION_MAX_AGE: SESSION_MAX_AGE2, json: json2 } = dependencies;
   return async function currentPayment2(req, origin) {
     const browserSession = await getSessionForRequest2(req);
-    if (!browserSession) {
-      return json2({
-        error: "unauthorized",
-        message: "Your payment session has expired. Return to SOUTHSTAR HUB and sign in again."
-      }, 401, origin);
-    }
-    const client = await pool2.connect();
-    let payment = null;
-    let legacyConflict = null;
-    try {
-      await client.query("BEGIN");
-      const liveResult = await client.query(
-        "SELECT pay.id,pay.status,pay.amount_cents,pay.created_at,pay.due_at,pay.checkout_url,pl.name AS plan_name,u.status AS user_status,NOW() AS server_now FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans pl ON pl.id=sub.plan_id JOIN public.users u ON u.id=pay.user_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
-        [browserSession.user_id]
-      );
-      const livePayments = liveResult.rows;
-      const inconsistent = livePayments.length > 1 || livePayments.some((row) => !isWithinTenMinuteCheckoutWindow(row.created_at, row.due_at));
-      if (inconsistent) {
-        const latestExpiry = livePayments.reduce((latest, row) => {
-          const value = row.due_at ? new Date(row.due_at).getTime() : Number.POSITIVE_INFINITY;
-          return Math.max(latest, value);
-        }, 0);
-        const representative = livePayments.find((row) => !row.due_at || new Date(row.due_at).getTime() === latestExpiry) || livePayments[0];
-        legacyConflict = {
-          planName: representative.plan_name,
-          amountCents: Number(representative.amount_cents),
-          dueAt: Number.isFinite(latestExpiry) ? new Date(latestExpiry).toISOString() : null,
-          activeLinkCount: livePayments.length,
-          serverNow: representative.server_now
-        };
-      } else if (livePayments.length === 1) {
-        payment = livePayments[0];
-        if (payment.status === "expired") {
-          await client.query(
-            "UPDATE public.payments SET status='pending_review' WHERE id=$1 AND status='expired'",
-            [payment.id]
-          );
-          await client.query(
-            "UPDATE public.subscriptions SET status='pending_review',updated_at=NOW() WHERE id=(SELECT subscription_id FROM public.payments WHERE id=$1) AND status='expired'",
-            [payment.id]
-          );
-          payment.status = "pending_review";
-        }
-      } else {
-        const latest = await client.query(
-          "SELECT pay.id,pay.status,pay.amount_cents,pay.created_at,pay.due_at,pay.checkout_url,pl.name AS plan_name,u.status AS user_status,NOW() AS server_now FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans pl ON pl.id=sub.plan_id JOIN public.users u ON u.id=pay.user_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' ORDER BY pay.created_at DESC LIMIT 1 FOR UPDATE OF pay,sub",
-          [browserSession.user_id]
-        );
-        payment = latest.rows[0] || null;
-        if (payment && payment.status === "pending_review" && payment.due_at && new Date(payment.due_at).getTime() <= new Date(payment.server_now).getTime()) {
-          await client.query("UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'", [payment.id]);
-          await client.query("UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=(SELECT subscription_id FROM public.payments WHERE id=$1) AND status='pending_review'", [payment.id]);
-          payment.status = "expired";
-        }
-      }
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK").catch(() => {
-      });
-      throw error;
-    } finally {
-      client.release();
-    }
-    if (legacyConflict) {
-      return json2({
-        ok: true,
-        status: "legacy_conflict",
-        planName: legacyConflict.planName,
-        amountCents: legacyConflict.amountCents,
-        dueAt: legacyConflict.dueAt,
-        activeLinkCount: legacyConflict.activeLinkCount,
-        message: "An earlier checkout is still active outside the HUB's ten-minute payment policy. It cannot be shortened or cancelled through InfinitePay's API. The HUB has paused new payment links to prevent duplicate charges."
-      }, 200, origin);
-    }
-    if (!payment) {
-      return json2({ error: "payment_not_found", message: "No payment session was found for this account." }, 404, origin);
-    }
+    if (!browserSession) return json2({ error: "unauthorized", message: "Your payment session is unavailable. Sign in to continue." }, 401, origin);
+    const result = await pool2.query(
+      "SELECT pay.id,pay.status,pay.amount_cents,pay.currency,pay.checkout_url,pay.provider_order_id,pay.created_at,p.name AS plan_name,u.status AS user_status FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id JOIN public.users u ON u.id=pay.user_id WHERE pay.user_id=$1 AND pay.provider='stripe' ORDER BY pay.created_at DESC LIMIT 1",
+      [browserSession.user_id]
+    );
+    const payment = result.rows[0];
+    if (!payment) return json2({ error: "payment_not_found", message: "No Stripe payment is associated with this account." }, 404, origin);
     if (payment.status === "approved") {
       await extendSession2(browserSession.id);
-      await pool2.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'", [browserSession.user_id]);
-      return json2({ ok: true, status: "approved", message: "Payment confirmed. Your SOUTHSTAR membership is active." }, 200, origin, {
-        "Set-Cookie": buildSessionCookie2(browserSession.token, SESSION_MAX_AGE2)
-      });
-    }
-    const retryUrl = payment.user_status === "active" ? "/renewal/" : "/register/";
-    if (payment.status === "expired") {
+      await pool2.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [browserSession.user_id]);
       return json2({
         ok: true,
-        status: "expired",
-        planName: payment.plan_name,
-        amountCents: Number(payment.amount_cents),
-        retryUrl,
-        message: "The ten-minute payment window has expired. Create a new checkout to try again."
-      }, 200, origin);
+        status: "approved",
+        amountCents: payment.amount_cents,
+        currency: payment.currency,
+        planName: payment.plan_name
+      }, 200, origin, { "Set-Cookie": buildSessionCookie2(browserSession.token, SESSION_MAX_AGE2) });
     }
     if (payment.status === "pending_review") {
-      if (!payment.checkout_url) {
-        return json2({
-          ok: true,
-          status: "preparing",
-          planName: payment.plan_name,
-          amountCents: Number(payment.amount_cents),
-          dueAt: payment.due_at,
-          serverNow: payment.server_now
-        }, 200, origin);
-      }
       return json2({
         ok: true,
-        status: "pending",
+        status: payment.checkout_url ? "pending" : "preparing",
+        amountCents: payment.amount_cents,
+        currency: payment.currency,
         planName: payment.plan_name,
-        amountCents: Number(payment.amount_cents),
-        createdAt: payment.created_at,
-        dueAt: payment.due_at,
-        serverNow: payment.server_now,
-        checkoutUrl: payment.checkout_url
+        checkoutUrl: payment.checkout_url,
+        orderReference: payment.provider_order_id,
+        createdAt: payment.created_at
       }, 200, origin);
     }
-    return json2({ ok: true, status: "unavailable", retryUrl, message: "This payment is no longer available. Start a new checkout to continue." }, 200, origin);
+    return json2({
+      ok: true,
+      status: payment.status === "expired" ? "expired" : "unavailable",
+      amountCents: payment.amount_cents,
+      currency: payment.currency,
+      planName: payment.plan_name,
+      retryUrl: payment.user_status === "active" ? "/renewal/" : "/register/"
+    }, 200, origin);
   };
 }
 
@@ -6014,204 +5732,123 @@ function createRenewalHandler(dependencies) {
     json: json2,
     identity: identity2,
     randomUUID: randomUUID2,
-    buildInfinitePayCheckoutPayload: buildInfinitePayCheckoutPayload2,
-    RENEWAL_RETURN_URL: RENEWAL_RETURN_URL2,
+    STRIPE_PAYMENT_LINK: STRIPE_PAYMENT_LINK2,
+    STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
+    STRIPE_PRICE_ID: STRIPE_PRICE_ID2,
     AUDIT_SQL: AUDIT_SQL2,
-    INFINITEPAY_API: INFINITEPAY_API2,
     commitDirectoryPayment: commitDirectoryPayment2
   } = dependencies;
   return async function createRenewalCheckout2(req, origin) {
     const user = await identity2(req);
-    if (!user) return json2({ error: "unauthorized", message: "Sign in again to renew your SOUTHSTAR membership." }, 401, origin);
+    if (!user) return json2({ error: "unauthorized", message: "Sign in before renewing your membership." }, 401, origin);
     const body = await bodyOf2(req);
     const planId = typeof body.planId === "string" ? body.planId : "";
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId))
-      return json2({ error: "invalid_plan", message: "Choose one of the available monthly plans." }, 400, origin);
-    const apiKey = process.env.INFINITEPAY_API_KEY;
-    const handle = process.env.INFINITEPAY_HANDLE;
-    if (!apiKey || !handle) return json2({ error: "payment_unavailable", message: "Online payments are temporarily unavailable." }, 503, origin);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId)) {
+      return json2({ error: "invalid_plan", message: "Choose a membership that is currently available." }, 400, origin);
+    }
+    if (!STRIPE_PAYMENT_LINK2 || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "") || !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID2 || "")) {
+      return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
+    }
     const planResult = await pool2.query(
-      "SELECT id,name,price_cents,currency,billing_interval FROM public.plans WHERE id=$1 AND is_active=TRUE LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.billing_interval !== "monthly" || plan.currency !== "BRL" || Number(plan.price_cents) < 100)
-      return json2({ error: "plan_unavailable", message: "Choose a valid available monthly plan." }, 409, origin);
+    if (!plan || plan.code !== "essential-monthly" || plan.is_active !== true || plan.is_purchasable !== true || Number(plan.price_cents) !== 1500 || plan.currency !== "BRL" || plan.billing_interval !== "monthly") {
+      return json2({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
+    }
     const client = await pool2.connect();
     let payment = null;
-    let existingCheckout = null;
-    let checkoutClaimed = false;
-    let checkoutInProgress = false;
+    let reused = false;
     try {
       await client.query("BEGIN");
-      const lockedUser = await client.query(
-        "SELECT id FROM public.users WHERE id=$1 AND status='active' FOR UPDATE",
-        [user.id]
-      );
-      if (!lockedUser.rowCount) {
+      const lockedUser = await client.query("SELECT id,status FROM public.users WHERE id=$1 FOR UPDATE", [user.id]);
+      if (!lockedUser.rowCount || lockedUser.rows[0].status !== "active") {
         await client.query("ROLLBACK");
-        return json2({ error: "unauthorized", message: "Sign in again to renew your SOUTHSTAR membership." }, 401, origin);
+        return json2({ error: "account_unavailable", message: "This account cannot start a renewal checkout." }, 409, origin);
       }
-      const current = await client.query(
-        "SELECT sub.id FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+      const active = await client.query(
+        "SELECT sub.id FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) LIMIT 1",
         [user.id]
       );
-      if (current.rowCount) {
+      if (active.rowCount) {
         await client.query("ROLLBACK");
-        return json2({ error: "subscription_still_active", message: "Your current membership is still active. You can renew after its end date." }, 409, origin);
+        return json2({ error: "membership_still_active", message: "Your current membership is still active. You can renew after its end date." }, 409, origin);
       }
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.due_at,pay.checkout_attempted_at,pay.amount_cents,pay.user_id,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND (pay.due_at IS NULL OR pay.due_at>NOW()) ORDER BY pay.created_at DESC FOR UPDATE OF pay,sub",
+        "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 2 FOR UPDATE OF pay,sub",
         [user.id]
       );
-      const livePayments = pendingResult.rows;
-      const legacyOrDuplicateCheckout = livePayments.length > 1 || livePayments.some((row) => !isWithinTenMinuteCheckoutWindow(row.created_at, row.due_at));
-      if (legacyOrDuplicateCheckout) {
+      if (pendingResult.rows.length > 1) {
         await client.query("ROLLBACK");
-        return json2({
-          error: "legacy_checkout_conflict",
-          message: "An earlier payment link is still active outside the HUB's ten-minute payment policy. InfinitePay does not let the HUB shorten or cancel an issued link. To prevent duplicate charges, a new checkout is blocked until the earlier link expires or is disabled by the payment provider."
-        }, 409, origin);
+        return json2({ error: "duplicate_checkout_conflict", message: "More than one pending checkout exists for this account. Contact support before paying again." }, 409, origin);
       }
-      const pending = livePayments[0] || null;
+      const pending = pendingResult.rows[0] || null;
       if (pending && pending.plan_id !== planId) {
         await client.query("ROLLBACK");
-        return json2({
-          error: "checkout_plan_locked",
-          message: "An existing " + pending.plan_name + " checkout is still active. Complete it or wait for its original expiry before choosing another plan."
-        }, 409, origin);
+        return json2({ error: "checkout_plan_locked", message: "An existing payment is already associated with a different membership. Complete or resolve it before starting another checkout." }, 409, origin);
       }
       if (pending) {
-        if (pending.status === "expired") {
-          await client.query("UPDATE public.payments SET status='pending_review' WHERE id=$1 AND status='expired'", [pending.id]);
-          await client.query("UPDATE public.subscriptions SET status='pending_review',updated_at=NOW() WHERE id=$1 AND status='expired'", [pending.subscription_id]);
-        }
-        payment = pending;
-        if (pending.checkout_url) {
-          existingCheckout = pending.checkout_url;
-        } else {
-          const claim = await client.query(
-            "UPDATE public.payments SET checkout_attempted_at=NOW() WHERE id=$1 AND status='pending_review' AND checkout_url IS NULL AND due_at>NOW() AND (checkout_attempted_at IS NULL OR checkout_attempted_at<NOW()-($2::int*INTERVAL '1 second')) RETURNING id",
-            [pending.id, CHECKOUT_ATTEMPT_RETRY_SECONDS]
-          );
-          checkoutClaimed = claim.rowCount > 0;
-          checkoutInProgress = !checkoutClaimed;
-        }
+        const checkoutUrl = pending.checkout_url || buildStripePaymentLink(STRIPE_PAYMENT_LINK2, pending.provider_order_id);
+        if (!pending.checkout_url) await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
+        payment = {
+          id: pending.id,
+          user_id: user.id,
+          subscription_id: pending.subscription_id,
+          plan_id: pending.plan_id,
+          provider: "stripe",
+          provider_order_id: pending.provider_order_id,
+          checkout_url: checkoutUrl,
+          amount_cents: pending.amount_cents
+        };
+        reused = true;
       } else {
-        const expired = await client.query(
-          "UPDATE public.payments SET status='expired' WHERE user_id=$1 AND provider='infinitepay' AND status='pending_review' AND due_at IS NOT NULL AND due_at<=NOW() RETURNING subscription_id",
-          [user.id]
+        const subscriptionResult = await client.query(
+          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,billing_interval,cancel_at_period_end) VALUES($1,$2,'pending_review',$3,'BRL','monthly',FALSE) RETURNING id",
+          [user.id, plan.id, plan.price_cents]
         );
-        if (expired.rowCount) {
-          await client.query(
-            "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=ANY($1::uuid[]) AND status='pending_review'",
-            [expired.rows.map((row) => row.subscription_id)]
-          );
-        }
-        const expiry = await client.query(
-          "SELECT clock_timestamp()+($1::int*INTERVAL '1 minute') AS due_at",
-          [PAYMENT_WINDOW_MINUTES]
+        const subscriptionId = subscriptionResult.rows[0].id;
+        const orderId = randomUUID2();
+        const checkoutUrl = buildStripePaymentLink(STRIPE_PAYMENT_LINK2, orderId);
+        const paymentResult = await client.query(
+          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_order_id,checkout_url,amount_cents",
+          [user.id, subscriptionId, "pending:" + orderId, orderId, checkoutUrl, plan.price_cents]
         );
-        const dueAt = expiry.rows[0].due_at;
-        const orderNsu2 = "HUB-RENEW10-" + randomUUID2().replace(/-/g, "").toUpperCase();
-        const subscription = await client.query(
-          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency) VALUES($1,$2,'pending_review',$3,$4) RETURNING id",
-          [user.id, planId, plan.price_cents, plan.currency]
-        );
-        const insertedPayment = await client.query(
-          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at,checkout_attempted_at) VALUES($1,$2,'infinitepay',$3,$3,NULL,$4,$5,'pending_review',$6,NOW()) RETURNING id,provider_order_id,checkout_url,due_at,subscription_id,amount_cents",
-          [user.id, subscription.rows[0].id, orderNsu2, plan.price_cents, plan.currency, dueAt]
-        );
-        payment = { ...insertedPayment.rows[0], plan_id: planId, user_id: user.id, plan_name: plan.name };
-        await client.query(AUDIT_SQL2.renewalCheckoutCreated, [user.id, subscription.rows[0].id, planId, orderNsu2]);
-        checkoutClaimed = true;
+        payment = {
+          ...paymentResult.rows[0],
+          user_id: user.id,
+          subscription_id: subscriptionId,
+          plan_id: plan.id,
+          provider: "stripe"
+        };
+        await client.query(AUDIT_SQL2.renewalCheckoutCreated, [user.id, subscriptionId, plan.id, orderId]);
       }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {
       });
-      const reference = randomUUID2().slice(0, 8).toUpperCase();
-      console.error("[hub-api] renewal order persistence failed", { reference, code: error.code || "unknown", message: error.message });
-      return json2({
-        error: "renewal_record_failed",
-        reference,
-        message: "We could not safely record this renewal. No new checkout was opened. Contact support with reference " + reference + " if the problem continues."
-      }, 500, origin);
+      console.error("[hub-api] Stripe renewal persistence failed", error.message);
+      return json2({ error: "renewal_record_failed", message: "The renewal order could not be saved. No checkout was opened and no payment should be made." }, 503, origin);
     } finally {
       client.release();
     }
-    if (typeof commitDirectoryPayment2 === "function") {
-      try {
-        await commitDirectoryPayment2(user.id, payment);
-      } catch (error) {
-        console.error("[hub-api] renewal shard index could not be committed", error.message);
-        return json2({ error: "payment_routing_unavailable", message: "The renewal order is saved, but its central routing index could not be completed. Retry shortly." }, 503, origin);
-      }
-    }
-    if (existingCheckout) {
-      return json2({
-        ok: true,
-        status: "awaiting_payment",
-        existing: true,
-        checkoutUrl: existingCheckout,
-        pendingPlan: { id: payment.plan_id, name: payment.plan_name }
-      }, 200, origin);
-    }
-    if (checkoutInProgress || !checkoutClaimed) {
-      const latest = await pool2.query("SELECT checkout_url FROM public.payments WHERE id=$1", [payment.id]);
-      if (latest.rows[0]?.checkout_url) {
-        return json2({
-          ok: true,
-          status: "awaiting_payment",
-          existing: true,
-          checkoutUrl: latest.rows[0].checkout_url,
-          pendingPlan: { id: payment.plan_id, name: payment.plan_name }
-        }, 200, origin);
-      }
-      return json2({ error: "checkout_in_progress", message: "Your renewal request is saved and its secure payment link is being prepared. Please try again shortly." }, 409, origin);
-    }
-    const validUntil = new Date(payment.due_at).toISOString();
-    const orderNsu = payment.provider_order_id;
-    const payload = buildInfinitePayCheckoutPayload2({
-      handle,
-      orderNsu,
-      redirectUrl: RENEWAL_RETURN_URL2,
-      description: "SOUTHSTAR HUB \u2014 " + payment.plan_name + " monthly renewal",
-      priceCents: Number(payment.amount_cents),
-      validUntil
-    });
-    let checkout;
     try {
-      const response = await fetch(INFINITEPAY_API2 + "/links", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Api-Key": apiKey },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(15e3)
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || typeof result.url !== "string" || !/^https:\/\//.test(result.url)) {
-        await pool2.query("UPDATE public.payments SET checkout_attempted_at=NULL WHERE id=$1 AND checkout_url IS NULL", [payment.id]);
-        console.error("[hub-api] InfinitePay renewal link creation failed", response.status, JSON.stringify(result).slice(0, 1e3));
-        return json2({ error: "checkout_creation_failed", message: "We could not create your renewal payment. Please try again shortly." }, 502, origin);
-      }
-      checkout = result;
+      await commitDirectoryPayment2(user.id, payment);
     } catch (error) {
-      await pool2.query("UPDATE public.payments SET checkout_attempted_at=NULL WHERE id=$1 AND checkout_url IS NULL", [payment.id]).catch(() => {
-      });
-      console.error("[hub-api] InfinitePay renewal request failed", error.message);
-      return json2({ error: "checkout_unavailable", message: "The payment service did not respond. Please try again shortly." }, 502, origin);
+      console.error("[hub-api] Stripe renewal routing failed", error.message);
+      return json2({ error: "payment_routing_unavailable", message: "The renewal order was saved, but account routing could not be completed. Retry before paying." }, 503, origin);
     }
-    try {
-      const saved = await pool2.query(
-        "UPDATE public.payments SET checkout_url=$2,provider_invoice_slug=$3 WHERE id=$1 AND status='pending_review' AND due_at>NOW() RETURNING id",
-        [payment.id, checkout.url, checkout.invoice_slug || null]
-      );
-      if (!saved.rowCount) throw new Error("The persisted payment order changed before checkout was saved.");
-    } catch (error) {
-      console.error("[hub-api] renewal checkout link persistence failed", { paymentId: payment.id, error: error.message });
-      return json2({ error: "renewal_link_save_failed", message: "The renewal request is saved, but its checkout link could not be attached. Do not pay from another link. Retry shortly." }, 500, origin);
-    }
-    return json2({ ok: true, status: "awaiting_payment", checkoutUrl: checkout.url, orderNsu }, 201, origin);
+    return json2({
+      ok: true,
+      status: "awaiting_payment",
+      existingCheckout: reused,
+      orderReference: payment.provider_order_id,
+      checkoutUrl: payment.checkout_url,
+      amountCents: payment.amount_cents,
+      currency: "BRL",
+      accessDays: 30,
+      renewal: "manual"
+    }, reused ? 200 : 201, origin);
   };
 }
 
@@ -6242,9 +5879,10 @@ var SESSION_DAYS = 30;
 var SESSION_ABSOLUTE_DAYS = 90;
 var SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
 var PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
-var INFINITEPAY_API = "https://api.checkout.infinitepay.io";
-var SITE_RETURN_URL = "https://southstabr.github.io/account/?payment=return";
-var RENEWAL_RETURN_URL = "https://southstabr.github.io/renewal/?payment=return";
+var STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
+var STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
+var STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID || "";
+var STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 function json(body, status = 200, origin = null, extraHeaders = {}) {
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
@@ -6301,13 +5939,13 @@ async function passwordMatches(password, stored) {
       p: Number(p),
       maxmem: 64 * 1024 * 1024
     }));
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
+    return actual.length === expected.length && timingSafeEqual2(actual, expected);
   } catch {
     return false;
   }
 }
 var DUMMY_PASSWORD_HASH = "scrypt$32768$8$1$2e8ae4ecf79aedd5fd757d01d24ddc73$0684431ddb428d4a013090296eca53423f78cce0bddaa15222888e00f4dbf2f673c075e2693cc554722c9882d779f30f035a47c5dc650aa10402773b618505a9";
-var digest = (value) => createHash2("sha256").update(value).digest("hex");
+var digest = (value) => createHash3("sha256").update(value).digest("hex");
 function bearer(req) {
   const match = /^Bearer ([A-Za-z0-9_-]{40,100})$/.exec(req.headers.get("authorization") || "");
   return match ? match[1] : null;
@@ -6381,11 +6019,14 @@ async function resolveRequestShard(req, path) {
     );
     return { shardId: result.rows[0]?.shard_id || "A", reservationId: null };
   }
-  if (path === "/webhooks/infinitepay" && req.method === "POST") {
-    const body = await req.clone().json().catch(() => ({}));
-    const orderNsu = typeof body.order_nsu === "string" ? body.order_nsu : "";
-    if (orderNsu) {
-      const result = await directoryPool.query("SELECT shard_id FROM public.payment_directory WHERE provider='infinitepay' AND provider_order_id=$1 LIMIT 1", [orderNsu]);
+  if (path === "/webhooks/stripe" && req.method === "POST") {
+    const event = await req.clone().json().catch(() => ({}));
+    const orderReference = typeof event?.data?.object?.client_reference_id === "string" ? event.data.object.client_reference_id : "";
+    if (orderReference) {
+      const result = await directoryPool.query(
+        "SELECT shard_id FROM public.payment_directory WHERE provider='stripe' AND provider_order_id=$1 LIMIT 1",
+        [orderReference]
+      );
       if (result.rowCount) return { shardId: result.rows[0].shard_id, reservationId: null };
     }
     return { shardId: "A", reservationId: null };
@@ -6470,8 +6111,8 @@ async function commitDirectoryRegistration(userId, username, payment, accountSta
     }
     if (payment?.provider_order_id && payment?.id) {
       await client.query(
-        "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES('infinitepay',$1,$2,$3,$4,$5) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
-        [payment.provider_order_id, payment.id, payment.subscription_id, userId, shardId]
+        "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
+        [payment.provider || "stripe", payment.provider_order_id, payment.id, payment.subscription_id, userId, shardId]
       );
     }
     await client.query("COMMIT");
@@ -6487,8 +6128,8 @@ async function commitDirectoryPayment(userId, payment) {
   if (!payment?.id || !payment?.subscription_id || !payment?.provider_order_id) return;
   const shardId = currentShardId();
   await directoryPool.query(
-    "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES('infinitepay',$1,$2,$3,$4,$5) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
-    [payment.provider_order_id, payment.id, payment.subscription_id, userId, shardId]
+    "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
+    [payment.provider || "stripe", payment.provider_order_id, payment.id, payment.subscription_id, userId, shardId]
   );
   await directoryPool.query(
     "INSERT INTO public.subscription_directory(subscription_id,user_id,shard_id) VALUES($1,$2,$3) ON CONFLICT(subscription_id) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id",
@@ -6975,7 +6616,7 @@ async function registerFamilyInvitation(req, origin) {
 }
 async function plans(origin) {
   const result = await pool.query(
-    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.family_seats,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
+    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
   );
   return json({ plans: result.rows }, 200, origin);
 }
@@ -6987,10 +6628,10 @@ var createCheckout = createRegistrationHandler({
   passwordHash,
   passwordMatches,
   randomUUID,
-  buildInfinitePayCheckoutPayload,
-  SITE_RETURN_URL,
+  STRIPE_PAYMENT_LINK,
+  STRIPE_PAYMENT_LINK_ID,
+  STRIPE_PRICE_ID,
   AUDIT_SQL,
-  INFINITEPAY_API,
   createPendingRegistrationSession,
   buildSessionCookie,
   PENDING_SESSION_MAX_AGE,
@@ -7002,21 +6643,17 @@ var createRenewalCheckout = createRenewalHandler({
   json,
   identity,
   randomUUID,
-  buildInfinitePayCheckoutPayload,
-  RENEWAL_RETURN_URL,
+  STRIPE_PAYMENT_LINK,
+  STRIPE_PAYMENT_LINK_ID,
+  STRIPE_PRICE_ID,
   AUDIT_SQL,
-  INFINITEPAY_API,
   commitDirectoryPayment
 });
-var { verifyPayment, infinitePayWebhook } = createPaymentHandlers({
+var { stripeWebhook } = createPaymentHandlers({
   pool,
-  bodyOf,
   json,
-  INFINITEPAY_API,
-  getSessionForRequest,
-  extendSession,
-  SESSION_MAX_AGE,
-  buildSessionCookie,
+  STRIPE_WEBHOOK_SECRET,
+  STRIPE_PAYMENT_LINK_ID,
   AUDIT_SQL,
   onPaymentConfirmed: markDirectoryAccountActive
 });
@@ -7075,11 +6712,11 @@ async function me(req, origin) {
     [user.id]
   );
   const subscription = await pool.query(
-    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,p.price_cents AS current_plan_price_cents,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
+    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,30 AS access_days,'one_time' AS payment_mode,p.family_seats,p.price_cents AS current_plan_price_cents,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
     [user.id]
   );
   const pending = await pool.query(
-    "SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND pay.due_at>NOW() ORDER BY pay.created_at DESC LIMIT 1",
+    "SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1",
     [user.id]
   );
   const accessCheck = await pool.query(
@@ -7225,7 +6862,7 @@ var index_default = {
               service: "SOUTHSTAR HUB API",
               databases: { accountsA, accountsB, directory },
               routing: { strategy: "least-loaded-shard", defaultShard: "A", activeShards: directory.activeShards },
-              payments: "infinitepay"
+              payments: "stripe"
             }, ok ? 200 : 503, origin);
           }
           if (req.method === "POST" && path === "/finance/token") return await createFinanceToken(req, origin);
@@ -7242,8 +6879,7 @@ var index_default = {
           if (req.method === "POST" && path === "/checkout/create") return await createCheckout(req, origin);
           if (req.method === "POST" && path === "/subscriptions/renew") return await createRenewalCheckout(req, origin);
           if (req.method === "GET" && path === "/payments/current") return await currentPayment(req, origin);
-          if (req.method === "POST" && path === "/payments/verify") return await verifyPayment(req, origin);
-          if (req.method === "POST" && path === "/webhooks/infinitepay") return await infinitePayWebhook(req);
+          if (req.method === "POST" && path === "/webhooks/stripe") return await stripeWebhook(req);
           if (req.method === "POST" && path === "/auth/login") return await login(req, origin);
           if (req.method === "GET" && path === "/preferences/language") return await readLanguagePreference(req, origin);
           if (req.method === "PUT" && path === "/preferences/language") return await writeLanguagePreference(req, origin);
