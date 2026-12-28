@@ -11,15 +11,18 @@ test("Finance tokens are issued only after HUB identity and entitlement checks",
   assert.match(api, /path==="\/finance\/token"/);
 });
 
-test("Finance access tokens are opaque, random, hashed at rest and expire in five minutes", () => {
-  assert.match(api, /const token=randomBytes\(32\)\.toString\("base64url"\)/);
-  assert.match(api, /INSERT INTO public\.finance_access_tokens\(token_hash,user_id,session_id,scope,expires_at\)/);
-  assert.match(api, /digest\(token\)/);
-  assert.match(api, /Date\.now\(\)\+5\*60\*1000/);
-  assert.match(api, /scope:"finance:readwrite"/);
+test("Finance access tokens are short-lived HS256 JWTs signed only by the HUB", () => {
+  assert.match(api, /const AUTH_TOKEN_SECRET = process\.env\.AUTH_TOKEN_SECRET/);
+  assert.match(api, /FINANCE_TOKEN_LIFETIME_SECONDS = 120/);
+  assert.match(api, /createHmac\("sha256",AUTH_TOKEN_SECRET\)/);
+  assert.match(api, /iss:"southstabr-hub",aud:"southstabr-finance"/);
+  assert.match(api, /scope:"finance:readwrite",iat:issuedAt,exp:issuedAt\+FINANCE_TOKEN_LIFETIME_SECONDS/);
+  assert.match(api, /sid:user\.session_id/);
+  assert.doesNotMatch(api, /INSERT INTO public\.finance_access_tokens\(token_hash,user_id,session_id,scope,expires_at\)/);
+  assert.doesNotMatch(api, /INSERT INTO public\.finance_token_directory\(token_hash,user_id,shard_id,expires_at\)/);
 });
 
-test("Worker token verification rechecks the session and current Finance entitlement", () => {
+test("legacy opaque Finance tokens remain verifiable during the transition window", () => {
   assert.match(api, /async function verifyFinanceToken\(req,origin\)/);
   assert.match(api, /JOIN public\.sessions s ON s\.id=f\.session_id AND s\.user_id=f\.user_id/);
   assert.match(api, /s\.revoked_at IS NULL/);
@@ -28,9 +31,23 @@ test("Worker token verification rechecks the session and current Finance entitle
   assert.match(api, /path==="\/finance\/token\/verify"/);
 });
 
-test("logout immediately revokes short-lived Finance access tokens for the session", () => {
-  assert.match(api, /DELETE FROM public\.finance_access_tokens WHERE session_id=\$1/);
+test("logout immediately revokes the session and clears the directory routing cache", () => {
   assert.match(api, /UPDATE public\.sessions SET revoked_at=NOW\(\) WHERE id=\$1/);
+  assert.match(api, /UPDATE public\.session_directory SET revoked_at=NOW\(\) WHERE token_hash=\$1/);
+  assert.match(api, /forgetDirectorySession\(token\)/);
+});
+
+test("DIRECTORY session routing is reused briefly while ACCOUNTS still verifies every identity", () => {
+  assert.match(api, /DIRECTORY_SESSION_CACHE_TTL_MS = 10_000/);
+  assert.match(api, /SELECT user_id,shard_id,expires_at FROM public\.session_directory/);
+  assert.match(api, /return \{shardId:cached\.shardId,userId:cached\.userId,reservationId:null\}/);
+  assert.match(api, /WHERE s\.token_hash=\$1 AND s\.user_id=\$2 AND s\.revoked_at IS NULL/);
+  assert.match(api, /u\.status='active'/);
+});
+
+test("authenticated session renewal avoids writes until fewer than seven days remain", () => {
+  assert.match(api, /expires_at<NOW\(\)\+INTERVAL '7 days'/);
+  assert.match(api, /SESSION_ABSOLUTE_DAYS/);
 });
 
 test("old MONETA entitlement requests are mapped to the canonical Finance system", () => {
