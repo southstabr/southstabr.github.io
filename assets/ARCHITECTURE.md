@@ -107,7 +107,7 @@ The default score is a weighted mean of six independently reported metrics:
 
 Weights are configurable per group or extension and normalized before use. A hidden alternative uses its validated catalogue estimate; the footer copyright uses measured footer text width and the observed footer region. The region dimensions come from live DOM geometry, not a viewport breakpoint.
 
-After candidate scoring, the evaluator estimates combined area load per region. Nested enhancements may declare `cost.parent` so their footprint is not counted twice when their parent is selected. A composition that pushes a candidate below its group's quality floor is rejected.
+After candidate scoring, the evaluator estimates combined area load per region. Nested enhancements may declare `cost.parent` so their footprint is not counted twice when their parent is selected. Such child extensions contribute zero additional parent-selection score by default (`cost.scoreWeight` can explicitly opt into a fractional contribution); this prevents a parent with more decorative or dependent submodules from winning merely by accumulating extra votes. A composition that pushes a candidate below its group's quality floor is rejected.
 
 ### Stability, validation and diagnostics
 
