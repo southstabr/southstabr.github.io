@@ -13,10 +13,12 @@ test("public plan catalogue uses a bounded in-memory cache and coalesces concurr
   assert.match(api,/path==="\/plans"/);
 });
 
-test("plan caching is limited to public catalogue reads; checkout still validates current purchasability",()=>{
+test("plan caching is limited to public catalogue reads; checkout still validates current purchasability",async()=>{
+  const registration=await readFile(new URL("../modules/registration-flow.mjs",import.meta.url),"utf8");
+  const renewal=await readFile(new URL("../modules/renewal-flow.mjs",import.meta.url),"utf8");
   assert.match(api,/async function plans\(origin\)/);
   assert.match(api,/createCheckout = createRegistrationHandler/);
   assert.match(api,/createRenewalCheckout = createRenewalHandler/);
-  assert.match(api,/path==="\/checkout\/create"/);
-  assert.match(api,/path==="\/renewal\/checkout"/);
+  assert.match(registration,/plan\.is_purchasable !== true/);
+  assert.match(renewal,/plan\.is_purchasable !== true/);
 });
