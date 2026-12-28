@@ -1,7 +1,7 @@
 import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-language-shift-v17-black";
-import { coreRequest } from "./shared/core-api.js";
+import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v2";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
-import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v19-core";
+import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v20-core";
 
 const pathname = window.location.pathname;
 const declaredProduct = String(document.querySelector('meta[name="application-name"]')?.content || "").trim().toLowerCase();
