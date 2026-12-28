@@ -858,7 +858,7 @@ try {
   for (const path of ["/", "/account/", "/register/"]) {
     const page = await openPage({ authenticated: true });
     await page.goto(origin + path);
-    await page.waitForURL("**/dashboard/");
+    await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
     await page.locator("#account-state").waitFor();
     assert.equal(new URL(page.url()).pathname, "/dashboard/");
     await page.close();
@@ -947,11 +947,11 @@ try {
     await page.goto(origin + "/terms/");
     page.setMockSession(true);
     await page.goBack();
-    await page.waitForURL("**/dashboard/");
+    await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
     await page.goForward();
     await page.waitForURL("**/terms/");
     await page.goBack();
-    await page.waitForURL("**/dashboard/");
+    await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
     await page.close();
   }
   {
@@ -960,7 +960,7 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     page.setMockSession(true);
     await page.evaluate(() => { window.location.hash = "removed-section"; });
-    await page.waitForURL("**/dashboard/");
+    await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
     await page.close();
   }
 
