@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const api = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
-const sharedHubClient = await readFile(new URL("../../../assets/js/shared/hub-api.js", import.meta.url), "utf8");
+const sharedHubClient = await readFile(new URL("../../../assets/js/shared/core-api.js", import.meta.url), "utf8");
 
 test("health checks ACCOUNTS A, ACCOUNTS B and DIRECTORY independently", () => {
   assert.match(api, /accountPools\.A\.query\("SELECT current_database\(\) AS database_name/);
@@ -27,7 +27,7 @@ test("health requires both account shards and the directory to be ready", () => 
   assert.match(api, /ok\?200:503,origin/);
 });
 
-test("HUB API no longer stores Finance or Personal Dictionary workspaces in Neon", () => {
+test("Core API no longer stores Finance or Personal Dictionary workspaces in Neon", () => {
   assert.doesNotMatch(api, /contentPool|CONTENT_DATABASE_URL|content_documents|content_document_revisions/);
   assert.doesNotMatch(api, /\/content\/(?:moneta|dictionary)/);
 });
