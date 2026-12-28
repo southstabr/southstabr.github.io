@@ -30,7 +30,7 @@ if(next&&phone()&&document.body){
  function stopProgress(){if(progressFrame)cancelAnimationFrame(progressFrame);progressFrame=0;}
  function resetPull(){
   pullStartedAt=0;progress=0;stopProgress();
-  if(indicator){indicator.style.setProperty("--journey-progress","0deg");indicator.setAttribute("aria-valuenow","0");}
+  if(indicator){indicator.style.setProperty("--journey-progress","0deg");indicator.setAttribute("aria-valuenow","0");if(copy)copy.textContent="Pull to continue · 0%";}
  }
  function updateProgress(now){
   if(!tracking||!pullStartedAt||navigating)return;
@@ -72,7 +72,7 @@ if(next&&phone()&&document.body){
  },{capture:true,passive:false});
  const end=()=>{
   if(!tracking)return;tracking=false;stopProgress();
-  if(pullStartedAt)hideLater();
+  if(indicator)hideLater();
  };
  document.addEventListener("touchend",end,{capture:true,passive:true});
  document.addEventListener("touchcancel",end,{capture:true,passive:true});
