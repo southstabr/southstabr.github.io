@@ -56,8 +56,8 @@ async function submitRegistration() {
         ...credentials,
         planId: getSelectedPlanId(),
         termsAccepted: true,
-        termsVersion: "2026-12-26",
-        privacyVersion: "2026-12-26",
+        termsVersion: "2026-12-28",
+        privacyVersion: "2026-12-28",
       }),
     });
 

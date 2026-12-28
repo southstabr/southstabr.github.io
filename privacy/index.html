@@ -46,23 +46,31 @@
 <script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22"></script>
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
-  <link rel="stylesheet" href="/assets/css/system/legal.css?v=20261226-documents-v6">
-  <link rel="stylesheet" href="/assets/css/pages/legal-editorial.css?v=20261227-editorial-r3">
+  <link rel="stylesheet" href="/assets/css/essential/legal.css?v=20261228-legal-essential-r1">
+  <link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=20261228-journey-r1">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
+<script>
+(() => {
+  const root=document.documentElement, key="southstabr.page-journey.v1";
+  let path=location.pathname, arrived=false;
+  if(path.endsWith("/index.html"))path=path.slice(0,-10);
+  while(path.length>1&&path.endsWith("/"))path=path.slice(0,-1);
+  path=path||"/";
+  try{const marker=JSON.parse(sessionStorage.getItem(key)||"null");if(marker&&marker.to===path&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){arrived=true;sessionStorage.removeItem(key);}}catch{}
+  if(arrived)root.dataset.journeyArrival="true";
+  else if(path==="/register")root.dataset.registerPolicyReview="required";
+})();
+</script>
+<script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r1"></script>
+<script type="module" src="/assets/js/legal-pages.mjs?v=20261228-legal-centralizer-r1"></script>
 </head>
-<body class="legal-page legal-privacy" data-publication-revision="legal-editorial-20261227-r2">
-<header class="sitebar">
-<a class="brand" href="/"><img src="/assets/brand/star.svg" alt=""><span>SOUTHSTABR</span></a>
-
-</header>
+<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20261228-r1">
+<header class="sitebar"><a class="brand" href="/" aria-label="SOUTHSTABR home"><img src="/assets/brand/star.svg" alt=""><span>SOUTHSTABR</span></a><nav class="legal-navigation" aria-label="Main navigation"><a href="/">Overview</a><a href="/terms/">Terms</a><a href="/privacy/" aria-current="page">Privacy</a><a class="legal-navigation-cta" href="/register/">Create account <span aria-hidden="true">↗</span></a></nav></header>
 <main id="policy-main" class="legal-document">
-<header class="legal-intro">
-<div class="eyebrow">SOUTHSTAR HUB / DATA PROTECTION</div>
-<h1>Privacy Notice.</h1>
-<p class="lede">A plain-language account of the personal data used by SOUTHSTABR, the providers involved, the controls available to you and the items the operator has not yet completed.</p>
-</header>
+<header class="legal-intro"><div class="legal-intro-copy"><div class="eyebrow">SOUTHSTABR / DATA AND PRIVACY</div><h1>Privacy Notice.</h1><p class="lede">A practical account of the information SOUTHSTABR processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law.</p><div class="meta"><span>VERSION 2026-12-28</span><span>UPDATED 28 DECEMBER 2026</span><span>PERSONAL DATA · BRAZIL</span></div><div class="notice"><strong>Transparency comes first</strong>This notice identifies current data flows and also states where the operator still needs to publish information or complete operational documentation.</div></div><div class="legal-hero-mark" aria-hidden="true"><span></span><span></span><span></span></div></header>
 <div class="legal-layout">
-<article class="legal-content" aria-label="Privacy notice">
+<nav class="legal-index" aria-label="Document contents"><div class="legal-index-heading"><span class="legal-index-kicker">READING GUIDE</span><strong>On this page</strong></div><div class="legal-index-links"><a href="#controller">Who operates the service</a><a href="#data">Information collected</a><a href="#purposes">Why it is used</a><a href="#storage">Storage and providers</a><a href="#sync">Local and cloud data</a><a href="#sharing">Information sharing</a><a href="#payments">Payment information</a><a href="#retention">Retention</a><a href="#rights">Your LGPD rights</a><a href="#security">Security</a><a href="#updates">Notice changes</a><a href="#contact">Controller and contact</a></div></nav>
+<article class="legal-content aria-label="Privacy notice">
 <section id="controller">
 <h2>Who operates the service</h2>
 <p><strong>Service:</strong> SOUTHSTABR website and SOUTHSTAR HUB.</p>
@@ -101,12 +109,13 @@
 <ul>
 <li><strong>GitHub Pages:</strong> delivers the public website files.</li>
 <li><strong>Neon:</strong> provides the database and serverless backend infrastructure used by the HUB.</li>
-<li><strong>InfinitePay:</strong> processes checkout payment credentials and supplies transaction information used by the HUB to verify payment.</li>
+<li><strong>InfinitePay:</strong> is the current checkout provider. It processes payment credentials in its own payment flow and supplies transaction references and status information the HUB uses to verify an order.</li>
 <li><strong>Google Fonts:</strong> supplies the typefaces requested by the website. A browser connection to its font services may disclose technical request information to Google.</li>
 
 </ul>
 <p>Initial interface-language selection uses the language settings and time zone supplied by your browser. SOUTHSTABR does not request an IP-based country lookup for this purpose.</p>
-<p>These providers operate their own infrastructure and terms. Their processing is not the same as SOUTHSTABR directly storing every piece of information in its own account database.</p>
+<div class="privacy-provider-note"><strong>How to read this list</strong><p>These providers operate their own infrastructure and privacy terms. A provider may process technical information as part of delivering its service. That does not mean SOUTHSTABR directly stores every piece of information in its own account database.</p></div>
+<p>Neon is the current database and backend provider described by the deployed HUB code. GitHub Pages delivers the public site. No claim is made here that a future infrastructure migration or payment-provider integration has already happened.</p>
 </section>
 <section id="sync">
 <h2>Local storage, cloud storage and preferences</h2>
@@ -121,12 +130,12 @@
 </section>
 <section id="payments">
 <h2>Payments and financial information</h2>
-<p>When checkout is offered through InfinitePay, payment credentials are entered into the provider's payment flow. The HUB receives the order and transaction references, amount and status information needed to reconcile the payment. It checks the transaction with InfinitePay before activating paid access. A screenshot, browser return URL or message shown by the payer is not enough to activate a membership.</p>
+<p>The current checkout provider is InfinitePay, not Stripe. The live HUB accepts the six plan prices in Brazilian reais (BRL) only; CAD and other currencies are not currently supported by this checkout. Stripe may be considered for a future integration, but it does not process SOUTHSTABR payments today. Payment credentials are entered into InfinitePay's payment flow. The HUB receives the order and transaction references, amount and status information needed to reconcile the payment. It checks the transaction with InfinitePay before activating paid access. A screenshot, browser return URL or message shown by the payer is not enough to activate a membership.</p>
 <p>The provider may process additional payment, device or fraud-prevention information under its own privacy notice. Read the provider's terms before completing payment. Do not send card numbers, security codes or banking passwords to SOUTHSTABR.</p>
 </section>
 <section id="retention">
 <h2>How long information is kept</h2>
-<p>Different records have different lifetimes. The current technical settings include:</p>
+<p>Different records have different lifetimes. The periods below describe current HUB settings, not a promise that every product stores its content for the same period. The current technical settings include:</p>
 <ul>
 <li><strong>Authenticated sessions:</strong> a session expires after 30 days without authenticated activity and has an absolute maximum lifetime of 90 days from creation. Signing out immediately revokes the current session.</li>
 <li><strong>Pending registration sessions:</strong> the temporary session used while a registration awaits payment is limited to 48 hours.</li>

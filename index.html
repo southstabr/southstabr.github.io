@@ -71,6 +71,19 @@
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
   <link rel="stylesheet" href="/assets/css/essential/home.css?v=20261228-viewport-parity-v23">
+<link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=20261228-journey-r1">
+<script>
+(() => {
+  const root=document.documentElement, key="southstabr.page-journey.v1";
+  let path=location.pathname, arrived=false;
+  if(path.endsWith("/index.html"))path=path.slice(0,-10);
+  while(path.length>1&&path.endsWith("/"))path=path.slice(0,-1);
+  path=path||"/";
+  try{const marker=JSON.parse(sessionStorage.getItem(key)||"null");if(marker&&marker.to===path&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){arrived=true;sessionStorage.removeItem(key);}}catch{}
+  if(arrived)root.dataset.journeyArrival="true";
+  else if(path==="/register")root.dataset.registerPolicyReview="required";
+})();
+</script>
 </head>
 <body class="home-page" data-centralizer-page="home" data-product-showcase="directory">
 <header class="site-header">
@@ -363,6 +376,7 @@
     </nav>
   </footer>
 
-  <script type="module" src="/assets/js/system/home-experience.js?v=20261228-home-resilience-v23"></script>
+  <script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r1"></script>
+<script type="module" src="/assets/js/system/home-experience.js?v=20261228-home-resilience-v23"></script>
 </body>
 </html>

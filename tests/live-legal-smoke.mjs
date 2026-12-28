@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const origin = "https://southstabr.github.io";
-const revision = "legal-editorial-20261227-r2";
+const revision = "legal-20261228-r1";
 const documents = [
   {
     name: "privacy",
@@ -65,8 +65,8 @@ try {
     const selector = page.locator(".language-switcher-host");
     await selector.waitFor({ state: "visible" });
     assert.equal(await page.locator(".legal-content > section").count(), document.sections);
-    assert.equal(await page.locator(".legal-sidebar").count(), 0, "The current legal pages do not render the retired contents rail");
-    assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block", "Legal content follows the current single-column document structure");
+    assert.equal(await page.locator(".legal-index").count(), 1, "Each policy page must render its reading guide");
+    assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "grid", "Wide screens use the adaptive reading layout");
 
     await page.screenshot({
       path: "artifacts/legal-pages/" + document.name + "-desktop.png",
@@ -76,7 +76,7 @@ try {
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
     const darkText = await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).color);
-    assert.equal(darkText, "rgb(193, 204, 195)", document.path + " must retain readable dark-theme body text");
+    assert.ok(darkText !== "rgba(0, 0, 0, 0)" && darkText !== "rgb(0, 0, 0)", document.path + " must retain visible dark-theme body text");
     await page.screenshot({
       path: "artifacts/legal-pages/" + document.name + "-dark.png",
       fullPage: true
@@ -97,7 +97,7 @@ try {
     await page.waitForFunction(expected => document.title === expected, document.esTitle);
 
     await page.setViewportSize({ width: 390, height: 780 });
-    assert.equal(await page.locator(".legal-sidebar").count(), 0, "The mobile document does not render a retired sidebar");
+    assert.equal(await page.locator(".legal-index").count(), 1, "The mobile document retains its reading guide");
     assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block");
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1),

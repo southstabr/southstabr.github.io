@@ -70,6 +70,22 @@
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
   <link rel="stylesheet" href="/assets/css/system/access.css?v=20261226-registration-v9">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v4">
+<script>
+(() => {
+  const root=document.documentElement, key="southstabr.page-journey.v1";
+  let path=location.pathname, arrived=false;
+  if(path.endsWith("/index.html"))path=path.slice(0,-10);
+  while(path.length>1&&path.endsWith("/"))path=path.slice(0,-1);
+  path=path||"/";
+  try{const marker=JSON.parse(sessionStorage.getItem(key)||"null");if(marker&&marker.to===path&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){arrived=true;sessionStorage.removeItem(key);}}catch{}
+  if(arrived)root.dataset.journeyArrival="true";
+  else if(path==="/register")root.dataset.registerPolicyReview="required";
+})();
+</script>
+<link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=20261228-journey-r1">
+<link rel="stylesheet" href="/assets/css/essential/register-policy-gate.css?v=20261228-register-gate-r1">
+<script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r1"></script>
+<script type="module" src="/assets/js/register/policy-gate.mjs?v=20261228-register-gate-r1"></script>
 </head>
 <body class="access-page">
 <main id="main" class="access-shell register-shell">
@@ -77,6 +93,17 @@
 <a class="brand" href="/" aria-label="SOUTHSTAR home"><img src="../assets/brand/star.svg" alt="" width="30" height="30"><span>SOUTHSTABR</span></a>
 
 </header>
+<section class="policy-entry-gate" id="register-policy-gate" aria-labelledby="policy-entry-title">
+<span class="policy-entry-eyebrow">BEFORE YOU CHOOSE A PLAN</span>
+<h1 id="policy-entry-title">A quick review before joining.</h1>
+<p>Our Terms of Service explain how accounts, memberships and payments work. The Privacy Notice explains what information is used and how it is handled. We recommend reviewing both before comparing plans.</p>
+<div class="policy-entry-links">
+<a href="/terms/" target="_blank" rel="noopener noreferrer">Read the Terms of Service <span aria-hidden="true">↗</span></a>
+<a href="/privacy/" target="_blank" rel="noopener noreferrer">Read the Privacy Notice <span aria-hidden="true">↗</span></a>
+</div>
+<button type="button" id="policy-entry-continue">Continue to membership plans <span aria-hidden="true">→</span></button>
+<p class="policy-entry-footnote">Opening these documents does not create an account or start a payment. You will still review and accept the current versions during registration.</p>
+</section>
 <section class="auth-stage register-stage" aria-label="Account registration">
 <div class="form-panel register-panel">
 <form id="register-form" novalidate>

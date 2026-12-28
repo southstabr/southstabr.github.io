@@ -46,23 +46,31 @@
 <script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22"></script>
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
-  <link rel="stylesheet" href="/assets/css/system/legal.css?v=20261226-documents-v6">
-  <link rel="stylesheet" href="/assets/css/pages/legal-editorial.css?v=20261227-editorial-r3">
+  <link rel="stylesheet" href="/assets/css/essential/legal.css?v=20261228-legal-essential-r1">
+  <link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=20261228-journey-r1">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
+<script>
+(() => {
+  const root=document.documentElement, key="southstabr.page-journey.v1";
+  let path=location.pathname, arrived=false;
+  if(path.endsWith("/index.html"))path=path.slice(0,-10);
+  while(path.length>1&&path.endsWith("/"))path=path.slice(0,-1);
+  path=path||"/";
+  try{const marker=JSON.parse(sessionStorage.getItem(key)||"null");if(marker&&marker.to===path&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){arrived=true;sessionStorage.removeItem(key);}}catch{}
+  if(arrived)root.dataset.journeyArrival="true";
+  else if(path==="/register")root.dataset.registerPolicyReview="required";
+})();
+</script>
+<script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r1"></script>
+<script type="module" src="/assets/js/legal-pages.mjs?v=20261228-legal-centralizer-r1"></script>
 </head>
-<body class="legal-page legal-terms" data-publication-revision="legal-editorial-20261227-r2">
-<header class="sitebar">
-<a class="brand" href="/"><img src="/assets/brand/star.svg" alt=""><span>SOUTHSTABR</span></a>
-
-</header>
+<body class="legal-page legal-terms" data-legal-document="terms" data-publication-revision="legal-20261228-r1">
+<header class="sitebar"><a class="brand" href="/" aria-label="SOUTHSTABR home"><img src="/assets/brand/star.svg" alt=""><span>SOUTHSTABR</span></a><nav class="legal-navigation" aria-label="Main navigation"><a href="/">Overview</a><a href="/terms/" aria-current="page">Terms</a><a href="/privacy/">Privacy</a><a class="legal-navigation-cta" href="/register/">Create account <span aria-hidden="true">↗</span></a></nav></header>
 <main id="policy-main" class="legal-document">
-<header class="legal-intro">
-<div class="eyebrow">SOUTHSTAR HUB / SERVICE POLICIES</div>
-<h1>Terms of Service.</h1>
-<p class="lede">A practical agreement explaining account creation, product status, membership access, checkout, content, restrictions and the rights that remain protected under Brazilian law. Read it before registering or paying.</p>
-</header>
+<header class="legal-intro"><div class="legal-intro-copy"><div class="eyebrow">SOUTHSTABR / SERVICE AGREEMENT</div><h1>Terms of Service.</h1><p class="lede">A clear explanation of how SOUTHSTABR accounts, products, memberships, payments and service rules work. Review the agreement before creating an account or purchasing a plan.</p><div class="meta"><span>VERSION 2026-12-28</span><span>UPDATED 28 DECEMBER 2026</span><span>SERVICE CONDITIONS · BRAZIL</span></div><div class="notice"><strong>Please read before checkout</strong>These terms describe the current implementation and distinguish available features from products still in development. Mandatory rights under Brazilian law remain in force.</div></div><div class="legal-hero-mark" aria-hidden="true"><span></span><span></span><span></span></div></header>
 <div class="legal-layout">
-<article class="legal-content" aria-label="Terms of Service">
+<nav class="legal-index" aria-label="Document contents"><div class="legal-index-heading"><span class="legal-index-kicker">READING GUIDE</span><strong>On this page</strong></div><div class="legal-index-links"><a href="#scope">Agreement</a><a href="#account">Accounts</a><a href="#services">Products and availability</a><a href="#plans">Plans and prices</a><a href="#family">Family memberships</a><a href="#payments">Payments</a><a href="#content">Your content</a><a href="#conduct">Acceptable use</a><a href="#ownership">Intellectual property</a><a href="#termination">Cancellation and deletion</a><a href="#warranties">Service limits</a><a href="#changes">Policy changes</a><a href="#law">Brazilian law</a><a href="#contact">Operator and contact</a></div></nav>
+<article class="legal-content aria-label="Terms of Service">
 <section id="scope">
 <h2>Agreement and who it applies to</h2>
 <p>These Terms govern the SOUTHSTABR public website, SOUTHSTAR HUB accounts, memberships, checkout and the digital products actually made available through the HUB. The Privacy Notice explains how personal data is handled and forms part of the information you should read before registering.</p>
@@ -72,12 +80,12 @@
 <section id="account">
 <h2>Accounts, passwords and sessions</h2>
 <p>You must choose a username that meets the registration rules and keep your password confidential. The current form accepts usernames of 3 to 50 letters, numbers, full stops, underscores or hyphens. Passwords must contain 10 to 128 characters and are stored as a scrypt hash, not readable text.</p>
-<p>The HUB uses an essential session cookie. Authenticated sessions may last up to 365 days and are extended during authenticated activity. A pending registration session is limited to 48 hours. Signing out revokes the current session. A session on one browser does not automatically sign you in on another browser.</p>
+<p>The HUB uses an essential session cookie. An authenticated session expires after 30 days without authenticated activity and has an absolute maximum lifetime of 90 days from creation. Authenticated activity can extend the rolling 30-day expiry, but it does not extend the 90-day absolute limit. A pending registration session is limited to 48 hours. Signing out revokes the current session. A session on one browser does not automatically sign you in on another browser.</p>
 <p>You are responsible for activity performed through your account unless the activity resulted from a failure for which the operator is legally responsible. Tell the operator promptly if you believe someone has accessed your account. The official support contact has not yet been published; this must be completed before public commercial launch.</p>
 </section>
 <section id="services">
 <h2>Products, development status and availability</h2>
-<p>The SOUTHSTABR website currently identifies Personal Dictionary as available. MONETA, Learning and Games are presented as products in development. A product shown as in development is not a promise that it is ready, included in every plan or available by a particular date.</p>
+<p>The SOUTHSTABR website currently identifies Personal Dictionary as available. Finance, Learning and Games are presented as products in development. A product shown as in development is not a promise that it is ready, included in every plan or available by a particular date.</p>
 <p>Features, supported devices, capacity and plan entitlements are determined by the live product and the plan catalogue returned by the HUB. A marketing description, illustration or preview does not override the entitlement actually recorded for the account. If a product is not available to your account, do not assume that purchasing a different plan will make an unfinished feature operational.</p>
 <p>We may update, maintain or temporarily restrict a feature to address faults, security risks or infrastructure limits. We do not promise uninterrupted access. If the HUB cannot verify your session or entitlement, it may withhold access until it can obtain an authoritative result. A temporary connection error does not, by itself, cancel a paid membership.</p>
 </section>
@@ -86,6 +94,16 @@
 <p>The registration page loads the active monthly plans from the HUB. Before checkout, it displays the plan name, price, billing interval and available feature limits. The HUB database, not a locally edited page or image, is the source of truth for plan prices and entitlements.</p>
 <p>Selecting a plan is not a payment and does not activate paid access. The registration request creates a pending account and payment record. Access becomes active only after the HUB independently verifies the payment with the payment provider and records the confirmed entitlement.</p>
 <p>A plan change or a new catalogue price applies to a future checkout unless the HUB explicitly records a different agreement. The price, currency and plan attached to an existing payment record are not silently replaced by a later marketing-page change.</p>
+<div class="plan-reference-grid" aria-label="Current monthly plan catalogue">
+<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Essential</h3><strong>R$ 15,00 <small>/ month</small></strong><p>4 SOUTHSTABR areas. No invited guest accounts.</p></article>
+<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Start</h3><strong>R$ 25,00 <small>/ month</small></strong><p>10 SOUTHSTABR areas. No invited guest accounts.</p></article>
+<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Professional</h3><strong>R$ 40,00 <small>/ month</small></strong><p>30 individual SOUTHSTABR areas. No invited guest accounts.</p></article>
+<article class="plan-reference-card"><span>FAMILY</span><h3>Family Essential</h3><strong>R$ 45,00 <small>/ month</small></strong><p>35 areas, including 5 Family-exclusive areas; owner plus 1 invited guest.</p></article>
+<article class="plan-reference-card"><span>FAMILY</span><h3>Family Advanced</h3><strong>R$ 50,00 <small>/ month</small></strong><p>35 areas, including 5 Family-exclusive areas; owner plus 2 invited guests.</p></article>
+<article class="plan-reference-card"><span>FAMILY</span><h3>Family Ultimate</h3><strong>R$ 65,00 <small>/ month</small></strong><p>35 areas, including 5 Family-exclusive areas; owner plus 5 invited guests.</p></article>
+</div>
+<p class="small"><strong>Catalogue note:</strong> these are the six monthly BRL prices currently defined by the HUB catalogue on 28 December 2026. Availability, feature limits and the final amount shown at checkout are determined by the live catalogue response.</p>
+<p><strong>Proposed Essential availability rule:</strong> SOUTHSTABR intends to make the R$15 Essential plan unavailable for a later purchase when an account has gone six consecutive months without an active Essential membership. This rule is not yet enforced by the HUB and is not in force today. It does not currently cancel an active membership, delete an account or erase personal information. It will only take effect after the server-side rule, user notice and plan catalogue are updated together.</p>
 </section>
 <section id="family">
 <h2>Family plans and invited accounts</h2>
@@ -96,8 +114,8 @@
 <section id="payments">
 <h2>Checkout, payment confirmation and renewals</h2>
 <p>Online checkout is currently provided through InfinitePay. The provider handles the payment credentials entered in its checkout. SOUTHSTABR receives the order and transaction references and the payment information needed to reconcile the purchase. The HUB checks the transaction with InfinitePay and compares the confirmed amount with the stored order before activating access.</p>
-<p>The current checkout policy gives a payment link a ten-minute window. If a link remains active or its state cannot safely be resolved, the HUB may block a new checkout to reduce the risk of duplicate charges. An issued provider link may remain usable until the provider expires or disables it; the HUB cannot promise to cancel a link that the provider does not allow it to cancel.</p>
-<p>A monthly plan currently requires the account holder to start a new checkout for each renewal. Selecting a monthly plan does not authorise an automatic recurring debit from a saved card. If automatic billing is introduced later, it must be clearly disclosed before activation and handled with the authorisation required by law.</p>
+<p>The current checkout is handled by InfinitePay and the active plan catalogue is denominated in Brazilian reais (BRL). The HUB's current payment flow does not accept CAD or other currencies, and Stripe is not yet the active payment processor. Do not treat a future Stripe integration or multi-currency checkout as available until it is implemented and shown in the live checkout. The current checkout policy gives a payment link a ten-minute window. If a link remains active or its state cannot safely be resolved, the HUB may block a new checkout to reduce the risk of duplicate charges. An issued provider link may remain usable until the provider expires or disables it; the HUB cannot promise to cancel a link that the provider does not allow it to cancel.</p>
+<p>A monthly plan currently requires the account holder to start a new checkout for each renewal. Selecting a monthly plan does not authorise an automatic recurring debit from a saved card. The word “monthly” describes the plan period and price interval; it does not mean the HUB automatically charges a saved payment method every month. If automatic billing is introduced later, it must be clearly disclosed before activation and handled with the authorisation required by law.</p>
 <p>A payment is not confirmed merely because a checkout page was opened, a browser returned to SOUTHSTABR, or a screenshot was supplied. If the payment is pending, the HUB keeps access pending until provider verification succeeds. If payment cannot be verified, do not pay a second time until the existing transaction has been checked.</p>
 <p>Refunds, cancellation and withdrawal rights depend on the transaction and mandatory Brazilian law, including consumer rules that may apply to distance purchases. These Terms do not replace those rights. Keep the provider receipt and order reference if you need to ask about a charge.</p>
 </section>
