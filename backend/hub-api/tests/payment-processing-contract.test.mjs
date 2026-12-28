@@ -17,9 +17,9 @@ test("Stripe webhook signatures verify the exact raw body and timestamp", () => 
 });
 test("only the live Essential Payment Link and exact BRL 15.00 payment can activate access", () => {
   assert.match(source, /verifiedSession\.livemode === true/);
-  assert.match(source, /session\.payment_link === STRIPE_PAYMENT_LINK_ID/);
-  assert.match(source, /session\.currency === "brl"/);
-  assert.match(source, /Number\(session\.amount_total\) === 1500/);
+  assert.match(source, /verifiedSession\.payment_link === STRIPE_PAYMENT_LINK_ID/);
+  assert.match(source, /verifiedSession\.currency === "brl"/);
+  assert.match(source, /Number\(verifiedSession\.amount_total\) === 1500/);
   assert.match(source, /payment\.plan_code === "essential-monthly"/);
   assert.match(source, /payment\.currency === "BRL"/);
 });
