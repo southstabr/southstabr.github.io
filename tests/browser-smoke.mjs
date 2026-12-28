@@ -1093,6 +1093,7 @@ try {
     });
     await page.goto(origin + path);
     await waitForLanguage(page);
+    await page.waitForFunction(() => document.body.dataset.legalCentralizer === "ready");
     const selector = page.locator(".language-switcher-host");
     assert.equal(await selector.count(), 1, path);
     assert.equal(await selector.evaluate(element => element.classList.contains("is-legal")), true);
@@ -1105,7 +1106,8 @@ try {
     });
     assert.equal(headerBounds.right>=headerBounds.innerRight-8,true,"Legal preference controls remain at the top-right edge inside the header padding");
     assert.equal(await page.locator(".legal-sidebar").count(),0,"Legal pages do not render the retired contents rail");
-    assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Legal documents use the current single-column layout");
+    assert.equal(await page.locator(".legal-index").count(),1,"Legal documents include an in-page reading guide");
+    assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"grid","Wide legal documents use the adaptive reading layout");
     assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?12:14),true,"Legal sections are grouped as a structured document");
     
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
@@ -1140,7 +1142,9 @@ try {
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
     assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
+    await page.waitForFunction(() => !document.querySelector('link[data-legal-extension="wide-reading"]'));
     assert.equal(await page.locator(".legal-sidebar").count(),0,"Mobile legal pages do not render the retired contents rail");
+    assert.equal(await page.locator(".legal-index").count(),1,"The reading guide remains available on mobile");
     assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Mobile legal documents keep the single-column layout");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Mobile legal document has no horizontal overflow");
     assert.deepEqual(browserErrors, [], path + " produced first-party browser errors: " + browserErrors.join(" | "));
