@@ -1378,12 +1378,12 @@ try {
     }
     assert.equal(await page.locator("#next-plan").isDisabled(),true,"Next is disabled at the sixth plan");
     assert.equal(await page.locator("#previous-plan").isEnabled(),true);
-    assert.equal(await page.locator(".rank-stars .rank-star").count(),6,"The highest plan never exceeds six stars");
+    assert.equal(await page.locator(".rank-stars .rank-star").count(),3,"The highest Family plan uses the maximum three-star constellation");
 
     // Move backwards through all plans, including the inverse comet transition.
     for(let index=4;index>=0;index--){
       await page.locator("#previous-plan").click();
-      await page.locator(".space-comet[data-comet-active='true']").waitFor();
+      await page.locator(".plan-card.is-transitioning.is-sweeping-previous").waitFor();
       await waitForPlan(index);
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),planCodes[index]);
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-id"),planIds[index]);
