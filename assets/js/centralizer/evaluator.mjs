@@ -278,6 +278,16 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
     };
   }
 
+  diagnostics.environment = {
+    width: finite(context.width), height: finite(context.height),
+    footerWidth: finite(context.footerWidth), footerHeight: finite(context.footerHeight),
+    deviceClass: context.deviceClass || "unknown",
+    viewportProfile: context.viewportProfile || "unknown",
+    layoutFlow: context.layoutFlow || "unknown",
+    theme: context.theme || "unknown", language: context.language || "unknown",
+    geometryKey: context.geometryKey || "unknown",
+    measurements: context.measurements || {}
+  };
   diagnostics.composition = {
     selectedCombination: activeIds,
     score: Number(winner.score.toFixed(2)),
