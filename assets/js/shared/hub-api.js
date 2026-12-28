@@ -1,10 +1,11 @@
 export const HUB_API_BASE = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
 export class HubRequestError extends Error {
-  constructor(message,status,code) {
+  constructor(message,status,code,data={}) {
     super(message);
     this.name="HubRequestError";
     this.status=status;
     this.code=code;
+    this.data=data&&typeof data==="object"?data:{};
   }
 }
 const ME_SNAPSHOT_TTL_MS = 5000;
@@ -60,7 +61,8 @@ export async function hubRequest(path, options = {}) {
       throw new HubRequestError(
         data.message || "SOUTHSTAR HUB could not complete the request.",
         response.status,
-        data.error || "hub_request_failed"
+        data.error || "hub_request_failed",
+        data
       );
     }
     if(snapshotRequest){
