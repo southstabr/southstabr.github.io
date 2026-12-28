@@ -80,7 +80,8 @@ export function normaliseExtensionDefinition(definition, registeredGroups) {
         block: Math.max(0, finite(definition.cost?.spacing?.block))
       },
       region: definition.cost?.region || (definition.measureFrom === "footer" ? "footer" : "main"),
-      parent: definition.cost?.parent || null
+      parent: definition.cost?.parent || null,
+      scoreWeight: clamp(definition.cost?.scoreWeight ?? (definition.cost?.parent ? 0 : 1), 0, 1)
     },
     requires: toList(definition.requires),
     requiresAny: toList(definition.requiresAny),
