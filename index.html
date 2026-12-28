@@ -13,9 +13,19 @@
   let saved = null;
   let source = null;
   try {
-    const value = localStorage.getItem("southstar.theme.preference.v1");
-    source = localStorage.getItem("southstar.theme.preference.source.v1");
-    if (value === "light" || value === "dark") saved = value;
+    const shared = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith("southstar.preferences.v1="));
+    if (shared) {
+      const preferences = JSON.parse(decodeURIComponent(shared.slice("southstar.preferences.v1=".length)));
+      if (preferences?.v === 1 && (preferences.theme === "light" || preferences.theme === "dark")) {
+        saved = preferences.theme;
+        source = preferences.themeSource || null;
+      }
+    }
+    if (!saved) {
+      const value = localStorage.getItem("southstar.theme.preference.v1");
+      source = localStorage.getItem("southstar.theme.preference.source.v1");
+      if (value === "light" || value === "dark") saved = value;
+    }
   } catch {}
   // A value written only as a default is not an account or user preference.
   // The dashboard must wait for its account theme before revealing the page.
