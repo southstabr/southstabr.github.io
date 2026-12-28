@@ -1498,7 +1498,7 @@ try {
         device:document.documentElement.dataset.deviceClass,
         flow:document.documentElement.dataset.layoutFlow,
         presentation:document.querySelector(".home-page").dataset.productShowcase,
-        activeExtensions:(document.documentElement.dataset.centralizerActive||"").split(" ").filter(Boolean),
+        activeExtensions:(document.querySelector(".home-page").dataset.centralizerActive||"").split(" ").filter(Boolean),
         previewVisible:!previewWrap.hidden&&getComputedStyle(previewWrap).display!=="none",
         directoryVisible:!directory.hidden&&getComputedStyle(directory).display!=="none",
         directoryColumns:getComputedStyle(directoryGrid).gridTemplateColumns.trim().split(/\\s+/).length,
