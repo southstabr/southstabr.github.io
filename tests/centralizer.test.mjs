@@ -8,6 +8,7 @@ import {
 } from "../assets/js/centralizer/rules.mjs";
 import { selectExtensions } from "../assets/js/centralizer/evaluator.mjs";
 import { createRegistry } from "../assets/js/centralizer/registry.mjs";
+import { registerHomePresentation } from "../assets/js/system/home-presentation.mjs";
 
 const showcaseGroups = [{
   id: "A", exclusive: true, maxActive: 1, priority: 100,
@@ -343,4 +344,47 @@ test("the Essential footer centres legal links when B1 is absent", async () => {
   assert.ok(essential.includes('.site-footer[data-copyright-state="hidden"] .footer-links'));
   assert.ok(essential.includes("justify-content:center"));
   assert.ok(engine.includes('footer.dataset.copyrightState = active.has("B1") ? "visible" : "hidden"'));
+});
+
+
+test("a physical handheld always receives the directory presentation in either browser mode", () => {
+  const groups=[];
+  const extensions=[];
+  registerHomePresentation({
+    registerGroup:(id,options)=>groups.push({id,...options}),
+    registerExtension:definition=>extensions.push(definition)
+  });
+  const handheld=selectExtensions(groups,extensions,{
+    deviceClass:"handheld",width:980,height:844,footerWidth:0,footerHeight:70,
+    footerLinksWidth:0,footerCopyWidth:0,footerInlineGap:0
+  });
+  const computer=selectExtensions(groups,extensions,{
+    deviceClass:"computer",width:1440,height:900,footerWidth:900,footerHeight:70,
+    footerLinksWidth:230,footerCopyWidth:140,footerInlineGap:18
+  });
+  assert.deepEqual(handheld.groupSelections.A,["A2"]);
+  assert.equal(handheld.activeIds.includes("A1"),false);
+  assert.deepEqual(computer.groupSelections.A,["A1"]);
+});
+
+test("preview and directory variants share one page-wide CSS foundation", async () => {
+  const shared=await readFile(new URL("../assets/css/extensions/home-shared.css",import.meta.url),"utf8");
+  const preview=await readFile(new URL("../assets/css/extensions/home-experience.css",import.meta.url),"utf8");
+  const directory=await readFile(new URL("../assets/css/extensions/home-directory.css",import.meta.url),"utf8");
+  assert.ok(shared.includes("home-preview-frame.css"));
+  assert.ok(shared.includes("home-layout.css"));
+  assert.ok(shared.includes("home-adaptive-states.css"));
+  assert.ok(shared.includes("home-device-composition.css"));
+  assert.ok(preview.includes("home-shared.css"));
+  assert.ok(preview.includes("home-product-samples.css"));
+  assert.ok(directory.includes("home-shared.css"));
+  assert.ok(directory.includes("home-showcase-composition.css"));
+  assert.equal(preview.includes("home-showcase-composition.css"),false);
+});
+
+test("the primary Explore action keeps its label and arrow in one line", async () => {
+  const essential=await readFile(new URL("../assets/css/essential/home.css",import.meta.url),"utf8");
+  assert.ok(essential.includes(".home-page .hero-actions .button-primary {"));
+  assert.ok(essential.includes("white-space:nowrap"));
+  assert.ok(essential.includes(".home-page .hero-actions .button-primary > svg"));
 });
