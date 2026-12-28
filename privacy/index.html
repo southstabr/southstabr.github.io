@@ -56,7 +56,7 @@
   if(path.endsWith("/index.html"))path=path.slice(0,-10);
   while(path.length>1&&path.endsWith("/"))path=path.slice(0,-1);
   path=path||"/";
-  try{const marker=JSON.parse(sessionStorage.getItem(key)||"null");if(marker&&marker.to===path&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){arrived=true;sessionStorage.removeItem(key);}}catch{}
+  try{const marker=JSON.parse(sessionStorage.getItem(key)||"null");let target=typeof marker?.to==="string"?marker.to:"";if(target.endsWith("/index.html"))target=target.slice(0,-10);while(target.length>1&&target.endsWith("/"))target=target.slice(0,-1);target=target||"/";if(marker&&target===path&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){arrived=true;sessionStorage.removeItem(key);}}catch{}
   if(arrived)root.dataset.journeyArrival="true";
   else if(path==="/register")root.dataset.registerPolicyReview="required";
 })();
