@@ -107,6 +107,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
   );
   const candidateRecords = new Map();
   const optionsByGroup = new Map();
+  const compositionRejected = new Set();
 
   for (const group of groupList) {
     const records = extensions
@@ -145,7 +146,6 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
   }
 
   const validCombinations = [];
-  const compositionRejected = new Set();
   let combinationsEvaluated = 0;
   const chosenByGroup = new Map();
 
