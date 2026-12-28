@@ -144,10 +144,12 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
   });
   page.checkoutRequests = [];
   page.preferenceCalls = [];
+  page.identityCalls = [];
   page.preferenceWrites = [];
   await page.route(apiOrigin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.pathname === "/auth/me") page.identityCalls.push({method:request.method()});
     if (url.pathname === "/preferences/language" || url.pathname === "/preferences/theme") {
       page.preferenceCalls.push({path:url.pathname,method:request.method()});
     }
@@ -1297,9 +1299,14 @@ try {
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
     await page.waitForFunction(() => localStorage.getItem("southstar.theme.preference.v1") === "dark" && localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"'));
     assert.deepEqual(
-      page.preferenceCalls.filter(call=>call.method==="GET").map(call=>call.path).sort(),
-      ["/preferences/language","/preferences/theme"],
-      "Only the dashboard reads account-level language and theme preferences"
+      page.preferenceCalls.filter(call=>call.method==="GET"),
+      [],
+      "Language and theme do not use separate account-preference reads"
+    );
+    assert.equal(
+      page.identityCalls.filter(call=>call.method==="GET").length,
+      1,
+      "The dashboard loads account identity and both preferences through one coalesced HUB profile read"
     );
     for (const width of [1440, 1280, 1152, 1024, 960, 768, 430, 390, 360, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
