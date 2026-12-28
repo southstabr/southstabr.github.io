@@ -70,5 +70,7 @@ jobs:
             echo "The deployment bundle is already up to date."
           else
             git commit -m "Build Neon HUB Function deployment bundle"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
