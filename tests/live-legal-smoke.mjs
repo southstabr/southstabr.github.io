@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const origin = "https://southstabr.github.io";
-const revision = "legal-20261228-r2";
+const revision = "legal-20261228-r3";
 const documents = [
   {
     name: "privacy",
@@ -11,8 +11,8 @@ const documents = [
     sections: 12,
     ptHeading: "Aviso de Privacidade.",
     esHeading: "Aviso de Privacidad.",
-    ptTitle: "Aviso de Privacidade | SOUTHSTABR",
-    esTitle: "Aviso de Privacidad | SOUTHSTABR"
+    ptTitle: "Aviso de Privacidade | Southstabr",
+    esTitle: "Aviso de Privacidad | Southstabr"
   },
   {
     name: "terms",
@@ -20,8 +20,8 @@ const documents = [
     sections: 14,
     ptHeading: "Termos de Serviço.",
     esHeading: "Términos del Servicio.",
-    ptTitle: "Termos de Serviço | SOUTHSTABR",
-    esTitle: "Términos del Servicio | SOUTHSTABR"
+    ptTitle: "Termos de Serviço | Southstabr",
+    esTitle: "Términos del Servicio | Southstabr"
   }
 ];
 
@@ -29,7 +29,7 @@ await mkdir("artifacts/legal-pages", { recursive: true });
 const browser = await chromium.launch({ headless: true });
 
 try {
-  for (const document of documents) {
+  for (const documentSpec of documents) {
     const context = await browser.newContext({
       locale: "en-CA",
       timezoneId: "America/Toronto",
@@ -52,8 +52,8 @@ try {
       }
     });
 
-    const response = await page.goto(origin + document.path, { waitUntil: "domcontentloaded" });
-    assert.equal(response?.status(), 200, document.path + " must return HTTP 200");
+    const response = await page.goto(origin + documentSpec.path, { waitUntil: "domcontentloaded" });
+    assert.equal(response?.status(), 200, documentSpec.path + " must return HTTP 200");
     await page.waitForFunction(() => Boolean(window.SouthstarLanguage?.ready));
     await page.evaluate(() => window.SouthstarLanguage.ready);
     await page.waitForFunction(() => document.body.dataset.legalCentralizer === "ready");
@@ -61,61 +61,76 @@ try {
     assert.equal(
       await page.locator("body").getAttribute("data-publication-revision"),
       revision,
-      document.path + " must serve the current publication revision"
+      documentSpec.path + " must serve the current publication revision"
     );
     const selector = page.locator(".language-switcher-host");
     await selector.waitFor({ state: "visible" });
-    assert.equal(await page.locator(".legal-content > section").count(), document.sections);
-    assert.equal(await page.locator(".legal-index").count(), 1, "Each policy page must render its reading guide");
-    assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "grid", "Wide screens use the adaptive reading layout");
+    assert.equal(await page.locator(".legal-content > section").count(), documentSpec.sections);
+    assert.equal(await page.locator(".legal-index").count(), 0, "The redundant reading guide is removed");
+    assert.equal(await page.locator(".legal-navigation a").count(), 0, "Redundant legal navigation is removed");
+    assert.equal(await page.locator(".legal-header-actions .legal-navigation-cta").getAttribute("href"), "/register/");
+    assert.equal(await page.locator(".legal-header-actions .language-switcher-host").count(), 1);
+    assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block");
+    assert.equal(await page.locator(".legal-meta").count(), 1, "Document metadata remains compact and available");
+    assert.equal(await page.locator(".legal-meta").evaluate(element => getComputedStyle(element).fontSize), "9px");
+    assert.equal(await page.locator(".brand span").first().textContent(), "Southstabr");
     assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).wordBreak), "normal");
     assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).hyphens), "none");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true);
+
+    const centralizer = await page.evaluate(() => window.__SOUTHSTABR_LEGAL_CENTRALIZER__?.validate());
+    assert.equal(centralizer?.essentialIndependent, true, "Essential legal content is available");
+    assert.deepEqual(centralizer?.missingSelectedStylesheets, [], "Every selected extension stylesheet is loaded");
 
     await page.screenshot({
-      path: "artifacts/legal-pages/" + document.name + "-desktop.png",
+      path: "artifacts/legal-pages/" + documentSpec.name + "-desktop.png",
       fullPage: true
     });
 
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
     const darkText = await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).color);
-    assert.ok(darkText !== "rgba(0, 0, 0, 0)" && darkText !== "rgb(0, 0, 0)", document.path + " must retain visible dark-theme body text");
+    const darkBackground = await page.locator("body").evaluate(element => getComputedStyle(element).backgroundColor);
+    assert.notEqual(darkText, "rgba(0, 0, 0, 0)", documentSpec.path + " must retain visible dark-theme body text");
+    assert.equal(darkBackground, "rgb(0, 0, 0)", documentSpec.path + " uses an absolute-black dark canvas");
     await page.screenshot({
-      path: "artifacts/legal-pages/" + document.name + "-dark.png",
+      path: "artifacts/legal-pages/" + documentSpec.name + "-dark.png",
       fullPage: true
     });
 
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+    const lightBackground = await page.locator("body").evaluate(element => getComputedStyle(element).backgroundColor);
+    assert.equal(lightBackground, "rgb(241, 242, 238)", documentSpec.path + " preserves the light theme");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="pt-BR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
-    await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, document.ptHeading);
-    await page.waitForFunction(expected => document.title === expected, document.ptTitle);
+    await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.ptHeading);
+    await page.waitForFunction(expected => document.title === expected, documentSpec.ptTitle);
 
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
-    await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, document.esHeading);
-    await page.waitForFunction(expected => document.title === expected, document.esTitle);
+    await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.esHeading);
+    await page.waitForFunction(expected => document.title === expected, documentSpec.esTitle);
 
     await page.setViewportSize({ width: 390, height: 780 });
-    await page.waitForFunction(() => !document.querySelector('link[data-legal-extension="wide-reading"]'));
-    assert.equal(await page.locator(".legal-index").count(), 1, "The mobile document retains its reading guide");
-    assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block");
+    await page.waitForFunction(() => document.body.dataset.legalExtensions === "");
+    assert.equal(await page.locator(".legal-index").count(), 0, "Mobile documents do not gain a substitute guide");
+    assert.equal(await page.locator(".legal-header-actions .legal-navigation-cta").isVisible(), true);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1),
       true,
-      document.path + " must not overflow horizontally on mobile"
+      documentSpec.path + " must not overflow horizontally on mobile"
     );
     await page.screenshot({
-      path: "artifacts/legal-pages/" + document.name + "-mobile.png",
+      path: "artifacts/legal-pages/" + documentSpec.name + "-mobile.png",
       fullPage: true
     });
 
-    assert.deepEqual(browserErrors, [], document.path + " produced first-party browser errors: " + browserErrors.join(" | "));
-    assert.deepEqual(failedFirstPartyResponses, [], document.path + " had failed first-party requests: " + failedFirstPartyResponses.join(" | "));
-    console.log("Live legal page verified in Chromium: " + document.path + " revision " + revision + ", HTTP 200, themes, locales, mobile layout, and no first-party browser errors.");
+    assert.deepEqual(browserErrors, [], documentSpec.path + " produced first-party browser errors: " + browserErrors.join(" | "));
+    assert.deepEqual(failedFirstPartyResponses, [], documentSpec.path + " had failed first-party requests: " + failedFirstPartyResponses.join(" | "));
+    console.log("Live legal page verified: " + documentSpec.path + " revision " + revision + ", editorial structure, Centralizer, themes, locales, mobile layout, and no first-party browser errors.");
     await context.close();
   }
 } finally {
