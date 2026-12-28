@@ -42,6 +42,7 @@ export function registerHomePresentation(centralizer) {
     min: { width: 280, height: 260 },
     cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
     stylesheet: "/assets/css/extensions/home-directory.css?v=20261228-centralizer-v2",
+    stylesheetRequired: false,
     replaces: ["A1"]
   });
 
