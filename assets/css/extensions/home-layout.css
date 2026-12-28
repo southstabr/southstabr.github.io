@@ -224,62 +224,6 @@ html[data-device-class="handheld"] .home-page .site-header>.language-switcher-ho
   outline-offset:3px;
 }
 
-/* The footer separates ownership from legal navigation without adding visual noise. */
-.home-page .site-footer {
-  min-height:78px;
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px 28px;
-  padding:20px clamp(20px,5.2vw,76px) max(20px,env(safe-area-inset-bottom));
-}
-.home-page .footer-copy,
-.home-page .footer-link {
-  margin:0;
-  color:var(--home-muted);
-  font:600 12px/1.55 "Manrope","Segoe UI",system-ui,sans-serif;
-  text-decoration:none;
-}
-.home-page .footer-links {
-  display:flex;
-  align-items:center;
-  justify-content:flex-end;
-  flex-wrap:wrap;
-  gap:12px clamp(20px,2.8vw,36px);
-}
-.home-page .footer-link:hover {color:var(--home-ink);text-decoration:underline;text-underline-offset:4px}
-@media(max-width:560px) {
-  .home-page .hero-actions {gap:8px;margin-top:25px}
-  .home-page .hero-actions .button-primary,
-  .home-page .hero-actions .button-text {
-    min-height:44px;
-    padding-inline:12px;
-    gap:8px;
-    border-radius:9px;
-    font-size:12px;
-  }
-  .home-page .site-footer {
-    min-height:0;
-    align-items:flex-start;
-    flex-direction:column;
-    gap:10px;
-    padding:20px 18px max(20px,env(safe-area-inset-bottom));
-  }
-  .home-page .footer-links {
-    width:100%;
-    justify-content:flex-start;
-    gap:10px 24px;
-  }
-  .home-page .footer-copy,
-  .home-page .footer-link {font-size:12px}
-}
-@media(max-width:360px) {
-  .home-page .hero-actions {gap:6px}
-  .home-page .hero-actions .button-primary,
-  .home-page .hero-actions .button-text {padding-inline:9px;font-size:11px}
-}
-
 /* Keep the physical phone header inside the narrowest supported viewport. */
 @media(max-width:360px) {
   .home-page .site-header {
