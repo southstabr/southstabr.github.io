@@ -332,8 +332,8 @@ export function createCentralizer({
       unavailable
     );
 
-    // A failed optional stylesheet is skipped on later passes. An Essential
-    // fallback can therefore render without creating an endless retry cycle.
+    // A failed optional stylesheet is excluded on later passes. The Essential
+    // directory remains visible without relying on an extension fallback.
     const stylesheets = [...new Set(
       selection.activeIds
         .map(id => registry.getExtension(id)?.stylesheet)
