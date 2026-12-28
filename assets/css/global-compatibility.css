@@ -577,7 +577,7 @@ html[data-theme-transition="background-and-fade-in"] body {
 html[data-theme-pending="true"] {
   min-height:100%;
   overflow:hidden;
-  background-color:#09130f !important;
+  background-color:#000000 !important;
   color-scheme:dark;
 }
 html[data-theme="light"][data-theme-pending="true"] {
@@ -585,7 +585,7 @@ html[data-theme="light"][data-theme-pending="true"] {
   color-scheme:light;
 }
 html[data-theme="dark"][data-theme-pending="true"] {
-  background-color:#09130f !important;
+  background-color:#000000 !important;
   color-scheme:dark;
 }
 html[data-theme-pending="true"] body {
@@ -599,7 +599,7 @@ html[data-theme-pending="true"]::before {
   place-items:center;
   padding:24px;
   color:#eaf2ec;
-  background-color:#09130f;
+  background-color:#000000;
   background-image:radial-gradient(circle at 50% 42%,rgba(89,150,108,.14),transparent 34%);
   content:"✳  SOUTHSTABR\A\A Restoring your workspace";
   white-space:pre;
@@ -615,7 +615,7 @@ html[data-theme="light"][data-theme-pending="true"]::before {
 }
 html[data-theme="dark"][data-theme-pending="true"]::before {
   color:#eaf2ec;
-  background-color:#09130f;
+  background-color:#000000;
 }
 html[data-theme-pending="true"]::after {
   position:fixed;
