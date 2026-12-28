@@ -23,7 +23,7 @@ test("the central payment directory accepts only the active Stripe provider for 
 });
 
 test("registration, renewal and webhook routes are wired to the sole current provider", () => {
-  assert.match(index, /path==="\\/webhooks\\/stripe"/);
+  assert.ok(index.includes('path==="/webhooks/stripe"'));
   assert.match(registration, /buildStripePaymentLink/);
   assert.match(renewal, /buildStripePaymentLink/);
   assert.match(payments, /verifyStripeWebhookSignature/);
