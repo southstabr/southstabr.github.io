@@ -55,7 +55,8 @@ jobs:
             tests/session-cookie.test.mjs \
             tests/session-lifetime-contract.test.mjs \
             tests/subscription-entitlement.test.mjs \
-            tests/finance-token-contract.test.mjs
+            tests/finance-token-contract.test.mjs \
+            tests/neon-pooler.test.mjs
       - name: Build the self-contained Neon Function
         working-directory: backend/hub-api
         run: |
