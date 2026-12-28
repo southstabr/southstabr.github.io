@@ -1,7 +1,7 @@
 import{createRequire as ___cr}from'node:module';import{fileURLToPath as ___f}from'node:url';import{dirname as ___d}from'node:path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(import.meta.url);
 
 // index.mjs
-import { createHash as createHash2, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash as createHash2, createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
 // node_modules/@neondatabase/serverless/index.mjs
@@ -6199,7 +6199,8 @@ pool.on("error", (error) => console.error("[hub-api] database client error", err
 var contentPool = new On({ connectionString: process.env.CONTENT_DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
 contentPool.on("error", (error) => console.error("[hub-api] content database client error", error.message));
 var ALLOWED_ORIGIN = "https://southstabr.github.io";
-var SESSION_DAYS = 365;
+var SESSION_DAYS = 30;
+var SESSION_ABSOLUTE_DAYS = 90;
 var SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
 var PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 var INFINITEPAY_API = "https://api.checkout.infinitepay.io";
@@ -6279,16 +6280,16 @@ async function identity(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
-    [digest(token)]
+    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
+    [digest(token), SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0] || null;
 }
 async function createPersistentSession(userId) {
   const token = randomBytes(32).toString("base64url");
   await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '365 days')",
-    [userId, digest(token)]
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day'))",
+    [userId, digest(token), SESSION_DAYS]
   );
   return token;
 }
@@ -6305,15 +6306,15 @@ async function getSessionForRequest(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT id,user_id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
-    [digest(token)]
+    "SELECT id,user_id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() AND created_at>NOW()-($2::int*INTERVAL '1 day') LIMIT 1",
+    [digest(token), SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0] ? { ...result.rows[0], token } : null;
 }
 async function extendSession(sessionId) {
   await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL",
-    [sessionId]
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",
+    [sessionId, SESSION_DAYS, SESSION_ABSOLUTE_DAYS]
   );
 }
 function clientAddress(req) {
@@ -6342,15 +6343,16 @@ var HUB_LOGIN_URL = "https://southstabr.github.io/account/";
 var HUB_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 async function refreshUserSession(req, user) {
   await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL",
-    [user.session_id]
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",
+    [user.session_id, SESSION_DAYS, SESSION_ABSOLUTE_DAYS]
   );
   const token = sessionToken(req);
   return token ? { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) } : {};
 }
 async function checkSystemAccess(req, origin) {
   const body = await bodyOf(req);
-  const systemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
+  const requestedSystemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
+  const systemCode = requestedSystemCode === "MONETA" ? "FINANCE" : requestedSystemCode;
   if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode)) {
     return json({ authorized: false, reason: "invalid_system", message: "The requested SOUTHSTAR product is invalid." }, 400, origin);
   }
@@ -6374,12 +6376,51 @@ async function checkSystemAccess(req, origin) {
     entitlements: access.rows[0].features || {}
   }, 200, origin, sessionHeaders);
 }
+function canonicalProductCode(value) {
+  const code = String(value || "").trim().toUpperCase();
+  return code === "MONETA" ? "FINANCE" : code;
+}
 async function userHasProductEntitlement(userId, productCode) {
   const result = await pool.query(
     "SELECT EXISTS (SELECT 1 FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$2 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS allowed",
-    [userId, productCode]
+    [userId, canonicalProductCode(productCode)]
   );
   return result.rows[0]?.allowed === true;
+}
+function encodeJwtPart(value) {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+async function createFinanceToken(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized", message: "Sign in to SOUTHSTAR HUB before opening Finance." }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  if (!await userHasProductEntitlement(user.id, "FINANCE")) {
+    return json({ error: "product_access_required", message: "Your current membership does not include Finance." }, 403, origin, sessionHeaders);
+  }
+  const secret = process.env.FINANCE_AUTH_TOKEN_SECRET;
+  if (typeof secret !== "string" || Buffer.byteLength(secret) < 32) {
+    return json({ error: "finance_auth_unavailable", message: "Finance secure access is temporarily unavailable." }, 503, origin, sessionHeaders);
+  }
+  const now = Math.floor(Date.now() / 1e3);
+  const header = encodeJwtPart({ alg: "HS256", typ: "JWT" });
+  const claims = encodeJwtPart({
+    iss: "southstabr-hub",
+    aud: "southstabr-finance",
+    sub: user.id,
+    scope: "finance:readwrite",
+    iat: now,
+    exp: now + 300,
+    jti: randomUUID()
+  });
+  const input = header + "." + claims;
+  const signature = createHmac("sha256", secret).update(input).digest("base64url");
+  return json({
+    token: input + "." + signature,
+    tokenType: "Bearer",
+    expiresAt: new Date((now + 300) * 1e3).toISOString(),
+    userId: user.id,
+    scope: "finance:readwrite"
+  }, 200, origin, sessionHeaders);
 }
 async function readContentDocument(req, origin, productCode) {
   const user = await identity(req);
@@ -6471,6 +6512,51 @@ async function writeContentDocument(req, origin, productCode) {
     if (error.code === "23505") {
       return json({ error: "content_revision_conflict", message: "Another device created this workspace first. Your local copy has been preserved." }, 409, origin, sessionHeaders);
     }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+async function deleteContentDocument(req, origin, productCode) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized" }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  if (!await userHasProductEntitlement(user.id, productCode)) {
+    return json({ error: "product_access_required" }, 403, origin, sessionHeaders);
+  }
+  const requested = new URL(req.url).searchParams.get("expectedRevision");
+  const expectedRevision = Number(requested);
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
+    return json({ error: "expected_revision_required" }, 400, origin, sessionHeaders);
+  }
+  const client = await contentPool.connect();
+  try {
+    await client.query("BEGIN");
+    const current = await client.query(
+      "SELECT revision FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' FOR UPDATE",
+      [user.id, productCode]
+    );
+    if (!current.rowCount) {
+      await client.query("ROLLBACK");
+      return json({ ok: true, deleted: false }, 200, origin, sessionHeaders);
+    }
+    if (Number(current.rows[0].revision) !== expectedRevision) {
+      await client.query("ROLLBACK");
+      return json({ error: "content_revision_conflict", currentRevision: Number(current.rows[0].revision) }, 409, origin, sessionHeaders);
+    }
+    await client.query(
+      "DELETE FROM public.content_document_revisions WHERE user_id=$1 AND product_code=$2 AND document_key='workspace'",
+      [user.id, productCode]
+    );
+    await client.query(
+      "DELETE FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' AND revision=$3",
+      [user.id, productCode, expectedRevision]
+    );
+    await client.query("COMMIT");
+    return json({ ok: true, deleted: true, verifiedRevision: expectedRevision }, 200, origin, sessionHeaders);
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {
+    });
     throw error;
   } finally {
     client.release();
@@ -6834,7 +6920,7 @@ async function me(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
   const activeToken = sessionToken(req);
-  await pool.query("UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL", [user.session_id]);
+  await pool.query("UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')", [user.session_id, SESSION_DAYS, SESSION_ABSOLUTE_DAYS]);
   const access = await pool.query(
     "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
     [user.id]
@@ -6873,6 +6959,7 @@ async function readLanguagePreference(req, origin) {
   if (!user) return json({ error: "unauthorized", message: "Sign in to read your account language preference." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   return json({
+    userId: user.id,
     language: user.preferred_language ?? null,
     updatedAt: user.preferred_language_updated_at ?? null,
     supportedLanguages: [...SUPPORTED_INTERFACE_LANGUAGES]
@@ -6883,6 +6970,9 @@ async function writeLanguagePreference(req, origin) {
   if (!user) return json({ error: "unauthorized", message: "Sign in to change your account language preference." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   const body = await bodyOf(req, 2048);
+  if (typeof body?.expectedUserId !== "string" || body.expectedUserId !== user.id) {
+    return json({ error: "account_context_changed", message: "The signed-in account changed. Reload before saving this preference." }, 409, origin, sessionHeaders);
+  }
   const language = typeof body?.language === "string" ? body.language : "";
   if (!SUPPORTED_INTERFACE_LANGUAGES.has(language)) {
     return json({
@@ -6899,6 +6989,7 @@ async function writeLanguagePreference(req, origin) {
   if (!saved) return json({ error: "account_not_found" }, 404, origin, sessionHeaders);
   return json({
     ok: true,
+    userId: user.id,
     language: saved.preferred_language,
     updatedAt: saved.preferred_language_updated_at
   }, 200, origin, sessionHeaders);
@@ -6907,18 +6998,21 @@ async function readThemePreference(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized" }, 401, origin);
   const headers = await refreshUserSession(req, user);
-  return json({ theme: user.preferred_theme ?? "light", updatedAt: user.preferred_theme_updated_at ?? null }, 200, origin, headers);
+  return json({ userId: user.id, theme: user.preferred_theme ?? "light", updatedAt: user.preferred_theme_updated_at ?? null }, 200, origin, headers);
 }
 async function writeThemePreference(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized" }, 401, origin);
   const headers = await refreshUserSession(req, user), body = await bodyOf(req, 2048);
+  if (typeof body?.expectedUserId !== "string" || body.expectedUserId !== user.id) {
+    return json({ error: "account_context_changed", message: "The signed-in account changed. Reload before saving this preference." }, 409, origin, headers);
+  }
   const value = typeof body?.theme === "string" ? body.theme : "";
   if (!["light", "dark"].includes(value)) return json({ error: "unsupported_theme", message: "Choose either the light or dark theme." }, 400, origin, headers);
   const result = await pool.query("UPDATE public.users SET preferred_theme=$2,preferred_theme_updated_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING preferred_theme,preferred_theme_updated_at", [user.id, value]);
   const saved = result.rows[0];
   if (!saved) return json({ error: "account_not_found" }, 404, origin, headers);
-  return json({ ok: true, theme: saved.preferred_theme, updatedAt: saved.preferred_theme_updated_at }, 200, origin, headers);
+  return json({ ok: true, userId: user.id, theme: saved.preferred_theme, updatedAt: saved.preferred_theme_updated_at }, 200, origin, headers);
 }
 async function trackAccess(req, origin) {
   const user = await identity(req);
@@ -6949,7 +7043,7 @@ var index_default = {
       if (!origin) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: {
         "Access-Control-Allow-Origin": origin,
-        "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type, Authorization",
         "Access-Control-Allow-Credentials": "true",
         "Access-Control-Max-Age": "600",
@@ -6960,9 +7054,35 @@ var index_default = {
     const path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
     try {
       if (req.method === "GET" && path === "/health") {
-        await pool.query("SELECT 1");
-        return json({ ok: true, service: "SOUTHSTAR HUB API", database: "connected", payments: "infinitepay" }, 200, origin);
+        const [accountsResult, contentResult] = await Promise.all([
+          pool.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists })).catch(() => ({ state: "unavailable" })),
+          contentPool.query("SELECT current_database() AS database_name,to_regclass('public.content_documents') IS NOT NULL AS content_table_exists").then(async (result) => {
+            const meta = result.rows[0];
+            if (!meta.content_table_exists) return { state: "missing_table", database: meta.database_name, contentTableExists: false, documentCounts: [] };
+            const counts = await contentPool.query("SELECT product_code,count(*)::int AS count FROM public.content_documents GROUP BY product_code ORDER BY product_code");
+            return { state: "connected", database: meta.database_name, contentTableExists: true, documentCounts: counts.rows };
+          }).catch(() => ({ state: "unavailable" }))
+        ]);
+        const ok = accountsResult.state === "connected" && contentResult.state === "connected";
+        const safeHost = (value) => {
+          try {
+            return new URL(value).hostname;
+          } catch {
+            return null;
+          }
+        };
+        return json({
+          ok,
+          service: "SOUTHSTAR HUB API",
+          databases: {
+            accounts: { ...accountsResult, host: safeHost(process.env.DATABASE_URL) },
+            legacyContent: { ...contentResult, host: safeHost(process.env.CONTENT_DATABASE_URL) }
+          },
+          payments: "infinitepay"
+        }, ok ? 200 : 503, origin);
       }
+      if (req.method === "POST" && path === "/finance/token") return await createFinanceToken(req, origin);
+      if (req.method === "DELETE" && path === "/content/moneta") return await deleteContentDocument(req, origin, "MONETA");
       if (req.method === "GET" && path === "/content/moneta") return await readContentDocument(req, origin, "MONETA");
       if (req.method === "PUT" && path === "/content/moneta") return await writeContentDocument(req, origin, "MONETA");
       if (req.method === "GET" && path === "/content/dictionary") return await readContentDocument(req, origin, "DICTIONARY");
