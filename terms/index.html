@@ -34,7 +34,7 @@
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   const themeMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeMeta) themeMeta.content = theme === "dark" ? "#09130f" : "#f1f2ee";
+  if (themeMeta) themeMeta.content = theme === "dark" ? "#000000" : "#f1f2ee";
   if (path === "/dashboard" && !trusted) {
     root.dataset.themePending = "true";
     window.__southstarThemeBootstrapTimer = window.setTimeout(() => {
@@ -46,8 +46,8 @@
   }
 })();
 </script>
-<meta name="description" content="SOUTHSTABR Terms of Service.">
-<title>Terms of Service | SOUTHSTABR</title>
+<meta name="description" content="Southstabr Terms of Service.">
+<title>Terms of Service | Southstabr</title>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -90,58 +90,58 @@
 })();
 </script>
 <script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r3"></script>
-<script type="module" src="/assets/js/legal-pages.mjs?v=20261228-legal-centralizer-r1"></script>
+<script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261228-legal-centralizer-r2"></script>
 </head>
-<body class="legal-page legal-terms" data-legal-document="terms" data-publication-revision="legal-20261228-r2">
-<header class="sitebar"><a class="brand" href="/" aria-label="SOUTHSTABR home"><img src="/assets/brand/star.svg" alt=""><span>SOUTHSTABR</span></a><nav class="legal-navigation" aria-label="Main navigation"><a href="/">Overview</a><a href="/terms/" aria-current="page">Terms</a><a href="/privacy/">Privacy</a><a class="legal-navigation-cta" href="/register/">Create account <span aria-hidden="true">↗</span></a></nav></header>
+<body class="legal-page legal-terms" data-legal-document="terms" data-publication-revision="legal-20261228-r3">
+<header class="sitebar"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="27" height="27"><span>Southstabr</span></a><div class="legal-header-actions"><a class="legal-navigation-cta" href="/register/">Create account <span aria-hidden="true">↗</span></a></div></header>
 <main id="policy-main" class="legal-document">
-<header class="legal-intro"><div class="legal-intro-copy"><div class="eyebrow">SOUTHSTABR / SERVICE AGREEMENT</div><h1>Terms of Service.</h1><p class="lede">A clear explanation of how SOUTHSTABR accounts, products, memberships, payments and service rules work. Review the agreement before creating an account or purchasing a plan.</p><div class="meta"><span>VERSION 2026-12-28 · REVISION 2</span><span>UPDATED 28 DECEMBER 2026</span><span>SERVICE CONDITIONS · BRAZIL</span></div><div class="notice"><strong>Please read before checkout</strong>These terms describe the current implementation and distinguish available features from products still in development. Mandatory rights under Brazilian law remain in force.</div></div><div class="legal-hero-mark" aria-hidden="true"><span></span><span></span><span></span></div></header>
+<header class="legal-intro"><div class="legal-intro-copy"><div class="eyebrow">Southstabr / SERVICE AGREEMENT</div><h1>Terms of Service.</h1><p class="lede">A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Review the agreement before creating an account or purchasing a plan.</p><div class="legal-meta" aria-label="Document details"><span>Version 2026-12-28 · Revision 2</span><span>Updated 28 December 2026</span><span>Service conditions · Brazil</span></div><div class="notice"><strong>Please read before checkout</strong>These terms describe the current implementation and distinguish available features from products still in development. Mandatory rights under Brazilian law remain in force.</div></div></header>
 <div class="legal-layout">
-<nav class="legal-index" aria-label="Document contents"><div class="legal-index-heading"><span class="legal-index-kicker">READING GUIDE</span><strong>On this page</strong></div><div class="legal-index-links"><a href="#scope">Agreement</a><a href="#account">Accounts</a><a href="#services">Products and availability</a><a href="#plans">Plans and prices</a><a href="#family">Family memberships</a><a href="#payments">Payments</a><a href="#content">Your content</a><a href="#conduct">Acceptable use</a><a href="#ownership">Intellectual property</a><a href="#termination">Cancellation and deletion</a><a href="#warranties">Service limits</a><a href="#changes">Policy changes</a><a href="#law">Brazilian law</a><a href="#contact">Operator and contact</a></div></nav>
-<article class="legal-content" aria-label="Terms of Service">
+
+<article id="policy-content" class="legal-content" aria-label="Terms of Service">
 <section id="scope">
 <h2>Agreement and who it applies to</h2>
-<p>These Terms govern the SOUTHSTABR public website, SOUTHSTAR HUB accounts, memberships, checkout and the digital products actually made available through the HUB. The Privacy Notice explains how personal data is handled and forms part of the information you should read before registering.</p>
-<p>When you create an account and tick the acceptance box, the HUB records the versions of the Terms and Privacy Notice accepted with that registration. The current registration flow sends the version identifier to the HUB and stores an acceptance record. Reading a page without creating an account does not create a paid membership.</p>
+<p>These Terms govern the Southstabr public website, Southstabr Core accounts, memberships, checkout and the digital products actually made available through Southstabr Core. The Privacy Notice explains how personal data is handled and forms part of the information you should read before registering.</p>
+<p>When you create an account and tick the acceptance box, Southstabr Core records the versions of the Terms and Privacy Notice accepted with that registration. The current registration flow sends the version identifier to Southstabr Core and stores an acceptance record. Reading a page without creating an account does not create a paid membership.</p>
 <p>Nothing in these Terms removes mandatory rights you have under Brazilian consumer, civil or data-protection law. If a clause conflicts with a mandatory legal right, the mandatory rule prevails.</p>
 </section>
 <section id="account">
 <h2>Accounts, passwords and sessions</h2>
 <p>You must choose a username that meets the registration rules and keep your password confidential. The current form accepts usernames of 3 to 50 letters, numbers, full stops, underscores or hyphens. Passwords must contain 10 to 128 characters and are stored as a scrypt hash, not readable text.</p>
-<p>The HUB uses an essential session cookie. An authenticated session expires after 30 days without authenticated activity and has an absolute maximum lifetime of 90 days from creation. Authenticated activity can extend the rolling 30-day expiry, but it does not extend the 90-day absolute limit. A pending registration session is limited to 48 hours. Signing out revokes the current session. A session on one browser does not automatically sign you in on another browser.</p>
+<p>The Southstabr Core uses an essential session cookie. An authenticated session expires after 30 days without authenticated activity and has an absolute maximum lifetime of 90 days from creation. Authenticated activity can extend the rolling 30-day expiry, but it does not extend the 90-day absolute limit. A pending registration session is limited to 48 hours. Signing out revokes the current session. A session on one browser does not automatically sign you in on another browser.</p>
 <p>You are responsible for activity performed through your account unless the activity resulted from a failure for which the operator is legally responsible. Tell the operator promptly if you believe someone has accessed your account. The official support contact has not yet been published; this must be completed before public commercial launch.</p>
 </section>
 <section id="services">
 <h2>Products, development status and availability</h2>
-<p>The SOUTHSTABR website currently identifies Personal Dictionary as available. Finance, Learning and Games are presented as products in development. A product shown as in development is not a promise that it is ready, included in every plan or available by a particular date.</p>
-<p>Features, supported devices, capacity and plan entitlements are determined by the live product and the plan catalogue returned by the HUB. A marketing description, illustration or preview does not override the entitlement actually recorded for the account. If a product is not available to your account, do not assume that purchasing a different plan will make an unfinished feature operational.</p>
-<p>We may update, maintain or temporarily restrict a feature to address faults, security risks or infrastructure limits. We do not promise uninterrupted access. If the HUB cannot verify your session or entitlement, it may withhold access until it can obtain an authoritative result. A temporary connection error does not, by itself, cancel a paid membership.</p>
+<p>The Southstabr website currently identifies Personal Dictionary as available. Finance, Learning and Games are presented as products in development. A product shown as in development is not a promise that it is ready, included in every plan or available by a particular date.</p>
+<p>Features, supported devices, capacity and plan entitlements are determined by the live product and the plan catalogue returned by Southstabr Core. A marketing description, illustration or preview does not override the entitlement actually recorded for the account. If a product is not available to your account, do not assume that purchasing a different plan will make an unfinished feature operational.</p>
+<p>We may update, maintain or temporarily restrict a feature to address faults, security risks or infrastructure limits. We do not promise uninterrupted access. If Southstabr Core cannot verify your session or entitlement, it may withhold access until it can obtain an authoritative result. A temporary connection error does not, by itself, cancel a paid membership.</p>
 </section>
 <section id="plans">
 <h2>Plans, prices and access</h2>
-<p>The registration page displays the five current memberships from the HUB catalogue. Essential is the only plan currently available for purchase; Plus, Premium, Family Premium and Family Advanced remain visible but blocked. The HUB database is the source of truth for plan prices, purchase availability and entitlements.</p>
-<p>Selecting a plan is not a payment and does not activate paid access. Registration creates a pending account and payment record. Access becomes active only after the HUB verifies a paid Stripe Checkout Session through a signed webhook and records the confirmed entitlement.</p>
-<p>A plan change or a new catalogue price applies to a future checkout unless the HUB explicitly records a different agreement. The price, currency and plan attached to an existing payment record are not silently replaced by a later marketing-page change.</p>
+<p>The registration page displays the five current memberships from Southstabr Core catalogue. Essential is the only plan currently available for purchase; Plus, Premium, Family Premium and Family Advanced remain visible but blocked. The Southstabr Core database is the source of truth for plan prices, purchase availability and entitlements.</p>
+<p>Selecting a plan is not a payment and does not activate paid access. Registration creates a pending account and payment record. Access becomes active only after Southstabr Core verifies a paid Stripe Checkout Session through a signed webhook and records the confirmed entitlement.</p>
+<p>A plan change or a new catalogue price applies to a future checkout unless Southstabr Core explicitly records a different agreement. The price, currency and plan attached to an existing payment record are not silently replaced by a later marketing-page change.</p>
 <div class="plan-reference-grid" aria-label="Current five-plan catalogue">
-<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Essential</h3><strong>R$ 15,00 <small>/ 30 days</small></strong><p>4 SOUTHSTABR areas. No invited guest accounts. Available now. One-time payment.</p></article>
-<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Plus</h3><strong>R$ 25,00 <small>/ 30 days</small></strong><p>10 SOUTHSTABR areas. No invited guest accounts. Not currently available for purchase.</p></article>
-<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Premium</h3><strong>R$ 40,00 <small>/ 30 days</small></strong><p>30 individual SOUTHSTABR areas. No invited guest accounts. Not currently available for purchase.</p></article>
+<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Essential</h3><strong>R$ 15,00 <small>/ 30 days</small></strong><p>4 Southstabr areas. No invited guest accounts. Available now. One-time payment.</p></article>
+<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Plus</h3><strong>R$ 25,00 <small>/ 30 days</small></strong><p>10 Southstabr areas. No invited guest accounts. Not currently available for purchase.</p></article>
+<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Premium</h3><strong>R$ 40,00 <small>/ 30 days</small></strong><p>30 individual Southstabr areas. No invited guest accounts. Not currently available for purchase.</p></article>
 <article class="plan-reference-card"><span>FAMILY</span><h3>Family Premium</h3><strong>R$ 55,00 <small>/ 30 days</small></strong><p>35 areas, including 5 Family-exclusive areas; owner plus 2 invited guests. Not currently available for purchase.</p></article>
 <article class="plan-reference-card"><span>FAMILY</span><h3>Family Advanced</h3><strong>R$ 70,00 <small>/ 30 days</small></strong><p>35 areas, including 5 Family-exclusive areas; owner plus 4 invited guests. Not currently available for purchase.</p></article>
 </div>
-<p class="small"><strong>Catalogue note:</strong> the HUB currently has five plans. Essential is the only plan available for purchase. Plus, Premium, Family Premium and Family Advanced remain visible but blocked. Family Ultimate is retired and is not offered. Prices are in BRL; the catalogue's monthly interval does not create automatic recurring billing.</p>
-<p><strong>Proposed Essential availability rule:</strong> SOUTHSTABR intends to make the R$15 Essential plan unavailable for a later purchase when an account records no meaningful activity within the Essential service for six consecutive months. What qualifies as activity, how it is measured and how advance notice is given still need to be formally defined and implemented. This rule is not currently active; it does not cancel a paid period or delete an account or its personal information.</p>
+<p class="small"><strong>Catalogue note:</strong> Southstabr Core currently has five plans. Essential is the only plan available for purchase. Plus, Premium, Family Premium and Family Advanced remain visible but blocked. Family Ultimate is retired and is not offered. Prices are in BRL; the catalogue's monthly interval does not create automatic recurring billing.</p>
+<p><strong>Proposed Essential availability rule:</strong> Southstabr intends to make the R$15 Essential plan unavailable for a later purchase when an account records no meaningful activity within the Essential service for six consecutive months. What qualifies as activity, how it is measured and how advance notice is given still need to be formally defined and implemented. This rule is not currently active; it does not cancel a paid period or delete an account or its personal information.</p>
 </section>
 <section id="family">
 <h2>Family plans and invited accounts</h2>
-<p>A Family plan may include a defined number of additional guest places. The exact number and included features are those returned by the HUB for that plan. A plan owner must use the supported invitation process; purchasing a Family plan alone does not create or automatically invite another account.</p>
+<p>A Family plan may include a defined number of additional guest places. The exact number and included features are those returned by Southstabr Core for that plan. A plan owner must use the supported invitation process; purchasing a Family plan alone does not create or automatically invite another account.</p>
 <p>Each invited person uses their own credentials. A guest's access depends on an accepted invitation and the owner's eligible membership. A guest does not own the subscription or control the owner's payment method. The owner's membership does not automatically grant either person access to the other's private product content.</p>
-<p>Invitations, guest management and Family-only features are subject to the controls actually available in the HUB. Where a control is not yet released, this document does not promise that it is operational. If an eligible membership expires or is no longer valid, access granted solely through that membership may end; this does not automatically mean the guest's separate account has been deleted.</p>
+<p>Invitations, guest management and Family-only features are subject to the controls actually available in Southstabr Core. Where a control is not yet released, this document does not promise that it is operational. If an eligible membership expires or is no longer valid, access granted solely through that membership may end; this does not automatically mean the guest's separate account has been deleted.</p>
 </section>
 <section id="payments">
 <h2>Checkout, payment confirmation and renewals</h2>
-<p>Online checkout for Essential is provided by Stripe through a Payment Link. The current offer is a one-time R$ 15.00 payment for 30 days of access. Stripe processes payment credentials in its checkout. The HUB stores the order reference, Checkout Session and Payment Intent references, amount, currency, status and confirmation timestamps needed to reconcile the purchase. The HUB does not store your full card number or card security code.</p>
-<p>Each pending account is tied to its Stripe Checkout Session through a unique client reference. The HUB verifies the raw signed Stripe webhook, live-mode status, expected Payment Link, BRL currency and exact R$ 15.00 amount before activating the membership. A browser return URL, checkout screenshot or payer message is not proof of payment. If Stripe has not confirmed the payment, access remains pending.</p>
+<p>Online checkout for Essential is provided by Stripe through a Payment Link. The current offer is a one-time R$ 15.00 payment for 30 days of access. Stripe processes payment credentials in its checkout. The Southstabr Core stores the order reference, Checkout Session and Payment Intent references, amount, currency, status and confirmation timestamps needed to reconcile the purchase. The Southstabr Core does not store your full card number or card security code.</p>
+<p>Each pending account is tied to its Stripe Checkout Session through a unique client reference. The Southstabr Core verifies the raw signed Stripe webhook, live-mode status, expected Payment Link, BRL currency and exact R$ 15.00 amount before activating the membership. A browser return URL, checkout screenshot or payer message is not proof of payment. If Stripe has not confirmed the payment, access remains pending.</p>
 <p>Essential access lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends. The checkout does not authorise recurring charges or automatic renewal. The monthly catalogue interval describes a 30-day membership period, not a recurring card debit.</p>
 <p>If a payment is pending, do not pay again until the existing checkout has been checked. A second paid Checkout Session tied to the same order is held for manual review and does not create a second access period.</p>
 <p>Refunds, cancellation and withdrawal rights depend on the transaction and mandatory Brazilian law, including consumer rules that may apply to distance purchases. These Terms do not replace those rights. Keep the provider receipt and order reference if you need to ask about a charge.</p>
@@ -155,7 +155,7 @@
 </section>
 <section id="conduct">
 <h2>Acceptable use and prohibited conduct</h2>
-<p>You may use SOUTHSTABR for lawful personal purposes and in accordance with the plan you selected. You must not:</p>
+<p>You may use Southstabr for lawful personal purposes and in accordance with the plan you selected. You must not:</p>
 <ul>
 <li>access another person's account, session, workspace or payment information without permission;</li>
 <li>share, steal or attempt to forge credentials, session cookies, payment references or invitations;</li>
@@ -167,7 +167,7 @@
 </section>
 <section id="ownership">
 <h2>Intellectual property and permission to use content</h2>
-<p>SOUTHSTABR retains the rights it holds in its brand, website, software, interface, documentation and original product materials. Third-party software, fonts and components remain subject to their own licences.</p>
+<p>Southstabr retains the rights it holds in its brand, website, software, interface, documentation and original product materials. Third-party software, fonts and components remain subject to their own licences.</p>
 <p>Your plan grants a limited, non-exclusive, non-transferable permission to use the features included in your active membership for personal purposes, subject to these Terms. It does not transfer ownership of the software or brand to you.</p>
 <p>You retain ownership of your content. You allow the service only the technical permissions needed to receive, store, process, transmit and display that content to provide the feature you chose. This permission ends when the relevant content is deleted, except for copies that must remain for lawful retention or ordinary backup expiry.</p>
 </section>
@@ -180,13 +180,13 @@
 <section id="warranties">
 <h2>Service limits and legal responsibility</h2>
 <p>The products are digital services and may contain defects, undergo maintenance or become temporarily unavailable. We take reasonable technical measures to protect accounts and verify payments, but cannot promise that every feature will always work or that no data incident will ever occur.</p>
-<p>Forecasts, calculations and records depend on information supplied by the user. Unless a product expressly states otherwise, SOUTHSTABR does not provide banking, investment, accounting, legal or tax services. You are responsible for reviewing information before relying on it for a decision.</p>
+<p>Forecasts, calculations and records depend on information supplied by the user. Unless a product expressly states otherwise, Southstabr does not provide banking, investment, accounting, legal or tax services. You are responsible for reviewing information before relying on it for a decision.</p>
 <p>Nothing in these Terms excludes or limits liability, remedies or consumer rights that cannot legally be excluded or limited under Brazilian law. Any limitation applies only to the extent permitted by law and does not remove mandatory protections.</p>
 </section>
 <section id="changes">
 <h2>Changes to the service or these Terms</h2>
-<p>We may change a feature, plan catalogue or these Terms to reflect product development, security needs, operational changes or legal requirements. We will identify the new version and effective date. Where a material change requires renewed acceptance, the HUB should request that acceptance before the changed terms apply to the affected use.</p>
-<p>The HUB stores the version accepted at registration. Updating this page does not rewrite the earlier acceptance record or prove that a user accepted a later version.</p>
+<p>We may change a feature, plan catalogue or these Terms to reflect product development, security needs, operational changes or legal requirements. We will identify the new version and effective date. Where a material change requires renewed acceptance, Southstabr Core should request that acceptance before the changed terms apply to the affected use.</p>
+<p>The Southstabr Core stores the version accepted at registration. Updating this page does not rewrite the earlier acceptance record or prove that a user accepted a later version.</p>
 </section>
 <section id="law">
 <h2>Brazilian law and consumer rights</h2>
@@ -195,7 +195,7 @@
 </section>
 <section id="contact">
 <h2>Operator and contact details</h2>
-<p><strong>Service brand:</strong> SOUTHSTABR / SOUTHSTAR HUB.</p>
+<p><strong>Service brand:</strong> Southstabr / Southstabr Core.</p>
 <p><strong>Legal operator name:</strong> not yet published.</p>
 <p><strong>Business or service address:</strong> not yet published.</p>
 <p><strong>Official support and privacy contact:</strong> not yet published.</p>
@@ -204,6 +204,6 @@
 </article>
 </div>
 </main>
-<footer><span>© 2026 SOUTHSTABR</span><span><a href="/">Home</a> · <a href="/privacy/">Privacy Notice</a> · <a href="/account/">Account access</a></span></footer>
+<footer><span>© 2026 Southstabr</span><span><a href="/">Home</a> · <a href="/privacy/">Privacy Notice</a> · <a href="/account/">Account access</a></span></footer>
 </body>
 </html>
