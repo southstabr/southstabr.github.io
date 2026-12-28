@@ -28,7 +28,7 @@ export function registerHomePresentation(centralizer) {
     legibility: 94,
     min: { width: 280, height: 420 },
     cost: { width: 690, height: 610, spacing: { inline: 64, block: 44 } },
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v2",
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v3",
     replaces: ["A2"]
   });
 
@@ -41,7 +41,7 @@ export function registerHomePresentation(centralizer) {
     legibility: 96,
     min: { width: 280, height: 260 },
     cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
-    stylesheet: "/assets/css/extensions/home-directory.css?v=20261228-centralizer-v2",
+    stylesheet: "/assets/css/extensions/home-directory.css?v=20261228-centralizer-v3",
     stylesheetRequired: false,
     replaces: ["A1"]
   });
@@ -81,7 +81,7 @@ export function registerHomePresentation(centralizer) {
     min: { width: 280, height: 390 },
     cost: { width: 360, height: 48, spacing: { inline: 16, block: 10 }, parent: "A1" },
     requires: ["A1"],
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v2",
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v3",
     focusFallback: "#preview-tab-dictionary"
   });
 
@@ -100,7 +100,7 @@ export function registerHomePresentation(centralizer) {
     min: { width: 940, height: 620 },
     cost: { width: 520, height: 140, spacing: { inline: 64, block: 28 }, parent: "A1" },
     requires: ["A1"],
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v2"
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v3"
   });
 
   return centralizer;
