@@ -31,16 +31,17 @@ Extension definitions support:
 - `min` and `cost`, including estimated inline and block spacing.
 - `requires`, `requiresAny`, `conflictsWith`, `compatibleWith` and `replaces`.
 - `measureFrom` for a separately measured area such as the footer.
-- `stylesheet`, `focusFallback`, `essentialFallback` and an optional `when(context)` predicate.
+- `cost.region` and `cost.parent` for regional load accounting and nested enhancements.
+- `stylesheet`, `focusFallback` and an optional `when(context)` predicate.
 
-All dimensions are CSS pixels. Minimum dimensions and compatibility are hard constraints; priorities and content value rank viable candidates. Exclusive groups select at most one extension. Non-exclusive groups respect `maxActive`. A switch margin retains a still-valid current choice when a competitor's score is too close.
+All dimensions are CSS pixels. Minimum dimensions, runtime availability and catalogue conditions are hard constraints. Every group includes an explicit empty option. Exclusive groups select at most one extension; non-exclusive groups respect `maxActive`. The evaluator compares complete cross-group combinations and validates dependencies and conflicts after combination generation. A switch margin retains only a still-viable previous composition when its score remains close.
 
 ## SOUTHSTABR's current tables
 
 | Group | Extension | Local responsibility | Selection rule |
 |---|---|---|---|
 | A | A1 | Complete interactive product preview | Competes with A2 |
-| A | A2 | Four product information cards | Mutually exclusive with A1; Essential fallback |
+| A | A2 | Four product information cards | Competes with A1; the cards themselves remain Essential when Group A is empty |
 | B | B1 | Copyright line | Optional; only shown when it fits beside both legal links |
 | C | C1 | Secondary Learning and Games preview tabs | Requires A1 |
 | D | D1 | Preview orbit and sparkle details | Requires A1; low-priority decoration |
@@ -49,7 +50,7 @@ Groups E through Z are not created because this homepage has no extensions regis
 
 ## Failure handling and stability
 
-Essential markup and CSS are never disabled. Extension targets remain mounted and are toggled with the native `hidden` property, preserving their component state. Extension stylesheets are loaded only when selected. A failed optional stylesheet is marked unavailable for the page session; the A2 Essential fallback remains available and failed stylesheets are not retried in a loop.
+Essential markup and CSS are never disabled. Extension targets remain mounted and are toggled with the native `hidden` property, preserving their component state. Extension stylesheets are loaded only when selected. A failed optional stylesheet is marked unavailable for the page session; the Essential product directory remains visible even when both A1 and A2 are unavailable. Failed stylesheets are not retried in a loop.
 
 The Centralizer measures the hero region and footer separately. It observes region and footer geometry with `ResizeObserver`, global theme/language/device attributes with `MutationObserver`, viewport events and font readiness. Evaluations are coalesced with animation frames. Selection hysteresis reduces unnecessary switching near a layout boundary.
 
