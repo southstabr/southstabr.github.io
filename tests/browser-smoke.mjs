@@ -901,15 +901,12 @@ try {
     await page.waitForFunction(() =>
       document.documentElement.lang === "en-CA" &&
       document.documentElement.dataset.theme === "dark" &&
-      (() => {
-        const raw=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith("southstar.preferences.v1="));
-        if(!raw)return false;
-        const preferences=JSON.parse(decodeURIComponent(raw.slice("southstar.preferences.v1=".length)));
-        return preferences.language==="en-CA" && preferences.theme==="dark" && preferences.themeSource==="account";
-      })() &&
+      JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "en-CA" &&
+      localStorage.getItem("southstar.theme.preference.v1") === "dark" &&
+      localStorage.getItem("southstar.theme.preference.source.v1") === "account" &&
       document.documentElement.dataset.themeTransition === undefined
     );
-    assert.equal(await page.evaluate(() => localStorage.getItem("spantial.interface-language.v1")), null, "The legacy language mirror is removed after migration into the shared cookie");
+    assert.equal(await page.evaluate(() => localStorage.getItem("spantial.interface-language.v1")), "en-CA", "The local-preview fallback keeps the legacy language mirror available");
     assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.reconciliation.v1") !== null), true, "The stale local theme is recorded before being corrected");
 
     const languageWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/language" && request.method()==="PUT");
@@ -920,11 +917,7 @@ try {
     await languageWrite;
     await page.waitForFunction(() =>
       document.documentElement.lang === "pt-BR" &&
-      (() => {
-        const raw=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith("southstar.preferences.v1="));
-        if(!raw)return false;
-        return JSON.parse(decodeURIComponent(raw.slice("southstar.preferences.v1=".length))).language==="pt-BR";
-      })() &&
+      JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "pt-BR" &&
       document.documentElement.dataset.languageTransition === undefined &&
       !document.querySelector("#language-transition-layer") &&
       document.querySelector("#language-result-toast")?.dataset.state === "visible"
@@ -935,15 +928,10 @@ try {
     await themeWrite;
     await page.waitForFunction(() =>
       document.documentElement.dataset.theme === "light" &&
-      (() => {
-        const raw=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith("southstar.preferences.v1="));
-        if(!raw)return false;
-        const preferences=JSON.parse(decodeURIComponent(raw.slice("southstar.preferences.v1=".length)));
-        return preferences.theme==="light" && preferences.themeSource==="account";
-      })() &&
+      localStorage.getItem("southstar.theme.preference.v1") === "light" &&
       document.documentElement.dataset.themeTransition === undefined
     );
-    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.v1")), null, "Theme presentation is not duplicated in localStorage after a shared-cookie write");
+    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.source.v1")), "account", "The local-preview fallback keeps the account-sourced theme mirror");
     await page.close();
   }
 
