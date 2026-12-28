@@ -16,7 +16,7 @@ test("Stripe webhook signatures verify the exact raw body and timestamp", () => 
   assert.equal(verifyStripeWebhookSignature(raw, "t=" + timestamp + ",v1=" + signature, secret, now + 600_000), false);
 });
 test("only the live Essential Payment Link and exact BRL 15.00 payment can activate access", () => {
-  assert.match(source, /session\.livemode === true/);
+  assert.match(source, /verifiedSession\.livemode === true/);
   assert.match(source, /session\.payment_link === STRIPE_PAYMENT_LINK_ID/);
   assert.match(source, /session\.currency === "brl"/);
   assert.match(source, /Number\(session\.amount_total\) === 1500/);

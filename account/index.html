@@ -53,7 +53,7 @@
   }
 })();
 </script>
-<meta name="description" content="Sign in to your SOUTHSTARB HUB account.">
+<meta name="description" content="Sign in to your SOUTHSTAR HUB account.">
 <title>Sign in | SOUTHSTABR</title>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
@@ -61,53 +61,71 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v24"></script>
+<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v23"></script>
 <script type="module">
 await window.SouthstarLanguage?.ready;
-const paymentParams=new URLSearchParams(window.location.search);
-if(["pending","return"].includes(paymentParams.get("payment"))){
- document.title="Complete payment — SOUTHSTARB HUB";
- document.querySelector("#service-status").hidden=true;
- document.querySelector("#signin-view").hidden=true;
- document.querySelector("#payment-return").hidden=true;
- document.querySelector("#payment-pending").hidden=false;
+const paymentParams=new URLSearchParams(location.search);
+if(paymentParams.get("payment")==="pending"){
+ document.title="Complete payment — SOUTHSTAR HUB";
+ for(const id of ["service-status","signin-view","payment-return"]) { const node=document.getElementById(id); if(node)node.hidden=true; }
+ const pending=document.getElementById("payment-pending"); if(pending)pending.hidden=false;
  const {hubRequest:api}=await import("../assets/js/shared/hub-api.js?v=auth-session-broadcast-v1");
- const title=document.querySelector("#payment-title"),copy=document.querySelector("#payment-copy"),amount=document.querySelector("#payment-amount");
- const checkoutLink=document.querySelector("#checkout-link"),state=document.querySelector("#payment-state"),stateText=document.querySelector("#payment-state-text");
- const instructions=document.querySelector("#payment-instructions"),retryLink=document.querySelector("#retry-link");
- let poll=null,polling=false,finished=false;
- const money=cents=>new Intl.NumberFormat(window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA",{style:"currency",currency:"BRL"}).format(Number(cents)/100);
- const trustedUrl=value=>{try{const url=new URL(value);return url.protocol==="https:"&&(url.hostname==="buy.stripe.com"||url.hostname==="checkout.stripe.com");}catch{return false;}};
- const setState=(text,kind="")=>{stateText.textContent=text;state.classList.remove("is-success","is-error");if(kind)state.classList.add("is-"+kind);};
- const stop=()=>{if(poll)clearInterval(poll);};
- const approved=()=>{if(finished)return;finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=true;title.textContent="Payment confirmed";copy.textContent="Stripe has confirmed your R$ 15.00 payment. Your Essential membership is now active for 30 days.";instructions.textContent="Your secure session is ready. Opening SOUTHSTARB HUB…";setState("Payment independently verified by the HUB.","success");window.setTimeout(()=>window.location.replace("/dashboard/"),1000);};
- const showPending=data=>{
-  if(!trustedUrl(data.checkoutUrl)){finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href="/register/";title.textContent="Checkout address unavailable";copy.textContent="The HUB could not validate the Stripe checkout address. Do not enter payment details on an unverified page.";setState("Secure checkout could not be opened.","error");return;}
-  amount.textContent=money(data.amountCents);checkoutLink.href=data.checkoutUrl;checkoutLink.hidden=false;retryLink.hidden=true;
-  title.textContent="Complete your payment";copy.textContent="Open Stripe checkout to make the one-time R$ 15.00 payment. It grants 30 days of Essential access.";
-  instructions.textContent="Keep this page open. The HUB will activate your membership only after it receives and verifies Stripe’s signed payment confirmation. No automatic renewal is created.";
-  setState("Waiting for Stripe payment confirmation…");
- };
+ const $=id=>document.getElementById(id);
+ const title=$("payment-title"),copy=$("payment-copy"),amount=$("payment-amount");
+ const link=$("checkout-link"),state=$("payment-state"),stateText=$("payment-state-text");
+ const instructions=$("payment-instructions"),retry=$("retry-link");
+ let busy=false,done=false,timer=null;
+ const money=cents=>new Intl.NumberFormat(window.SouthstarLanguage?.getLanguage()||"en-CA",{style:"currency",currency:"BRL"}).format(Number(cents||0)/100);
+ const safeCheckout=value=>{try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="buy.stripe.com"&&u.searchParams.has("client_reference_id");}catch{return false;}};
+ const status=(message,kind="")=>{if(stateText)stateText.textContent=message;if(state){state.classList.remove("is-success","is-error");if(kind)state.classList.add("is-"+kind);}};
+ const stop=()=>{if(timer)clearInterval(timer);};
+ const hideCheckout=()=>{if(link)link.hidden=true;if(instructions)instructions.hidden=true;};
+ const showRetry=url=>{hideCheckout();if(retry){retry.hidden=false;retry.href=url||"/register/";}};
  const refresh=async()=>{
-  if(polling||finished)return;polling=true;
-  try{const result=await api("/payments/current");
-   if(result.status==="approved"){approved();return;}
-   if(result.status==="pending"){showPending(result);return;}
-   if(result.status==="preparing"){amount.textContent=money(result.amountCents);setState("Your Stripe Payment Link is being prepared…");return;}
-   if(result.status==="expired"||result.status==="unavailable"){finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href=result.retryUrl||"/register/";title.textContent="Payment needs attention";copy.textContent="The previous payment is not awaiting confirmation. Return to the membership page to review the next step.";setState("Payment status requires attention.","error");}
+  if(busy||done)return;busy=true;
+  try{
+   const p=await api("/payments/current");
+   if(amount)amount.textContent=money(p.amountCents||1500);
+   if(p.status==="approved"){
+    done=true;stop();hideCheckout();if(retry)retry.hidden=true;
+    if(title)title.textContent="Payment confirmed";
+    if(copy)copy.textContent="Stripe has confirmed your payment. Your SOUTHSTABR membership is active.";
+    status("Payment verified. Opening your account…","success");
+    setTimeout(()=>location.replace("/dashboard/"),900);return;
+   }
+   if(p.status==="pending"&&safeCheckout(p.checkoutUrl)){
+    if(title)title.textContent="Complete your payment";
+    if(copy)copy.textContent="Your account request is saved. Open the secure Stripe checkout in a new tab.";
+    if(link){link.href=p.checkoutUrl;link.hidden=false;const label=link.querySelector("span");if(label)label.textContent="Open Stripe checkout";}
+    if(instructions){instructions.hidden=false;instructions.textContent="Complete the one-time payment on the Stripe-hosted checkout. Keep this page open while the HUB verifies the payment.";}
+    if(retry)retry.hidden=true;status("Waiting for Stripe payment confirmation…");return;
+   }
+   if(p.status==="preparing"){
+    if(title)title.textContent="Preparing your checkout";
+    if(copy)copy.textContent="Your account request is saved. The HUB is preparing the Stripe payment link.";
+    hideCheckout();if(retry)retry.hidden=true;status("Waiting for the secure checkout link…");return;
+   }
+   done=true;stop();if(title)title.textContent="Payment not available";
+   if(copy)copy.textContent=p.message||"Payment is not confirmed. Access remains inactive until Stripe verifies the transaction.";
+   showRetry(p.retryUrl||"/register/");status("No verified payment is recorded for this account.","error");
   }catch(error){
-   if(error.status===401||error.status===404){finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href=error.status===401?"/account/":"/register/";title.textContent="Payment session unavailable";copy.textContent=error.message||"Sign in or return to registration to continue.";setState("The HUB could not load this payment session.","error");}
-   else setState("Connection interrupted. The HUB will keep checking…","error");
-  }finally{polling=false;}
+   if(error.status===401||error.status===404){
+    done=true;stop();if(title)title.textContent="Payment session unavailable";
+    if(copy)copy.textContent=error.message||"Sign in with the account used to start this checkout.";
+    showRetry(error.status===401?"/account/":"/register/");status("The payment session could not be loaded.","error");
+   }else status("Connection interrupted. The HUB will keep checking…","error");
+  }finally{busy=false;}
  };
- void refresh();poll=window.setInterval(()=>void refresh(),5000);
-}else{await import("../assets/js/account.js?v=stripe-account-v1");}
+ await refresh();timer=setInterval(()=>void refresh(),4000);
+}else{
+ await import("../assets/js/account.js?v=stripe-checkout-status-v2");
+}
 </script>
-<link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-orientation-gate-v24">
+<link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-orientation-gate-v23">
 
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
-  <link rel="stylesheet" href="/assets/css/system/access.css?v=20261228-stripe-account-v2">
+  <link rel="stylesheet" href="/assets/css/system/access.css?v=20261226-account-cleanup-v1">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
 <link rel="stylesheet" href="/assets/css/system/account-signin.css?v=20261227-form-v2">
 </head>
@@ -135,7 +153,7 @@ if(["pending","return"].includes(paymentParams.get("payment"))){
 </section>
 <section class="payment-return" id="payment-return" hidden aria-live="polite">
 <div class="return-symbol">✓</div>
-<div><h2 id="return-title">Checking your payment</h2><p id="return-copy">The HUB is waiting for Stripe’s signed payment confirmation.</p></div>
+<div><h2 id="return-title">Checking your payment</h2><p id="return-copy">The HUB is checking the payment directly with Stripe.</p></div>
 <a class="stage-link" href="/account/">Continue to sign in <span>↗</span></a>
 </section>
 <section class="payment-return payment-wait" id="payment-pending" hidden aria-live="polite">
@@ -145,13 +163,13 @@ if(["pending","return"].includes(paymentParams.get("payment"))){
 <p id="payment-copy">Your checkout is being prepared. Keep this page open while you complete payment.</p>
 <div class="payment-wait-summary">
 <div><span>Amount due</span><strong id="payment-amount">—</strong></div>
-<div><span>Access period</span><strong>30 days</strong></div>
+<div class="payment-wait-time"><span>Time remaining</span><strong id="payment-countdown">10:00</strong></div>
 </div>
-
+<div class="payment-progress" aria-hidden="true"><span id="payment-progress-fill"></span></div>
 <a id="checkout-link" class="submit-button" href="#" target="_blank" rel="noopener noreferrer" hidden>
 <span>Open Stripe checkout</span>
 </a>
-<p class="payment-instructions" id="payment-instructions">Stripe securely processes your payment details. The HUB does not store your full card number or security code.</p>
+<p class="payment-instructions" id="payment-instructions">On the Stripe page, choose Pix. Scan its QR Code or copy the Pix code into any banking app that supports Pix.</p>
 <div class="payment-state" id="payment-state" role="status" aria-live="polite"><span class="state-dot"></span><span id="payment-state-text">Connecting to the payment service…</span></div>
 <a id="retry-link" class="stage-link" href="/register/" hidden>Start a new payment</a>
 </div>

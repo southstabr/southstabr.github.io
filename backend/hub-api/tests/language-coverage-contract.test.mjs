@@ -14,7 +14,7 @@ const pages = [
 ];
 const untranslatedBrandTerms = new Set([
   "SOUTHSTAR", "SOUTHSTAR HUB", "SOUTHSTABR", "MONETA", "LEXORA",
-  "Stripe", "Pix", "PIX", "BRL", "CAD", "LGPD", "ANPD", "AWS",
+  "InfinitePay", "Pix", "PIX", "BRL", "CAD", "LGPD", "ANPD", "AWS",
   "US East (N. Virginia)", "GitHub Pages", "Neon", "QR Code",
   "ST / 01", "S", "STABR", "Aa", "SS / HUB", "SPACE 001", "© 2026 SOUTHSTABR"
 ]);

@@ -61,14 +61,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v24"></script>
+<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v23"></script>
 <script type="module" src="../assets/js/register/main.js?v=southstar-registration-v7"></script>
 
 <link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-orientation-gate-v17">
 
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
-  <link rel="stylesheet" href="/assets/css/system/access.css?v=20261228-registration-stripe-v10">
+  <link rel="stylesheet" href="/assets/css/system/access.css?v=20261226-registration-v9">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v4">
 <script>
 (() => {
@@ -129,10 +129,10 @@
 <fieldset id="register-fields" disabled>
 <div class="registration-stage" id="registration-plans-step" data-registration-step="plans">
 <div class="plan-step-heading">
-<div><span class="field-label" id="plan-heading">Your membership</span><p>Explore the five current memberships one at a time. Only Essential is available for purchase; the other four remain visible but locked.</p></div>
+<div><span class="field-label" id="plan-heading">Your membership</span><p>Explore one plan at a time. Use Previous and Next to compare the five memberships, then confirm the plan you want before creating your account.</p></div>
 
 </div>
-<div class="plan-grid" id="plan-grid" aria-label="Selected membership" aria-live="polite" aria-atomic="true">
+<div class="plan-grid" id="plan-grid" aria-label="Selected monthly membership" aria-live="polite" aria-atomic="true">
 <p class="plans-loading">Loading available memberships…</p>
 </div>
 <div class="plan-navigation" aria-label="Membership navigation">
@@ -141,7 +141,7 @@
 <button class="plan-nav-button" id="next-plan" type="button" disabled><span>Next</span><span aria-hidden="true">→</span></button>
 </div>
 <div class="registration-step-actions">
-<p>Essential costs R$ 15 for 30 days of access, paid once. Renewal is manual. The other four memberships are not available for purchase yet.</p>
+<p>Prices are shown in Brazilian reais. Each purchase is a one-time payment; access is not renewed automatically.</p>
 <button class="submit-button continue-plan-button" id="continue-to-account" type="button" disabled><span>Confirm plan</span><span aria-hidden="true">→</span></button>
 </div>
 </div>
@@ -156,7 +156,7 @@
 <div class="preview-art-frame"><img id="registration-preview-image" src="/assets/plans/essential.svg" alt=""><span class="family-energy-trail" aria-hidden="true" hidden><i></i><i></i><i></i></span></div>
 <div class="preview-overline">YOUR SELECTED MEMBERSHIP</div>
 <h2 id="registration-preview-name">Essential</h2>
-<div class="preview-price"><strong id="registration-preview-price">R$ 15,00</strong><span>30 days · one-time payment</span></div>
+<div class="preview-price"><strong id="registration-preview-price">R$ 15,00</strong><span>per month</span></div>
 <p id="registration-preview-description">Your selected membership will appear here.</p>
 <div class="preview-facts" id="registration-preview-facts"></div>
 <div class="preview-note"><span class="preview-status-dot"></span><span>Plan selection is saved for this registration step only. No payment has been made.</span></div>

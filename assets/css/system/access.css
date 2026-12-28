@@ -948,9 +948,3 @@
   }
 }
 
-
-
-/* Clear distinction between the only purchasable membership and locked catalogue entries. */
-.access-page .plan-card.is-locked .plan-card-state{color:rgba(255,255,255,.55);border-color:rgba(255,255,255,.14)}
-.access-page .plan-card.is-locked .plan-card-desc,.access-page .plan-card.is-locked .plan-card-price{opacity:.72}
-.access-page .plan-card.is-locked .plan-signal-label{color:rgba(255,255,255,.48)}
