@@ -1514,6 +1514,10 @@ try {
     await waitForPlan(1);
     assert.equal(await page.locator(".space-comet").count(),0,"Reduced motion disables the comet and its trail");
     assert.equal(await page.locator(".rank-stars .rank-star").count(),1,"Plus keeps the single-star marker under reduced motion");
+    assert.equal(await page.locator("#continue-to-account").isDisabled(),true,"Plus remains blocked under reduced motion");
+    await page.locator("#previous-plan").click();
+    await waitForPlan(0);
+    assert.equal(await page.locator("#continue-to-account").isEnabled(),true,"Returning to Essential restores the confirmation action");
     await page.emulateMedia({reducedMotion:"no-preference"});
 
     // Verify the explicit confirmation step and the real selected plan ID sent to the HUB.
