@@ -109,7 +109,7 @@ export function createCentralizer({
     const footerInlineGap = Math.max(0, finite(parseFloat(footerStyle?.columnGap)));
     const viewportWidth = finite(root.clientWidth, finite(windowRef.innerWidth));
     const desktopExpansion = calculateDesktopExpansion(viewportWidth, deviceClass);
-    const geometryKey = [width, height, footerWidth, footerHeight].map(value => Math.round(value * 10) / 10).join(":");
+    const geometryKey = [width, height, footerWidth].map(value => Math.round(value * 10) / 10).join(":");
 
     return {
       width,
