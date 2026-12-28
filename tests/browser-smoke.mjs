@@ -901,12 +901,15 @@ try {
     await page.waitForFunction(() =>
       document.documentElement.lang === "en-CA" &&
       document.documentElement.dataset.theme === "dark" &&
-      JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "en-CA" &&
-      localStorage.getItem("southstar.theme.preference.v1") === "dark" &&
-      localStorage.getItem("southstar.theme.preference.source.v1") === "account" &&
+      (() => {
+        const raw=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith("southstar.preferences.v1="));
+        if(!raw)return false;
+        const preferences=JSON.parse(decodeURIComponent(raw.slice("southstar.preferences.v1=".length)));
+        return preferences.language==="en-CA" && preferences.theme==="dark" && preferences.themeSource==="account";
+      })() &&
       document.documentElement.dataset.themeTransition === undefined
     );
-    assert.equal(await page.evaluate(() => localStorage.getItem("spantial.interface-language.v1")), "en-CA", "The legacy language mirror is kept in sync with the account");
+    assert.equal(await page.evaluate(() => localStorage.getItem("spantial.interface-language.v1")), null, "The legacy language mirror is removed after migration into the shared cookie");
     assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.reconciliation.v1") !== null), true, "The stale local theme is recorded before being corrected");
 
     const languageWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/language" && request.method()==="PUT");
@@ -917,7 +920,11 @@ try {
     await languageWrite;
     await page.waitForFunction(() =>
       document.documentElement.lang === "pt-BR" &&
-      JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "pt-BR" &&
+      (() => {
+        const raw=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith("southstar.preferences.v1="));
+        if(!raw)return false;
+        return JSON.parse(decodeURIComponent(raw.slice("southstar.preferences.v1=".length))).language==="pt-BR";
+      })() &&
       document.documentElement.dataset.languageTransition === undefined &&
       !document.querySelector("#language-transition-layer") &&
       document.querySelector("#language-result-toast")?.dataset.state === "visible"
@@ -928,10 +935,15 @@ try {
     await themeWrite;
     await page.waitForFunction(() =>
       document.documentElement.dataset.theme === "light" &&
-      localStorage.getItem("southstar.theme.preference.v1") === "light" &&
+      (() => {
+        const raw=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith("southstar.preferences.v1="));
+        if(!raw)return false;
+        const preferences=JSON.parse(decodeURIComponent(raw.slice("southstar.preferences.v1=".length)));
+        return preferences.theme==="light" && preferences.themeSource==="account";
+      })() &&
       document.documentElement.dataset.themeTransition === undefined
     );
-    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.source.v1")), "account", "The dashboard retains an account-sourced local mirror after writes");
+    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.v1")), null, "Theme presentation is not duplicated in localStorage after a shared-cookie write");
     await page.close();
   }
 
