@@ -1,0 +1,50 @@
+name: Build HUB API bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/hub-api/index.mjs'
+      - 'backend/hub-api/modules/**'
+      - 'backend/hub-api/tests/**'
+      - 'backend/hub-api/package.json'
+      - '.github/workflows/build-hub-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Test and build deployable Neon Function bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out MAIN
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install backend dependencies
+        working-directory: backend/hub-api
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: Run HUB API unit and contract tests
+        working-directory: backend/hub-api
+        run: npm test
+      - name: Build deployable Neon Function bundle
+        working-directory: backend/hub-api
+        run: npm run build
+      - name: Verify bundled JavaScript
+        working-directory: backend/hub-api
+        run: node --check dist/index.mjs
+      - name: Commit updated deployment bundle to MAIN
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/hub-api/dist/index.mjs
+          if ! git diff --cached --quiet; then
+            git commit -m "Build current HUB API deployment bundle"
+            git push origin HEAD:main
+          fi
