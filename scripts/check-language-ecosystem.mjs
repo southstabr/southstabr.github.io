@@ -81,6 +81,7 @@ function isSourceCodeFragment(value) {
     /(?:'\s*\+\s*\(|\b(?:icon|escapeHtml|renderRelationRow|renderRelationSense|padStart|querySelector|setAttribute)\s*\()/i.test(value) ||
     /^(?:[A-Za-z_$][\w$]*\.){1,}\w+\s*\(/.test(value) ||
     /^(?:0\s*&&\s*width|=\s*0\s*&&\s*index)/.test(value) ||
+    (/[+?]/.test(value) && /\b(?:escapeHtml|icon|String|totalPages|definition|group|format|page|index|count|items|options|render[A-Z][A-Za-z]+)\b/i.test(value)) ||
     /[{}<>]/.test(value);
 }
 
