@@ -157,3 +157,19 @@
     height:22px;
   }
 }
+
+
+/* Essential action labels never split when the layout is resized or desktop-scaled. */
+.home-page .hero-actions .button-primary {
+  flex-wrap:nowrap;
+  white-space:nowrap;
+}
+.home-page .hero-actions .button-primary > span {
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+.home-page .hero-actions .button-primary > svg {
+  flex:0 0 16px;
+  width:16px;
+  height:16px;
+}
