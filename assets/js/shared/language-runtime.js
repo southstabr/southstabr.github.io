@@ -305,6 +305,12 @@ function persistLocal(next, source) {
 function readAccountOwner() {
   try { return localStorageRef()?.getItem(ACCOUNT_OWNER_KEY) || null; } catch { return null; }
 }
+export function mayReusePreferenceMirrors(userId, savedOwner, languageSource, themeSource) {
+  if (typeof userId !== "string" || !userId.trim()) return false;
+  if (savedOwner) return savedOwner === userId;
+  return !["account","account-mirror"].includes(languageSource) && themeSource !== "account";
+}
+
 function persistAccountOwner(userId) {
   if (typeof userId !== "string" || !userId.trim()) return false;
   try { localStorageRef()?.setItem(ACCOUNT_OWNER_KEY,userId); return true; } catch { return false; }
@@ -836,12 +842,12 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
         accountThemeError=true;
       }else if(signedIn===true){
         const previousOwner=readAccountOwner();
-        const ambiguousAccountMirror=!previousOwner&&(
-          stored?.source==="account"||
-          stored?.source==="account-mirror"||
-          readLocalThemeSource()==="account"
+        const accountChanged=!mayReusePreferenceMirrors(
+          accountUserId,
+          previousOwner,
+          stored?.source||null,
+          readLocalThemeSource()
         );
-        const accountChanged=(previousOwner&&previousOwner!==accountUserId)||ambiguousAccountMirror;
         if(accountChanged){
           const keepLanguage=manualVersion!==revisionAtStart;
           const keepTheme=themeVersion!==themeRevisionAtStart;
