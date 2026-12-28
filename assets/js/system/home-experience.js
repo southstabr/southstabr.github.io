@@ -1,5 +1,5 @@
-import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v5";
-import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-centralizer-v5";
+import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v6";
+import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-centralizer-v6";
 
 const page = document.querySelector(".home-page");
 if (page) {
