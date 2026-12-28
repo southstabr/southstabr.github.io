@@ -11,49 +11,37 @@ const ignored = new Set([
   "to die", "to die out", "once in a blue moon", "/pɑːs əˈweɪ/"
 ]);
 function unquote(value) {
-  try { return JSON.parse('"' + value + '"'); } catch { return value; }
+  const normalised = value.replace(/\\'/g, "'");
+  try { return JSON.parse('"' + normalised + '"'); }
+  catch { return normalised.replace(/\\"/g, '"'); }
 }
 function normalise(value) {
-  return value.replace(/\s+/g, " ").trim();
+  return value.replace(/\\s+/g, " ").trim();
 }
 function isTranslatable(value) {
   return value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value);
 }
 
 const financeSource = await readFile("moneta/src/app/localization.js", "utf8");
-const mapStart = financeSource.indexOf("const ALL_UI_TRANSLATIONS = Object.freeze({");
-if (mapStart < 0) throw new Error("Could not find Finance's canonical English interface catalogue.");
-const mapEnd = financeSource.indexOf("\n});", mapStart);
-if (mapEnd < 0) throw new Error("Could not find the end of Finance's canonical interface catalogue.");
-const financeMapSource = financeSource.slice(mapStart, mapEnd);
 const englishStrings = new Set();
-for (const match of financeMapSource.matchAll(/^\s*"((?:\\.|[^"\\])*)"\s*:\s*"((?:\\.|[^"\\])*)",?\s*$/gm)) {
-  const value = normalise(unquote(match[2]));
-  if (isTranslatable(value)) englishStrings.add(value);
+const declaration = /const ([A-Z0-9_]+_TRANSLATIONS) = Object\\.freeze\\(\\{/g;
+const pair = /(["'])((?:\\\\.|(?!\\1)[^\\\\])*)\\1\\s*:\\s*(["'])((?:\\\\.|(?!\\3)[^\\\\])*)\\3/g;
+for (const blockMatch of financeSource.matchAll(declaration)) {
+  if (blockMatch[1] === "ALL_UI_TRANSLATIONS") continue;
+  const blockStart = blockMatch.index + blockMatch[0].length;
+  const blockEnd = financeSource.indexOf("\\n});", blockStart);
+  if (blockEnd < 0) throw new Error("Could not find the end of Finance translation map " + blockMatch[1] + ".");
+  const block = financeSource.slice(blockStart, blockEnd);
+  for (const match of block.matchAll(pair)) {
+    const value = normalise(unquote(match[4]));
+    if (isTranslatable(value)) englishStrings.add(value);
+  }
 }
 const spanishFinance = SOUTHSTAR_LANGUAGE_CATALOGS.moneta?.["es-AR"] ?? {};
-const requiredFinanceUi = [
-  "FINANCIAL DASHBOARD", "COMMAND CENTRE", "What would you like to do?",
-  "Your data stays on this device", "TOTAL CONFIRMED BALANCE",
-  "Add a record", "Save entry", "Delete permanently", "Settings and preferences",
-  "Language and currency", "Apply and reload", "PERSONAL FINANCE",
-  "OPERATIONS CENTRE", "FINANCIAL LEDGER", "No confirmed transactions.",
-  "Asset inventory", "Assets and property", "Asset valuations", "Debt payments",
-  "Liabilities and repayment", "Annual expense planner", "Personal planning and tracking",
-  "Resilience and decisions", "Decision scenarios", "Income verification", "Self-employed work",
-  "Household bills", "Subscriptions and services", "Product catalogue", "Stock and restocking",
-  "Price history", "Wish list", "Debts and liabilities", "Close-out and reconciliation",
-  "Alert rules and thresholds", "Recovery plan", "Financial position", "Activity and notes",
-  "Forecasts and trends", "Stability and resilience", "Spending patterns", "Smart alerts",
-  "Transaction ledger", "Category budget", "Budget envelopes", "Annual bills",
-  "Monthly calendar", "7-day outlook", "Savings goals", "Purchase and instalment calculator",
-  "Financial integrity centre", "Data quality and coverage", "Your financial snapshot",
-  "Latest confirmed entries", "Upcoming payment", "Spending plan", "No results"
-];
-const missingFinance = requiredFinanceUi.filter(value => typeof spanishFinance[value] !== "string");
+const missingFinance = [...englishStrings].filter(value => typeof spanishFinance[value] !== "string");
 if (missingFinance.length) failures.push({
   product: "Finance",
-  total: requiredFinanceUi.length,
+  total: englishStrings.size,
   missing: missingFinance.length,
   examples: missingFinance.slice(0, 160)
 });
@@ -88,7 +76,7 @@ if (missingDictionary.length) failures.push({
 
 const status = {
   supportedLocales: Object.keys(SOUTHSTAR_LANGUAGE_CATALOGS.hub ?? {}),
-  finance: { requiredCoreStrings: requiredFinanceUi.length, translated: requiredFinanceUi.length - missingFinance.length, missing: missingFinance.length, availableSpanishEntries: Object.keys(spanishFinance).length },
+  finance: { total: englishStrings.size, translated: englishStrings.size - missingFinance.length, missing: missingFinance.length, availableSpanishEntries: Object.keys(spanishFinance).length },
   personalDictionary: { scannedFiles: dictionaryFiles.length, catalogueKeys: dictionaryUiStrings.size, translated: dictionaryUiStrings.size - missingDictionary.length, missing: missingDictionary.length }
 };
 console.log(JSON.stringify(status, null, 2));
