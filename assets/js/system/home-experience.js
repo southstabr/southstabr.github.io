@@ -1,5 +1,5 @@
-import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v16";
-import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-viewport-parity-v21";
+import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v17";
+import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-viewport-parity-v22";
 
 const page = document.querySelector(".home-page");
 if (page) {
@@ -59,12 +59,27 @@ if (page) {
 
   const preview = page.querySelector(".preview-window");
   const previewWrap = preview?.closest(".preview-wrap");
+  const directory = page.querySelector(".home-products");
+
+  function restoreEssentialDirectory(reason = "runtime-initialisation-failed") {
+    if (previewWrap) previewWrap.hidden = true;
+    if (directory) {
+      directory.hidden = false;
+      directory.dataset.contentMode = "compact";
+      delete directory.dataset.extensionActive;
+    }
+    page.dataset.productShowcase = "directory";
+    page.dataset.centralizerFallback = reason;
+    page.dataset.centralizerState = "fallback";
+  }
+
   page.addEventListener("southstar:centralizerchange", event => {
     const active = new Set(event.detail?.activeExtensions || []);
     const hasSecondaryTabs = active.has("C1");
     const mode = hasSecondaryTabs ? "complete" : "compact";
     if (preview) preview.dataset.contentMode = mode;
     if (previewWrap) previewWrap.dataset.contentMode = mode;
+    if (directory) directory.dataset.contentMode = mode;
 
     if (!hasSecondaryTabs) {
       const activeTab = tabs.find(tab => tab.getAttribute("aria-selected") === "true");
@@ -74,9 +89,14 @@ if (page) {
     }
   });
 
-  const centralizer = createCentralizer({ page, region: page.querySelector(".home-hero") });
-  registerHomePresentation(centralizer);
-  centralizer.start();
+  try {
+    const centralizer = createCentralizer({ page, region: page.querySelector(".home-hero") });
+    registerHomePresentation(centralizer);
+    centralizer.start();
+  } catch (error) {
+    restoreEssentialDirectory();
+    window.console?.error?.("SOUTHSTABR homepage presentation engine could not start.", error);
+  }
 
   // Pointer lighting is supplementary and never makes layout decisions.
   if (preview && window.matchMedia("(pointer:fine)").matches && !reduceMotion()) {
