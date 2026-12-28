@@ -767,8 +767,17 @@ export default {
     const path = new URL(req.url).pathname.replace(/\/+$/,"") || "/";
     try {
       if (req.method==="GET" && path==="/health") {
-        await pool.query("SELECT 1");
-        return json({ok:true,service:"SOUTHSTAR HUB API",database:"connected",payments:"infinitepay"},200,origin);
+        const [accounts,content]=await Promise.all([
+          pool.query("SELECT 1").then(()=> "connected").catch(()=> "unavailable"),
+          contentPool.query("SELECT 1").then(()=> "connected").catch(()=> "unavailable")
+        ]);
+        const ok=accounts==="connected"&&content==="connected";
+        return json({
+          ok,
+          service:"SOUTHSTAR HUB API",
+          databases:{accounts,content},
+          payments:"infinitepay"
+        },ok?200:503,origin);
       }
       if (req.method==="GET" && path==="/content/moneta") return await readContentDocument(req,origin,"MONETA");
       if (req.method==="PUT" && path==="/content/moneta") return await writeContentDocument(req,origin,"MONETA");
