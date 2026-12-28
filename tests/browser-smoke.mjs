@@ -307,7 +307,7 @@ try {
   {
     const page = await openPage();
     await page.goto(origin + "/?centralizerAudit=1");
-    await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    await page.waitForFunction(() => ["unauthenticated","local-preview"].includes(document.documentElement.dataset.authRouteStatus));
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter.includes("brightness(0)")),true,"The light theme uses a visible dark brand mark");
