@@ -1,6 +1,9 @@
+import {hubRequest} from "./hub-api.js";
+import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,SHARED_PREFERENCE_PULSE_KEY} from "./preferences-cookie.js";
+
 const LOCALES = Object.freeze(["pt-BR", "es-AR", "en-CA"]);
 const NAMES = Object.freeze({"pt-BR":"Português (Brasil)","es-AR":"Español (Argentina)","en-CA":"English (Canada)"});
-const API = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+const API = null;
 const KEY = "southstar.language.preference.v1";
 const LEGACY_KEY = "spantial.interface-language.v1";
 const THEME_KEY = "southstar.theme.preference.v1";
@@ -282,6 +285,9 @@ export async function detectLanguage(environment = globalThis) {
 
 function localStorageRef() { try { return globalThis.localStorage; } catch { return null; } }
 function readLocal() {
+  const shared=readSharedPreferences();
+  const sharedLanguage=normaliseLanguage(shared?.language);
+  if(sharedLanguage)return {locale:sharedLanguage,source:shared.languageSource||"manual"};
   try {
     const store = localStorageRef();
     const value = store?.getItem(KEY);
@@ -296,10 +302,17 @@ function readLocal() {
   return null;
 }
 function persistLocal(next, source) {
+  const saved=writeSharedPreferences({language:next,languageSource:source});
   try {
     const store = localStorageRef();
-    store?.setItem(KEY,JSON.stringify({locale:next,source,updatedAt:new Date().toISOString()}));
-    store?.setItem(LEGACY_KEY,next);
+    if(saved){
+      store?.removeItem(KEY);
+      store?.removeItem(LEGACY_KEY);
+      notifySharedPreferenceChange(store);
+    }else{
+      store?.setItem(KEY,JSON.stringify({locale:next,source,updatedAt:new Date().toISOString()}));
+      store?.setItem(LEGACY_KEY,next);
+    }
   } catch { /* Page-level locale remains active without storage access. */ }
 }
 function readAccountOwner() {
@@ -319,37 +332,53 @@ function persistAccountOwner(userId) {
 }
 
 async function preference(method, next) {
-  const options = {method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
-  if (method === "PUT") {
-    if (!signedInUserId) throw new Error("The signed-in account could not be verified for this preference write.");
-    options.body = JSON.stringify({language:next,expectedUserId:signedInUserId});
+  if(method==="GET"){
+    try{
+      const data=await hubRequest("/auth/me");
+      return {authenticated:true,userId:data.user?.id||null,language:data.user?.preferredLanguage??null,updatedAt:data.user?.preferredLanguageUpdatedAt??null};
+    }catch(error){
+      if(error.status===401)return {authenticated:false};
+      throw new Error("SOUTHSTAR account preferences are temporarily unavailable.");
+    }
   }
-  let response;
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),2400);
-  options.signal=controller.signal;
-  try { response = await fetch(API+"/preferences/language",options); }
-  catch { throw new Error("SOUTHSTAR account preferences are temporarily unavailable."); }
-  finally { clearTimeout(timer); }
-  let data = {};
-  try { data = await response.json(); } catch {}
-  if (response.status === 401) return {authenticated:false};
-  if (!response.ok) throw new Error(data.message || "The language preference could not be saved.");
-  return {authenticated:true,...data};
+  if (!signedInUserId) throw new Error("The signed-in account could not be verified for this preference write.");
+  try{
+    const data=await hubRequest("/preferences/language",{
+      method:"PUT",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({language:next,expectedUserId:signedInUserId})
+    });
+    return {authenticated:true,...data};
+  }catch(error){
+    if(error.status===401)return {authenticated:false};
+    throw new Error(error.message||"The language preference could not be saved.");
+  }
 }
 function normaliseTheme(value){return value==="light"||value==="dark"?value:null;}
-function readLocalTheme(){try{return normaliseTheme(localStorageRef()?.getItem(THEME_KEY));}catch{return null;}}
+function readLocalTheme(){
+  const shared=readSharedPreferences();
+  return normaliseTheme(shared?.theme)||(()=>{try{return normaliseTheme(localStorageRef()?.getItem(THEME_KEY));}catch{return null;}})();
+}
 function readLocalThemeSource(){
+  const shared=readSharedPreferences();
+  if(shared?.theme)return shared.themeSource||"manual";
   try{
     const source=localStorageRef()?.getItem(THEME_SOURCE_KEY);
     return ["default","manual","account"].includes(source)?source:null;
   }catch{return null;}
 }
 function persistLocalTheme(value,source="manual"){
+  const safeSource=["default","manual","account"].includes(source)?source:"manual";
+  const saved=writeSharedPreferences({theme:value,themeSource:safeSource});
   try{
     const store=localStorageRef();
-    store?.setItem(THEME_KEY,value);
-    store?.setItem(THEME_SOURCE_KEY,["default","manual","account"].includes(source)?source:"manual");
+    if(saved){
+      store?.removeItem(THEME_KEY);
+      store?.removeItem(THEME_SOURCE_KEY);
+      notifySharedPreferenceChange(store);
+    }else{
+      store?.setItem(THEME_KEY,value);
+      store?.setItem(THEME_SOURCE_KEY,safeSource);
+    }
   }catch{}
 }
 const ACCOUNT_PREFERENCE_MIRROR_KEYS = Object.freeze([
@@ -379,22 +408,26 @@ function applyTheme(){
   updateThemeToggle();
 }
 async function themePreference(method,next){
-  const options={method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
-  if(method==="PUT") {
-    if(!signedInUserId)throw new Error("The signed-in account could not be verified for this preference write.");
-    options.body=JSON.stringify({theme:next,expectedUserId:signedInUserId});
+  if(method==="GET"){
+    try{
+      const data=await hubRequest("/auth/me");
+      return {authenticated:true,userId:data.user?.id||null,theme:data.user?.preferredTheme??"light",updatedAt:data.user?.preferredThemeUpdatedAt??null};
+    }catch(error){
+      if(error.status===401)return {authenticated:false};
+      throw new Error("SOUTHSTAR account preferences are temporarily unavailable.");
+    }
   }
-  let response;
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),2400);
-  options.signal=controller.signal;
-  try{response=await fetch(API+"/preferences/theme",options);}
-  catch{throw new Error("SOUTHSTAR account preferences are temporarily unavailable.");}
-  finally{clearTimeout(timer);}
-  let data={};try{data=await response.json();}catch{}
-  if(response.status===401)return {authenticated:false};
-  if(!response.ok)throw new Error(data.message||"The theme preference could not be saved.");
-  return {authenticated:true,...data};
+  if(!signedInUserId)throw new Error("The signed-in account could not be verified for this preference write.");
+  try{
+    const data=await hubRequest("/preferences/theme",{
+      method:"PUT",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({theme:next,expectedUserId:signedInUserId})
+    });
+    return {authenticated:true,...data};
+  }catch(error){
+    if(error.status===401)return {authenticated:false};
+    throw new Error(error.message||"The theme preference could not be saved.");
+  }
 }
 async function saveRemoteTheme(){
   // Keep a local mirror even for authenticated accounts. It is the first-paint
@@ -756,8 +789,8 @@ async function retrySync() {
       const hadAccountOwner=Boolean(readAccountOwner());
       if(hadAccountOwner){
         clearAccountMirrors();
-        locale=resolveInitialLanguage(null);
-        theme="light";
+        persistLocal(locale,"manual");
+        persistLocalTheme(theme,"manual");
         applyTheme();
         apply();
       }
@@ -883,10 +916,8 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
           const keepLanguage=manualVersion!==revisionAtStart;
           const keepTheme=themeVersion!==themeRevisionAtStart;
           clearAccountMirrors();
-          locale=keepLanguage?locale:resolveInitialLanguage(null);
-          theme=keepTheme?theme:"light";
-          if(keepLanguage)persistLocal(locale,"manual");
-          if(keepTheme)persistLocalTheme(theme,"manual");
+          persistLocal(locale,"manual");
+          persistLocalTheme(theme,"manual");
           applyTheme();
           apply();
         }else{
@@ -913,8 +944,6 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
           const keepLanguage=manualVersion!==revisionAtStart;
           const keepTheme=themeVersion!==themeRevisionAtStart;
           clearAccountMirrors();
-          locale=keepLanguage?locale:resolveInitialLanguage(null);
-          theme=keepTheme?theme:"light";
           applyTheme();
           apply();
         }
@@ -979,6 +1008,13 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
       if (document.visibilityState === "visible") void retrySync();
     });
     window.addEventListener("storage",event=>{
+      if(event.key===SHARED_PREFERENCE_PULSE_KEY){
+        const shared=readSharedPreferences();
+        const nextLanguage=normaliseLanguage(shared?.language);
+        const nextTheme=normaliseTheme(shared?.theme);
+        if(nextLanguage&&nextLanguage!==locale)void applyLanguageWithTransition(nextLanguage);
+        if(nextTheme&&nextTheme!==theme){theme=nextTheme;applyTheme();}
+      }
       if(event.key===KEY&&event.newValue){
         try{
           const next=normaliseLanguage(JSON.parse(event.newValue).locale);
