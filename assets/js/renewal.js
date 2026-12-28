@@ -1,4 +1,4 @@
-import { coreRequest as api } from "./shared/core-api.js?v=auth-session-broadcast-v1";
+import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v2";
 await window.SouthstarLanguage?.ready;
 const params=new URLSearchParams(window.location.search),status=document.querySelector("#service-status"),statusText=document.querySelector("#service-status-text");
 const planPicker=document.querySelector("#plan-picker"),paymentResult=document.querySelector("#payment-result");
