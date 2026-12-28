@@ -273,6 +273,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
             ? "rejected-by-combined-region-cost"
             : record.eligible ? "eligible-but-not-selected-by-global-score" : record.reason),
         score: Number.isFinite(record.score) ? Number(record.score.toFixed(2)) : null,
+        scoreContributionWeight: Math.max(0, Math.min(1, finite(record.extension.cost?.scoreWeight, record.extension.cost?.parent ? 0 : 1))),
         metrics: record.explanation.metrics,
         cost: record.explanation.cost
       }))
