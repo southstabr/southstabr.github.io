@@ -1,4 +1,4 @@
-import { hubRequest } from "./api.js?v=southstar-registration-v7";
+import { coreRequest } from "./api.js?v=southstar-registration-v7";
 import { elements, setFormMessage, setInvalid, setSubmitting } from "./dom.js?v=southstar-registration-v7";
 import { getSelectedPlanId, getSelectedPlan } from "./plans.js?v=southstar-registration-v7";
 
@@ -51,7 +51,7 @@ async function submitRegistration() {
 
   setSubmitting(true);
   try {
-    const result = await hubRequest("/checkout/create", {
+    const result = await coreRequest("/checkout/create", {
       method: "POST",
       body: JSON.stringify({
         ...credentials,
