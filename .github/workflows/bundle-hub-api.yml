@@ -433,6 +433,79 @@ jobs:
           done
 
 
+  live-data-infrastructure:
+    name: Verify Neon routing and Cloudflare Finance storage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check live Neon directory, both account shards and legacy content destination
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+          const response = await fetch(base + "/health", { cache: "no-store" });
+          const health = await response.json();
+          const db = health.databases || {};
+          const result = {
+            status: response.status,
+            accountsA: db.accountsA?.state,
+            accountsB: db.accountsB?.state,
+            directory: db.directory?.state,
+            activeShards: health.routing?.activeShards,
+            legacyContent: db.legacyContent ? {
+              state: db.legacyContent.state,
+              host: db.legacyContent.host,
+              contentTableExists: db.legacyContent.contentTableExists,
+              documentCounts: db.legacyContent.documentCounts
+            } : null
+          };
+          console.log("Live infrastructure diagnostic: " + JSON.stringify(result));
+          if (!response.ok || health.ok !== true ||
+              result.accountsA !== "connected" ||
+              result.accountsB !== "connected" ||
+              result.directory !== "connected" ||
+              result.activeShards !== 2) {
+            throw new Error("Neon account routing is not healthy: " + JSON.stringify(result));
+          }
+          NODE
+      - name: Check live Finance Worker, D1 schema and encryption readiness
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://finance-api.southstabr-api.workers.dev";
+          const healthResponse = await fetch(base + "/health", { cache: "no-store" });
+          const health = await healthResponse.json();
+          if (!healthResponse.ok || health.ok !== true ||
+              health.database !== "connected" ||
+              health.schema !== "ready" ||
+              health.encryption !== "ready") {
+            throw new Error("Finance D1 is not fully ready: " + JSON.stringify(health));
+          }
+          const unauthenticated = await fetch(base + "/v1/finance/profile?currency=BRL", { cache: "no-store" });
+          if (unauthenticated.status !== 401) {
+            throw new Error("Finance data must reject unauthenticated reads; got " + unauthenticated.status);
+          }
+          const allowed = await fetch(base + "/v1/finance/profile?currency=BRL", {
+            method: "OPTIONS",
+            headers: {
+              "Origin": "https://southstabr.github.io",
+              "Access-Control-Request-Method": "GET",
+              "Access-Control-Request-Headers": "authorization"
+            }
+          });
+          if (allowed.status !== 204 ||
+              allowed.headers.get("access-control-allow-origin") !== "https://southstabr.github.io") {
+            throw new Error("Finance Worker CORS does not allow the official site.");
+          }
+          const denied = await fetch(base + "/v1/finance/profile?currency=BRL", {
+            method: "OPTIONS",
+            headers: {
+              "Origin": "https://untrusted.example",
+              "Access-Control-Request-Method": "GET"
+            }
+          });
+          if (denied.status !== 403) throw new Error("Finance Worker accepted an untrusted browser origin.");
+          console.log("Finance Worker verified: D1, schema, encryption, authentication and origin policy are ready.");
+          NODE
+
+
   product-language-coverage:
     name: Audit MONETA and Personal Dictionary translation coverage
     runs-on: ubuntu-latest
