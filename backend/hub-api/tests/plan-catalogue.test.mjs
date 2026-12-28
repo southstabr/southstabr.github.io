@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 const indexSource = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 const migrationSource = await readFile(new URL("../migrations/2026_12_28_001_stripe_essential_gate.sql", import.meta.url), "utf8");
 const registrationSource = await readFile(new URL("../../../assets/js/register/plans.js", import.meta.url), "utf8");
+const backendRegistrationSource = await readFile(new URL("../modules/registration-flow.mjs", import.meta.url), "utf8");
+const renewalSource = await readFile(new URL("../modules/renewal-flow.mjs", import.meta.url), "utf8");
 const registrationHtml = await readFile(new URL("../../../register/index.html", import.meta.url), "utf8");
 test("the five current plans are retained and only Essential is purchasable", () => {
   for (const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly"]) assert.ok(migrationSource.includes(code), "missing plan " + code);
@@ -19,7 +21,8 @@ test("registration displays five plans and blocks the four unavailable choices",
   assert.match(registrationSource, /PUBLIC_PLAN_CODES\.some\(code => !uniqueCodes\.has\(code\)\)/);
   assert.match(registrationSource, /selectedIndex = loadedPlans\.findIndex\(plan => plan\.code === "essential-monthly"\)/);
   assert.match(registrationSource, /plan\.is_purchasable/);
-  assert.match(registrationSource, /plan\.code !== "essential-monthly"/);
+  assert.match(backendRegistrationSource, /plan\.is_purchasable/);
+  assert.match(backendRegistrationSource, /plan\.code !== "essential-monthly"/);
   assert.match(renewalSource, /plan\.is_purchasable/);
   assert.match(renewalSource, /plan\.code !== "essential-monthly"/);
   assert.match(registrationSource, /NOT AVAILABLE YET/);
