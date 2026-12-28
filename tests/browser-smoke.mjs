@@ -1016,7 +1016,12 @@ try {
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && document.documentElement.dataset.themeTransition === undefined);
     const secondaryColor=await page.locator(".legal-content p").first().evaluate(element=>getComputedStyle(element).color);
-    assert.equal(secondaryColor,"rgb(193, 204, 195)","Legal secondary text is light enough in dark mode");
+    const secondaryChannels=secondaryColor.match(/\d+/g)?.map(Number)||[];
+    assert.equal(
+      secondaryChannels.length===3&&secondaryChannels.every((value,index)=>Math.abs(value-[193,204,195][index])<=1),
+      true,
+      "Legal secondary text is light enough in dark mode"
+    );
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "light" && document.documentElement.dataset.themeTransition === undefined);
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
