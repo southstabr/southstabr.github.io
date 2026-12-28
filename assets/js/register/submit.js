@@ -1,6 +1,6 @@
-import { coreRequest } from "./api.js?v=southstar-registration-v7";
-import { elements, setFormMessage, setInvalid, setSubmitting } from "./dom.js?v=southstar-registration-v7";
-import { getSelectedPlanId, getSelectedPlan } from "./plans.js?v=southstar-registration-v7";
+import { coreRequest } from "./api.js?v=southstabr-registration-v8-core";
+import { elements, setFormMessage, setInvalid, setSubmitting } from "./dom.js?v=southstabr-registration-v8-core";
+import { getSelectedPlanId, getSelectedPlan } from "./plans.js?v=southstabr-registration-v8-core";
 
 function validateCredentials() {
   const username = elements.username.value.trim();
