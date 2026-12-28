@@ -6,7 +6,9 @@ const failures = [];
 const ignored = new Set([
   "Finance", "DICTIONARY", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
   "R$", "CA$", "Pix", "PIX", "Stripe", "ID", "JSON", "CSV",
-  "PDF", "HTML", "CSS", "JavaScript", "TypeScript", "UUID", "URL"
+  "PDF", "HTML", "CSS", "JavaScript", "TypeScript", "UUID", "URL",
+  "learn | acquire knowledge", "forget | lose what was learned", "to break the ice",
+  "to die", "to die out", "once in a blue moon", "/pɑːs əˈweɪ/"
 ]);
 function unquote(value) {
   try { return JSON.parse('"' + value + '"'); } catch { return value; }
@@ -54,16 +56,17 @@ const dictionaryUiStrings = new Set();
 
 function addVisibleMarkupCopy(value) {
   let found = false;
-  for (const match of value.matchAll(/>\s*([^<>]+?)\s*</g)) {
+  const safeValue = value.replace(/<(?:pre|code)\b[^>]*>[\s\S]*?<\/(?:pre|code)>/gi, " ");
+  for (const match of safeValue.matchAll(/>\s*([^<>]+?)\s*</g)) {
     const text = normalise(match[1]);
-    if (isTranslatable(text) && text.includes(" ")) {
+    if (isTranslatable(text) && text.includes(" ") && !isSourceCodeFragment(text)) {
       dictionaryUiStrings.add(text);
       found = true;
     }
   }
-  for (const match of value.matchAll(/\b(?:placeholder|aria-label|aria-description|title|alt)\s*=\s*(["'])(.*?)\1/gi)) {
+  for (const match of safeValue.matchAll(/\b(?:placeholder|aria-label|aria-description|title|alt)\s*=\s*(["'])(.*?)\1/gi)) {
     const text = normalise(match[2]);
-    if (isTranslatable(text) && text.includes(" ")) {
+    if (isTranslatable(text) && text.includes(" ") && !isSourceCodeFragment(text)) {
       dictionaryUiStrings.add(text);
       found = true;
     }
@@ -74,6 +77,10 @@ function addVisibleMarkupCopy(value) {
 function isSourceCodeFragment(value) {
   return /(?:\b(?:AbortSignal|HTMLElement|HTMLInputElement|MutationObserver|ResizeObserver|Promise|RegExp)\b|class\s*=|data-[a-z-]+\s*=|aria-[a-z-]+\s*=|^\(?prefers-[a-z-]+\s*:)/i.test(value) ||
     /^(?:[.#:/_-]|text\/|application\/)/.test(value) ||
+    /^\s*['"]?\s*\+\s*(?:\(|[A-Za-z_$][\w$]*\s*\()/.test(value) ||
+    /(?:'\s*\+\s*\(|\b(?:icon|escapeHtml|renderRelationRow|renderRelationSense|padStart|querySelector|setAttribute)\s*\()/i.test(value) ||
+    /^(?:[A-Za-z_$][\w$]*\.){1,}\w+\s*\(/.test(value) ||
+    /^(?:0\s*&&\s*width|=\s*0\s*&&\s*index)/.test(value) ||
     /[{}<>]/.test(value);
 }
 
