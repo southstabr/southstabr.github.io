@@ -308,7 +308,9 @@ function readAccountOwner() {
 export function mayReusePreferenceMirrors(userId, savedOwner, languageSource, themeSource) {
   if (typeof userId !== "string" || !userId.trim()) return false;
   if (savedOwner) return savedOwner === userId;
-  return !["account","account-mirror"].includes(languageSource) && themeSource !== "account";
+  const anonymousLanguageSource = languageSource === null || ["manual","detected"].includes(languageSource);
+  const anonymousThemeSource = themeSource === null || ["manual","default"].includes(themeSource);
+  return anonymousLanguageSource && anonymousThemeSource;
 }
 
 function persistAccountOwner(userId) {
@@ -708,7 +710,7 @@ async function reconcile(revision) {
   const themeState=await themePreference("GET");
   if(!themeState.authenticated||themeState.userId!==result.userId)return;
   const local=readLocal();
-  if(!mayReusePreferenceMirrors(result.userId,readAccountOwner(),local?.source||null,readLocalThemeSource())){
+  if(!mayReusePreferenceMirrors(result.userId,readAccountOwner(),local?.source||null,readLocalThemeSource()||(readLocalTheme()?"unknown":null))){
     clearAccountMirrors();
     locale=normaliseLanguage(result.language)||resolveInitialLanguage(null);
     theme=normaliseTheme(themeState.theme)||"light";
@@ -732,7 +734,7 @@ async function retrySync() {
       const themeState=await themePreference("GET");
       if(!themeState.authenticated||themeState.userId!==state.userId)return;
       const local=readLocal();
-      if(!mayReusePreferenceMirrors(state.userId,readAccountOwner(),local?.source||null,readLocalThemeSource())){
+      if(!mayReusePreferenceMirrors(state.userId,readAccountOwner(),local?.source||null,readLocalThemeSource()||(readLocalTheme()?"unknown":null))){
         clearAccountMirrors();
         signedInUserId=state.userId;
         persistAccountOwner(state.userId);
@@ -905,7 +907,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
           accountUserId,
           previousOwner,
           stored?.source||null,
-          readLocalThemeSource()
+          readLocalThemeSource()||(cachedTheme?"unknown":null)
         );
         if(accountChanged){
           const keepLanguage=manualVersion!==revisionAtStart;
