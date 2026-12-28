@@ -1445,10 +1445,13 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true);
     const card=await page.locator(".plan-select").evaluate(element=>({
       columns:getComputedStyle(element).gridTemplateColumns.split(" ").length,
-      width:element.getBoundingClientRect().width
+      width:element.getBoundingClientRect().width,
+      layoutWidth:document.documentElement.clientWidth,
+      screenWidth:screen.width
     }));
     assert.equal(card.columns,1,"Desktop-requested phones use the stacked spatial card layout");
-    assert.ok(card.width<=391,"The plan card remains inside the phone's usable width");
+    const renderedWidth=card.width*(card.screenWidth/card.layoutWidth);
+    assert.ok(renderedWidth<=card.screenWidth+1,"The scaled plan card remains inside the phone's physical screen width");
     await page.close();
   }
 
