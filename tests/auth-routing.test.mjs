@@ -123,7 +123,7 @@ test("does not redirect when the session service is unavailable", async () => {
   assert.equal(root.dataset.authRouteStatus, "unavailable");
 });
 
-test("language selector is authorised on exactly the four HUB environments", () => {
+test("language selector is authorised on exactly the four Southstabr Core environments", () => {
   for (const path of ["/", "/dashboard/", "/account/", "/register/"]) {
     assert.equal(isLanguageSwitcherRoute(path), true, path);
   }
