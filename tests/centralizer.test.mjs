@@ -246,7 +246,6 @@ test("the homepage loads Essential CSS statically and extension styles on demand
   assert.ok(html.includes('data-extension-target="A1" hidden'));
   assert.ok(html.includes('data-extension-target="A2"'));
   assert.ok(html.includes('data-extension-target="B1" hidden'));
-  assert.ok(html.includes('class="footer-copy-measure"'));
   assert.ok(html.includes('href="/privacy/">Privacy Notice</a>'));
   assert.ok(html.includes('href="/terms/">Terms of Service</a>'));
   assert.ok(html.includes("/assets/js/system/home-experience.js"));
@@ -306,12 +305,21 @@ test("Essential footer keeps its links in a flexible row and sacrifices copyrigh
     "utf8"
   );
   assert.ok(essential.includes(".footer-copy[hidden]"));
-  assert.ok(essential.includes(".footer-copy-measure"));
   const footerRules = essential.slice(essential.indexOf("/* Essential legal footer:"));
   const mobileFooter = footerRules.slice(footerRules.indexOf("@media(max-width:700px)"));
   assert.ok(footerRules.includes("flex-direction:row"));
   assert.ok(!mobileFooter.includes("flex-direction:column"));
   assert.ok(footerRules.includes("white-space:nowrap"));
+});
+
+test("the footer is measured from its own rendered content without a persistent off-screen helper", async () => {
+  const engine = await readFile(
+    new URL("../assets/js/centralizer/centralizer.mjs", import.meta.url),
+    "utf8"
+  );
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(engine.includes('measureSingleLine(page.querySelector(".footer-copy"), footer)'));
+  assert.ok(!html.includes("footer-copy-measure"));
 });
 
 test("the homepage experience imports the separated Centralizer engine", async () => {

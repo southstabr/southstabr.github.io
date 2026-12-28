@@ -37,16 +37,20 @@ export function createCentralizer({
     onChange: schedule
   });
 
-  function measureSingleLineLinks(links, footer) {
-    if (!links || !footer) return 0;
+  function measureSingleLine(element, footer) {
+    if (!element || !footer) return 0;
 
-    const clone = links.cloneNode(true);
-    clone.setAttribute("aria-hidden", "true");
+    const clone = element.cloneNode(true);
+    clone.hidden = false;
+    clone.removeAttribute("hidden");
     clone.removeAttribute("id");
+    clone.querySelectorAll("[id]").forEach(child => child.removeAttribute("id"));
+    clone.setAttribute("aria-hidden", "true");
     Object.assign(clone.style, {
       position: "fixed",
       left: "-10000px",
       top: "0",
+      display: "inline-flex",
       width: "max-content",
       maxWidth: "none",
       flex: "none",
@@ -55,6 +59,7 @@ export function createCentralizer({
       visibility: "hidden",
       pointerEvents: "none"
     });
+    clone.style.setProperty("display", "inline-flex", "important");
     clone.style.setProperty("width", "max-content", "important");
     clone.style.setProperty("max-width", "none", "important");
     clone.style.setProperty("flex-wrap", "nowrap", "important");
@@ -95,10 +100,8 @@ export function createCentralizer({
     const footerWidth = Math.max(0, finite(footerBounds?.width) - footerPadding);
     const footerHeight = Math.max(0, finite(footerBounds?.height));
     const footerLinks = page.querySelector(".footer-links");
-    const footerLinksWidth = measureSingleLineLinks(footerLinks, footer);
-    const footerCopyWidth = Math.max(0,
-      finite(page.querySelector(".footer-copy-measure")?.getBoundingClientRect().width)
-    );
+    const footerLinksWidth = measureSingleLine(footerLinks, footer);
+    const footerCopyWidth = measureSingleLine(page.querySelector(".footer-copy"), footer);
     const footerInlineGap = Math.max(0, finite(parseFloat(footerStyle?.columnGap)));
     const viewportWidth = finite(root.clientWidth, finite(windowRef.innerWidth));
     const desktopExpansion = calculateDesktopExpansion(viewportWidth, deviceClass);

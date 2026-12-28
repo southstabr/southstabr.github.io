@@ -58,19 +58,6 @@
 
 /* Essential legal footer: the Centralizer only controls optional copyright visibility. */
 .home-page .footer-copy[hidden] {display:none!important}
-.home-page .footer-copy-measure {
-  position:fixed;
-  left:-10000px;
-  top:0;
-  display:inline-flex;
-  width:max-content;
-  color:var(--home-muted);
-  font-size:11px;
-  line-height:1.5;
-  visibility:hidden;
-  white-space:nowrap;
-  pointer-events:none;
-}
 .home-page .site-footer {
   display:flex;
   flex-direction:row;
@@ -122,5 +109,21 @@
     justify-content:flex-end;
     margin-left:auto;
     gap:4px 12px;
+  }
+}
+
+/* The mobile header must fit its brand and language controls without overflow. */
+@media(max-width:360px) {
+  .home-page .site-header {
+    gap:4px;
+    padding-inline:6px;
+  }
+  .home-page .brand {
+    gap:7px;
+    font-size:9px;
+  }
+  .home-page .brand img {
+    width:22px;
+    height:22px;
   }
 }
