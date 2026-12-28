@@ -5,6 +5,7 @@
 import { createRegistry } from "./registry.mjs?v=20261228-centralizer-v16";
 import { selectExtensions } from "./evaluator.mjs?v=20261228-centralizer-v16";
 import { createPresentationObserver } from "./observer.mjs?v=20261228-centralizer-v16";
+import { createLegalExtensionDefinitions } from "./legal-catalogue.mjs?v=20261228-legal-catalogue-r1";
 
 const root=document.documentElement;
 const body=document.body;
@@ -18,14 +19,8 @@ const loaded=new Map();
 let generation=0;
 let scheduled=false;
 let currentSelection=null;
-let currentContext=null;
 
-const extensionDefinitions=[
-  {id:"A1",group:"A",priority:92,informationValue:78,legibility:96,min:{width:1120,height:620},cost:{width:270,height:420},when:context=>context.deviceClass!=="handheld"&&context.width>=1120&&context.viewportRatio>=1.05,stylesheet:"/assets/css/extensions/legal-wide-reading.css?v=20261228-editorial-r2"},
-  {id:"A2",group:"A",priority:78,informationValue:70,legibility:94,min:{width:720,height:520},cost:{width:180,height:320},when:context=>context.width>=720&&context.height>=520,stylesheet:"/assets/css/extensions/legal-medium-reading.css?v=20261228-editorial-r1"},
-  {id:"B1",group:"B",priority:72,informationValue:74,legibility:96,min:{width:760,height:480},cost:{width:220,height:260},when:context=>kind==="terms"&&context.width>=760&&context.height>=480,stylesheet:"/assets/css/extensions/terms-catalogue.css?v=20261228-editorial-r2"},
-  {id:"B2",group:"B",priority:72,informationValue:72,legibility:96,min:{width:760,height:480},cost:{width:220,height:260},when:context=>kind==="privacy"&&context.width>=760&&context.height>=480,stylesheet:"/assets/css/extensions/privacy-data.css?v=20261228-editorial-r2"}
-];
+const extensionDefinitions=createLegalExtensionDefinitions(kind);
 
 registry.registerGroup("A",{exclusive:true,priority:90,minScore:42,switchMargin:7});
 registry.registerGroup("B",{exclusive:true,priority:45,minScore:38,switchMargin:5});
@@ -77,7 +72,7 @@ function loadStylesheet(definition,run){
   });
 }
 
-function applySelection(selection,context){
+function applySelection(selection){
   const selected=new Set(selection.activeIds);
   for(const definition of extensionDefinitions){
     if(selected.has(definition.id))continue;
@@ -93,11 +88,10 @@ async function evaluate(){
   const context=measure();
   const previous=currentSelection?.groupSelections||{};
   const selection=selectExtensions(registry.getGroups(),registry.getExtensions(),context,previous,disabled);
-  const results=await applySelection(selection,context);
+  const results=await applySelection(selection);
   if(run!==generation)return;
   const active=selection.activeIds.filter((id,index)=>results[index]!==false);
   currentSelection={...selection,activeIds:active};
-  currentContext=context;
   body.dataset.legalCentralizer="ready";
   body.dataset.legalExtensions=active.join(" ");
   body.dataset.legalCentralizerFallback=active.length===selection.activeIds.length?"none":"essential";
@@ -115,7 +109,13 @@ async function evaluate(){
   if(root.dataset.centralizerAudit==="true")console.info("Southstabr legal presentation evaluation",diagnostics);
   window.__SOUTHSTABR_LEGAL_CENTRALIZER__={
     getDiagnostics:()=>({...diagnostics,context:{...context},selected:[...active]}),
-    retryFailedStylesheets:()=>{failed.clear();scheduled=false;evaluate();},
+    retryFailedStylesheets:()=>{failed.clear();scheduled=false;return evaluate();},
+    setExtensionEnabled:(id,enabled)=>{
+      if(!extensionDefinitions.some(item=>item.id===id))return false;
+      if(enabled)disabled.delete(id);else disabled.add(id);
+      schedule();
+      return true;
+    },
     validate:()=>({
       essentialIndependent:document.querySelectorAll(".legal-content > section").length>0,
       horizontalOverflow:root.scrollWidth>root.clientWidth+1,
