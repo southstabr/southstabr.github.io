@@ -373,9 +373,23 @@ function persistLocalTheme(value,source="manual"){
     store?.setItem(THEME_SOURCE_KEY,["default","manual","account"].includes(source)?source:"manual");
   }catch{}
 }
-function clearLocalLanguage(){try{const store=localStorageRef();store?.removeItem(KEY);store?.removeItem(LEGACY_KEY);}catch{}}
-function clearLocalTheme(){try{const store=localStorageRef();store?.removeItem(THEME_KEY);store?.removeItem(THEME_SOURCE_KEY);}catch{}}
-function clearAccountMirrors(){clearLocalLanguage();clearLocalTheme();}
+const ACCOUNT_PREFERENCE_MIRROR_KEYS = Object.freeze([
+  KEY,
+  LEGACY_KEY,
+  THEME_KEY,
+  THEME_SOURCE_KEY,
+  "southstar.theme.preference.reconciliation.v1"
+]);
+
+export function clearAccountMirrors(storage = localStorageRef()) {
+  if (!storage || typeof storage.removeItem !== "function") return false;
+  try {
+    for (const key of ACCOUNT_PREFERENCE_MIRROR_KEYS) storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
 function applyTheme(){
   if(!globalThis.document?.documentElement)return;
   document.documentElement.dataset.theme=theme;
