@@ -376,57 +376,26 @@ try {
       }
       assert.equal(dimensions.productsVisible, dimensions.presentation === "directory", `The product cards match the selected showcase at ${width}px`);
       const footerState = await page.evaluate(() => {
-        const footerBox = document.querySelector(".site-footer").getBoundingClientRect();
-        const linksBox = document.querySelector(".footer-links").getBoundingClientRect();
-        const copyright = document.querySelector(".footer-copy");
-        const copyBox = copyright.getBoundingClientRect();
+        const footerBox=document.querySelector(".site-footer").getBoundingClientRect();
+        const linksBox=document.querySelector(".footer-links").getBoundingClientRect();
         return {
           footer:{left:footerBox.left,right:footerBox.right},
-          linksContainer:{left:linksBox.left,right:linksBox.right},
-          copyright:{
-            visible:!copyright.hidden,
-            left:copyBox.left,
-            right:copyBox.right,
-            top:copyBox.top,
-            bottom:copyBox.bottom
-          },
+          links:{left:linksBox.left,right:linksBox.right},
+          copyrightNodes:document.querySelectorAll(".footer-copy").length,
           legalLinks:[...document.querySelectorAll(".footer-links a")].map(link=>{
             const box=link.getBoundingClientRect();
-            return {
-              visible:!!(link.getClientRects().length && getComputedStyle(link).visibility!=="hidden"),
-              left:box.left,
-              right:box.right,
-              top:box.top,
-              bottom:box.bottom
-            };
+            return {visible:!!(link.getClientRects().length&&getComputedStyle(link).visibility!=="hidden"),left:box.left,right:box.right,top:box.top,bottom:box.bottom};
           }),
           scrollWidth:document.documentElement.scrollWidth,
           viewportWidth:document.documentElement.clientWidth
         };
       });
+      assert.equal(footerState.copyrightNodes,0,"Copyright is removed from the homepage markup");
       assert.equal(footerState.legalLinks.length,2,`Both legal links remain in the DOM at ${width}px`);
-      assert.equal(footerState.legalLinks.every(link=>link.visible && link.left>=-1 && link.right<=footerState.viewportWidth+1),true,`Both legal links remain visible and inside the viewport at ${width}px`);
-      if(width===320) {
-        assert.equal(footerState.copyright.visible,false,`Copyright yields when the narrow footer cannot fit it at ${width}px`);
-        assert.equal(dimensions.activeExtensions.includes("B1"),false,"Group B can remain empty when copyright does not fit");
-      }
-      if(!footerState.copyright.visible) {
-        const footerCentre=(footerState.footer.left+footerState.footer.right)/2;
-        const linksCentre=(footerState.linksContainer.left+footerState.linksContainer.right)/2;
-        assert.equal(Math.abs(footerCentre-linksCentre)<=2,true,`Legal links centre in the footer when copyright is absent at ${width}px`);
-      }
-      if(width>=768) {
-        assert.equal(footerState.copyright.visible,true,`Copyright returns when footer space is sufficient at ${width}px`);
-        assert.equal(dimensions.activeExtensions.includes("B1"),true,"B1 reactivates when the footer has room");
-      }
-      if(footerState.copyright.visible) {
-        const linkTops=footerState.legalLinks.map(link=>link.top);
-        assert.equal(Math.max(...linkTops)-Math.min(...linkTops)<=2,true,`Both legal links share one row while copyright is visible at ${width}px`);
-        const copyrightCentre=(footerState.copyright.top+footerState.copyright.bottom)/2;
-        const linkCentres=footerState.legalLinks.map(link=>(link.top+link.bottom)/2);
-        assert.equal(Math.abs(copyrightCentre-linkCentres[0])<=2,true,`Copyright shares the legal-links row at ${width}px`);
-        assert.equal(footerState.copyright.right<=Math.min(...footerState.legalLinks.map(link=>link.left)),true,`Copyright does not overlap the legal links at ${width}px`);
-      }
+      assert.equal(footerState.legalLinks.every(link=>link.visible&&link.left>=-1&&link.right<=footerState.viewportWidth+1),true,`Both legal links remain visible and inside the viewport at ${width}px`);
+      const footerCentre=(footerState.footer.left+footerState.footer.right)/2;
+      const linksCentre=(footerState.links.left+footerState.links.right)/2;
+      assert.equal(Math.abs(footerCentre-linksCentre)<=2,true,`Legal links remain centred at ${width}px`);
       assert.equal(footerState.scrollWidth<=footerState.viewportWidth+1,true,`Footer never causes horizontal overflow at ${width}px`);
       if (dimensions.presentation === "directory") {
         assert.equal(dimensions.products.width / dimensions.viewport >= .8, true, `The selected directory uses the available width at ${width}px`);
@@ -712,7 +681,17 @@ try {
     assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.theme.preference.source.v1")),"manual","A user-selected landing-page theme is marked as a local choice");
 
 
-    assert.equal(await page.locator(".home-page").getAttribute("data-motion-ready"),"true","The landing page enables its reduced-motion-aware reveal system");
+    assert.equal(await page.locator(".home-page").getAttribute("data-motion-ready"),null,"The landing page does not activate a scroll reveal system");
+    await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+    await page.waitForTimeout(80);
+    const scrollVisibility=await page.evaluate(()=>[".hero-copy",".product-tile"].map(selector=>{
+      const element=document.querySelector(selector);
+      const style=getComputedStyle(element);
+      return {selector,opacity:style.opacity,visibility:style.visibility,display:style.display,transform:style.transform};
+    }));
+    assert.equal(scrollVisibility.every(item=>item.opacity==="1"&&item.visibility==="visible"&&item.display!=="none"&&item.transform==="none"),true,"Homepage content remains visible after scrolling down");
+    await page.evaluate(()=>window.scrollTo(0,0));
+    await page.waitForTimeout(80);
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
