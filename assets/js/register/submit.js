@@ -1,6 +1,6 @@
-import { hubRequest } from "./api.js?v=southstar-registration-v6";
-import { elements, setFormMessage, setInvalid, setSubmitting } from "./dom.js?v=southstar-registration-v6";
-import { getSelectedPlanId } from "./plans.js?v=southstar-registration-v6";
+import { hubRequest } from "./api.js?v=southstar-registration-v7";
+import { elements, setFormMessage, setInvalid, setSubmitting } from "./dom.js?v=southstar-registration-v7";
+import { getSelectedPlanId, getSelectedPlan } from "./plans.js?v=southstar-registration-v7";
 
 function validateCredentials() {
   const username = elements.username.value.trim();
@@ -8,7 +8,8 @@ function validateCredentials() {
   const usernameValid = /^[A-Za-z0-9._-]{3,50}$/.test(username);
   const passwordValid = password.length >= 10 && password.length <= 128;
   const confirmationValid = elements.passwordConfirmation.value === password;
-  const planValid = Boolean(getSelectedPlanId());
+  const selectedPlan = getSelectedPlan();
+  const planValid = Boolean(getSelectedPlanId()) && selectedPlan?.is_purchasable === true;
   const termsValid = elements.form.elements.termsAccepted?.checked === true;
 
   setInvalid(elements.username, !usernameValid);
@@ -16,7 +17,7 @@ function validateCredentials() {
   setInvalid(elements.passwordConfirmation, !confirmationValid);
 
   if (!planValid) {
-    setFormMessage("Choose one of the monthly plans to continue.", "error");
+    setFormMessage("Only Essential is available for purchase during this test. Choose Essential to continue.", "error");
     elements.planGrid.querySelector(".plan-select")?.focus();
     return null;
   }
@@ -56,6 +57,7 @@ async function submitRegistration() {
         ...credentials,
         planId: getSelectedPlanId(),
         termsAccepted: true,
+        privacyAccepted: true,
         termsVersion: "2026-12-28",
         privacyVersion: "2026-12-28",
       }),

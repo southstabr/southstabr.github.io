@@ -61,8 +61,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22"></script>
-<script type="module" src="../assets/js/register/main.js?v=southstar-registration-v6"></script>
+<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v23"></script>
+<script type="module" src="../assets/js/register/main.js?v=southstar-registration-v7"></script>
 
 <link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-orientation-gate-v17">
 
@@ -102,6 +102,7 @@
 </script>
 <link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=20261228-journey-r3">
 <link rel="stylesheet" href="/assets/css/essential/register-policy-gate.css?v=20261228-register-gate-r1">
+<link rel="stylesheet" href="/assets/css/extensions/registration-plan-lock.css?v=20261228-registration-lock-r1">
 <script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r3"></script>
 <script type="module" src="/assets/js/register/policy-gate.mjs?v=20261228-register-gate-r1"></script>
 </head>
@@ -128,7 +129,7 @@
 <fieldset id="register-fields" disabled>
 <div class="registration-stage" id="registration-plans-step" data-registration-step="plans">
 <div class="plan-step-heading">
-<div><span class="field-label" id="plan-heading">Your membership</span><p>Explore one plan at a time. Use Previous and Next to compare the six monthly memberships, then confirm the plan you want before creating your account.</p></div>
+<div><span class="field-label" id="plan-heading">Your membership</span><p>Explore one plan at a time. Use Previous and Next to compare the five memberships, then confirm the plan you want before creating your account.</p></div>
 
 </div>
 <div class="plan-grid" id="plan-grid" aria-label="Selected monthly membership" aria-live="polite" aria-atomic="true">
@@ -136,11 +137,11 @@
 </div>
 <div class="plan-navigation" aria-label="Membership navigation">
 <button class="plan-nav-button" id="previous-plan" type="button" disabled><span aria-hidden="true">←</span><span>Previous</span></button>
-<span class="plan-position" id="plan-position" aria-live="polite" aria-label="Plan position">01 / 06</span>
+<span class="plan-position" id="plan-position" aria-live="polite" aria-label="Plan position">01 / 05</span>
 <button class="plan-nav-button" id="next-plan" type="button" disabled><span>Next</span><span aria-hidden="true">→</span></button>
 </div>
 <div class="registration-step-actions">
-<p>All prices are shown in Brazilian reais and billed monthly. Payment is authorised on the provider's secure checkout screen.</p>
+<p>Prices are shown in Brazilian reais. Each purchase is a one-time payment; access is not renewed automatically.</p>
 <button class="submit-button continue-plan-button" id="continue-to-account" type="button" disabled><span>Confirm plan</span><span aria-hidden="true">→</span></button>
 </div>
 </div>
@@ -161,7 +162,7 @@
 <div class="preview-note"><span class="preview-status-dot"></span><span>Plan selection is saved for this registration step only. No payment has been made.</span></div>
 </aside>
 <section class="registration-fields" aria-labelledby="account-details-heading">
-<div class="account-fields-heading"><span class="field-label" id="account-details-heading">Create your secure account</span><p>Choose a username and password. You will review your membership once more before the payment provider opens.</p></div>
+<div class="account-fields-heading"><span class="field-label" id="account-details-heading">Create your secure account</span><p>Choose a username and password. You will review your membership once more before the secure Stripe checkout opens.</p></div>
 <label for="register-username">Username</label>
 <input id="register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="50" placeholder="3–50 letters, numbers or . _ -" aria-describedby="register-message">
 <label for="register-password">Password</label>

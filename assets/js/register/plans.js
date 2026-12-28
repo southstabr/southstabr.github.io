@@ -11,11 +11,10 @@ let transitionTimers = [];
 const TRANSITION = Object.freeze({ update: 420, complete: 1450 });
 const PLAN_ART = Object.freeze({
   "essential-monthly": "/assets/plans/essential.svg",
-  "start-monthly": "/assets/plans/start.svg",
-  "professional-monthly": "/assets/plans/professional.svg",
-  "family-essential-monthly": "/assets/plans/family-essential.svg",
+  "plus-monthly": "/assets/plans/start.svg",
+  "premium-monthly": "/assets/plans/professional.svg",
+  "family-premium-monthly": "/assets/plans/family-essential.svg",
   "family-advanced-monthly": "/assets/plans/family-advanced.svg",
-  "family-ultimate-monthly": "/assets/plans/family-ultimate.svg",
 });
 
 const SPACE_POINTS = Object.freeze([
@@ -78,12 +77,17 @@ function renderPreview(plan) {
   elements.previewDescription.textContent = planDescription(plan);
   elements.preview.classList.toggle("is-family-plan", facts.guests > 0);
   elements.preview.classList.toggle("is-individual-plan", facts.guests === 0);
+  elements.preview.classList.toggle("is-locked", plan.is_purchasable !== true);
+  const previewNote = elements.preview.querySelector(".preview-note span:last-child");
+  if (previewNote) previewNote.textContent = plan.is_purchasable === true
+    ? "No payment has been made. Checkout opens after you submit your account details."
+    : "This plan is visible for reference but is locked during the Essential checkout test. Choose Essential to continue.";
   elements.previewFacts.replaceChildren();
   addFact(elements.previewFacts, "TOTAL AREAS", facts.totalAreas);
   if (facts.guests > 0) {
     addFact(elements.previewFacts, "INDIVIDUAL AREAS", facts.individualAreas);
     addFact(elements.previewFacts, "FAMILY-EXCLUSIVE", facts.exclusiveAreas);
-    addFact(elements.previewFacts, "INVITED GUESTS", facts.guests);
+    addFact(elements.previewFacts, "TOTAL PEOPLE", facts.guests + 1);
   }
   const trail = elements.preview.querySelector(".family-energy-trail");
   if (trail) trail.hidden = facts.guests === 0;
@@ -195,8 +199,8 @@ function addPlanFacts(container, plan) {
   const areaLabel = createElement("span", "", " AREAS INCLUDED");
   container.append(areaCount, areaLabel);
   if (facts.guests > 0) {
-    const guests = createElement("strong", "", String(facts.guests));
-    const guestLabel = createElement("span", "", " INVITED GUESTS");
+    const guests = createElement("strong", "", String(facts.guests + 1));
+    const guestLabel = createElement("span", "", " TOTAL PEOPLE");
     container.append(document.createTextNode(" · "), guests, guestLabel);
   }
 }
@@ -244,11 +248,14 @@ function updatePlanCard(article, plan, index, {
   article.dataset.planGroup = group;
   article.classList.toggle("is-family-plan",group === "family");
   article.classList.toggle("is-individual-plan",group === "individual");
-  article.querySelector(".plan-card-state").textContent = group === "family" ? "FAMILY MEMBERSHIP" : ({
+  const purchasable = plan.is_purchasable === true;
+  article.classList.toggle("is-locked", !purchasable);
+  article.setAttribute("aria-label", plan.name + (purchasable ? " — available for purchase" : " — locked during testing"));
+  article.querySelector(".plan-card-state").textContent = !purchasable ? "LOCKED FOR TESTING" : (group === "family" ? "FAMILY MEMBERSHIP" : ({
     essential:"ESSENTIAL MEMBERSHIP",
-    start:"START MEMBERSHIP",
-    professional:"PROFESSIONAL MEMBERSHIP",
-  }[plan.tier_code] || "INDIVIDUAL MEMBERSHIP");
+    plus:"PLUS MEMBERSHIP",
+    premium:"PREMIUM MEMBERSHIP",
+  }[plan.tier_code] || "INDIVIDUAL MEMBERSHIP"));
   article.querySelector(".plan-card-title").textContent = plan.name;
   article.querySelector(".plan-card-price strong").textContent = formatPlanPrice(plan.price_cents);
   article.querySelector(".plan-card-desc").textContent = planDescription(plan);
@@ -257,9 +264,9 @@ function updatePlanCard(article, plan, index, {
   addPlanFacts(meta,plan);
 
   article.querySelector(".plan-group-label").textContent = group === "family" ? "FAMILY" : "INDIVIDUAL";
-  article.querySelector(".plan-signal-label").textContent = group === "family"
+  article.querySelector(".plan-signal-label").textContent = !purchasable ? "NOT AVAILABLE" : (group === "family"
     ? groupRank + (groupRank === 1 ? " STAR" : " STARS")
-    : "SIGNAL " + (SIGNAL_LEVELS[Math.min(groupRank,3)-1] || String(groupRank));
+    : "SIGNAL " + (SIGNAL_LEVELS[Math.min(groupRank,3)-1] || String(groupRank)));
 
   if (ranks) renderRankStars(ranks,group,groupRank,reveal);
   if (signals) renderIndividualSignals(signals,groupRank,reveal,group === "individual");
@@ -268,9 +275,9 @@ function updateNavigationState() {
   const lastIndex = loadedPlans.length - 1;
   elements.previousPlanButton.disabled = isTransitioning || selectedIndex <= 0;
   elements.nextPlanButton.disabled = isTransitioning || selectedIndex < 0 || selectedIndex >= lastIndex;
-  elements.continueButton.disabled = isTransitioning || !selectedPlan;
+  elements.continueButton.disabled = isTransitioning || !selectedPlan || selectedPlan.is_purchasable !== true;
   const position = String(Math.max(0,selectedIndex+1)).padStart(2,"0") + " / " +
-    String(loadedPlans.length || 6).padStart(2,"0");
+    String(loadedPlans.length || 5).padStart(2,"0");
   elements.planPosition.textContent = position;
 }
 
@@ -331,6 +338,10 @@ function continueToAccount() {
     setFormMessage("Choose a monthly plan before continuing.","error");
     return;
   }
+  if (selectedPlan.is_purchasable !== true) {
+    setFormMessage("This plan is not available for purchase during the current test. Choose Essential to continue.","error");
+    return;
+  }
   setRegistrationStep("account");
   setFormMessage("");
 }
@@ -356,13 +367,19 @@ export async function loadPlans() {
     loadedPlans = (Array.isArray(result.plans) ? result.plans : [])
       .filter(plan => plan.is_active && plan.billing_interval === "monthly")
       .sort((a,b) => Number(a.price_cents) - Number(b.price_cents));
-    if (loadedPlans.length !== 6) {
+    if (loadedPlans.length !== 5) {
       throw new Error("The membership catalogue is incomplete. Please try again later.");
+    }
+    const purchasablePlans = loadedPlans.filter(plan => plan.is_purchasable === true);
+    const essential = loadedPlans.find(plan => plan.code === "essential-monthly");
+    if (purchasablePlans.length !== 1 || !essential || essential.is_purchasable !== true ||
+        loadedPlans.some(plan => plan.code !== "essential-monthly" && plan.is_purchasable !== false)) {
+      throw new Error("Only Essential may be purchased during the current checkout test.");
     }
     const uniqueIds = new Set(loadedPlans.map(plan => plan.id));
     const uniqueCodes = new Set(loadedPlans.map(plan => plan.code));
-    if (uniqueIds.size !== 6 || uniqueCodes.size !== 6 ||
-        loadedPlans.some(plan => typeof plan.id !== "string" || !plan.id || !PLAN_ART[plan.code])) {
+    if (uniqueIds.size !== 5 || uniqueCodes.size !== 5 ||
+        loadedPlans.some(plan => typeof plan.id !== "string" || !plan.id || !PLAN_ART[plan.code] || typeof plan.is_purchasable !== "boolean")) {
       throw new Error("The membership catalogue contains an invalid plan record. Please try again later.");
     }
 

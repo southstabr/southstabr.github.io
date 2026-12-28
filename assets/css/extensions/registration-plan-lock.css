@@ -1,0 +1,21 @@
+/* Visible but unavailable plans remain in the comparison carousel. */
+.access-page .register-panel .plan-card.is-locked {
+  border-color: var(--ss-line);
+  background: linear-gradient(145deg, var(--ss-paper), var(--ss-canvas));
+}
+.access-page .register-panel .plan-card.is-locked .plan-art-frame {
+  filter: saturate(.35);
+  opacity: .66;
+}
+.access-page .register-panel .plan-card.is-locked .plan-card-state,
+.access-page .register-panel .plan-card.is-locked .plan-signal-label,
+.access-page .register-panel .plan-card.is-locked .plan-card-title { color: var(--ss-muted); }
+.access-page .registration-preview.is-locked {
+  border-color: var(--ss-line);
+  background: linear-gradient(155deg, var(--ss-paper), var(--ss-canvas));
+}
+.access-page .registration-preview.is-locked .preview-status-dot {
+  background: var(--ss-muted);
+  box-shadow: none;
+}
+.access-page .continue-plan-button:disabled { cursor: not-allowed; opacity: .48; }
