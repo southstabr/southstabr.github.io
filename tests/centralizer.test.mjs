@@ -392,3 +392,10 @@ test("the four product directory entries remain Essential content", async () => 
   assert.equal(tiles.length, 4);
   for (const product of ["Dictionary", "Finance", "Learning", "Games"]) assert.ok(html.includes(product));
 });
+
+
+test("compact directory styling never removes any of the four product cards", async () => {
+  const css = await readFile(new URL("../assets/css/extensions/home-content-theme.css", import.meta.url), "utf8");
+  assert.ok(!css.includes(".product-tile[data-content-priority=\"secondary\"]"));
+  assert.ok(!css.includes(".home-products[data-content-mode=\"compact\"] .product-tile"));
+});
