@@ -286,6 +286,12 @@ test("all four preview product tabs remain in the homepage document", async () =
   }
 });
 
+test("the optional product atmosphere stays inside the measured hero region", async () => {
+  const css = await readFile(new URL("../assets/css/extensions/home-atmosphere.css", import.meta.url), "utf8");
+  assert.ok(css.includes("inset: 22px 0 0"));
+  assert.ok(!css.includes("inset: 22px -5vw 0"));
+});
+
 test("the Centralizer exposes diagnostics only in an explicit audit mode", async () => {
   const engine = await readFile(new URL("../assets/js/centralizer/centralizer.mjs", import.meta.url), "utf8");
   assert.ok(engine.includes('dataset.centralizerAudit === "true"'));
