@@ -56,20 +56,27 @@
 @media(prefers-reduced-motion:reduce){.home-page[data-motion-ready="true"] [data-reveal],.home-page[data-motion-ready="true"] [data-reveal].is-visible{opacity:1;transform:none;transition:none}}
 
 
-/* Essential legal footer: the Centralizer only controls optional copyright visibility. */
-.home-page .footer-copy[hidden] {display:none!important}
+/* Essential legal footer: Essential CSS owns every position and spacing rule. */
+.home-page .footer-copy[hidden] { display:none!important; }
 .home-page .site-footer {
+  min-height:78px;
   display:flex;
   flex-direction:row;
   flex-wrap:wrap;
   align-items:center;
   justify-content:space-between;
   gap:6px clamp(10px,1.5vw,18px);
+  padding:20px clamp(20px,5.2vw,76px) max(20px,env(safe-area-inset-bottom));
+  border-top:1px solid var(--home-line);
 }
-.home-page .footer-copy {
-  flex:0 0 auto;
-  white-space:nowrap;
+.home-page .footer-copy,
+.home-page .footer-link {
+  margin:0;
+  color:var(--home-muted);
+  font:600 12px/1.55 "Manrope","Segoe UI",system-ui,sans-serif;
+  text-decoration:none;
 }
+.home-page .footer-copy { flex:0 0 auto; white-space:nowrap; }
 .home-page .footer-links {
   min-width:0;
   max-width:100%;
@@ -81,11 +88,6 @@
   flex-wrap:wrap;
   gap:6px clamp(12px,2vw,22px);
 }
-.home-page .site-footer[data-copyright-state="hidden"] { justify-content:center; }
-.home-page .site-footer[data-copyright-state="hidden"] .footer-links {
-  margin-inline:auto;
-  justify-content:center;
-}
 .home-page .footer-links a {
   display:inline-flex;
   min-height:36px;
@@ -94,6 +96,12 @@
   padding:4px 0;
   white-space:nowrap;
 }
+.home-page .footer-link:hover { color:var(--home-ink); text-decoration:underline; text-underline-offset:4px; }
+.home-page .site-footer[data-copyright-state="hidden"] { justify-content:center; }
+.home-page .site-footer[data-copyright-state="hidden"] .footer-links {
+  margin-inline:auto;
+  justify-content:center;
+}
 .home-page .footer-links a:focus-visible {
   outline:2px solid var(--home-green);
   outline-offset:4px;
@@ -101,12 +109,14 @@
 }
 @media(max-width:700px) {
   .home-page .site-footer {
+    min-height:0;
     align-items:center;
     flex-direction:row;
     justify-content:space-between;
     gap:6px 10px;
+    padding:16px 16px max(16px,env(safe-area-inset-bottom));
   }
-  .home-page .footer-copy {font-size:10px}
+  .home-page .footer-copy { font-size:11px; }
   .home-page .footer-links {
     width:auto;
     max-width:100%;
