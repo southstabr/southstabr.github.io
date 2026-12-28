@@ -5,10 +5,11 @@ const KEY = "southstar.language.preference.v1";
 const LEGACY_KEY = "spantial.interface-language.v1";
 const THEME_KEY = "southstar.theme.preference.v1";
 const THEME_SOURCE_KEY = "southstar.theme.preference.source.v1";
+const ACCOUNT_OWNER_KEY = "southstar.account.preference-owner.v1";
 const catalogs = Object.create(null);
 const textSources = new WeakMap();
 const attributeSources = new WeakMap();
-let locale = "pt-BR", product = "hub", signedIn = null, syncPending = false;
+let locale = "pt-BR", product = "hub", signedIn = null, signedInUserId = null, syncPending = false;
 let theme = "light", themeSyncPending = false, themeVersion = 0;
 let manualVersion = 0, observer = null, switcher = null, ready = null;
 let languageTransitionLayer = null;
@@ -301,6 +302,14 @@ function persistLocal(next, source) {
     store?.setItem(LEGACY_KEY,next);
   } catch { /* Page-level locale remains active without storage access. */ }
 }
+function readAccountOwner() {
+  try { return localStorageRef()?.getItem(ACCOUNT_OWNER_KEY) || null; } catch { return null; }
+}
+function persistAccountOwner(userId) {
+  if (typeof userId !== "string" || !userId.trim()) return false;
+  try { localStorageRef()?.setItem(ACCOUNT_OWNER_KEY,userId); return true; } catch { return false; }
+}
+
 async function preference(method, next) {
   const options = {method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
   if (method === "PUT") options.body = JSON.stringify({language:next});
@@ -337,7 +346,8 @@ const ACCOUNT_PREFERENCE_MIRROR_KEYS = Object.freeze([
   LEGACY_KEY,
   THEME_KEY,
   THEME_SOURCE_KEY,
-  "southstar.theme.preference.reconciliation.v1"
+  "southstar.theme.preference.reconciliation.v1",
+  ACCOUNT_OWNER_KEY
 ]);
 
 export function clearAccountMirrors(storage = localStorageRef()) {
@@ -380,6 +390,8 @@ async function saveRemoteTheme(){
   try{
     const result=await themePreference("PUT",theme);
     signedIn=result.authenticated===true;
+    if (signedIn && (!result.userId || (signedInUserId && result.userId!==signedInUserId))) throw new Error("The authenticated account changed during preference synchronisation.");
+    if (signedIn) { signedInUserId=result.userId; persistAccountOwner(result.userId); }
     themeSyncPending=false;
     persistLocalTheme(theme,signedIn?"account":"manual");
     return true;
@@ -575,6 +587,8 @@ async function saveRemote() {
   try {
     const result = await preference("PUT",locale);
     signedIn = result.authenticated === true;
+    if (signedIn && (!result.userId || (signedInUserId && result.userId!==signedInUserId))) throw new Error("The authenticated account changed during preference synchronisation.");
+    if (signedIn) { signedInUserId=result.userId; persistAccountOwner(result.userId); }
     syncPending = false;
     persistLocal(locale,signedIn?"account-mirror":"manual");
     return true;
@@ -765,11 +779,14 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
       const results=await Promise.allSettled([preference("GET"),themePreference("GET")]);
       const languageResult=results[0];
       const themeResult=results[1];
+      let accountLocale=null,accountTheme=null,languageUserId=null,themeUserId=null;
+      let accountLanguageError=false,accountThemeError=false,accountIdentityError=false;
 
       if(languageResult.status==="fulfilled"){
         signedIn=languageResult.value.authenticated===true;
         accountChecked=true;
         accountLocale=normaliseLanguage(languageResult.value.language);
+        languageUserId=languageResult.value.userId||null;
       }else{
         accountLanguageError=true;
       }
@@ -777,6 +794,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
         if(themeResult.value.authenticated===true){
           signedIn=true;
           accountTheme=normaliseTheme(themeResult.value.theme);
+          themeUserId=themeResult.value.userId||null;
         }else if(signedIn===null){
           signedIn=false;
         }
@@ -784,20 +802,64 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
         accountThemeError=true;
       }
 
+      if(languageUserId&&themeUserId&&languageUserId!==themeUserId)accountIdentityError=true;
+      const accountUserId=languageUserId||themeUserId;
+      if(signedIn===true&&(!accountUserId||accountIdentityError)){
+        accountIdentityError=true;
+        accountLanguageError=true;
+        accountThemeError=true;
+      }
+
       if(signedIn===false){
-        persistLocal(locale,stored?.source||"detected");
-        persistLocalTheme(theme,cachedTheme? (readLocalThemeSource()||"manual") : "default");
+        signedInUserId=null;
+        if(readAccountOwner()){
+          const keepLanguage=manualVersion!==revisionAtStart;
+          const keepTheme=themeVersion!==themeRevisionAtStart;
+          clearAccountMirrors();
+          locale=keepLanguage?locale:resolveInitialLanguage(null);
+          theme=keepTheme?theme:"light";
+          if(keepLanguage)persistLocal(locale,"manual");
+          if(keepTheme)persistLocalTheme(theme,"manual");
+          applyTheme();
+          apply();
+        }else{
+          persistLocal(locale,stored?.source||"detected");
+          persistLocalTheme(theme,cachedTheme?(readLocalThemeSource()||"manual"):"default");
+        }
         syncPending=false;
         themeSyncPending=false;
+      }else if(signedIn===true&&accountIdentityError){
+        // A response without one stable authenticated user ID cannot safely own
+        // any local preference mirror or authorize a fallback write.
+        signedInUserId=null;
+        accountLanguageError=true;
+        accountThemeError=true;
       }else if(signedIn===true){
-        // Resolve the theme first, so a dashboard without a cached value never
-        // paints the default light surface before the account preference arrives.
+        const previousOwner=readAccountOwner();
+        const ambiguousAccountMirror=!previousOwner&&(
+          stored?.source==="account"||
+          stored?.source==="account-mirror"||
+          readLocalThemeSource()==="account"
+        );
+        const accountChanged=(previousOwner&&previousOwner!==accountUserId)||ambiguousAccountMirror;
+        if(accountChanged){
+          const keepLanguage=manualVersion!==revisionAtStart;
+          const keepTheme=themeVersion!==themeRevisionAtStart;
+          clearAccountMirrors();
+          locale=keepLanguage?locale:resolveInitialLanguage(null);
+          theme=keepTheme?theme:"light";
+          applyTheme();
+          apply();
+        }
+        signedInUserId=accountUserId;
+        persistAccountOwner(accountUserId);
+
         if(themeVersion!==themeRevisionAtStart){
           persistLocalTheme(theme,"manual");
           await saveRemoteTheme();
         }else if(accountTheme){
           if(document.documentElement.hasAttribute("data-theme-pending")){
-            if(cachedTheme && cachedTheme!==accountTheme)recordThemeReconciliation(cachedTheme,accountTheme);
+            if(cachedTheme&&cachedTheme!==accountTheme)recordThemeReconciliation(cachedTheme,accountTheme);
             theme=accountTheme;
             applyTheme();
             const reducedMotion=Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
@@ -825,15 +887,16 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
           persistLocal(locale,"account-mirror");
         }
       }else{
-        // Offline or unavailable session check: preserve the known local values.
+        // Offline or unavailable session check: preserve local values but do not
+        // assign them to an account whose identity could not be verified.
+        signedInUserId=null;
         persistLocal(locale,stored?.source||"detected");
         persistLocalTheme(theme,readLocalThemeSource()||(cachedTheme?"manual":"default"));
       }
       releaseThemeBootstrap();
     }else{
-      // Every other surface uses only local preferences. No account preference
-      // endpoint is queried and no language/theme change is written to the DB.
       signedIn=null;
+      signedInUserId=null;
       persistLocal(locale,stored?.source||"detected");
       persistLocalTheme(theme,readLocalThemeSource()||(cachedTheme?"manual":"default"));
       releaseThemeBootstrap();
