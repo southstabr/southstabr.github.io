@@ -7,13 +7,13 @@ export function createLegalExtensionDefinitions(kind){
     {
       id:"A1",group:"A",priority:92,informationValue:78,legibility:96,
       min:{width:1120,height:620},cost:{width:270,height:420},
-      when:context=>context.deviceClass!=="handheld"&&context.width>=1120&&context.viewportRatio>=1.05,
+      when:context=>context.deviceClass!=="handheld"&&context.interactionMode==="fine"&&context.orientation==="landscape"&&context.width>=1120&&context.viewportRatio>=1.05,
       stylesheet:"/assets/css/extensions/legal-wide-reading.css?v=20261228-editorial-r2"
     },
     {
       id:"A2",group:"A",priority:78,informationValue:70,legibility:94,
       min:{width:720,height:520},cost:{width:180,height:320},
-      when:context=>context.width>=720&&context.height>=520,
+      when:context=>context.width>=720&&context.height>=520&&(context.interactionMode==="coarse"||context.width<1120),
       stylesheet:"/assets/css/extensions/legal-medium-reading.css?v=20261228-editorial-r1"
     },
     {
