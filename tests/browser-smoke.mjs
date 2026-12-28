@@ -1370,8 +1370,9 @@ try {
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),planCodes[index]);
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-id"),planIds[index]);
       assert.equal(await page.locator("#register-plan").inputValue(),planIds[index]);
-      assert.equal(await page.locator(".rank-stars .rank-star").count(),index+1,"Star count matches the selected plan position");
-      assert.equal(await page.locator(".rank-stars").getAttribute("data-star-count"),String(index+1));
+      const expectedStars=planCodes[index].startsWith("family-")?index-2:1;
+      assert.equal(await page.locator(".rank-stars .rank-star").count(),expectedStars,"The individual marker and Family constellation match the selected plan category");
+      assert.equal(await page.locator(".rank-stars").getAttribute("data-star-count"),String(expectedStars));
       assert.equal(await page.locator("#plan-position").textContent(),String(index+1).padStart(2,"0")+" / 06");
       await page.locator(".space-comet").waitFor({state:"detached"});
     }
