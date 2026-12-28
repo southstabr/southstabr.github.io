@@ -28,6 +28,10 @@ export function createCentralizer({
   let animationFrame = 0;
   let currentSelection = { activeIds: [], groupSelections: {}, diagnostics: {} };
   let currentContext = null;
+  let auditMode = false;
+  let currentDiagnostics = {};
+  const suppressedByGeometry = new Map();
+  const validationAttempts = new Map();
 
   const observer = createPresentationObserver({
     region,
@@ -105,6 +109,7 @@ export function createCentralizer({
     const footerInlineGap = Math.max(0, finite(parseFloat(footerStyle?.columnGap)));
     const viewportWidth = finite(root.clientWidth, finite(windowRef.innerWidth));
     const desktopExpansion = calculateDesktopExpansion(viewportWidth, deviceClass);
+    const geometryKey = [width, height, footerWidth, footerHeight].map(value => Math.round(value * 10) / 10).join(":");
 
     return {
       width,
@@ -114,6 +119,8 @@ export function createCentralizer({
       footerLinksWidth,
       footerCopyWidth,
       footerInlineGap,
+      measurements: { B1: { width: footerLinksWidth + footerCopyWidth + footerInlineGap, height: 24, source: "observed-footer-content" } },
+      geometryKey,
       desktopExpansion,
       layoutWidth,
       viewportHeight: availableViewportHeight,
@@ -223,6 +230,15 @@ export function createCentralizer({
 
     currentSelection = selection;
     currentContext = context;
+    currentDiagnostics = selection.diagnostics || {};
+    if (auditMode) {
+      windowRef.console?.groupCollapsed?.("SOUTHSTABR Centralizer evaluation");
+      windowRef.console?.table?.(registry.getGroups().map(group => ({ group: group.id, selected: (selection.groupSelections[group.id] || []).join(", ") || "none", reason: selection.diagnostics?.[group.id]?.reason || "not evaluated" })));
+      windowRef.console?.log?.("Composition", selection.diagnostics?.composition);
+      windowRef.console?.groupEnd?.();
+    }
+    const requestValidationFrame = windowRef.requestAnimationFrame || (callback => windowRef.setTimeout(callback, 16));
+    requestValidationFrame(() => validateRenderedComposition(selection, context));
 
     page.dispatchEvent(new windowRef.CustomEvent("southstar:centralizerchange", {
       detail: {
@@ -234,11 +250,73 @@ export function createCentralizer({
     }));
   }
 
+
+  function validateRenderedComposition(selection, context) {
+    if (!running) return;
+    const issues = [];
+    const active = new Set(selection.activeIds);
+    const footer = page.querySelector(".site-footer");
+    const footerLinks = page.querySelector(".footer-links");
+    const heroCopy = page.querySelector(".hero-copy");
+    const preview = page.querySelector(".preview-wrap");
+    const directory = page.querySelector(".home-products");
+    if (!footerLinks || footerLinks.hidden || !footerLinks.getBoundingClientRect().width) issues.push({ region: "essential-footer", extensionIds: [] });
+    if (!heroCopy || heroCopy.hidden || !heroCopy.getBoundingClientRect().width) issues.push({ region: "essential-hero", extensionIds: [] });
+    if ((!preview || preview.hidden) && (!directory || directory.hidden)) issues.push({ region: "essential-product-content", extensionIds: [...active] });
+    if (region && region.scrollWidth > region.clientWidth + 1) {
+      issues.push({ region: "main-content-overflow", extensionIds: registry.getExtensions().filter(extension => active.has(extension.id) && extension.cost?.region !== "footer" && extension.measureFrom !== "footer").map(extension => extension.id) });
+    }
+    if (footer && footer.scrollWidth > footer.clientWidth + 1) issues.push({ region: "footer-overflow", extensionIds: active.has("B1") ? ["B1"] : [] });
+    for (const extension of registry.getExtensions()) {
+      if (!active.has(extension.id) || !extension.target) continue;
+      const container = extension.measureFrom === "footer" || extension.cost?.region === "footer" ? footer : region;
+      if (!container) continue;
+      for (const element of page.querySelectorAll(extension.target)) {
+        if (element.hidden || windowRef.getComputedStyle(element).display === "none") continue;
+        const bounds = element.getBoundingClientRect();
+        const parentBounds = container.getBoundingClientRect();
+        if (bounds.width && (bounds.left < parentBounds.left - 1 || bounds.right > parentBounds.right + 1)) {
+          issues.push({ region: "extension-outside-container", extensionIds: [extension.id] });
+        }
+      }
+    }
+    const key = context.geometryKey || "unknown";
+    if (!validationAttempts.has(key)) validationAttempts.set(key, 0);
+    if (!issues.length) {
+      page.dataset.centralizerValidation = "passed";
+      return;
+    }
+    page.dataset.centralizerValidation = "issues-found";
+    currentDiagnostics = { ...currentDiagnostics, validation: { status: "issues-found", issues, geometryKey: key } };
+    if (auditMode) windowRef.console?.warn?.("Centralizer composition validation", issues);
+    const implicated = new Set(issues.flatMap(issue => issue.extensionIds || []));
+    const candidates = registry.getExtensions()
+      .filter(extension => active.has(extension.id) && (!implicated.size || implicated.has(extension.id)))
+      .sort((left, right) => finite(left.priority) - finite(right.priority));
+    const attempts = validationAttempts.get(key) || 0;
+    if (candidates.length && attempts < 2) {
+      const suppressed = suppressedByGeometry.get(key) || new Set();
+      if (attempts === 1) candidates.forEach(extension => suppressed.add(extension.id));
+      else suppressed.add(candidates[0].id);
+      suppressedByGeometry.set(key, suppressed);
+      validationAttempts.set(key, attempts + 1);
+      schedule();
+      return;
+    }
+    page.dataset.centralizerValidation = "essential-fallback";
+    currentDiagnostics = { ...currentDiagnostics, validation: { status: "essential-fallback", issues, geometryKey: key, retries: attempts } };
+  }
+
   async function evaluate() {
     if (!running) return;
     const runId = ++generation;
     const context = readContext();
     const unavailable = new Set(disabled);
+    const geometryKey = context.geometryKey;
+    for (const key of [...suppressedByGeometry.keys()]) {
+      if (key !== geometryKey) { suppressedByGeometry.delete(key); validationAttempts.delete(key); }
+    }
+    for (const id of suppressedByGeometry.get(geometryKey) || []) unavailable.add(id);
 
     for (const extension of registry.getExtensions()) {
       if (extension.stylesheet && failedStylesheets.has(extension.stylesheet)) {
@@ -300,6 +378,8 @@ export function createCentralizer({
     if (running) return api;
     running = true;
     page.dataset.centralizerState = "evaluating";
+    auditMode = documentRef.documentElement.dataset.centralizerAudit === "true" || new URLSearchParams(windowRef.location?.search || "").get("centralizerAudit") === "1";
+    if (auditMode) windowRef.__SOUTHSTABR_CENTRALIZER__ = api;
     observer.start();
     schedule();
     return api;
@@ -308,11 +388,6 @@ export function createCentralizer({
   function setExtensionEnabled(id, enabled) {
     const extension = registry.getExtension(id);
     if (!extension) return false;
-
-    const protectedFallback =
-      registry.getGroups().some(group => group.fallbackId === id) ||
-      extension.essentialFallback === true;
-    if (protectedFallback && !enabled) return false;
 
     if (enabled) disabled.delete(id);
     else disabled.add(id);
@@ -328,6 +403,7 @@ export function createCentralizer({
       cancelFrame?.call(windowRef, animationFrame);
     }
     observer.destroy();
+    if (windowRef.__SOUTHSTABR_CENTRALIZER__ === api) delete windowRef.__SOUTHSTABR_CENTRALIZER__;
     scheduled = false;
     page.dataset.centralizerState = "stopped";
   }
@@ -341,8 +417,10 @@ export function createCentralizer({
     getState: () => ({
       activeExtensions: [...currentSelection.activeIds],
       groups: currentSelection.groupSelections,
-      context: currentContext
+      context: currentContext,
+      diagnostics: currentDiagnostics
     }),
+    getDiagnostics: () => currentDiagnostics,
     destroy
   };
   return api;
