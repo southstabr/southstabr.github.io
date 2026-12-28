@@ -47,7 +47,7 @@
   <link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-language-shift-v16">
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <script type="module" src="/assets/js/global-compatibility.js?v=southstar-language-shift-v19"></script>
-  <script type="module" src="/assets/js/dashboard.js?v=southstar-startup-v2"></script>
+  <script type="module" src="/assets/js/dashboard.js?v=southstar-storage-status-v3"></script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
   <link rel="stylesheet" href="/assets/css/system/dashboard.css?v=20261226-theme">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
@@ -90,6 +90,42 @@
           <small id="hero-plan-period">SUBSCRIPTION</small>
         </div>
       </aside>
+    </section>
+
+    <section class="storage-overview" id="data-storage" aria-labelledby="storage-overview-title">
+      <div class="storage-overview-heading">
+        <div>
+          <span class="section-index">DATA / PRIVACY</span>
+          <h2 id="storage-overview-title">Where your information lives</h2>
+        </div>
+        <div class="storage-legend" aria-label="Storage status legend">
+          <span data-storage-legend="complete"><i aria-hidden="true"></i>Complete</span>
+          <span data-storage-legend="partial"><i aria-hidden="true"></i>Partial</span>
+          <span data-storage-legend="local"><i aria-hidden="true"></i>Local only</span>
+        </div>
+      </div>
+      <div class="storage-overview-grid">
+        <article class="storage-item" data-storage-item="account" data-storage-state="partial">
+          <div class="storage-item-top"><i class="storage-state-mark" aria-hidden="true"></i><span id="storage-account-status">Checking</span></div>
+          <h3>Account & membership</h3>
+          <p id="storage-account-detail">Account identity, sessions and access routing across Neon.</p>
+        </article>
+        <article class="storage-item" data-storage-item="finance" data-storage-state="partial">
+          <div class="storage-item-top"><i class="storage-state-mark" aria-hidden="true"></i><span id="storage-finance-status">Not yet verified</span></div>
+          <h3>Finance</h3>
+          <p id="storage-finance-detail">Personal financial records and encrypted backups belong in Cloudflare D1.</p>
+        </article>
+        <article class="storage-item" data-storage-item="preferences" data-storage-state="partial">
+          <div class="storage-item-top"><i class="storage-state-mark" aria-hidden="true"></i><span>Partial</span></div>
+          <h3>Preferences</h3>
+          <p>Account preferences are saved in Neon and mirrored locally for a faster first display.</p>
+        </article>
+        <article class="storage-item" data-storage-item="dictionary" data-storage-state="local">
+          <div class="storage-item-top"><i class="storage-state-mark" aria-hidden="true"></i><span>Local only</span></div>
+          <h3>Personal Dictionary</h3>
+          <p>Shared by accounts in this browser. Export a copy and import it on another browser when needed.</p>
+        </article>
+      </div>
     </section>
 
     <section class="overview-grid" aria-label="Account overview">
@@ -139,10 +175,10 @@
             <span class="system-arrow" aria-hidden="true">↗</span>
           </div>
         </a>
-        <a class="system-card system-moneta" id="moneta-card" href="/moneta/" data-system-code="MONETA">
-          <div class="system-card-top"><span>02 / FINANCE</span><span class="system-status" id="moneta-status">CHECKING ACCESS</span></div>
+        <a class="system-card system-finance" id="finance-card" href="/moneta/" data-system-code="FINANCE">
+          <div class="system-card-top"><span>02 / FINANCE</span><span class="system-status" id="finance-card-status">CHECKING ACCESS</span></div>
           <div class="system-card-bottom">
-            <div><h3>MONETA</h3><p>Your personal finance workspace for clear records and thoughtful planning.</p></div>
+            <div><h3>Finance</h3><p>Your personal finance workspace for clear records and thoughtful planning.</p></div>
             <span class="system-arrow muted" aria-hidden="true">⌁</span>
           </div>
         </a>
