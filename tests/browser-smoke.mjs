@@ -223,7 +223,7 @@ try {
   // Anonymous entry pages remain available, while the selector is mounted on authorised routes.
   {
     const page = await openPage();
-    await page.goto(origin + "/");
+    await page.goto(origin + "/?centralizerAudit=1");
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
