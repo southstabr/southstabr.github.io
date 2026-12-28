@@ -32,7 +32,7 @@ Extension definitions support:
 - `requires`, `requiresAny`, `conflictsWith`, `compatibleWith` and `replaces`.
 - `measureFrom` for a separately measured area such as the footer.
 - `cost.region` and `cost.parent` for regional load accounting and nested enhancements.
-- `stylesheet`, `focusFallback` and an optional `when(context)` predicate.
+- `stylesheet`, `stylesheetRequired`, `focusFallback` and an optional `when(context)` predicate.
 
 All dimensions are CSS pixels. Minimum dimensions, runtime availability and catalogue conditions are hard constraints. Every group includes an explicit empty option. Exclusive groups select at most one extension; non-exclusive groups respect `maxActive`. The evaluator compares complete cross-group combinations and validates dependencies and conflicts after combination generation. A switch margin retains only a still-viable previous composition when its score remains close. Exact score ties are resolved by lower estimated area, then higher legibility, then descending extension identifier as a final deterministic rule.
 
@@ -50,7 +50,7 @@ Groups E through Z are not created because this homepage has no extensions regis
 
 ## Failure handling and stability
 
-Essential markup and CSS are never disabled. Extension targets remain mounted and are toggled with the native `hidden` property, preserving their component state. Extension stylesheets are loaded only when selected. A failed optional stylesheet is marked unavailable for the page session; the Essential product directory remains visible even when both A1 and A2 are unavailable. Failed stylesheets are not retried in a loop.
+Essential markup and CSS are never disabled. Extension targets remain mounted and are toggled with the native `hidden` property, preserving their component state. Extension stylesheets are loaded only when selected. A failed stylesheet is marked unavailable for the page session and is not retried in a loop. A required stylesheet excludes only its own extension; an optional enhancement stylesheet such as A2's may fail while its Essential card markup and CSS remain selectable.
 
 The Centralizer measures the hero region and footer separately. It observes region and footer geometry with `ResizeObserver`, global theme/language/device attributes with `MutationObserver`, viewport events and font readiness. Evaluations are coalesced with animation frames. Selection hysteresis reduces unnecessary switching near a layout boundary.
 
