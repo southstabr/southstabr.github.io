@@ -290,6 +290,9 @@ test("the optional product atmosphere stays inside the measured hero region", as
   const css = await readFile(new URL("../assets/css/extensions/home-atmosphere.css", import.meta.url), "utf8");
   assert.ok(css.includes("inset: 22px 0 0"));
   assert.ok(!css.includes("inset: 22px -5vw 0"));
+  const preview = await readFile(new URL("../assets/css/extensions/home-preview-frame.css", import.meta.url), "utf8");
+  assert.ok(preview.includes("right:0;width:min(680px,100%)"));
+  assert.ok(!preview.includes("right:-18%"));
 });
 
 test("the Centralizer exposes diagnostics only in an explicit audit mode", async () => {
