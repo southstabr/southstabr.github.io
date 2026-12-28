@@ -24,6 +24,18 @@ function isMeSnapshotRequest(path,method) {
   return method === "GET" && String(path).split("?")[0] === "/auth/me";
 }
 
+function publishSessionChange() {
+  try { window.localStorage.setItem("southstar.auth-event.v1",JSON.stringify({at:Date.now()})); } catch {}
+  try {
+    if(typeof BroadcastChannel==="function"){
+      const channel=new BroadcastChannel("southstar-auth");
+      channel.postMessage({type:"session-changed"});
+      channel.close();
+    }
+  } catch {}
+  try { window.dispatchEvent(new CustomEvent("southstar:auth-change")); } catch {}
+}
+
 export async function hubRequest(path, options = {}) {
   const method=String(options.method||"GET").toUpperCase();
   const snapshotRequest=isMeSnapshotRequest(path,method);
@@ -56,10 +68,7 @@ export async function hubRequest(path, options = {}) {
       meSnapshotAt=Date.now();
     }
     if(method!=="GET"||path.startsWith("/preferences/"))clearMeSnapshot();
-    if(method==="POST"&&["/auth/login","/auth/logout"].includes(path)){
-      try { window.localStorage.setItem("southstar.auth-event.v1",JSON.stringify({type:path==="/auth/logout"?"signed-out":"signed-in",at:Date.now()})); } catch {}
-      window.dispatchEvent(new CustomEvent("southstar:auth-change", { detail: { path } }));
-    }
+    if(method==="POST"&&(path==="/auth/login"||path==="/auth/logout"))publishSessionChange();
     return data;
   };
   if(!snapshotRequest)return execute();
