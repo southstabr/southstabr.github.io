@@ -1,5 +1,5 @@
-/* Compact preview: the two essential tabs remain; secondary labels and
-   illustrations are omitted without removing their product panels or data. */
+/* Compact preview: all four product tabs remain available; only secondary
+   labels and decorative illustrations may be omitted. */
 .home-page .preview-window[data-content-mode="compact"] .preview-tabs {
   grid-template-columns:repeat(2,minmax(0,1fr));
 }
@@ -93,7 +93,7 @@
 }
 @supports not (container-type:inline-size) {
   @media(max-width:560px) {
-    .home-page .tile-art[data-content-priority="secondary"],
+    .home-page .tile-art[data-content-priority="secondary"] { display:none; }
     .home-page .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .home-page .product-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
   }
