@@ -498,19 +498,30 @@ jobs:
           if (!healthResponse.ok || health.ok !== true ||
               health.database !== "connected" ||
               health.schema !== "ready" ||
-              health.encryption !== "ready") {
+              health.encryption !== "ready" ||
+              health.tokenVerification !== "ready") {
             throw new Error("Finance D1 is not fully ready: " + JSON.stringify(health));
           }
           const unauthenticated = await fetch(base + "/v1/finance/profile?currency=BRL", { cache: "no-store" });
           if (unauthenticated.status !== 401) {
             throw new Error("Finance data must reject unauthenticated reads; got " + unauthenticated.status);
           }
+          const now = Math.floor(Date.now() / 1000);
+          const jwtHeader = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+          const jwtPayload = Buffer.from(JSON.stringify({
+            iss: "southstabr-hub", aud: "southstabr-finance",
+            sub: "3b241101-e2bb-4255-8caf-4136c566a962",
+            sid: "8a5f1c42-8c77-4e7d-8c4d-7a5b7c2e3f10",
+            scope: "finance:readwrite", iat: now, exp: now + 120,
+            jti: "live-smoke-invalid-signature"
+          })).toString("base64url");
+          const invalidJwt = jwtHeader + "." + jwtPayload + "." + "A".repeat(43);
           const invalidToken = await fetch(base + "/v1/finance/profile?currency=BRL", {
-            headers: { "Authorization": "Bearer " + "A".repeat(64) },
+            headers: { "Authorization": "Bearer " + invalidJwt },
             cache: "no-store"
           });
           if (invalidToken.status !== 401) {
-            throw new Error("Finance Worker could not verify/reject a token through the Neon HUB; got " + invalidToken.status);
+            throw new Error("Finance Worker did not reject a tampered signed token locally; got " + invalidToken.status);
           }
           const allowed = await fetch(base + "/v1/finance/profile?currency=BRL", {
             method: "OPTIONS",
