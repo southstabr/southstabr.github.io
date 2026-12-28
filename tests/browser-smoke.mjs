@@ -1492,6 +1492,8 @@ try {
       const primaryAction = document.querySelector(".hero-actions .button-primary");
       const primaryLabel = primaryAction?.querySelector("span");
       const primaryLabelStyle = primaryLabel ? getComputedStyle(primaryLabel) : null;
+      const primaryLabelRange = primaryLabel ? document.createRange() : null;
+      if(primaryLabelRange)primaryLabelRange.selectNodeContents(primaryLabel);
       return {
         device:document.documentElement.dataset.deviceClass,
         flow:document.documentElement.dataset.layoutFlow,
@@ -1501,7 +1503,7 @@ try {
         directoryVisible:!directory.hidden&&getComputedStyle(directory).display!=="none",
         directoryColumns:getComputedStyle(directoryGrid).gridTemplateColumns.trim().split(/\\s+/).length,
         directoryWidthRatio:rect(directory).width/document.documentElement.clientWidth,
-        primaryActionSingleLine:Boolean(primaryLabel&&primaryLabelStyle.whiteSpace==="nowrap"&&rect(primaryLabel).height<=parseFloat(primaryLabelStyle.lineHeight)+1),
+        primaryActionSingleLine:Boolean(primaryLabel&&primaryLabelStyle.whiteSpace==="nowrap"&&primaryLabelRange.getClientRects().length===1),
         titleFontSize:parseFloat(getComputedStyle(document.querySelector(".hero-copy h1")).fontSize),
         documentWidth:document.documentElement.scrollWidth,
         viewportWidth:document.documentElement.clientWidth
