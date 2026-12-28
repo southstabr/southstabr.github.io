@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   normaliseLanguage,
+  detectLanguage,
   resolveLanguageFromSignals,
   resolveInitialLanguage,
   isLanguageSwitcherRoute,
@@ -20,23 +21,20 @@ test("explicit browser language outranks regional hints", () => {
   assert.equal(resolveLanguageFromSignals({
     browserLanguages:["en-CA","pt-BR"],
     timeZone:"America/Fortaleza",
-    countryCode:"BR"
   }),"en-CA");
   assert.equal(resolveLanguageFromSignals({
     browserLanguages:["es-AR"],
     timeZone:"America/Toronto",
-    countryCode:"CA"
   }),"es-AR");
 });
 
-test("timezone and IP country resolve the locale when browser preferences are unsupported", () => {
+test("browser language and timezone resolve the locale without IP-based country inference", () => {
   assert.equal(resolveLanguageFromSignals({browserLanguages:["fr-FR"],timeZone:"America/Fortaleza"}),"pt-BR");
-  assert.equal(resolveLanguageFromSignals({browserLanguages:["fr-FR"],countryCode:"AR"}),"es-AR");
   assert.equal(resolveLanguageFromSignals({browserLanguages:[],timeZone:"America/Vancouver"}),"en-CA");
 });
 
 test("unsupported or absent signals use the declared Brazilian Portuguese fallback", () => {
-  assert.equal(resolveLanguageFromSignals({browserLanguages:["de-DE"],timeZone:"Europe/Berlin",countryCode:"DE"}),"pt-BR");
+  assert.equal(resolveLanguageFromSignals({browserLanguages:["de-DE"],timeZone:"Europe/Berlin"}),"pt-BR");
   assert.equal(resolveLanguageFromSignals({}),"pt-BR");
 });
 
@@ -99,4 +97,24 @@ test("sign-out cleanup removes only account preference mirrors and preserves pro
 test("sign-out preference cleanup safely handles unavailable storage", () => {
   assert.equal(clearAccountMirrors(null), false);
   assert.equal(clearAccountMirrors({}), false);
+});
+
+
+test("initial language detection does not make IP lookup requests", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestCount = 0;
+  globalThis.fetch = async () => {
+    requestCount += 1;
+    throw new Error("Network access should not be needed for language detection.");
+  };
+  try {
+    const locale = await detectLanguage({
+      navigator: { languages: ["fr-FR"] },
+      Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: "Europe/Berlin" }) }) }
+    });
+    assert.equal(locale, "pt-BR");
+    assert.equal(requestCount, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
