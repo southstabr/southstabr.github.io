@@ -887,36 +887,91 @@ async function me(req, origin) {
   if (!user) return json({error:"unauthorized",message:"Your session is invalid or has expired."},401,origin);
   const sessionHeaders = await refreshUserSession(req,user);
 
-  const access = await pool.query(
-    "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
+  // Fetch the complete dashboard profile in one database round-trip. Identity
+  // remains verified against the account shard before this aggregate executes.
+  const profile = await pool.query(
+    `WITH owner AS (
+       SELECT COALESCE(
+         (SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),
+         $1
+       ) AS user_id
+     ),
+     subscription_row AS (
+       SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,
+         sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,
+         p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,
+         30 AS access_days,'one_time' AS payment_mode,p.family_seats,
+         p.price_cents AS current_plan_price_cents,
+         COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value)
+           FROM public.plan_feature_values f
+           WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,
+         grant_record.grant_type,grant_record.ends_at AS grant_ends_at
+       FROM public.subscriptions sub
+       JOIN public.plans p ON p.id=sub.plan_id
+       LEFT JOIN LATERAL (
+         SELECT grant_type,ends_at
+         FROM public.subscription_grants
+         WHERE subscription_id=sub.id AND revoked_at IS NULL
+           AND starts_at<=NOW() AND ends_at>NOW()
+         ORDER BY created_at DESC LIMIT 1
+       ) grant_record ON TRUE
+       WHERE sub.user_id=(SELECT user_id FROM owner)
+         AND sub.status IN ('active','expired','canceled')
+       ORDER BY sub.created_at DESC LIMIT 1
+     ),
+     active_access AS (
+       SELECT EXISTS(
+         SELECT 1 FROM public.subscriptions sub
+         WHERE sub.user_id=(SELECT user_id FROM owner)
+           AND sub.status='active' AND sub.current_period_end>NOW()
+           AND public.subscription_has_valid_entitlement(sub.id)
+       ) AS active
+     ),
+     systems AS (
+       SELECT s.code,s.name
+       FROM public.subscriptions sub
+       JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id
+       JOIN public.systems s ON s.id=psa.system_id
+       WHERE sub.user_id=(SELECT user_id FROM owner)
+         AND sub.status='active'
+         AND public.subscription_has_valid_entitlement(sub.id)
+         AND sub.current_period_end>NOW() AND s.is_active=TRUE
+       GROUP BY s.code,s.name
+     ),
+     pending_row AS (
+       SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,
+         p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at
+       FROM public.payments pay
+       JOIN public.subscriptions sub ON sub.id=pay.subscription_id
+       JOIN public.plans p ON p.id=sub.plan_id
+       WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review'
+       ORDER BY pay.created_at DESC LIMIT 1
+     ),
+     activity_rows AS (
+       SELECT event_type,entity_type,details,created_at
+       FROM public.audit_log WHERE actor_user_id=$1
+       ORDER BY created_at DESC LIMIT 8
+     )
+     SELECT
+       (SELECT active FROM active_access) AS has_access,
+       (SELECT current_period_end FROM subscription_row) AS valid_until,
+       (SELECT to_jsonb(s) FROM subscription_row s) AS subscription,
+       (SELECT to_jsonb(p) FROM pending_row p) AS pending_checkout,
+       COALESCE((SELECT jsonb_agg(jsonb_build_object('code',code,'name',name) ORDER BY name) FROM systems),'[]'::jsonb) AS systems,
+       COALESCE((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.created_at DESC) FROM activity_rows a),'[]'::jsonb) AS recent_activity`,
     [user.id]
   );
-  const subscription = await pool.query(
-    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,30 AS access_days,'one_time' AS payment_mode,p.family_seats,p.price_cents AS current_plan_price_cents,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
-    [user.id]
-  );
-  const pending = await pool.query(
-    "SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1",
-    [user.id]
-  );
-  const accessCheck = await pool.query(
-    "SELECT EXISTS (SELECT 1 FROM public.subscriptions sub WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS active",
-    [user.id]
-  );
-  const activity = await pool.query(
-    "SELECT event_type,entity_type,details,created_at FROM public.audit_log WHERE actor_user_id=$1 ORDER BY created_at DESC LIMIT 8",
-    [user.id]
-  );
-  const hasAccess = accessCheck.rows[0]?.active===true;
-  const pendingCheckout = pending.rows[0] || null;
-  const accessStatus = hasAccess ? "active" : pendingCheckout ? "payment_pending" : "renewal_due";
+  const row=profile.rows[0]||{};
+  const hasAccess=row.has_access===true;
+  const pendingCheckout=row.pending_checkout||null;
+  const accessStatus=hasAccess?"active":pendingCheckout?"payment_pending":"renewal_due";
   return json({
     user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at,preferredLanguage:user.preferred_language??null,preferredLanguageUpdatedAt:user.preferred_language_updated_at??null,preferredTheme:user.preferred_theme??"light",preferredThemeUpdatedAt:user.preferred_theme_updated_at??null},
-    access:{status:accessStatus,validUntil:hasAccess?subscription.rows[0]?.current_period_end??null:null},
-    subscription:subscription.rows[0] || null,
+    access:{status:accessStatus,validUntil:hasAccess?row.valid_until??null:null},
+    subscription:row.subscription||null,
     pendingCheckout,
-    systems:hasAccess?access.rows:[],
-    recentActivity:activity.rows
+    systems:hasAccess?row.systems||[]:[],
+    recentActivity:row.recent_activity||[]
   },200,origin,sessionHeaders);
 }
 const SUPPORTED_INTERFACE_LANGUAGES = new Set(["pt-BR", "es-AR", "en-CA"]);
