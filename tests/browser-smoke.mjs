@@ -720,7 +720,7 @@ try {
     assert.equal(layout.documentWidth <= layout.viewportWidth + 2, true, "Phone desktop mode has no document-level horizontal overflow");
     assert.ok(layout.sampleCaptionFont >= 11, "Small preview labels keep a readable minimum size");
     assert.equal(layout.heroColumns.trim().split(/\s+/).length, 1, "Phone desktop mode stacks the hero");
-    assert.equal(layout.productColumns.trim().split(/\s+/).length, 1, "Phone desktop mode stacks product tiles");
+    assert.equal(layout.productColumns.trim().split(/\\s+/).length, 1, `Phone desktop mode stacks product tiles: columns=${layout.productColumns}; showcase=${layout.productShowcase}; active=${layout.centralizerActive}; styles=${layout.extensionStyles.join(",")}`);
     await page.close();
   }
 
