@@ -179,6 +179,27 @@ export function createCentralizer({
       }
     }
 
+    // Never leave the homepage without a product destination. If an optional
+    // presentation is hidden by a missing stylesheet or conflicting CSS, restore
+    // the Essential directory and let normal document flow pull the footer up.
+    const previewTarget = page.querySelector(".preview-wrap");
+    const directoryTarget = page.querySelector(".home-products");
+    const isRendered = element => Boolean(
+      element &&
+      !element.hidden &&
+      windowRef.getComputedStyle(element).display !== "none" &&
+      element.getBoundingClientRect().width > 0
+    );
+    if (!isRendered(previewTarget) && !isRendered(directoryTarget) && directoryTarget) {
+      if (previewTarget) previewTarget.hidden = true;
+      directoryTarget.hidden = false;
+      delete directoryTarget.dataset.extensionActive;
+      page.dataset.productShowcase = "directory";
+      page.dataset.centralizerFallback = "essential-directory";
+    } else {
+      delete page.dataset.centralizerFallback;
+    }
+
     const footer = page.querySelector(".site-footer");
 
     page.dataset.centralizerActive = selection.activeIds.join(" ");
