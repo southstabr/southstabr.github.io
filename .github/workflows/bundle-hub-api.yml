@@ -103,7 +103,33 @@ jobs:
           const healthResponse = await fetch(base + "/health");
           if (!healthResponse.ok) throw new Error("HUB health check failed: " + healthResponse.status);
           const health = await healthResponse.json();
-          if (health.ok !== true || health.database !== "connected") throw new Error("HUB database is not connected.");
+          const db=health.databases||{};
+          if (health.ok !== true ||
+              db.accountsA?.state !== "connected" ||
+              db.accountsB?.state !== "connected" ||
+              db.directory?.state !== "connected" ||
+              health.routing?.activeShards !== 2) {
+            throw new Error("HUB account shards or central directory are not ready: " + JSON.stringify({
+              accountsA:db.accountsA?.state,
+              accountsB:db.accountsB?.state,
+              directory:db.directory?.state,
+              activeShards:health.routing?.activeShards
+            }));
+          }
+          console.log("HUB routing verified: ACCOUNTS A, ACCOUNTS B and DIRECTORY are connected; active shards: " + health.routing.activeShards + ".");
+          console.log("Legacy content database diagnostic (host and counts only): " + JSON.stringify(db.legacyContent||{state:"not_reported"}));
+          const financeBase = "https://finance-api.southstabr-api.workers.dev";
+          const financeHealthResponse = await fetch(financeBase + "/health", { cache:"no-store" });
+          if (!financeHealthResponse.ok) throw new Error("Finance Cloudflare Worker health failed: " + financeHealthResponse.status);
+          const financeHealth = await financeHealthResponse.json();
+          if (financeHealth.ok !== true || financeHealth.database !== "connected") {
+            throw new Error("Finance D1 is not connected: " + JSON.stringify(financeHealth));
+          }
+          const privateFinance = await fetch(financeBase + "/v1/finance/profile?currency=BRL", { cache:"no-store" });
+          if (privateFinance.status !== 401) {
+            throw new Error("Finance profile must reject unauthenticated requests; got " + privateFinance.status);
+          }
+          console.log("Finance Worker verified: D1 connected and unauthenticated profile reads rejected.");
           const plansResponse = await fetch(base + "/plans");
           if (!plansResponse.ok) throw new Error("HUB plan catalogue failed: " + plansResponse.status);
           const catalogue = await plansResponse.json();
