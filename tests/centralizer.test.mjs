@@ -322,6 +322,16 @@ test("the footer is measured from its own rendered content without a persistent 
   assert.ok(!html.includes("footer-copy-measure"));
 });
 
+test("the preview header overrides both compact and physical-handheld styles at 360px and below", async () => {
+  const css = await readFile(
+    new URL("../assets/css/extensions/home-layout.css", import.meta.url),
+    "utf8"
+  );
+  assert.ok(css.includes("@media(max-width:360px)"));
+  assert.ok(css.includes("padding-inline:6px"));
+  assert.ok(css.includes('html[data-device-class="handheld"] .home-page .site-header'));
+});
+
 test("the homepage experience imports the separated Centralizer engine", async () => {
   const js = await readFile(
     new URL("../assets/js/system/home-experience.js", import.meta.url),

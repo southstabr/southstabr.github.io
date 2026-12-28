@@ -279,3 +279,31 @@ html[data-device-class="handheld"] .home-page .site-header>.language-switcher-ho
   .home-page .hero-actions .button-primary,
   .home-page .hero-actions .button-text {padding-inline:9px;font-size:11px}
 }
+
+/* Keep the physical phone header inside the narrowest supported viewport. */
+@media(max-width:360px) {
+  .home-page .site-header {
+    gap:4px;
+    padding-inline:6px;
+  }
+  .home-page .brand {
+    gap:7px;
+    font-size:9px;
+  }
+  .home-page .brand img {
+    width:22px;
+    height:22px;
+  }
+  html[data-device-class="handheld"] .home-page .site-header {
+    gap:4px;
+    padding-inline:6px;
+  }
+  html[data-device-class="handheld"] .home-page .brand {
+    gap:7px;
+    font-size:9px;
+  }
+  html[data-device-class="handheld"] .home-page .brand img {
+    width:22px;
+    height:22px;
+  }
+}
