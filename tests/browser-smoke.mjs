@@ -1364,9 +1364,7 @@ try {
   // A blocked location.assign restores the content and gives an explicit retry animation.
   {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
-    await page.addInitScript(()=>{
-      try{Object.defineProperty(Location.prototype,"assign",{configurable:true,writable:true,value(){throw new Error("Simulated navigation failure");}});}catch{}
-    });
+    await page.route("**/terms/",route=>route.fulfill({status:204,contentType:"text/html",body:""}));
     await page.goto(origin+"/");
     await waitForLanguage(page);
     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
