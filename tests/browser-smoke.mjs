@@ -991,7 +991,7 @@ try {
     await page.goBack();
     await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
     await page.goForward();
-    await page.waitForURL("**/terms/");
+    await page.waitForURL("**/terms/",{waitUntil:"commit"});
     await page.goBack();
     await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
     await page.close();
