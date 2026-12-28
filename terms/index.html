@@ -140,8 +140,8 @@
 </section>
 <section id="payments">
 <h2>Checkout, payment confirmation and renewals</h2>
-<p>Online checkout for Essential is provided by Stripe through a Payment Link. The current offer is a one-time R$ 15.00 payment for 30 days of access. Stripe processes payment credentials in its checkout. The Southstabr Core stores the order reference, Checkout Session and Payment Intent references, amount, currency, status and confirmation timestamps needed to reconcile the purchase. Southstabr Core does not store your full card number or card security code.</p>
-<p>Each pending account is tied to its Stripe Checkout Session through a unique client reference. The Southstabr Core verifies the raw signed Stripe webhook, live-mode status, expected Payment Link, BRL currency and exact R$ 15.00 amount before activating the membership. A browser return URL, checkout screenshot or payer message is not proof of payment. If Stripe has not confirmed the payment, access remains pending.</p>
+<p>Online checkout for Essential is provided by Stripe through a Payment Link. The current offer is a one-time R$ 15.00 payment for 30 days of access. Stripe processes payment credentials in its checkout. Southstabr Core stores the order reference, Checkout Session and Payment Intent references, amount, currency, status and confirmation timestamps needed to reconcile the purchase. Southstabr Core does not store your full card number or card security code.</p>
+<p>Each pending account is tied to its Stripe Checkout Session through a unique client reference. Southstabr Core verifies the raw signed Stripe webhook, live-mode status, expected Payment Link, BRL currency and exact R$ 15.00 amount before activating the membership. A browser return URL, checkout screenshot or payer message is not proof of payment. If Stripe has not confirmed the payment, access remains pending.</p>
 <p>Essential access lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends. The checkout does not authorise recurring charges or automatic renewal. The monthly catalogue interval describes a 30-day membership period, not a recurring card debit.</p>
 <p>If a payment is pending, do not pay again until the existing checkout has been checked. A second paid Checkout Session tied to the same order is held for manual review and does not create a second access period.</p>
 <p>Refunds, cancellation and withdrawal rights depend on the transaction and mandatory Brazilian law, including consumer rules that may apply to distance purchases. These Terms do not replace those rights. Keep the provider receipt and order reference if you need to ask about a charge.</p>
@@ -186,7 +186,7 @@
 <section id="changes">
 <h2>Changes to the service or these Terms</h2>
 <p>We may change a feature, plan catalogue or these Terms to reflect product development, security needs, operational changes or legal requirements. We will identify the new version and effective date. Where a material change requires renewed acceptance, Southstabr Core should request that acceptance before the changed terms apply to the affected use.</p>
-<p>The Southstabr Core stores the version accepted at registration. Updating this page does not rewrite the earlier acceptance record or prove that a user accepted a later version.</p>
+<p>Southstabr Core stores the version accepted at registration. Updating this page does not rewrite the earlier acceptance record or prove that a user accepted a later version.</p>
 </section>
 <section id="law">
 <h2>Brazilian law and consumer rights</h2>
