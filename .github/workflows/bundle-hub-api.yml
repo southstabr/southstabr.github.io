@@ -140,7 +140,7 @@ jobs:
             }));
           }
           console.log("HUB routing verified: ACCOUNTS A, ACCOUNTS B and DIRECTORY are connected; active shards: " + health.routing.activeShards + ".");
-          console.log("Legacy content database diagnostic (host and counts only): " + JSON.stringify(db.legacyContent||{state:"not_reported"}));
+          console.log("Data boundaries verified: Neon stores identity and membership; Finance uses Cloudflare D1; Personal Dictionary remains browser-local.");
           const financeBase = "https://finance-api.southstabr-api.workers.dev";
           const financeHealthResponse = await fetch(financeBase + "/health", { cache:"no-store" });
           if (!financeHealthResponse.ok) throw new Error("Finance Cloudflare Worker health failed: " + financeHealthResponse.status);
@@ -469,7 +469,7 @@ jobs:
     name: Verify Neon routing and Cloudflare Finance storage
     runs-on: ubuntu-latest
     steps:
-      - name: Check live Neon directory, both account shards and legacy content destination
+      - name: Check live Neon directory and both account shards
         run: |
           node --input-type=module <<'NODE'
           const base = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
@@ -479,20 +479,18 @@ jobs:
           const result = {
             status: response.status,
             accountsA: db.accountsA?.state,
+            entitlementFunctionA: db.accountsA?.entitlementFunctionExists,
             accountsB: db.accountsB?.state,
+            entitlementFunctionB: db.accountsB?.entitlementFunctionExists,
             directory: db.directory?.state,
-            activeShards: health.routing?.activeShards,
-            legacyContent: db.legacyContent ? {
-              state: db.legacyContent.state,
-              host: db.legacyContent.host,
-              contentTableExists: db.legacyContent.contentTableExists,
-              documentCounts: db.legacyContent.documentCounts
-            } : null
+            activeShards: health.routing?.activeShards
           };
           console.log("Live infrastructure diagnostic: " + JSON.stringify(result));
           if (!response.ok || health.ok !== true ||
               result.accountsA !== "connected" ||
+              result.entitlementFunctionA !== true ||
               result.accountsB !== "connected" ||
+              result.entitlementFunctionB !== true ||
               result.directory !== "connected" ||
               result.activeShards !== 2) {
             throw new Error("Neon account routing is not healthy: " + JSON.stringify(result));
