@@ -67,7 +67,7 @@ function updateAdaptiveProfile() {
   // the physical screen's tall aspect ratio as independent phone evidence.
   // The density-adjusted check also covers browsers exposing screen dimensions
   // in device pixels instead of CSS pixels.
-  const phoneGeometry = touch && screenAspectRatio >= 1.65 &&
+  const phoneGeometry = touch && screenAspectRatio >= 1.75 &&
     (shortEdge <= 900 || shortEdge / pixelRatio <= 600);
   const handheld = phoneUserAgent || (touch && shortEdge < 600) || phoneGeometry;
   const tabletPlatform = !handheld && (
