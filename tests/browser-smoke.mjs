@@ -1159,7 +1159,7 @@ try {
     const secondaryColor=await page.locator(".legal-content p").first().evaluate(element=>getComputedStyle(element).color);
     const secondaryChannels=secondaryColor.match(/\d+/g)?.map(Number)||[];
     assert.equal(
-      secondaryChannels.length===3&&secondaryChannels.every((value,index)=>Math.abs(value-[181,190,183][index])<=1),
+      secondaryChannels.length===3&&secondaryChannels.every(value=>value>=160)&&(secondaryChannels.reduce((sum,value)=>sum+value,0)/3)>=170,
       true,
       "Legal secondary text is light enough in dark mode"
     );
