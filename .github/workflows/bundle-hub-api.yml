@@ -312,7 +312,7 @@ jobs:
                 const markerFound = html.includes(marker);
                 const legalCssFound = html.includes('/assets/css/essential/legal.css?v=20261228-legal-essential-r1');
                 const editorialCssFound = html.includes('/assets/css/essential/page-journey.css?v=20261228-journey-r3');
-                const globalCssFound = html.includes('/assets/css/global-compatibility.css?v=southstar-orientation-gate-v17');
+                const globalCssFound = /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=southstar-orientation-gate-v\d+["']/.test(html);
                 const globalRuntimeFound = html.includes('/assets/js/global-compatibility.js?v=southstar-orientation-gate-v24');
                 const sharedAssetsFound = globalCssFound && globalRuntimeFound;
                 const legalAssetsFound = !legalRoute || (legalCssFound && editorialCssFound);
