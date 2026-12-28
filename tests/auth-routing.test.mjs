@@ -37,6 +37,20 @@ test("recognises only a real profile response as an authenticated session", () =
   assert.equal(hasAuthenticatedProfile({}), false);
 });
 
+test("local development previews do not call the remote session endpoint", async () => {
+  let calls=0;
+  const root={dataset:{authRoutePending:"true"}};
+  const result=await guardPublicRoute({
+    pathname:"/",hostname:"127.0.0.1",
+    request:async()=>{calls+=1;throw new Error("must not call HUB in local preview");},
+    documentElement:root
+  });
+  assert.equal(result,"local-preview");
+  assert.equal(calls,0);
+  assert.equal(root.dataset.authRouteStatus,"local-preview");
+  assert.equal("authRoutePending" in root.dataset,false);
+});
+
 test("redirects authenticated visitors only after the session endpoint confirms them", async () => {
   const root = { dataset: { authRoutePending: "true" } };
   const destinations = [];
