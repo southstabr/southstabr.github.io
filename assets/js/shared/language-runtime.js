@@ -222,10 +222,6 @@ function timezoneSignal(zone) {
   ]);
   return canadaZones.has(zone) ? "en-CA" : null;
 }
-function countrySignal(code) {
-  return ({BR:"pt-BR",AR:"es-AR",CA:"en-CA"})[String(code || "").toUpperCase()] || null;
-}
-
 export function resolveLanguageFromSignals(signals = {}) {
   const scores = {"pt-BR":0,"es-AR":0,"en-CA":0};
   const browser = Array.isArray(signals.browserLanguages) ? signals.browserLanguages : [signals.browserLanguage].filter(Boolean);
@@ -236,9 +232,7 @@ export function resolveLanguageFromSignals(signals = {}) {
     scores[mapped] += Math.max(60, 180 - index * 70);
   });
   const zone = timezoneSignal(String(signals.timeZone || ""));
-  const country = countrySignal(signals.countryCode);
   if (zone) scores[zone] += 30;
-  if (country) scores[country] += 20;
   const ranked = LOCALES.map((key, order) => ({key, score:scores[key], order}))
     .sort((a,b) => b.score-a.score || a.order-b.order);
   return ranked[0].score > 0 ? ranked[0].key : "pt-BR";
@@ -277,47 +271,12 @@ export function resolveInitialLanguage(storedLocale, environment = globalThis) {
   return resolveLanguageFromSignals({browserLanguages, timeZone});
 }
 
-async function countryLookup() {
-  const providers = [
-    async signal => {
-      const r = await fetch("https://ipwho.is/?fields=success,country_code",{signal,cache:"no-store"});
-      if (!r.ok) throw new Error("IP region unavailable");
-      const d = await r.json();
-      if (d.success !== true) throw new Error("IP region unavailable");
-      return d.country_code;
-    },
-    async signal => {
-      const r = await fetch("https://ipapi.co/json/",{signal,cache:"no-store"});
-      if (!r.ok) throw new Error("IP fallback unavailable");
-      const d = await r.json();
-      if (d.error) throw new Error("IP fallback unavailable");
-      return d.country_code;
-    }
-  ];
-  for (const request of providers) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1800);
-    try {
-      const result = String(await request(controller.signal) || "").toUpperCase();
-      if (/^[A-Z]{2}$/.test(result)) return result;
-    } catch { /* Sequential failover; no duplicate parallel requests. */ }
-    finally { clearTimeout(timer); }
-  }
-  return "";
-}
-
 export async function detectLanguage(environment = globalThis) {
   const nav = environment.navigator || {};
   const browserLanguages = Array.isArray(nav.languages) && nav.languages.length ? nav.languages : [nav.language || ""];
   let timeZone = "";
   try { timeZone = environment.Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
-  const hasBrowserPreference = browserLanguages.some((value) => normaliseLanguage(value));
-  const hasRegionalTimezone = Boolean(timezoneSignal(timeZone));
-  let countryCode = "";
-  if (!hasBrowserPreference && !hasRegionalTimezone) {
-    try { countryCode = await countryLookup(); } catch {}
-  }
-  return resolveLanguageFromSignals({browserLanguages,timeZone,countryCode});
+  return resolveLanguageFromSignals({browserLanguages,timeZone});
 }
 
 function localStorageRef() { try { return globalThis.localStorage; } catch { return null; } }
