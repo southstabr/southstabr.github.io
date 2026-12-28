@@ -318,7 +318,10 @@ function persistAccountOwner(userId) {
 
 async function preference(method, next) {
   const options = {method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
-  if (method === "PUT") options.body = JSON.stringify({language:next});
+  if (method === "PUT") {
+    if (!signedInUserId) throw new Error("The signed-in account could not be verified for this preference write.");
+    options.body = JSON.stringify({language:next,expectedUserId:signedInUserId});
+  }
   let response;
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),2400);
@@ -375,7 +378,10 @@ function applyTheme(){
 }
 async function themePreference(method,next){
   const options={method,credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"}};
-  if(method==="PUT")options.body=JSON.stringify({theme:next});
+  if(method==="PUT") {
+    if(!signedInUserId)throw new Error("The signed-in account could not be verified for this preference write.");
+    options.body=JSON.stringify({theme:next,expectedUserId:signedInUserId});
+  }
   let response;
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),2400);
