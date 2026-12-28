@@ -1029,6 +1029,7 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, expectedHeading);
     await page.waitForFunction(expected => document.title === expected, expectedTitle);
+    await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
     const sourceLead = path === "/terms/"
       ? "A practical agreement explaining account creation, product status, membership access, checkout, content, restrictions and the rights that remain protected under Brazilian law. Read it before registering or paying."
       : "A plain-language account of the personal data used by SOUTHSTABR, the providers involved, the controls available to you and the items the operator has not yet completed.";
@@ -1036,6 +1037,7 @@ try {
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
+    await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
     assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy updates when the locale changes again");
     assert.deepEqual(page.preferenceCalls,[],"Legal pages use local preferences and never call the account preference endpoints");
