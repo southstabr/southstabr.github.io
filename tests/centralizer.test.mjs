@@ -189,12 +189,16 @@ test("the registry accepts only explicitly declared A-Z groups and matching exte
   assert.throws(() => registry.registerGroup("product-showcase"), /uppercase letter/);
   registry.registerGroup("A", { exclusive: true, fallbackId: "A2" });
   assert.equal(registry.getGroups().length, 1);
+  assert.equal(registry.getGroup("A").extensionCount, 0);
+  assert.equal(registry.getExtensionCount("B"), null);
   assert.throws(
     () => registry.registerExtension({ id: "B1", group: "B" }),
     /Register group B/
   );
   registry.registerExtension({ id: "A2", group: "A", essentialFallback: true });
   assert.deepEqual(registry.getExtensions().map(item => item.id), ["A2"]);
+  assert.equal(registry.getGroup("A").extensionCount, 1);
+  assert.equal(registry.getExtensionCount("A"), 1);
   assert.throws(
     () => registry.registerExtension({ id: "A2", group: "A" }),
     /Duplicate extension/

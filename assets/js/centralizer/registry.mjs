@@ -22,12 +22,25 @@ export function createRegistry() {
     return api;
   }
 
+  function describeGroup(group) {
+    return {
+      ...group,
+      extensionCount: [...extensions.values()].filter(item => item.group === group.id).length
+    };
+  }
+
   const api = {
     registerGroup,
     registerExtension,
-    getGroups: () => [...groups.values()],
+    getGroups: () => [...groups.values()].map(describeGroup),
     getExtensions: () => [...extensions.values()],
-    getGroup: id => groups.get(id) || null,
+    getGroup: id => {
+      const group = groups.get(id);
+      return group ? describeGroup(group) : null;
+    },
+    getExtensionCount: id => groups.has(id)
+      ? [...extensions.values()].filter(item => item.group === id).length
+      : null,
     getExtension: id => extensions.get(id) || null,
     hasGroup: id => groups.has(id),
     hasExtension: id => extensions.has(id)
