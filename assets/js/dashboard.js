@@ -82,10 +82,65 @@ function configureSystem(cardId,statusId,systemCode,path,allowed){
   window.location.assign(path);
  });
 }
+async function renderStorageOverview(profile){
+ const setState=(name,state,status,detail)=>{
+  const item=document.querySelector('[data-storage-item="'+name+'"]');
+  const statusNode=document.querySelector("#storage-"+name+"-status");
+  const detailNode=document.querySelector("#storage-"+name+"-detail");
+  if(item)item.dataset.storageState=state;
+  if(statusNode)statusNode.textContent=status;
+  if(detailNode)detailNode.textContent=detail;
+ };
+ setState("account","partial","Checking","Account identity, sessions and access routing across Neon.");
+ try{
+  const health=await api("/health");
+  const db=health.databases||{};
+  const complete=health.ok===true&&db.accountsA?.state==="connected"&&db.accountsB?.state==="connected"&&db.directory?.state==="connected"&&db.directory?.activeShards===2;
+  setState(
+   "account",
+   complete?"complete":"partial",
+   complete?"Complete":"Partially verified",
+   complete?"Account identity, sessions and routing are available across Neon A, Neon B and DIRECTORY.":"The account session is working, but the complete A/B and DIRECTORY route has not yet been confirmed."
+  );
+ }catch{
+  setState("account","partial","Not fully verified","The current session is available, but the account-shard health check could not confirm every database.");
+ }
+ try{
+  const token=await api("/finance/token",{method:"POST",body:"{}"});
+  if(!token?.token)throw new Error("Finance access token was not returned.");
+  const currencies=["BRL","CAD","USD"];
+  const results=await Promise.all(currencies.map(async currency=>{
+   const response=await fetch("https://finance-api.southstabr-api.workers.dev/v1/finance/status?currency="+currency,{
+    method:"GET",
+    headers:{Authorization:"Bearer "+token.token,"Cache-Control":"no-store"},
+    cache:"no-store",
+    credentials:"omit"
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.message||data.error||"Finance storage could not be verified.");
+   return {currency,...data};
+  }));
+  const saved=results.filter(item=>item.saved);
+  const records=saved.reduce((sum,item)=>sum+(Number(item.recordCount)||0),0);
+  const backups=saved.reduce((sum,item)=>sum+(item.lastBackup?1:0),0);
+  if(saved.length){
+   setState("finance","complete","Complete",
+    records+" financial records saved in encrypted Cloudflare D1 across "+saved.length+" currency profile(s). "+backups+" profile(s) have a recorded backup."
+   );
+  }else{
+   setState("finance","partial","Ready, no records yet","Cloudflare D1 is reachable for this account, but no Finance profile has been committed yet.");
+  }
+ }catch(error){
+  const noAccess=error.status===403;
+  setState("finance","partial",noAccess?"Not included in this plan":"Not yet verified",
+   noAccess?"This account does not currently have Finance access. No financial records are being written to Neon.":"Cloudflare D1 storage could not be confirmed. Finance must not treat a local copy as a completed cloud save."
+  );
+ }
+}
 function renderSystems(profile){
  const allowed=new Set((profile.systems||[]).map(system=>system.code));
  configureSystem("#dictionary-card","#dictionary-status","DICTIONARY","/dictionary/",allowed);
- configureSystem("#moneta-card","#moneta-status","MONETA","/moneta/",allowed);
+ configureSystem("#finance-card","#finance-card-status","FINANCE","/moneta/",allowed);
 }
 let membershipCheckRunning=false;
 async function recheckMembership(){
@@ -120,7 +175,7 @@ async function initialiseDashboard(){
   document.querySelector("#header-username").textContent=username.toUpperCase();
   document.querySelector("#account-state").textContent="ACCOUNT CONNECTED";
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
-  renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);
+  renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);
   window.setInterval(recheckMembership,60000);
   window.addEventListener("focus",recheckMembership);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void recheckMembership();});
