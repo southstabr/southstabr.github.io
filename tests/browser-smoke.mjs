@@ -1343,6 +1343,7 @@ try {
     // Browser Back and Forward must recover a document kept in the back-forward cache.
     await page.goBack();
     await page.waitForURL("**/",{timeout:8000});
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".home-page>main")).animationName==="journey-content-restore",null,{timeout:4000});
     await page.waitForFunction(()=> {
       const main=document.querySelector(".home-page>main");
       return main&&document.documentElement.dataset.journeyLeaving!=="true"&&!document.body.hasAttribute("aria-busy")&&getComputedStyle(main).opacity==="1";
@@ -1350,6 +1351,7 @@ try {
     assert.equal(await page.locator(".home-page>main").isVisible(),true,"Back restores the homepage interface instead of a blank theme-coloured page");
     await page.goForward();
     await page.waitForURL("**/terms/",{timeout:8000});
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".legal-page>main")).animationName==="journey-content-restore",null,{timeout:4000});
     await page.waitForFunction(()=> {
       const main=document.querySelector(".legal-page>main");
       return main&&document.documentElement.dataset.journeyLeaving!=="true"&&!document.body.hasAttribute("aria-busy")&&getComputedStyle(main).opacity==="1";

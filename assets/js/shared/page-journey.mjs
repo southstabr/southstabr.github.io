@@ -11,16 +11,20 @@ const phone=()=>root.dataset.deviceClass==="handheld"||window.matchMedia?.("(max
 const navigationType=()=>performance.getEntriesByType?.("navigation")?.[0]?.type||"";
 const markerKey="southstabr.page-journey.v1";
 
-if(root.dataset.journeyRestoring==="true"){
- let initialRestoreTimer=0;
- const finishInitialRestore=()=>{clearTimeout(initialRestoreTimer);delete root.dataset.journeyRestoring;};
- initialRestoreTimer=setTimeout(finishInitialRestore,reduced?0:700);
+let revealCleanupTimer=0;
+function scheduleRevealCleanup(){
+ clearTimeout(revealCleanupTimer);
+ revealCleanupTimer=setTimeout(()=>{
+  delete root.dataset.journeyRestoring;
+  delete root.dataset.journeyArrival;
+ },reduced?0:700);
 }
+if(root.dataset.journeyRestoring==="true"||root.dataset.journeyArrival==="true")scheduleRevealCleanup();
 
 if(next&&phone()&&body){
  const HOLD_DURATION=6000,ACTIVATION_DISTANCE=14;
  let startY=0,progress=0,tracking=false,navigating=false,left=false,pullStartedAt=0;
- let hideTimer=0,restoreTimer=0,navigationTimer=0,navigationWatchdog=0,progressFrame=0;
+ let hideTimer=0,navigationTimer=0,navigationWatchdog=0,progressFrame=0;
  let indicator=null,copy=null,arrow=null;
 
  const bottom=()=>window.scrollY+window.innerHeight>=Math.max(document.documentElement.scrollHeight,body.scrollHeight)-5;
@@ -99,7 +103,7 @@ if(next&&phone()&&body){
   requestAnimationFrame(()=>indicator?.classList.add("is-visible"));
   hideLater(2400);
  }
- function restoreContent({failed=false,animate=true}={}){
+ function restoreContent({failed=false,animate=true,forceAnimation=false}={}){
   const wasLeaving=root.dataset.journeyLeaving==="true"||navigating||left;
   stopNavigationTimers();
   stopProgress();
@@ -107,13 +111,10 @@ if(next&&phone()&&body){
   clearMarker();
   delete root.dataset.journeyLeaving;
   body.removeAttribute("aria-busy");
-  clearTimeout(restoreTimer);
-  if(animate&&wasLeaving){
-   root.dataset.journeyRestoring="true";
-   restoreTimer=setTimeout(()=>delete root.dataset.journeyRestoring,reduced?0:700);
-  }else if(!animate){
-   delete root.dataset.journeyRestoring;
-  }
+  delete root.dataset.journeyArrival;
+  delete root.dataset.journeyRestoring;
+  if(animate&&(wasLeaving||forceAnimation))root.dataset.journeyRestoring="true";
+  scheduleRevealCleanup();
   resetPull();
   if(failed)showFailure();
   else if(indicator){
@@ -137,7 +138,7 @@ if(next&&phone()&&body){
  function handlePageShow(event){
   const cameFromHistory=event?.persisted===true||navigationType()==="back_forward";
   if(left||root.dataset.journeyLeaving==="true"||cameFromHistory){
-   restoreContent({animate:true,failed:false});
+   restoreContent({animate:true,failed:false,forceAnimation:cameFromHistory});
   }else if(body.hasAttribute("aria-busy")){
    body.removeAttribute("aria-busy");
   }
@@ -210,7 +211,7 @@ if(next&&phone()&&body){
  window.addEventListener("pagehide",markPageHidden,{capture:true});
  window.addEventListener("pageshow",handlePageShow,{capture:true});
  window.addEventListener("popstate",()=>{
-  if(root.dataset.journeyLeaving==="true"||body.hasAttribute("aria-busy"))restoreContent({animate:true,failed:false});
+  if(root.dataset.journeyLeaving==="true"||body.hasAttribute("aria-busy"))restoreContent({animate:true,failed:false,forceAnimation:true});
  });
  window.addEventListener("focus",()=>{
   if(document.visibilityState==="visible"&&navigating&&!left){
@@ -221,5 +222,5 @@ if(next&&phone()&&body){
    },900);
   }
  });
- if(navigationType()==="back_forward")restoreContent({animate:true,failed:false});
+ if(navigationType()==="back_forward")restoreContent({animate:true,failed:false,forceAnimation:true});
 }
