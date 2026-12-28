@@ -55,7 +55,7 @@ The Centralizer measures the hero region and footer separately. It observes regi
 
 ## Footer hierarchy
 
-Privacy Notice and Terms of Service are Essential links. B1 is the optional copyright. The Centralizer compares the footer's inner width with single-line measurements of the current translated legal links and copyright, plus the footer's actual inline gap. If all three cannot fit on one row, B1 stays hidden. It writes `data-copyright-state="visible"` or `data-copyright-state="hidden"` on the footer. Essential CSS uses that explicit state to keep the links right-aligned beside the copyright, or centred as a group when the copyright is absent. The legal links may wrap onto separate lines without clipping or losing access. A later resize or language change can reactivate B1.
+Privacy Notice and Terms of Service are Essential links. B1 is the optional copyright. The Centralizer compares the footer's inner width with single-line measurements of the current translated legal links and copyright, plus the footer's actual inline gap and a 20px measurement safety margin. If all three cannot fit on one row with that margin, B1 stays hidden. It writes `data-copyright-state="visible"` or `data-copyright-state="hidden"` on the footer. Essential CSS uses that explicit state to keep the links right-aligned beside the copyright, or centred as a group when the copyright is absent. The legal links may wrap onto separate lines without clipping or losing access. A later resize or language change can reactivate B1.
 
 ## Desktop expansion
 
