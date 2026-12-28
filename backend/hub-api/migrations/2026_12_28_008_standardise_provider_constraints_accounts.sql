@@ -1,22 +1,10 @@
 BEGIN;
 
-DO $$
-DECLARE item record;
-BEGIN
-  FOR item IN
-    SELECT c.conrelid::regclass AS table_name, c.conname
-    FROM pg_constraint c
-    WHERE c.contype = 'c'
-      AND c.conrelid IN ('public.payments'::regclass, 'public.payment_events'::regclass)
-      AND pg_get_constraintdef(c.oid) ILIKE '%provider%'
-  LOOP
-    IF item.table_name = 'payments'::regclass AND item.conname <> 'payments_provider_stripe_only' THEN
-      EXECUTE format('ALTER TABLE public.payments RENAME CONSTRAINT %I TO payments_provider_stripe_only', item.conname);
-    ELSIF item.table_name = 'payment_events'::regclass AND item.conname <> 'payment_events_provider_stripe_only' THEN
-      EXECUTE format('ALTER TABLE public.payment_events RENAME CONSTRAINT %I TO payment_events_provider_stripe_only', item.conname);
-    END IF;
-  END LOOP;
-END $$;
+ALTER TABLE public.payments DROP CONSTRAINT IF EXISTS payments_provider_stripe_only;
+ALTER TABLE public.payments ADD CONSTRAINT payments_provider_stripe_only CHECK (provider = 'stripe') NOT VALID;
+
+ALTER TABLE public.payment_events DROP CONSTRAINT IF EXISTS payment_events_provider_stripe_only;
+ALTER TABLE public.payment_events ADD CONSTRAINT payment_events_provider_stripe_only CHECK (provider = 'stripe') NOT VALID;
 
 UPDATE public.schema_migrations
 SET description = 'Restrict new account payment and webhook records to Stripe while preserving historical rows.'
