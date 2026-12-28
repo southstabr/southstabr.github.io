@@ -2385,6 +2385,13 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "exclusive entry was also removed; shared entries were kept.": "o verbete exclusivo também foi removido; os verbetes compartilhados foram mantidos.",
       "exclusive entries were also removed; shared entries were kept.": "os verbetes exclusivos também foram removidos; os verbetes compartilhados foram mantidos.",
       "An unexpected error occurred in this area.": "Ocorreu um erro inesperado nesta área.",
+      "{count} word belongs only to this dictionary and will also be deleted.": "{count} palavra exclusiva pertence somente a este dicionário e também será excluída.",
+      "{count} words belong only to this dictionary and will also be deleted.": "{count} palavras exclusivas pertencem somente a este dicionário e também serão excluídas.",
+      "{count} shared word will remain in your other dictionaries.": "{count} palavra compartilhada permanecerá nos seus outros dicionários.",
+      "{count} shared words will remain in your other dictionaries.": "{count} palavras compartilhadas permanecerão nos seus outros dicionários.",
+      "The file {filename} contains {entries} entries and {dictionaries} dictionaries. Your current data will be replaced.": "O arquivo {filename} contém {entries} verbetes e {dictionaries} dicionários. Seus dados atuais serão substituídos.",
+      "verified": "verificado",
+      "failed.": "falhou.",
 
     },
     "es-AR": {
@@ -3014,6 +3021,13 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "exclusive entry was also removed; shared entries were kept.": "también se eliminó la entrada exclusiva; las entradas compartidas se conservaron.",
       "exclusive entries were also removed; shared entries were kept.": "también se eliminaron las entradas exclusivas; las entradas compartidas se conservaron.",
       "An unexpected error occurred in this area.": "Ocurrió un error inesperado en esta sección.",
+      "{count} word belongs only to this dictionary and will also be deleted.": "{count} palabra exclusiva pertenece solo a este diccionario y también se eliminará.",
+      "{count} words belong only to this dictionary and will also be deleted.": "{count} palabras exclusivas pertenecen solo a este diccionario y también se eliminarán.",
+      "{count} shared word will remain in your other dictionaries.": "{count} palabra compartida permanecerá en tus otros diccionarios.",
+      "{count} shared words will remain in your other dictionaries.": "{count} palabras compartidas permanecerán en tus otros diccionarios.",
+      "The file {filename} contains {entries} entries and {dictionaries} dictionaries. Your current data will be replaced.": "El archivo {filename} contiene {entries} entradas y {dictionaries} diccionarios. Tus datos actuales serán reemplazados.",
+      "verified": "verificado",
+      "failed.": "falló.",
 
     }
   },
