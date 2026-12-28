@@ -376,7 +376,7 @@ test("the homepage experience imports the separated Centralizer engine", async (
 
 test("Essential footer centres both legal links when the optional copyright is absent", async () => {
   const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
-  const extensionPaths = ["home-content-theme.css", "home-layout.css", "home-preview-frame.css", "home-atmosphere.css"];
+  const extensionPaths = ["home-content-theme.css", "home-layout.css", "home-preview-frame.css", "home-atmosphere.css", "home-directory.css"];
   const extensions = await Promise.all(extensionPaths.map(name => readFile(new URL("../assets/css/extensions/" + name, import.meta.url), "utf8")));
   const engine = await readFile(new URL("../assets/js/centralizer/centralizer.mjs", import.meta.url), "utf8");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
