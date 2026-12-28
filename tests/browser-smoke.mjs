@@ -1401,7 +1401,7 @@ try {
     await page.locator("#next-plan").click();
     await waitForPlan(1);
     assert.equal(await page.locator(".space-comet").count(),0,"Reduced motion disables the comet and its trail");
-    assert.equal(await page.locator(".rank-stars .rank-star").count(),2);
+    assert.equal(await page.locator(".rank-stars .rank-star").count(),1,"The second individual plan keeps the single-star marker under reduced motion");
     await page.emulateMedia({reducedMotion:"no-preference"});
 
     // Verify the explicit confirmation step and the real selected plan ID sent to the HUB.
