@@ -9,3 +9,13 @@ test("login runs a scrypt verification even when the username is absent",()=>{
   assert.match(source,/passwordMatches\(password,user\?\.password_hash \|\| DUMMY_PASSWORD_HASH\)/);
   assert.match(source,/timingSafeEqual/);
 });
+
+test("login rate-limit state is returned by its upsert without a second SELECT",()=>{
+  const start=source.indexOf("async function loginRateLimitState(key)");
+  const end=source.indexOf("\nasync function recordLoginFailure",start);
+  const fn=source.slice(start,end);
+  assert.equal((fn.match(/pool\.query\(/g)||[]).length,1);
+  assert.match(fn,/ON CONFLICT\(attempt_key\) DO UPDATE/);
+  assert.match(fn,/RETURNING failures,blocked_until/);
+  assert.doesNotMatch(fn,/SELECT failures,blocked_until/);
+});
