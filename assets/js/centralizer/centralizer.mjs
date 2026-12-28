@@ -3,10 +3,10 @@
  * Browser adapter for the generic registry and pure evaluator.
  * Essential markup and styles are deliberately outside this module.
  */
-import { createRegistry } from "./registry.mjs?v=20261228-centralizer-v9";
-import { selectExtensions } from "./evaluator.mjs?v=20261228-centralizer-v9";
-import { calculateDesktopExpansion, finite } from "./rules.mjs?v=20261228-centralizer-v9";
-import { createPresentationObserver } from "./observer.mjs?v=20261228-centralizer-v9";
+import { createRegistry } from "./registry.mjs?v=20261228-centralizer-v10";
+import { selectExtensions } from "./evaluator.mjs?v=20261228-centralizer-v10";
+import { calculateDesktopExpansion, finite } from "./rules.mjs?v=20261228-centralizer-v10";
+import { createPresentationObserver } from "./observer.mjs?v=20261228-centralizer-v10";
 
 export function createCentralizer({
   page,
