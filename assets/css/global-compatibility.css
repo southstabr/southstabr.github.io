@@ -1,6 +1,6 @@
 
 /* GLOBAL DISPLAY COMPATIBILITY SYSTEM
-   Shared by every first-party SOUTHSTABR HUB route.
+   Shared by every first-party Southstabr Core route.
    No fixed viewport, forced zoom, or landscape-only content dependency. */
 :root {
   --compat-space-1: .25rem;
@@ -196,7 +196,7 @@ body :is(
     transition-duration: .01ms !important;
   }
 }
-/* Shared portrait-only gate for every first-party SOUTHSTABR product. */
+/* Shared portrait-only gate for every first-party Southstabr product. */
 :root {
   --orientation-gate-bg:#f2f5f0;
   --orientation-gate-panel:rgba(255,255,255,.76);
@@ -601,7 +601,7 @@ html[data-theme-pending="true"]::before {
   color:#eaf2ec;
   background-color:#000000;
   background-image:radial-gradient(circle at 50% 42%,rgba(89,150,108,.14),transparent 34%);
-  content:"✳  SOUTHSTABR\A\A Restoring your workspace";
+  content:"✳  Southstabr\A\A Restoring your workspace";
   white-space:pre;
   text-align:center;
   font:650 13px/2.1 "Manrope","Segoe UI",system-ui,sans-serif;
