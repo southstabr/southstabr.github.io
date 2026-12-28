@@ -123,7 +123,12 @@ async function renderStorageOverview(profile){
   const saved=results.filter(item=>item.saved);
   const records=saved.reduce((sum,item)=>sum+(Number(item.recordCount)||0),0);
   const backups=saved.reduce((sum,item)=>sum+(item.lastBackup?1:0),0);
-  if(saved.length){
+  const legacyPending=Boolean(localStorage.getItem("finance.local-legacy-pending.v1"));
+  if(legacyPending){
+   setState("finance","partial","Partially migrated",
+    "Cloudflare D1 is connected, but an older browser-only Finance copy is still waiting for owner-confirmed import. It has not been deleted."
+   );
+  }else if(saved.length){
    setState("finance","complete","Complete",
     records+" financial records saved in encrypted Cloudflare D1 across "+saved.length+" currency profile(s). "+backups+" profile(s) have a recorded backup."
    );
