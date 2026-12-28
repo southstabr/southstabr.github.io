@@ -78,3 +78,8 @@ The pure evaluator and registration rules are covered by `tests/centralizer.test
 ## Footer ownership audit
 
 All footer layout, spacing, alignment, and legal-link interaction styles live in `assets/css/essential/home.css`. Preview, layout, atmosphere, and content-theme extensions do not style `.site-footer`, `.footer-links`, `.footer-copy`, or `.footer-link`. This prevents a lazily loaded extension from overriding the conditional Essential footer state.
+
+
+## Compact preview content preservation
+
+The four preview tabs (Dictionary, Finance, Learning, and Games) remain available at compact widths. Group C1 is eligible from a 280px content region; container queries arrange tabs into two columns where needed. Compact styling may omit secondary labels and decorative artwork, but it does not hide product navigation.
