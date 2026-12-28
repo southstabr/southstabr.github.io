@@ -5546,10 +5546,7 @@ function createPaymentHandlers(dependencies) {
     pool: pool2,
     json: json2,
     STRIPE_WEBHOOK_SECRET: STRIPE_WEBHOOK_SECRET2,
-    STRIPE_SECRET_KEY: STRIPE_SECRET_KEY2,
     STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
-    STRIPE_PRICE_ID: STRIPE_PRICE_ID2,
-    STRIPE_PRODUCT_ID: STRIPE_PRODUCT_ID2,
     AUDIT_SQL: AUDIT_SQL2,
     onPaymentConfirmed = async () => {
     }
@@ -5561,7 +5558,7 @@ function createPaymentHandlers(dependencies) {
     );
   }
   async function stripeWebhook2(req) {
-    if (!STRIPE_WEBHOOK_SECRET2 || !STRIPE_SECRET_KEY2 || !STRIPE_PAYMENT_LINK_ID2 || !STRIPE_PRICE_ID2 || !STRIPE_PRODUCT_ID2) return json2({ error: "stripe_not_configured" }, 503);
+    if (!STRIPE_WEBHOOK_SECRET2 || !STRIPE_PAYMENT_LINK_ID2) return json2({ error: "stripe_not_configured" }, 503);
     const rawBody = await req.text();
     if (rawBody.length > 1024 * 1024) return json2({ error: "payload_too_large" }, 413);
     if (!verifyStripeWebhookSignature(rawBody, req.headers.get("stripe-signature") || "", STRIPE_WEBHOOK_SECRET2)) {
@@ -5605,35 +5602,9 @@ function createPaymentHandlers(dependencies) {
       await updateEvent(eventRowId, "processed", { reason: "awaiting_async_payment_confirmation" });
       return json2({ ok: true, pending: true }, 200);
     }
-    let verifiedSession, lineItems;
-    try {
-      const sessionId = typeof session.id === "string" ? session.id : "";
-      if (!sessionId.startsWith("cs_")) throw new Error("Stripe Checkout Session ID is invalid.");
-      const base = "https://api.stripe.com/v1/checkout/sessions/" + encodeURIComponent(sessionId);
-      const getStripe = async (url) => {
-        const response = await fetch(url, {
-          method: "GET",
-          headers: { Authorization: "Bearer " + STRIPE_SECRET_KEY2 },
-          signal: AbortSignal.timeout(12e3)
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error("Stripe API verification failed with status " + response.status + ".");
-        return data;
-      };
-      [verifiedSession, lineItems] = await Promise.all([
-        getStripe(base),
-        getStripe(base + "/line_items?limit=10")
-      ]);
-    } catch (error) {
-      await updateEvent(eventRowId, "failed", { reason: "stripe_api_verification_failed" });
-      console.error("[hub-api] Stripe Checkout Session retrieval failed", error.message);
-      return json2({ error: "stripe_api_verification_failed" }, 503);
-    }
-    const itemRows = Array.isArray(lineItems?.data) ? lineItems.data : [];
-    const lineItem = itemRows.length === 1 ? itemRows[0] : null;
-    const productId = typeof lineItem?.price?.product === "string" ? lineItem.price.product : lineItem?.price?.product?.id || "";
-    const paymentIntentId = typeof verifiedSession.payment_intent === "string" ? verifiedSession.payment_intent : typeof verifiedSession.payment_intent?.id === "string" ? verifiedSession.payment_intent.id : "";
-    const validSession = verifiedSession.id === session.id && verifiedSession.livemode === true && verifiedSession.client_reference_id === orderReference && verifiedSession.mode === "payment" && verifiedSession.status === "complete" && verifiedSession.payment_status === "paid" && verifiedSession.payment_link === STRIPE_PAYMENT_LINK_ID2 && verifiedSession.currency === "brl" && Number(verifiedSession.amount_total) === 1500 && Boolean(paymentIntentId) && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL" && lineItem?.quantity === 1 && lineItem?.price?.id === STRIPE_PRICE_ID2 && productId === STRIPE_PRODUCT_ID2 && Number(lineItem?.price?.unit_amount) === 1500 && String(lineItem?.price?.currency).toLowerCase() === "brl";
+    const sessionId = typeof session.id === "string" ? session.id : "";
+    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
+    const validSession = sessionId.startsWith("cs_") && session.livemode === true && session.client_reference_id === orderReference && session.mode === "payment" && session.status === "complete" && session.payment_status === "paid" && session.payment_link === STRIPE_PAYMENT_LINK_ID2 && session.currency === "brl" && Number(session.amount_total) === 1500 && paymentIntentId.startsWith("pi_") && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
     if (!validSession) {
       await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
       return json2({ ok: true, manualReview: true }, 200);
