@@ -23,8 +23,8 @@
 .home-page .preview-window[data-content-mode="compact"] .learning-sample,
 .home-page .preview-window[data-content-mode="compact"] .games-sample { padding:13px; }
 
-/* Compact directory: only the first two cards are shown. Their heading,
-   status, description and available action remain intact. */
+/* Compact directory: all four product entries remain visible. Only optional
+   artwork and secondary labels may be reduced to protect legibility. */
 .home-page .home-products[data-content-mode="compact"] .product-grid {
   grid-template-columns:minmax(0,1fr);
   gap:12px;
@@ -35,7 +35,6 @@
   background:transparent;
   box-shadow:none;
 }
-.home-page .home-products[data-content-mode="compact"] .product-tile[data-content-priority="secondary"],
 .home-page .home-products[data-content-mode="compact"] .tile-art[data-content-priority="secondary"] { display:none; }
 .home-page .home-products[data-content-mode="compact"] .product-tile[data-content-priority="essential"] {
   min-height:0;
@@ -80,7 +79,6 @@
     background:transparent;
     box-shadow:none;
   }
-  .product-tile[data-content-priority="secondary"],
   .tile-art[data-content-priority="secondary"] { display:none; }
   .product-tile[data-content-priority="essential"] {
     min-height:0;
@@ -97,7 +95,6 @@
   @media(max-width:560px) {
     .home-page .preview-tab[data-content-priority="secondary"],
     .home-page .tile-art[data-content-priority="secondary"],
-    .home-page .product-tile[data-content-priority="secondary"] { display:none; }
     .home-page .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .home-page .product-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
   }
