@@ -5352,6 +5352,29 @@ function loginAttemptKey(username, address) {
   return createHash("sha256").update(normalized + "\0" + client).digest("hex");
 }
 
+// modules/neon-pooler.mjs
+function pooledNeonConnectionString(connectionString, label = "Neon") {
+  if (typeof connectionString !== "string" || !connectionString.trim()) {
+    throw new Error(label + " database connection is not configured.");
+  }
+  let parsed;
+  try {
+    parsed = new URL(connectionString);
+  } catch {
+    throw new Error(label + " database connection URL is invalid.");
+  }
+  if (!["postgres:", "postgresql:"].includes(parsed.protocol)) {
+    throw new Error(label + " database connection must use PostgreSQL.");
+  }
+  const labels = parsed.hostname.split(".");
+  if (!labels[0]?.startsWith("ep-")) {
+    throw new Error(label + " database connection is not a Neon compute endpoint.");
+  }
+  if (!labels[0].endsWith("-pooler")) labels[0] += "-pooler";
+  parsed.hostname = labels.join(".");
+  return parsed.toString();
+}
+
 // modules/stripe-checkout.mjs
 function buildStripePaymentLink(paymentLink, orderId) {
   if (typeof paymentLink !== "string" || typeof orderId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
@@ -5864,7 +5887,7 @@ var scrypt = promisify(scryptCallback);
 var accountContext = new AsyncLocalStorage();
 function createDatabasePool(connectionString, label) {
   if (!connectionString) throw new Error(label + " database connection is not configured.");
-  const database = new On({ connectionString, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
+  const database = new On({ connectionString: pooledNeonConnectionString(connectionString, label), max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
   database.on("error", (error) => console.error("[hub-api] " + label + " database client error", error.message));
   return database;
 }
