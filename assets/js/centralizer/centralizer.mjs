@@ -298,7 +298,7 @@ export function createCentralizer({
     if (auditMode) windowRef.console?.warn?.("Centralizer composition validation", issues);
     const implicated = new Set(issues.flatMap(issue => issue.extensionIds || []));
     const candidates = registry.getExtensions()
-      .filter(extension => active.has(extension.id) && (!implicated.size || implicated.has(extension.id)))
+      .filter(extension => active.has(extension.id) && implicated.has(extension.id))
       .sort((left, right) => finite(left.priority) - finite(right.priority));
     const attempts = validationAttempts.get(key) || 0;
     if (candidates.length && attempts < 2) {
