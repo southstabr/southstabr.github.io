@@ -1,4 +1,4 @@
-import { hubRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v7";
+import { coreRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v7";
 import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v7";
 
 let selectedPlanId = "";
@@ -371,7 +371,7 @@ export async function loadPlans() {
   elements.planGrid.append(loading);
 
   try {
-    const result = await hubRequest("/plans");
+    const result = await coreRequest("/plans");
     loadedPlans = (Array.isArray(result.plans) ? result.plans : [])
       .filter(plan => plan.is_active === true && plan.billing_interval === "monthly")
       .sort((a,b) => Number(a.price_cents) - Number(b.price_cents));
