@@ -237,11 +237,10 @@ try {
     assert.equal(view.directoryVisible, true, "Essential markup must remain visible when the directory CSS fails");
     assert.equal(view.cardHeights.length, 4);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
+    // Remove the simulated outage before asking the engine to retry the failed asset.
+    await page.unroute(/home-directory\\.css/);
     const retries = await page.evaluate(() => window.__SOUTHSTABR_CENTRALIZER__.retryFailedStylesheets());
     assert.equal(retries, 1);
-    // The test's first failed request is now unblocked by removing the route.
-    await page.unroute(/home-directory\.css/);
-    await page.evaluate(() => window.__SOUTHSTABR_CENTRALIZER__.schedule());
     await page.waitForFunction(() => {
       const state = window.__SOUTHSTABR_CENTRALIZER__?.getState();
       return state && state.failedStylesheets.length === 0 &&
