@@ -84,6 +84,8 @@ jobs:
             }
           }
           NODE
+      - name: Measure progressive read-only HUB and Finance edge load
+        run: node scripts/neon-load-smoke.mjs
       - name: Install Chromium for browser smoke tests
         run: |
           npm install --no-save --package-lock=false playwright
