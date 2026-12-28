@@ -249,10 +249,14 @@ try {
     assert.equal(await page.locator(".preview-tab").count(), 4, "The landing page exposes four explorable product previews");
     assert.notEqual(await page.locator("body").evaluate(element=>getComputedStyle(element).overflowY),"clip","The page body must remain vertically scrollable");
     await page.locator("[data-scroll-to=product-showcase]").first().click();
-    await page.waitForFunction(() => window.scrollY > 0, {timeout:3000});
+    await page.waitForFunction(() => {
+      const target = document.querySelector(document.querySelector(".home-page").dataset.productShowcase === "preview" ? ".preview-wrap" : ".home-products");
+      const bounds = target?.getBoundingClientRect();
+      return Boolean(bounds && bounds.bottom > 0 && bounds.top < window.innerHeight);
+    }, null, {timeout:3000});
     assert.equal(new URL(page.url()).hash, "", "Product navigation scrolls without creating a fragment route");
     await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
-    await page.waitForFunction(() => window.scrollY === 0, {timeout:3000});
+    await page.waitForFunction(() => window.scrollY === 0, null, {timeout:3000});
     assert.equal(await page.locator(".home-hero").isVisible(), true, "Visitors can return to the top after exploring products");
 
     // The homepage should use the available width at phone, tablet and desktop sizes.
