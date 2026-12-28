@@ -295,7 +295,14 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
     costPenalty: Number(winner.cost.penalty.toFixed(2)),
     regions: winner.cost.regions,
     combinationsEvaluated,
-    searchLimitReached: combinationsEvaluated >= MAX_COMBINATIONS
+    searchLimitReached: combinationsEvaluated >= MAX_COMBINATIONS,
+    alternatives: validCombinations.slice(0, 6).map(item => ({
+      extensions: item.ids,
+      score: Number(item.score.toFixed(2)),
+      rawScore: Number(item.rawScore.toFixed(2)),
+      costPenalty: Number(item.cost.penalty.toFixed(2)),
+      regions: item.cost.regions
+    }))
   };
 
   return { activeIds, groupSelections, diagnostics };
