@@ -17,7 +17,8 @@ const contentPool = new Pool({ connectionString: process.env.CONTENT_DATABASE_UR
 contentPool.on("error", (error) => console.error("[hub-api] content database client error", error.message));
 
 const ALLOWED_ORIGIN = "https://southstabr.github.io";
-const SESSION_DAYS = 365;
+const SESSION_DAYS = 30;
+const SESSION_ABSOLUTE_DAYS = 90;
 const SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
 const PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 const INFINITEPAY_API = "https://api.checkout.infinitepay.io";
@@ -93,8 +94,8 @@ async function identity(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
-    [digest(token)]
+    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
+    [digest(token),SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0] || null;
 }
@@ -102,8 +103,8 @@ async function identity(req) {
 async function createPersistentSession(userId) {
   const token = randomBytes(32).toString("base64url");
   await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '365 days')",
-    [userId,digest(token)]
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day'))",
+    [userId,digest(token),SESSION_DAYS]
   );
   return token;
 }
@@ -122,16 +123,16 @@ async function getSessionForRequest(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT id,user_id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
-    [digest(token)]
+    "SELECT id,user_id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() AND created_at>NOW()-($2::int*INTERVAL '1 day') LIMIT 1",
+    [digest(token),SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0] ? {...result.rows[0],token} : null;
 }
 
 async function extendSession(sessionId) {
   await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL",
-    [sessionId]
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",
+    [sessionId,SESSION_DAYS,SESSION_ABSOLUTE_DAYS]
   );
 }
 
@@ -165,8 +166,8 @@ const HUB_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 
 async function refreshUserSession(req, user) {
   await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL",
-    [user.session_id]
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",
+    [user.session_id,SESSION_DAYS,SESSION_ABSOLUTE_DAYS]
   );
   const token = sessionToken(req);
   return token ? { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) } : {};
@@ -635,7 +636,7 @@ async function me(req, origin) {
   const user = await identity(req);
   if (!user) return json({error:"unauthorized",message:"Your session is invalid or has expired."},401,origin);
   const activeToken = sessionToken(req);
-  await pool.query("UPDATE public.sessions SET expires_at=NOW()+INTERVAL '365 days' WHERE id=$1 AND revoked_at IS NULL",[user.session_id]);
+  await pool.query("UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",[user.session_id,SESSION_DAYS,SESSION_ABSOLUTE_DAYS]);
 
   const access = await pool.query(
     "SELECT DISTINCT s.code,s.name FROM public.subscriptions sub JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id JOIN public.systems s ON s.id=psa.system_id WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND sub.current_period_end>NOW() AND s.is_active=TRUE ORDER BY s.name",
