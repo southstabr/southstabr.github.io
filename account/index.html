@@ -71,7 +71,7 @@ if(paymentParams.get("payment")==="pending"){
   document.querySelector("#signin-view").hidden=true;
   document.querySelector("#payment-return").hidden=true;
   document.querySelector("#payment-pending").hidden=false;
-  const {hubRequest:api}=await import("../assets/js/shared/hub-api.js");
+  const {hubRequest:api}=await import("../assets/js/shared/hub-api.js?v=auth-session-broadcast-v1");
   const title=document.querySelector("#payment-title");
   const copy=document.querySelector("#payment-copy");
   const amount=document.querySelector("#payment-amount");
