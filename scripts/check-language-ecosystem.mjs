@@ -8,7 +8,9 @@ const ignored = new Set([
   "R$", "CA$", "Pix", "PIX", "Stripe", "ID", "JSON", "CSV",
   "PDF", "HTML", "CSS", "JavaScript", "TypeScript", "UUID", "URL",
   "learn | acquire knowledge", "forget | lose what was learned", "to break the ice",
-  "to die", "to die out", "once in a blue moon", "/pɑːs əˈweɪ/"
+  "to die", "to die out", "once in a blue moon", "/pɑːs əˈweɪ/",
+  "(prefers-reduced-motion: reduce)", "⌘ K", "Segoe UI",
+  "Action already registered:", "Feature already registered:"
 ]);
 function unquote(value) {
   const normalised = value.replace(/\\'/g, "'");
@@ -63,9 +65,10 @@ const dictionaryEs = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["es-AR"] ?? {};
 const dictionaryUiStrings = new Set();
 
 function isSourceCodeFragment(value) {
-  return /(?:\b(?:AbortSignal|HTMLElement|HTMLInputElement|MutationObserver|ResizeObserver|Promise|RegExp)\b|class\s*=|data-[a-z-]+\s*=|aria-[a-z-]+\s*=|^\(?prefers-[a-z-]+\s*:)/i.test(value) ||
+  return /(?:\b(?:AbortSignal|HTMLElement|HTMLInputElement|MutationObserver|ResizeObserver|Promise|RegExp)\b|class\s*=|data-[a-z-]+\s*=|aria-[a-z-]+\s*=|(?:value|height|name|dir|placeholder)\s*=|^\(?prefers-[a-z-]+\s*:)/i.test(value) ||
     /^(?:[.#:/_-]|text\/|application\/)/.test(value) ||
     /^\s*['"]?\s*\+\s*(?:\(|[A-Za-z_$][\w$]*\s*\()/.test(value) ||
+    /^\+\s*[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*\s*\+?$/.test(value) ||
     /(?:'\s*\+\s*\(|\b(?:icon|escapeHtml|renderRelationRow|renderRelationSense|padStart|querySelector|setAttribute)\s*\()/i.test(value) ||
     /^(?:[A-Za-z_$][\w$]*\.){1,}\w+\s*\(/.test(value) ||
     /^(?:0\s*&&\s*width|=\s*0\s*&&\s*index)/.test(value) ||
