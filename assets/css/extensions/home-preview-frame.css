@@ -31,7 +31,7 @@
 .home-page .button-primary:hover svg{transform:translateX(3px)}
 .home-page main{width:100%}
 .home-page .home-hero{
-  position:relative;isolation:isolate;width:min(1200px,calc(100% - 64px));min-height:670px;
+  position:relative;isolation:isolate;width:min(1200px,calc(100% - 64px));
   display:grid;grid-template-columns:minmax(0,.98fr) minmax(440px,1.02fr);align-items:center;
   gap:clamp(36px,5.5vw,78px);margin:0 auto;padding:clamp(74px,9vw,122px) 0 86px;
 }
