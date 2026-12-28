@@ -1,7 +1,8 @@
 import{createRequire as ___cr}from'node:module';import{fileURLToPath as ___f}from'node:url';import{dirname as ___d}from'node:path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(import.meta.url);
 
 // index.mjs
-import { createHash as createHash2, createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash as createHash2, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { promisify } from "node:util";
 
 // node_modules/@neondatabase/serverless/index.mjs
@@ -6194,10 +6195,28 @@ function createRenewalHandler(dependencies) {
 
 // index.mjs
 var scrypt = promisify(scryptCallback);
-var pool = new On({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
-pool.on("error", (error) => console.error("[hub-api] database client error", error.message));
-var contentPool = new On({ connectionString: process.env.CONTENT_DATABASE_URL, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
-contentPool.on("error", (error) => console.error("[hub-api] content database client error", error.message));
+var accountContext = new AsyncLocalStorage();
+function createDatabasePool(connectionString, label) {
+  if (!connectionString) throw new Error(label + " database connection is not configured.");
+  const database = new On({ connectionString, max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
+  database.on("error", (error) => console.error("[hub-api] " + label + " database client error", error.message));
+  return database;
+}
+var accountPools = Object.freeze({
+  A: createDatabasePool(process.env.ACCOUNTS_A_DATABASE_URL || process.env.DATABASE_URL, "ACCOUNTS A"),
+  B: createDatabasePool(process.env.ACCOUNTS_B_DATABASE_URL, "ACCOUNTS B")
+});
+var directoryPool = createDatabasePool(process.env.DIRECTORY_DATABASE_URL, "DIRECTORY");
+var pool = new Proxy(/* @__PURE__ */ Object.create(null), {
+  get(_target, property) {
+    const shardId = accountContext.getStore()?.shardId || "A";
+    const database = accountPools[shardId] || accountPools.A;
+    const value = Reflect.get(database, property, database);
+    return typeof value === "function" ? value.bind(database) : value;
+  }
+});
+var contentPool = new On({ connectionString: process.env.CONTENT_DATABASE_URL, max: 3, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
+contentPool.on("error", (error) => console.error("[hub-api] legacy content database client error", error.message));
 var ALLOWED_ORIGIN = "https://southstabr.github.io";
 var SESSION_DAYS = 30;
 var SESSION_ABSOLUTE_DAYS = 90;
@@ -6276,30 +6295,54 @@ function bearer(req) {
 function sessionToken(req) {
   return bearer(req) || readSessionCookie(req.headers.get("cookie") || "");
 }
+function currentShardId() {
+  return accountContext.getStore()?.shardId || "A";
+}
+async function mapDirectorySession(token, userId, expiresAt, sessionId) {
+  const shardId = currentShardId();
+  await directoryPool.query(
+    "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at,session_id) VALUES($1,$2,$3,$4,$5) ON CONFLICT(token_hash) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,session_id=EXCLUDED.session_id,revoked_at=NULL",
+    [digest(token), userId, shardId, expiresAt, sessionId]
+  );
+}
 async function identity(req) {
   const token = sessionToken(req);
   if (!token) return null;
+  const directory = await directoryPool.query(
+    "SELECT user_id,shard_id FROM public.session_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+    [digest(token)]
+  );
+  if (!directory.rowCount || directory.rows[0].shard_id !== currentShardId()) return null;
   const result = await pool.query(
-    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
-    [digest(token), SESSION_ABSOLUTE_DAYS]
+    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
+    [digest(token), directory.rows[0].user_id, SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0] || null;
 }
 async function createPersistentSession(userId) {
   const token = randomBytes(32).toString("base64url");
-  await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day'))",
+  const saved = await pool.query(
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day')) RETURNING id,expires_at",
     [userId, digest(token), SESSION_DAYS]
   );
+  try {
+    await mapDirectorySession(token, userId, saved.rows[0].expires_at, saved.rows[0].id);
+  } catch (error) {
+    await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1", [saved.rows[0].id]).catch(() => {
+    });
+    throw error;
+  }
   return token;
 }
 async function createPendingRegistrationSession(userId) {
   const token = randomBytes(32).toString("base64url");
   await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [userId]);
-  await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '48 hours')",
+  await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [userId]);
+  const saved = await pool.query(
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '48 hours') RETURNING id,expires_at",
     [userId, digest(token)]
   );
+  await mapDirectorySession(token, userId, saved.rows[0].expires_at, saved.rows[0].id);
   return token;
 }
 async function getSessionForRequest(req) {
@@ -6312,10 +6355,11 @@ async function getSessionForRequest(req) {
   return result.rows[0] ? { ...result.rows[0], token } : null;
 }
 async function extendSession(sessionId) {
-  await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",
+  const saved = await pool.query(
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') RETURNING expires_at,token_hash",
     [sessionId, SESSION_DAYS, SESSION_ABSOLUTE_DAYS]
   );
+  if (saved.rowCount) await directoryPool.query("UPDATE public.session_directory SET expires_at=$2 WHERE session_id=$1", [sessionId, saved.rows[0].expires_at]);
 }
 function clientAddress(req) {
   const forwarded = req.headers.get("x-forwarded-for") || "";
@@ -6342,10 +6386,11 @@ async function clearLoginFailures(key) {
 var HUB_LOGIN_URL = "https://southstabr.github.io/account/";
 var HUB_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 async function refreshUserSession(req, user) {
-  await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",
+  const saved = await pool.query(
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') RETURNING expires_at",
     [user.session_id, SESSION_DAYS, SESSION_ABSOLUTE_DAYS]
   );
+  if (saved.rowCount) await directoryPool.query("UPDATE public.session_directory SET expires_at=$2 WHERE session_id=$1", [user.session_id, saved.rows[0].expires_at]);
   const token = sessionToken(req);
   return token ? { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) } : {};
 }
@@ -6400,10 +6445,21 @@ async function createFinanceToken(req, origin) {
   await pool.query(
     "DELETE FROM public.finance_access_tokens WHERE expires_at<NOW()-INTERVAL '1 day'"
   );
+  const tokenHash = digest(token);
   await pool.query(
     "INSERT INTO public.finance_access_tokens(token_hash,user_id,session_id,scope,expires_at) VALUES($1,$2,$3,'finance:readwrite',$4)",
-    [digest(token), user.id, user.session_id, expiresAt]
+    [tokenHash, user.id, user.session_id, expiresAt]
   );
+  try {
+    await directoryPool.query(
+      "INSERT INTO public.finance_token_directory(token_hash,user_id,shard_id,expires_at) VALUES($1,$2,$3,$4) ON CONFLICT(token_hash) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,revoked_at=NULL",
+      [tokenHash, user.id, currentShardId(), expiresAt]
+    );
+  } catch (error) {
+    await pool.query("DELETE FROM public.finance_access_tokens WHERE token_hash=$1", [tokenHash]).catch(() => {
+    });
+    throw error;
+  }
   return json({
     token,
     tokenType: "Bearer",
@@ -6423,6 +6479,7 @@ async function verifyFinanceToken(req, origin) {
   if (!row) return json({ authenticated: false, error: "unauthorized" }, 401, origin);
   if (!await userHasProductEntitlement(row.user_id, "FINANCE")) {
     await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1", [row.token_id]);
+    await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1", [digest(token)]);
     return json({ authenticated: false, error: "product_access_required" }, 403, origin);
   }
   await pool.query("UPDATE public.finance_access_tokens SET last_used_at=NOW() WHERE id=$1", [row.token_id]);
@@ -7044,11 +7101,14 @@ async function trackAccess(req, origin) {
 async function logout(req, origin) {
   const token = sessionToken(req);
   if (token) {
-    const session = await pool.query("SELECT id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL", [digest(token)]);
+    const tokenHash = digest(token);
+    const session = await pool.query("SELECT id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL", [tokenHash]);
     if (session.rowCount) {
-      await pool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1", [session.rows[0].id]);
+      const financeTokens = await pool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash", [session.rows[0].id]);
+      for (const item of financeTokens.rows) await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1", [item.token_hash]);
       await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND revoked_at IS NULL", [session.rows[0].id]);
     }
+    await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE token_hash=$1", [tokenHash]);
   }
   return json({ ok: true }, 200, origin, { "Set-Cookie": clearSessionCookie() });
 }
