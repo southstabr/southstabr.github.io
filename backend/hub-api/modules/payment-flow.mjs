@@ -3,7 +3,7 @@ import { webhookEventType, webhookEventId, webhookPayloadHash } from "./security
 export function createPaymentHandlers(dependencies) {
   const {
     pool,bodyOf,json,INFINITEPAY_API,getSessionForRequest,extendSession,
-    SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL
+    SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL,onPaymentConfirmed
   } = dependencies;
 
   async function requestInfinitePayStatus(orderNsu, transactionNsu, invoiceSlug) {
@@ -33,6 +33,7 @@ export function createPaymentHandlers(dependencies) {
     if (payment.status === "approved") {
       if (payment.provider_transaction_id !== transactionNsu || payment.provider_invoice_slug !== invoiceSlug)
         return {ok:false,reason:"payment_reference_mismatch"};
+      if(typeof onPaymentConfirmed==="function")await onPaymentConfirmed(payment.user_id);
       return {ok:true,alreadyConfirmed:true,userId:payment.user_id};
     }
     // A verified payment is honoured even if its local ten-minute deadline has just passed.
@@ -88,6 +89,7 @@ export function createPaymentHandlers(dependencies) {
       await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1 AND status='pending'",[row.user_id]);
       await client.query(AUDIT_SQL.paymentConfirmed,[row.id,orderNsu,transactionNsu,invoiceSlug,Number(result.amount)]);
       await client.query("COMMIT");
+      if(typeof onPaymentConfirmed==="function")await onPaymentConfirmed(row.user_id);
       return {ok:true,alreadyConfirmed:false,userId:row.user_id};
     } catch (error) {
       await client.query("ROLLBACK").catch(()=>{});
