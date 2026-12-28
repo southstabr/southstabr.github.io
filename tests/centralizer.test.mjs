@@ -328,6 +328,10 @@ test("the optional product atmosphere stays inside the measured hero region", as
   const preview = await readFile(new URL("../assets/css/extensions/home-preview-frame.css", import.meta.url), "utf8");
   assert.ok(preview.includes("right:0;width:min(680px,100%)"));
   assert.ok(!preview.includes("right:-18%"));
+  assert.equal(preview.includes("min-height:670px"), false, "Optional preview styling must not reserve a fixed-height hero when content is absent");
+  const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
+  assert.ok(essential.includes("min-height:0"), "The Essential hero must follow its rendered content");
+
 });
 
 test("the Centralizer exposes diagnostics only in an explicit audit mode", async () => {
