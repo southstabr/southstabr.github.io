@@ -1,4 +1,4 @@
-import { hubRequest as api } from "./shared/hub-api.js?v=auth-session-broadcast-v1";
+import { hubRequest as api } from "./shared/hub-api.js";
 const status=document.querySelector("#service-status"),statusText=document.querySelector("#service-status-text");
 const message=document.querySelector("#signin-message"),form=document.querySelector("#signin-form");
 const setStatus=(text,kind="")=>{if(statusText)statusText.textContent=text;if(status)status.hidden=!text;status?.classList.remove("is-online","is-error");if(kind)status?.classList.add("is-"+kind);};
