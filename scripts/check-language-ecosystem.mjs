@@ -60,10 +60,52 @@ const dictionaryFiles = (await listFiles("dictionary/src"))
   .filter(file => !/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file));
 const dictionaryPt = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["pt-BR"] ?? {};
 const dictionaryEs = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["es-AR"] ?? {};
-const dictionaryUiStrings = new Set([
-  ...Object.keys(dictionaryPt),
-  ...Object.keys(dictionaryEs)
-]);
+const dictionaryUiStrings = new Set();
+
+function isSourceCodeFragment(value) {
+  return /(?:\b(?:AbortSignal|HTMLElement|HTMLInputElement|MutationObserver|ResizeObserver|Promise|RegExp)\b|class\s*=|data-[a-z-]+\s*=|aria-[a-z-]+\s*=|^\(?prefers-[a-z-]+\s*:)/i.test(value) ||
+    /^(?:[.#:/_-]|text\/|application\/)/.test(value) ||
+    /^\s*['"]?\s*\+\s*(?:\(|[A-Za-z_$][\w$]*\s*\()/.test(value) ||
+    /(?:'\s*\+\s*\(|\b(?:icon|escapeHtml|renderRelationRow|renderRelationSense|padStart|querySelector|setAttribute)\s*\()/i.test(value) ||
+    /^(?:[A-Za-z_$][\w$]*\.){1,}\w+\s*\(/.test(value) ||
+    /^(?:0\s*&&\s*width|=\s*0\s*&&\s*index)/.test(value) ||
+    (/[+?]/.test(value) && /\b(?:escapeHtml|icon|String|totalPages|definition|group|format|page|index|count|items|options|render[A-Z][A-Za-z]+)\b/i.test(value)) ||
+    /[{}<>]/.test(value);
+}
+
+function addVisibleMarkupCopy(value) {
+  const safeValue = value.replace(/<(?:pre|code)\b[^>]*>[\s\S]*?<\/(?:pre|code)>/gi, " ");
+  for (const match of safeValue.matchAll(/>\s*([^<>]+?)\s*</g)) {
+    const text = normalise(match[1]);
+    if (isTranslatable(text) && text.includes(" ") && !isSourceCodeFragment(text)) {
+      dictionaryUiStrings.add(text);
+    }
+  }
+  for (const match of safeValue.matchAll(/\b(?:placeholder|aria-label|aria-description|title|alt)\s*=\s*(["'])(.*?)\1/gi)) {
+    const text = normalise(match[2]);
+    if (isTranslatable(text) && text.includes(" ") && !isSourceCodeFragment(text)) {
+      dictionaryUiStrings.add(text);
+    }
+  }
+}
+
+for (const file of dictionaryFiles) {
+  const source = await readFile(file, "utf8");
+  const withoutComments = source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
+
+  for (const match of withoutComments.matchAll(/(["'])((?:\\.|(?!\1)[^\\])*)\1/g)) {
+    const value = normalise(unquote(match[2]));
+    if (!isTranslatable(value) || !value.includes(" ")) continue;
+    if (/[<>]/.test(value)) {
+      addVisibleMarkupCopy(value);
+      continue;
+    }
+    if (!isSourceCodeFragment(value)) dictionaryUiStrings.add(value);
+  }
+}
+
 const missingDictionary = [...dictionaryUiStrings].filter(value =>
   typeof dictionaryPt[value] !== "string" || typeof dictionaryEs[value] !== "string"
 );
@@ -77,7 +119,7 @@ if (missingDictionary.length) failures.push({
 const status = {
   supportedLocales: Object.keys(SOUTHSTAR_LANGUAGE_CATALOGS.hub ?? {}),
   finance: { total: englishStrings.size, translated: englishStrings.size - missingFinance.length, missing: missingFinance.length, availableSpanishEntries: Object.keys(spanishFinance).length },
-  personalDictionary: { scannedFiles: dictionaryFiles.length, catalogueKeys: dictionaryUiStrings.size, translated: dictionaryUiStrings.size - missingDictionary.length, missing: missingDictionary.length }
+  personalDictionary: { scannedFiles: dictionaryFiles.length, visibleStrings: dictionaryUiStrings.size, translated: dictionaryUiStrings.size - missingDictionary.length, missing: missingDictionary.length }
 };
 console.log(JSON.stringify(status, null, 2));
 if (failures.length) {
