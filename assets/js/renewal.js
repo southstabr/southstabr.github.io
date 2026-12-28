@@ -19,7 +19,7 @@ function renderPlans(){
  const price=document.createElement("span");price.className="plan-card-price";price.textContent=money(plan.price_cents);
  const cadence=document.createElement("small");cadence.textContent=" · 30 days · one-time payment";price.append(cadence);
  const copy=document.createElement("p");copy.className="plan-card-copy";copy.textContent="One-time R$ 15 payment for 30 days of Essential access. Renewal is manual.";
- const meta=document.createElement("small");meta.className="plan-card-meta";meta.textContent="4 SOUTHSTAR AREAS";
+ const meta=document.createElement("small");meta.className="plan-card-meta";meta.textContent="4 Southstabr areas";
  const bottom=document.createElement("span");bottom.className="plan-card-bottom";const period=document.createElement("span");period.textContent="30 DAYS";
  const label=document.createElement("strong");label.textContent="CHOOSE";bottom.append(period,label);
  card.append(top,price,copy,meta,bottom);card.addEventListener("click",()=>selectPlan(plan,card));grid.append(card);selectPlan(plan,card);
