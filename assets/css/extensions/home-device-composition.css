@@ -148,3 +148,12 @@ html[data-device-class="handheld"] .home-page .home-products {
 }
 
 
+
+
+/* Handheld preview metadata stays readable even when later sample modules
+   define compact desktop-oriented captions. */
+html[data-device-class="handheld"] .home-page .sample-caption,
+html[data-device-class="handheld"] .home-page .sample-record-state,
+html[data-device-class="handheld"] .home-page .learning-status {
+  font-size:max(11px,.82em);
+}

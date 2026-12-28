@@ -322,6 +322,15 @@ test("the footer is measured from its own rendered content without a persistent 
   assert.ok(!html.includes("footer-copy-measure"));
 });
 
+test("handheld preview captions retain an 11px minimum after sample styles load", async () => {
+  const css = await readFile(
+    new URL("../assets/css/extensions/home-device-composition.css", import.meta.url),
+    "utf8"
+  );
+  assert.ok(css.includes('html[data-device-class="handheld"] .home-page .sample-caption'));
+  assert.ok(css.includes("font-size:max(11px,.82em)"));
+});
+
 test("the preview header overrides both compact and physical-handheld styles at 360px and below", async () => {
   const css = await readFile(
     new URL("../assets/css/extensions/home-layout.css", import.meta.url),
