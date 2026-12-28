@@ -105,9 +105,9 @@ test("published Terms and Privacy text is translated in Portuguese and Argentine
   const spanish = SOUTHSTAR_LANGUAGE_CATALOGS.hub?.["es-AR"] ?? {};
   for (const page of ["terms/index.html", "privacy/index.html"]) {
     const html = await readFile(new URL("../../../" + page, import.meta.url), "utf8");
-    const withoutScripts = html.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ");
-    const visibleText = new Set([...withoutScripts.matchAll(/>\\s*([^<>]+?)\\s*</g)]
-      .map(match => match[1].replace(/\\s+/g, " ").trim())
+    const withoutScripts = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ");
+    const visibleText = new Set([...withoutScripts.matchAll(/>\s*([^<>]+?)\s*</g)]
+      .map(match => match[1].replace(/\s+/g, " ").trim())
       .filter(value => value.length >= 3 && /[A-Za-z]/.test(value) &&
         !/[{};]/.test(value) && value !== "SOUTHSTABR" &&
         value !== "SOUTHSTABR / SOUTHSTAR HUB." && value !== "© 2026 SOUTHSTABR"));
