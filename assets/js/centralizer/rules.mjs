@@ -1,8 +1,8 @@
 /**
  * CENTRALIZER RULES
- * Validates registration metadata and scores viable presentation extensions.
- * Group letters are identifiers only; this module assigns them no meaning.
+ * Pure, deterministic extension scoring. Group letters are identifiers only.
  */
+
 export const finite = (value, fallback = 0) =>
   Number.isFinite(Number(value)) ? Number(value) : fallback;
 
@@ -15,21 +15,30 @@ export const toList = value =>
 const GROUP_ID = /^[A-Z]$/;
 const EXTENSION_ID = /^([A-Z])([1-9][0-9]*)$/;
 
+export const DEFAULT_SCORING_WEIGHTS = Object.freeze({
+  space: 0.34,
+  information: 0.20,
+  legibility: 0.18,
+  efficiency: 0.14,
+  priority: 0.08,
+  composition: 0.06
+});
+
 export function normaliseGroupDefinition(id, options = {}) {
   if (typeof id !== "string" || !GROUP_ID.test(id)) {
     throw new TypeError("A group identifier must be one uppercase letter from A to Z.");
   }
-  const fallbackId = options.fallbackId || null;
-  if (fallbackId && (!EXTENSION_ID.test(fallbackId) || fallbackId[0] !== id)) {
-    throw new TypeError("A group's fallback must belong to the same letter group.");
-  }
+  const weights = { ...DEFAULT_SCORING_WEIGHTS, ...(options.weights || {}) };
+  const weightTotal = Object.values(weights).reduce((sum, value) => sum + Math.max(0, finite(value)), 0) || 1;
+  for (const key of Object.keys(weights)) weights[key] = Math.max(0, finite(weights[key])) / weightTotal;
   return {
     id,
     exclusive: options.exclusive !== false,
     maxActive: Math.max(1, Math.floor(finite(options.maxActive, 1))),
     priority: finite(options.priority),
-    fallbackId,
-    switchMargin: Math.max(0, finite(options.switchMargin, 4)),
+    minScore: clamp(options.minScore ?? 42, 0, 100),
+    switchMargin: Math.max(0, finite(options.switchMargin, 5)),
+    weights,
     apply: typeof options.apply === "function" ? options.apply : null
   };
 }
@@ -67,7 +76,9 @@ export function normaliseExtensionDefinition(definition, registeredGroups) {
       spacing: {
         inline: Math.max(0, finite(definition.cost?.spacing?.inline)),
         block: Math.max(0, finite(definition.cost?.spacing?.block))
-      }
+      },
+      region: definition.cost?.region || (definition.measureFrom === "footer" ? "footer" : "main"),
+      parent: definition.cost?.parent || null
     },
     requires: toList(definition.requires),
     requiresAny: toList(definition.requiresAny),
@@ -85,48 +96,92 @@ export function calculateDesktopExpansion(width, deviceClass = "computer") {
   return clamp(1 + (Math.max(0, finite(width)) - 1280) / 640 * 0.2, 1, 1.2);
 }
 
-/** Scores the actual dimensions, minimums, information value and legibility. */
-export function scoreExtension(extension, context) {
-  const footer = extension?.measureFrom === "footer";
-  const width = Math.max(0, finite(footer ? context?.footerWidth : context?.width));
-  const height = Math.max(0, finite(footer ? context?.footerHeight : context?.height));
+/**
+ * Explains one candidate using observed available geometry and a measured cost
+ * when available. Hidden alternatives use their validated catalogue estimate.
+ */
+export function explainExtension(extension, context = {}, weights = {}) {
+  const footer = extension?.measureFrom === "footer" || extension?.cost?.region === "footer";
+  const region = footer ? "footer" : (extension?.cost?.region || "main");
+  const availableWidth = Math.max(0, finite(
+    region === "footer" ? context.footerWidth : context.width
+  ));
+  const availableHeight = Math.max(0, finite(
+    region === "footer" ? context.footerHeight : context.height
+  ));
+  const measurement = context.measurements?.[extension?.id];
+  const estimate = extension?.cost || {};
+  const spacing = estimate.spacing || {};
+  const source = measurement && measurement.width > 0 && measurement.height > 0
+    ? "observed"
+    : "validated-estimate";
+  const requiredWidth = Math.max(1, finite(source === "observed" ? measurement.width : estimate.width) + finite(spacing.inline));
+  const requiredHeight = Math.max(1, finite(source === "observed" ? measurement.height : estimate.height) + finite(spacing.block));
+  const requiredArea = requiredWidth * requiredHeight;
+  const availableArea = availableWidth * availableHeight;
   const minWidth = Math.max(0, finite(extension?.min?.width));
   const minHeight = Math.max(0, finite(extension?.min?.height));
-  if (width + 0.5 < minWidth || height + 0.5 < minHeight) return Number.NEGATIVE_INFINITY;
+  const reasons = [];
 
+  if (availableWidth + 0.5 < minWidth) reasons.push("available-width-below-minimum");
+  if (availableHeight + 0.5 < minHeight) reasons.push("available-height-below-minimum");
   if (typeof extension?.when === "function") {
     try {
-      if (!extension.when(context)) return Number.NEGATIVE_INFINITY;
+      if (!extension.when(context)) reasons.push("catalogue-condition-not-met");
     } catch {
-      return Number.NEGATIVE_INFINITY;
+      reasons.push("catalogue-condition-threw");
     }
   }
 
-  const cost = extension?.cost || {};
-  const spacing = cost.spacing || {};
-  const requiredWidth = Math.max(1, finite(cost.width) + finite(spacing.inline));
-  const requiredHeight = Math.max(1, finite(cost.height) + finite(spacing.block));
-  const requiredArea = requiredWidth * requiredHeight;
-  const availableArea = width * height;
-  const widthFit = clamp(width / requiredWidth, 0, 1.25);
-  const heightFit = clamp(height / requiredHeight, 0, 1.25);
-  const areaFit = clamp(availableArea / requiredArea, 0, 1.25);
-  const widthDeficit = Math.max(0, (requiredWidth - width) / requiredWidth);
-  const heightDeficit = Math.max(0, (requiredHeight - height) / requiredHeight);
-  const areaDeficit = Math.max(0, (requiredArea - availableArea) / requiredArea);
-  const information = clamp(extension.informationValue ?? 50, 0, 100);
-  const legibility = clamp(extension.legibility ?? 100, 0, 100);
-  const informationDensity = (information + legibility) /
-    Math.max(1, Math.sqrt(requiredArea / 10000));
+  const feasible = reasons.length === 0;
+  const widthFit = clamp(availableWidth / requiredWidth, 0, 1);
+  const heightFit = clamp(availableHeight / requiredHeight, 0, 1);
+  const areaFit = clamp(availableArea / requiredArea, 0, 1);
+  const space = 100 * (widthFit * 0.30 + heightFit * 0.40 + areaFit * 0.30);
+  const efficiency = 100 * clamp(1 - requiredArea / Math.max(1, availableArea * 2.5), 0, 1);
+  const widthDeficit = Math.max(0, 1 - widthFit);
+  const heightDeficit = Math.max(0, 1 - heightFit);
+  const areaDeficit = Math.max(0, 1 - areaFit);
+  const composition = 100 * (1 - (
+    widthDeficit * 0.30 + heightDeficit * 0.45 + areaDeficit * 0.25
+  ));
+  const configuredWeights = { ...DEFAULT_SCORING_WEIGHTS, ...(weights || {}), ...(extension?.weights || {}) };
+  const totalWeight = Object.values(configuredWeights).reduce((sum, value) => sum + Math.max(0, finite(value)), 0) || 1;
+  const normalised = Object.fromEntries(Object.entries(configuredWeights).map(([key, value]) => [
+    key, Math.max(0, finite(value)) / totalWeight
+  ]));
+  const metrics = {
+    space,
+    information: clamp(extension?.informationValue ?? 50, 0, 100),
+    legibility: clamp(extension?.legibility ?? 100, 0, 100),
+    efficiency,
+    priority: clamp(extension?.priority, 0, 100),
+    composition
+  };
+  const score = Object.entries(metrics).reduce((sum, [key, value]) =>
+    sum + value * finite(normalised[key]), 0
+  );
 
-  return finite(extension.priority) +
-    information * 0.08 +
-    legibility * 0.06 +
-    informationDensity * 0.02 +
-    widthFit * 14 +
-    heightFit * 14 +
-    areaFit * 10 -
-    widthDeficit * 18 -
-    heightDeficit * 24 -
-    areaDeficit * 14;
+  return {
+    id: extension?.id,
+    feasible,
+    reasons,
+    score: feasible ? score : Number.NEGATIVE_INFINITY,
+    metrics,
+    cost: {
+      region,
+      source,
+      width: requiredWidth,
+      height: requiredHeight,
+      area: requiredArea,
+      availableWidth,
+      availableHeight,
+      availableArea
+    }
+  };
+}
+
+/** Numeric compatibility helper retained for callers and unit tests. */
+export function scoreExtension(extension, context, weights) {
+  return explainExtension(extension, context, weights).score;
 }
