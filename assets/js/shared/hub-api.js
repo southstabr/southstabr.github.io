@@ -80,3 +80,11 @@ export async function hubRequest(path, options = {}) {
 export function clearHubIdentitySnapshot() {
   clearMeSnapshot();
 }
+
+if(typeof window!=="undefined"){
+  window.SouthstarHubAPI=Object.freeze({
+    request:hubRequest,
+    clearIdentitySnapshot:clearHubIdentitySnapshot,
+    baseUrl:HUB_API_BASE
+  });
+}
