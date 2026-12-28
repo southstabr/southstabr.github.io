@@ -5,6 +5,7 @@ import { Pool } from "@neondatabase/serverless";
 import { AUDIT_SQL } from "./modules/audit-sql.mjs";
 import { readSessionCookie, buildSessionCookie, clearSessionCookie } from "./modules/session-cookie.mjs";
 import { loginAttemptKey } from "./modules/security-identifiers.mjs";
+import { pooledNeonConnectionString } from "./modules/neon-pooler.mjs";
 import { createRegistrationHandler } from "./modules/registration-flow.mjs";
 import { createPaymentHandlers } from "./modules/payment-flow.mjs";
 import { createPaymentStatusHandler } from "./modules/payment-status.mjs";
@@ -14,7 +15,7 @@ const scrypt = promisify(scryptCallback);
 const accountContext = new AsyncLocalStorage();
 function createDatabasePool(connectionString,label) {
   if(!connectionString)throw new Error(label+" database connection is not configured.");
-  const database=new Pool({connectionString,max:5,idleTimeoutMillis:10000,connectionTimeoutMillis:8000});
+  const database=new Pool({connectionString:pooledNeonConnectionString(connectionString,label),max:5,idleTimeoutMillis:10000,connectionTimeoutMillis:8000});
   database.on("error",error=>console.error("[hub-api] "+label+" database client error",error.message));
   return database;
 }
