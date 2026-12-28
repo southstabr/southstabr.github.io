@@ -677,6 +677,7 @@ async function readLanguagePreference(req, origin) {
   if (!user) return json({ error: "unauthorized", message: "Sign in to read your account language preference." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   return json({
+    userId: user.id,
     language: user.preferred_language ?? null,
     updatedAt: user.preferred_language_updated_at ?? null,
     supportedLanguages: [...SUPPORTED_INTERFACE_LANGUAGES]
@@ -704,6 +705,7 @@ async function writeLanguagePreference(req, origin) {
   if (!saved) return json({ error: "account_not_found" }, 404, origin, sessionHeaders);
   return json({
     ok: true,
+    userId: user.id,
     language: saved.preferred_language,
     updatedAt: saved.preferred_language_updated_at
   }, 200, origin, sessionHeaders);
@@ -712,7 +714,7 @@ async function writeLanguagePreference(req, origin) {
 async function readThemePreference(req,origin){
   const user=await identity(req);if(!user)return json({error:"unauthorized"},401,origin);
   const headers=await refreshUserSession(req,user);
-  return json({theme:user.preferred_theme??"light",updatedAt:user.preferred_theme_updated_at??null},200,origin,headers);
+  return json({userId:user.id,theme:user.preferred_theme??"light",updatedAt:user.preferred_theme_updated_at??null},200,origin,headers);
 }
 async function writeThemePreference(req,origin){
   const user=await identity(req);if(!user)return json({error:"unauthorized"},401,origin);
@@ -721,7 +723,7 @@ async function writeThemePreference(req,origin){
   if(!["light","dark"].includes(value))return json({error:"unsupported_theme",message:"Choose either the light or dark theme."},400,origin,headers);
   const result=await pool.query("UPDATE public.users SET preferred_theme=$2,preferred_theme_updated_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING preferred_theme,preferred_theme_updated_at",[user.id,value]);
   const saved=result.rows[0];if(!saved)return json({error:"account_not_found"},404,origin,headers);
-  return json({ok:true,theme:saved.preferred_theme,updatedAt:saved.preferred_theme_updated_at},200,origin,headers);
+  return json({ok:true,userId:user.id,theme:saved.preferred_theme,updatedAt:saved.preferred_theme_updated_at},200,origin,headers);
 }
 async function trackAccess(req, origin) {
   const user = await identity(req);
