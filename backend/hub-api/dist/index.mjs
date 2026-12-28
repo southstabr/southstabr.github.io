@@ -5434,7 +5434,8 @@ function createRegistrationHandler(dependencies) {
     INFINITEPAY_API: INFINITEPAY_API2,
     createPendingRegistrationSession: createPendingRegistrationSession2,
     buildSessionCookie: buildSessionCookie2,
-    PENDING_SESSION_MAX_AGE: PENDING_SESSION_MAX_AGE2
+    PENDING_SESSION_MAX_AGE: PENDING_SESSION_MAX_AGE2,
+    commitDirectoryRegistration: commitDirectoryRegistration2
   } = dependencies;
   return async function createCheckout2(req, origin) {
     const body = await bodyOf2(req);
@@ -5565,6 +5566,14 @@ function createRegistrationHandler(dependencies) {
     } finally {
       client.release();
     }
+    if (typeof commitDirectoryRegistration2 === "function") {
+      try {
+        await commitDirectoryRegistration2(payment.user_id, username, payment, "pending");
+      } catch (error) {
+        console.error("[hub-api] account directory registration could not be committed", error.message);
+        return json2({ error: "account_routing_unavailable", message: "Your account request is saved, but secure account routing could not be completed. Retry using the same username before opening another checkout." }, 503, origin);
+      }
+    }
     if (existingCheckout) {
       const pendingToken2 = await createPendingRegistrationSession2(payment.user_id);
       return json2(
@@ -5653,7 +5662,8 @@ function createPaymentHandlers(dependencies) {
     extendSession: extendSession2,
     SESSION_MAX_AGE: SESSION_MAX_AGE2,
     buildSessionCookie: buildSessionCookie2,
-    AUDIT_SQL: AUDIT_SQL2
+    AUDIT_SQL: AUDIT_SQL2,
+    onPaymentConfirmed
   } = dependencies;
   async function requestInfinitePayStatus(orderNsu, transactionNsu, invoiceSlug) {
     const apiKey = process.env.INFINITEPAY_API_KEY;
@@ -5679,6 +5689,7 @@ function createPaymentHandlers(dependencies) {
     if (payment.status === "approved") {
       if (payment.provider_transaction_id !== transactionNsu || payment.provider_invoice_slug !== invoiceSlug)
         return { ok: false, reason: "payment_reference_mismatch" };
+      if (typeof onPaymentConfirmed === "function") await onPaymentConfirmed(payment.user_id);
       return { ok: true, alreadyConfirmed: true, userId: payment.user_id };
     }
     if (!["pending_review", "expired"].includes(payment.status))
@@ -5731,6 +5742,7 @@ function createPaymentHandlers(dependencies) {
       await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1 AND status='pending'", [row.user_id]);
       await client.query(AUDIT_SQL2.paymentConfirmed, [row.id, orderNsu, transactionNsu, invoiceSlug, Number(result.amount)]);
       await client.query("COMMIT");
+      if (typeof onPaymentConfirmed === "function") await onPaymentConfirmed(row.user_id);
       return { ok: true, alreadyConfirmed: false, userId: row.user_id };
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {
@@ -6004,7 +6016,8 @@ function createRenewalHandler(dependencies) {
     buildInfinitePayCheckoutPayload: buildInfinitePayCheckoutPayload2,
     RENEWAL_RETURN_URL: RENEWAL_RETURN_URL2,
     AUDIT_SQL: AUDIT_SQL2,
-    INFINITEPAY_API: INFINITEPAY_API2
+    INFINITEPAY_API: INFINITEPAY_API2,
+    commitDirectoryPayment: commitDirectoryPayment2
   } = dependencies;
   return async function createRenewalCheckout2(req, origin) {
     const user = await identity2(req);
@@ -6125,6 +6138,14 @@ function createRenewalHandler(dependencies) {
       }, 500, origin);
     } finally {
       client.release();
+    }
+    if (typeof commitDirectoryPayment2 === "function") {
+      try {
+        await commitDirectoryPayment2(user.id, payment);
+      } catch (error) {
+        console.error("[hub-api] renewal shard index could not be committed", error.message);
+        return json2({ error: "payment_routing_unavailable", message: "The renewal order is saved, but its central routing index could not be completed. Retry shortly." }, 503, origin);
+      }
     }
     if (existingCheckout) {
       return json2({
@@ -6298,12 +6319,194 @@ function sessionToken(req) {
 function currentShardId() {
   return accountContext.getStore()?.shardId || "A";
 }
+async function reserveRegistrationShard(username) {
+  const normalized = String(username || "").trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,50}$/.test(normalized)) return { shardId: "A", reservationId: null };
+  const existingAccount = await directoryPool.query(
+    "SELECT shard_id FROM public.account_directory WHERE username_normalized=$1 AND account_status<>'deleted' LIMIT 1",
+    [normalized]
+  );
+  if (existingAccount.rowCount) return { shardId: existingAccount.rows[0].shard_id, reservationId: null };
+  const client = await directoryPool.connect();
+  try {
+    await client.query("BEGIN");
+    const existing = await client.query(
+      "SELECT reservation_id,shard_id,reservation_status,expires_at FROM public.shard_reservations WHERE username_normalized=$1 FOR UPDATE",
+      [normalized]
+    );
+    const row = existing.rows[0];
+    if (row?.reservation_status === "pending" && new Date(row.expires_at).getTime() > Date.now()) {
+      await client.query("COMMIT");
+      return { shardId: row.shard_id, reservationId: row.reservation_id };
+    }
+    if (row?.reservation_status === "pending") {
+      await client.query("UPDATE public.shard_registry SET reserved_count=GREATEST(0,reserved_count-1),updated_at=NOW() WHERE shard_id=$1", [row.shard_id]);
+      await client.query("UPDATE public.shard_reservations SET reservation_status='expired' WHERE reservation_id=$1", [row.reservation_id]);
+    }
+    const selected = await client.query(
+      "SELECT shard_id FROM public.shard_registry WHERE enabled=TRUE ORDER BY (account_count+reserved_count)::numeric/weight ASC,shard_id ASC FOR UPDATE LIMIT 1"
+    );
+    if (!selected.rowCount) throw new Error("No account shard is currently enabled.");
+    const shardId = selected.rows[0].shard_id;
+    let reservation;
+    if (row) {
+      reservation = await client.query(
+        "UPDATE public.shard_reservations SET shard_id=$2,reservation_status='pending',created_at=NOW(),expires_at=NOW()+INTERVAL '30 minutes',committed_user_id=NULL,committed_at=NULL WHERE reservation_id=$1 RETURNING reservation_id",
+        [row.reservation_id, shardId]
+      );
+    } else {
+      reservation = await client.query(
+        "INSERT INTO public.shard_reservations(username_normalized,shard_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 minutes') RETURNING reservation_id",
+        [normalized, shardId]
+      );
+    }
+    await client.query("UPDATE public.shard_registry SET reserved_count=reserved_count+1,updated_at=NOW() WHERE shard_id=$1", [shardId]);
+    await client.query("COMMIT");
+    return { shardId, reservationId: reservation.rows[0].reservation_id };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {
+    });
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+async function resolveRequestShard(req, path) {
+  if (path === "/health" || path === "/plans") return { shardId: "A", reservationId: null };
+  if (path === "/finance/token/verify") {
+    const token2 = bearer(req);
+    if (!token2) return { shardId: "A", reservationId: null };
+    const result = await directoryPool.query(
+      "SELECT shard_id FROM public.finance_token_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      [digest(token2)]
+    );
+    return { shardId: result.rows[0]?.shard_id || "A", reservationId: null };
+  }
+  if (path === "/webhooks/infinitepay" && req.method === "POST") {
+    const body = await req.clone().json().catch(() => ({}));
+    const orderNsu = typeof body.order_nsu === "string" ? body.order_nsu : "";
+    if (orderNsu) {
+      const result = await directoryPool.query("SELECT shard_id FROM public.payment_directory WHERE provider='infinitepay' AND provider_order_id=$1 LIMIT 1", [orderNsu]);
+      if (result.rowCount) return { shardId: result.rows[0].shard_id, reservationId: null };
+    }
+    return { shardId: "A", reservationId: null };
+  }
+  if (path === "/auth/login" && req.method === "POST") {
+    const body = await req.clone().json().catch(() => ({}));
+    const normalized = usernameOf(body.username).toLowerCase();
+    const result = await directoryPool.query("SELECT shard_id FROM public.account_directory WHERE username_normalized=$1 AND account_status<>'deleted' LIMIT 1", [normalized]);
+    return { shardId: result.rows[0]?.shard_id || "A", reservationId: null };
+  }
+  if (path === "/checkout/create" && req.method === "POST") {
+    const body = await req.clone().json().catch(() => ({}));
+    const reservation = await reserveRegistrationShard(usernameOf(body.username));
+    return reservation;
+  }
+  if (path === "/account/invitations/verify" && req.method === "GET" || path === "/account/invitations/register" && req.method === "POST") {
+    let code = "";
+    if (req.method === "GET") code = new URL(req.url).searchParams.get("code") || "";
+    else {
+      const body = await req.clone().json().catch(() => ({}));
+      code = typeof body.code === "string" ? body.code : "";
+    }
+    if (code) {
+      const result = await directoryPool.query(
+        "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+        [digest(code)]
+      );
+      if (result.rowCount) return { shardId: result.rows[0].shard_id, reservationId: null };
+    }
+    return { shardId: "A", reservationId: null };
+  }
+  const token = sessionToken(req);
+  if (token) {
+    const result = await directoryPool.query(
+      "SELECT shard_id FROM public.session_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      [digest(token)]
+    );
+    if (result.rowCount) return { shardId: result.rows[0].shard_id, reservationId: null };
+    const legacy = await accountPools.A.query(
+      "SELECT user_id,expires_at FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      [digest(token)]
+    );
+    if (legacy.rowCount) {
+      await directoryPool.query(
+        "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at) VALUES($1,$2,'A',$3) ON CONFLICT(token_hash) DO NOTHING",
+        [digest(token), legacy.rows[0].user_id, legacy.rows[0].expires_at]
+      );
+      return { shardId: "A", reservationId: null };
+    }
+  }
+  return { shardId: "A", reservationId: null };
+}
 async function mapDirectorySession(token, userId, expiresAt, sessionId) {
   const shardId = currentShardId();
   await directoryPool.query(
     "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at,session_id) VALUES($1,$2,$3,$4,$5) ON CONFLICT(token_hash) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,session_id=EXCLUDED.session_id,revoked_at=NULL",
     [digest(token), userId, shardId, expiresAt, sessionId]
   );
+}
+async function commitDirectoryRegistration(userId, username, payment, accountStatus = "pending") {
+  const shardId = currentShardId();
+  const normalized = String(username || "").trim().toLowerCase();
+  const client = await directoryPool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(
+      "INSERT INTO public.account_directory(user_id,username_normalized,shard_id,account_status) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET username_normalized=EXCLUDED.username_normalized,shard_id=EXCLUDED.shard_id,account_status=EXCLUDED.account_status,updated_at=NOW()",
+      [userId, normalized, shardId, accountStatus]
+    );
+    const contextReservation = accountContext.getStore()?.reservationId;
+    if (contextReservation) {
+      await client.query("UPDATE public.shard_reservations SET reservation_status='committed',committed_user_id=$2,committed_at=NOW() WHERE reservation_id=$1", [contextReservation, userId]);
+    } else {
+      await client.query("UPDATE public.shard_reservations SET reservation_status='committed',committed_user_id=$2,committed_at=NOW() WHERE username_normalized=$1 AND reservation_status='pending'", [normalized, userId]);
+    }
+    await client.query("UPDATE public.shard_registry SET account_count=(SELECT count(*) FROM public.account_directory a WHERE a.shard_id=$1 AND a.account_status<>'deleted'),reserved_count=(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=$1 AND r.reservation_status='pending' AND r.expires_at>NOW()),updated_at=NOW() WHERE shard_id=$1", [shardId]);
+    if (payment?.subscription_id) {
+      await client.query(
+        "INSERT INTO public.subscription_directory(subscription_id,user_id,shard_id) VALUES($1,$2,$3) ON CONFLICT(subscription_id) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id",
+        [payment.subscription_id, userId, shardId]
+      );
+    }
+    if (payment?.provider_order_id && payment?.id) {
+      await client.query(
+        "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES('infinitepay',$1,$2,$3,$4,$5) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
+        [payment.provider_order_id, payment.id, payment.subscription_id, userId, shardId]
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {
+    });
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+async function commitDirectoryPayment(userId, payment) {
+  if (!payment?.id || !payment?.subscription_id || !payment?.provider_order_id) return;
+  const shardId = currentShardId();
+  await directoryPool.query(
+    "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES('infinitepay',$1,$2,$3,$4,$5) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
+    [payment.provider_order_id, payment.id, payment.subscription_id, userId, shardId]
+  );
+  await directoryPool.query(
+    "INSERT INTO public.subscription_directory(subscription_id,user_id,shard_id) VALUES($1,$2,$3) ON CONFLICT(subscription_id) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id",
+    [payment.subscription_id, userId, shardId]
+  );
+}
+async function markDirectoryAccountActive(userId) {
+  await directoryPool.query("UPDATE public.account_directory SET account_status='active',updated_at=NOW() WHERE user_id=$1", [userId]);
+}
+async function commitDirectoryInvitation(tokenHash, ownerUserId, expiresAt) {
+  await directoryPool.query(
+    "INSERT INTO public.invitation_directory(token_hash,owner_user_id,shard_id,expires_at) VALUES($1,$2,$3,$4) ON CONFLICT(token_hash) DO UPDATE SET owner_user_id=EXCLUDED.owner_user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,revoked_at=NULL",
+    [tokenHash, ownerUserId, currentShardId(), expiresAt]
+  );
+}
+async function revokeDirectoryInvitation(tokenHash) {
+  if (tokenHash) await directoryPool.query("UPDATE public.invitation_directory SET revoked_at=NOW() WHERE token_hash=$1", [tokenHash]);
 }
 async function identity(req) {
   const token = sessionToken(req);
@@ -6710,6 +6913,7 @@ async function createFamilyInvitation(req, origin) {
       [user.id, digest(token)]
     );
     await client.query("COMMIT");
+    await commitDirectoryInvitation(digest(token), user.id, inserted.rows[0].expires_at);
     return json({
       ok: true,
       invitation: { id: inserted.rows[0].id, expiresAt: inserted.rows[0].expires_at },
@@ -6745,10 +6949,11 @@ async function revokeFamilyInvitation(req, origin) {
   const invitationId = typeof body.invitationId === "string" ? body.invitationId : "";
   if (!invitationId) return json({ error: "invalid_invitation" }, 400, origin, sessionHeaders);
   const result = await pool.query(
-    "UPDATE public.account_invitations SET status='revoked',revoked_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='pending' RETURNING id",
+    "UPDATE public.account_invitations SET status='revoked',revoked_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='pending' RETURNING id,token_hash",
     [invitationId, user.id]
   );
   if (!result.rowCount) return json({ error: "invitation_not_found", message: "This invitation is no longer available." }, 404, origin, sessionHeaders);
+  await revokeDirectoryInvitation(result.rows[0].token_hash);
   return json({ ok: true }, 200, origin, sessionHeaders);
 }
 async function verifyFamilyInvitation(req, origin) {
@@ -6832,6 +7037,12 @@ async function acceptFamilyInvitation(req, origin) {
   if (code.length < 32 || code.length > 128) {
     return json({ error: "invalid_invitation_code", message: "The invitation code is invalid." }, 400, origin, sessionHeaders);
   }
+  const invitationRoute = await directoryPool.query(
+    "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+    [digest(code)]
+  );
+  if (invitationRoute.rowCount && invitationRoute.rows[0].shard_id !== currentShardId())
+    return json({ error: "family_shard_mismatch", message: "This existing account is stored in a different account shard. Contact support to link Family access safely." }, 409, origin, sessionHeaders);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -6886,6 +7097,12 @@ async function registerFamilyInvitation(req, origin) {
   } finally {
     client.release();
   }
+  try {
+    await commitDirectoryRegistration(createdUser.id, createdUser.username, null, "active");
+  } catch (error) {
+    console.error("[hub-api] Family invite account routing failed", error.message);
+    return json({ error: "account_routing_unavailable", message: "The invited account was created, but central account routing could not be completed. Retry the invitation link." }, 503, origin);
+  }
   const token = await createPersistentSession(createdUser.id);
   await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [createdUser.id]);
   return json(
@@ -6915,7 +7132,8 @@ var createCheckout = createRegistrationHandler({
   INFINITEPAY_API,
   createPendingRegistrationSession,
   buildSessionCookie,
-  PENDING_SESSION_MAX_AGE
+  PENDING_SESSION_MAX_AGE,
+  commitDirectoryRegistration
 });
 var createRenewalCheckout = createRenewalHandler({
   pool,
@@ -6926,7 +7144,8 @@ var createRenewalCheckout = createRenewalHandler({
   buildInfinitePayCheckoutPayload,
   RENEWAL_RETURN_URL,
   AUDIT_SQL,
-  INFINITEPAY_API
+  INFINITEPAY_API,
+  commitDirectoryPayment
 });
 var { verifyPayment, infinitePayWebhook } = createPaymentHandlers({
   pool,
@@ -6937,7 +7156,8 @@ var { verifyPayment, infinitePayWebhook } = createPaymentHandlers({
   extendSession,
   SESSION_MAX_AGE,
   buildSessionCookie,
-  AUDIT_SQL
+  AUDIT_SQL,
+  onPaymentConfirmed: markDirectoryAccountActive
 });
 var currentPayment = createPaymentStatusHandler({
   pool,
@@ -7129,71 +7349,85 @@ var index_default = {
     if (req.headers.has("origin") && !origin) return json({ error: "origin_not_allowed" }, 403);
     const path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
     try {
-      if (req.method === "GET" && path === "/health") {
-        const [accountsResult, contentResult] = await Promise.all([
-          pool.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists })).catch(() => ({ state: "unavailable" })),
-          contentPool.query("SELECT current_database() AS database_name,to_regclass('public.content_documents') IS NOT NULL AS content_table_exists").then(async (result) => {
-            const meta = result.rows[0];
-            if (!meta.content_table_exists) return { state: "missing_table", database: meta.database_name, contentTableExists: false, documentCounts: [] };
-            const counts = await contentPool.query("SELECT product_code,count(*)::int AS count FROM public.content_documents GROUP BY product_code ORDER BY product_code");
-            return { state: "connected", database: meta.database_name, contentTableExists: true, documentCounts: counts.rows };
-          }).catch(() => ({ state: "unavailable" }))
-        ]);
-        const ok = accountsResult.state === "connected" && contentResult.state === "connected";
-        const safeHost = (value) => {
-          try {
-            return new URL(value).hostname;
-          } catch {
-            return null;
+      const requestContext = await resolveRequestShard(req, path);
+      return await accountContext.run(requestContext, async () => {
+        try {
+          if (req.method === "GET" && path === "/health") {
+            const [accountsA, accountsB, directory, content] = await Promise.all([
+              accountPools.A.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists })).catch(() => ({ state: "unavailable" })),
+              accountPools.B.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists })).catch(() => ({ state: "unavailable" })),
+              directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts").then((result) => ({ state: "connected", database: result.rows[0].database_name, activeShards: result.rows[0].active_shards, mappedAccounts: result.rows[0].mapped_accounts })).catch(() => ({ state: "unavailable" })),
+              contentPool.query("SELECT current_database() AS database_name,to_regclass('public.content_documents') IS NOT NULL AS content_table_exists").then(async (result) => {
+                const meta = result.rows[0];
+                if (!meta.content_table_exists) return { state: "missing_table", database: meta.database_name, contentTableExists: false, documentCounts: [] };
+                const counts = await contentPool.query("SELECT product_code,count(*)::int AS count FROM public.content_documents GROUP BY product_code ORDER BY product_code");
+                return { state: "connected", database: meta.database_name, contentTableExists: true, documentCounts: counts.rows };
+              }).catch(() => ({ state: "unavailable" }))
+            ]);
+            const ok = accountsA.state === "connected" && accountsB.state === "connected" && accountsB.plansTableExists === true && directory.state === "connected" && directory.activeShards === 2;
+            const safeHost = (value) => {
+              try {
+                return new URL(value).hostname;
+              } catch {
+                return null;
+              }
+            };
+            return json({
+              ok,
+              service: "SOUTHSTAR HUB API",
+              databases: {
+                accountsA: { ...accountsA, host: safeHost(process.env.ACCOUNTS_A_DATABASE_URL || process.env.DATABASE_URL) },
+                accountsB: { ...accountsB, host: safeHost(process.env.ACCOUNTS_B_DATABASE_URL) },
+                directory: { ...directory, host: safeHost(process.env.DIRECTORY_DATABASE_URL) },
+                legacyContent: { ...content, host: safeHost(process.env.CONTENT_DATABASE_URL) }
+              },
+              routing: { strategy: "least-loaded-shard", defaultShard: "A", activeShards: directory.activeShards },
+              payments: "infinitepay"
+            }, ok ? 200 : 503, origin);
           }
-        };
-        return json({
-          ok,
-          service: "SOUTHSTAR HUB API",
-          databases: {
-            accounts: { ...accountsResult, host: safeHost(process.env.DATABASE_URL) },
-            legacyContent: { ...contentResult, host: safeHost(process.env.CONTENT_DATABASE_URL) }
-          },
-          payments: "infinitepay"
-        }, ok ? 200 : 503, origin);
-      }
-      if (req.method === "POST" && path === "/finance/token") return await createFinanceToken(req, origin);
-      if (req.method === "POST" && path === "/finance/token/verify") return await verifyFinanceToken(req, origin);
-      if (req.method === "DELETE" && path === "/content/moneta") return await deleteContentDocument(req, origin, "MONETA");
-      if (req.method === "GET" && path === "/content/moneta") return await readContentDocument(req, origin, "MONETA");
-      if (req.method === "PUT" && path === "/content/moneta") return await writeContentDocument(req, origin, "MONETA");
-      if (req.method === "GET" && path === "/content/dictionary") return await readContentDocument(req, origin, "DICTIONARY");
-      if (req.method === "PUT" && path === "/content/dictionary") return await writeContentDocument(req, origin, "DICTIONARY");
-      if (req.method === "GET" && path === "/account/family") return await getFamilyOverview(req, origin);
-      if (req.method === "POST" && path === "/account/family/invitations") return await createFamilyInvitation(req, origin);
-      if (req.method === "POST" && path === "/account/family/remove") return await revokeFamilyGuest(req, origin);
-      if (req.method === "POST" && path === "/account/family/invitations/revoke") return await revokeFamilyInvitation(req, origin);
-      if (req.method === "GET" && path === "/account/invitations/verify") return await verifyFamilyInvitation(req, origin);
-      if (req.method === "POST" && path === "/account/invitations/accept") return await acceptFamilyInvitation(req, origin);
-      if (req.method === "POST" && path === "/account/invitations/register") return await registerFamilyInvitation(req, origin);
-      if (req.method === "POST" && path === "/access/check") return await checkSystemAccess(req, origin);
-      if (req.method === "GET" && path === "/plans") return await plans(origin);
-      if (req.method === "POST" && path === "/checkout/create") return await createCheckout(req, origin);
-      if (req.method === "POST" && path === "/subscriptions/renew") return await createRenewalCheckout(req, origin);
-      if (req.method === "GET" && path === "/payments/current") return await currentPayment(req, origin);
-      if (req.method === "POST" && path === "/payments/verify") return await verifyPayment(req, origin);
-      if (req.method === "POST" && path === "/webhooks/infinitepay") return await infinitePayWebhook(req);
-      if (req.method === "POST" && path === "/auth/login") return await login(req, origin);
-      if (req.method === "GET" && path === "/preferences/language") return await readLanguagePreference(req, origin);
-      if (req.method === "PUT" && path === "/preferences/language") return await writeLanguagePreference(req, origin);
-      if (req.method === "GET" && path === "/preferences/theme") return await readThemePreference(req, origin);
-      if (req.method === "PUT" && path === "/preferences/theme") return await writeThemePreference(req, origin);
-      if (req.method === "GET" && path === "/auth/me") return await me(req, origin);
-      if (req.method === "POST" && path === "/activity/access") return await trackAccess(req, origin);
-      if (req.method === "POST" && path === "/auth/logout") return await logout(req, origin);
-      return json({ error: "not_found" }, 404, origin);
+          if (req.method === "POST" && path === "/finance/token") return await createFinanceToken(req, origin);
+          if (req.method === "POST" && path === "/finance/token/verify") return await verifyFinanceToken(req, origin);
+          if (req.method === "DELETE" && path === "/content/moneta") return await deleteContentDocument(req, origin, "MONETA");
+          if (req.method === "GET" && path === "/content/moneta") return await readContentDocument(req, origin, "MONETA");
+          if (req.method === "PUT" && path === "/content/moneta") return await writeContentDocument(req, origin, "MONETA");
+          if (req.method === "GET" && path === "/content/dictionary") return await readContentDocument(req, origin, "DICTIONARY");
+          if (req.method === "PUT" && path === "/content/dictionary") return await writeContentDocument(req, origin, "DICTIONARY");
+          if (req.method === "GET" && path === "/account/family") return await getFamilyOverview(req, origin);
+          if (req.method === "POST" && path === "/account/family/invitations") return await createFamilyInvitation(req, origin);
+          if (req.method === "POST" && path === "/account/family/remove") return await revokeFamilyGuest(req, origin);
+          if (req.method === "POST" && path === "/account/family/invitations/revoke") return await revokeFamilyInvitation(req, origin);
+          if (req.method === "GET" && path === "/account/invitations/verify") return await verifyFamilyInvitation(req, origin);
+          if (req.method === "POST" && path === "/account/invitations/accept") return await acceptFamilyInvitation(req, origin);
+          if (req.method === "POST" && path === "/account/invitations/register") return await registerFamilyInvitation(req, origin);
+          if (req.method === "POST" && path === "/access/check") return await checkSystemAccess(req, origin);
+          if (req.method === "GET" && path === "/plans") return await plans(origin);
+          if (req.method === "POST" && path === "/checkout/create") return await createCheckout(req, origin);
+          if (req.method === "POST" && path === "/subscriptions/renew") return await createRenewalCheckout(req, origin);
+          if (req.method === "GET" && path === "/payments/current") return await currentPayment(req, origin);
+          if (req.method === "POST" && path === "/payments/verify") return await verifyPayment(req, origin);
+          if (req.method === "POST" && path === "/webhooks/infinitepay") return await infinitePayWebhook(req);
+          if (req.method === "POST" && path === "/auth/login") return await login(req, origin);
+          if (req.method === "GET" && path === "/preferences/language") return await readLanguagePreference(req, origin);
+          if (req.method === "PUT" && path === "/preferences/language") return await writeLanguagePreference(req, origin);
+          if (req.method === "GET" && path === "/preferences/theme") return await readThemePreference(req, origin);
+          if (req.method === "PUT" && path === "/preferences/theme") return await writeThemePreference(req, origin);
+          if (req.method === "GET" && path === "/auth/me") return await me(req, origin);
+          if (req.method === "POST" && path === "/activity/access") return await trackAccess(req, origin);
+          if (req.method === "POST" && path === "/auth/logout") return await logout(req, origin);
+          return json({ error: "not_found" }, 404, origin);
+        } catch (error) {
+          const status = Number.isInteger(error.status) ? error.status : 500;
+          if (status >= 500) console.error("[hub-api] request failed", error.message);
+          return json({
+            error: status >= 500 ? "internal_error" : "invalid_request",
+            message: status >= 500 ? "The service could not complete this request." : error.message
+          }, status, origin);
+        }
+      });
     } catch (error) {
-      const status = Number.isInteger(error.status) ? error.status : 500;
-      if (status >= 500) console.error("[hub-api] request failed", error.message);
-      return json({
-        error: status >= 500 ? "internal_error" : "invalid_request",
-        message: status >= 500 ? "The service could not complete this request." : error.message
-      }, status, origin);
+      const status = Number.isInteger(error.status) ? error.status : 503;
+      if (status >= 500) console.error("[hub-api] shard resolution failed", error.message);
+      return json({ error: "routing_unavailable", message: "The account routing service is temporarily unavailable." }, status >= 500 ? 503 : status, origin);
     }
   }
 };
