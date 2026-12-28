@@ -1,5 +1,5 @@
 await window.SouthstarLanguage?.ready;
-import { hubRequest as api } from "./shared/hub-api.js";
+import { coreRequest as api } from "./shared/core-api.js";
 import { clearAccountMirrors } from "./shared/language-runtime.js";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
@@ -23,7 +23,7 @@ function renderActivity(items){
   const copy=document.createElement("div");const title=document.createElement("strong");const detail=document.createElement("small");
   const systemCode=item.details?.system_code;
   if(item.event_type==="system_opened"){title.textContent="Opened "+(systemCode||"a SOUTHSTAR system");detail.textContent="SYSTEM ACCESS";}
-  else if(item.event_type==="user_signed_in"){title.textContent="Signed in to SOUTHSTAR HUB";detail.textContent="ACCOUNT SESSION";}
+  else if(item.event_type==="user_signed_in"){title.textContent="Signed in to Southstabr Core";detail.textContent="ACCOUNT SESSION";}
   else if(item.event_type==="membership_complimentary_granted"){title.textContent="Complimentary membership activated";detail.textContent="30-DAY PRODUCT TEST";}
   else{title.textContent=item.event_type.replaceAll("_"," ");detail.textContent=item.entity_type||"ACCOUNT ACTIVITY";}
   copy.append(title,detail);
@@ -162,7 +162,7 @@ async function recheckMembership(){
    window.location.replace("/account/");
   }else{
    const state=document.querySelector("#account-state");
-   if(state)state.textContent="HUB CONNECTION INTERRUPTED · RETRYING";
+   if(state)state.textContent="CORE CONNECTION INTERRUPTED · RETRYING";
    window.setTimeout(()=>void recheckMembership(),5000);
   }
  }finally{
@@ -191,7 +191,7 @@ async function initialiseDashboard(){
    return;
   }
   const state=document.querySelector("#account-state");
-  if(state)state.textContent="HUB CONNECTION INTERRUPTED · RETRYING";
+  if(state)state.textContent="CORE CONNECTION INTERRUPTED · RETRYING";
   window.setTimeout(()=>void initialiseDashboard(),5000);
  }
 }
