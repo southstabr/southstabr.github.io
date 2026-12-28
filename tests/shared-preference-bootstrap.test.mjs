@@ -27,7 +27,7 @@ test("the shared language runtime and account client use the same Core request m
   const runtime=await readFile(new URL("../assets/js/shared/language-runtime.js",import.meta.url),"utf8");
   const dashboard=await readFile(new URL("../assets/js/dashboard.js",import.meta.url),"utf8");
   const account=await readFile(new URL("../assets/js/account.js",import.meta.url),"utf8");
-  assert.match(runtime,/import \{coreRequest\} from "\.\/core-api\.js"/);
-  assert.match(dashboard,/import \{ coreRequest as api \} from "\.\/shared\/core-api\.js"/);
-  assert.match(account,/import \{ coreRequest as api \} from "\.\/shared\/core-api\.js"/);
+  assert.match(runtime,/import \{coreRequest\} from "\.\/core-api\.js\?v=southstabr-core-api-v2"/);
+  assert.match(dashboard,/import \{ coreRequest as api \} from "\.\/shared\/core-api\.js\?v=southstabr-core-api-v2"/);
+  assert.match(account,/import \{ coreRequest as api \} from "\.\/shared\/core-api\.js\?v=southstabr-core-api-v2"/);
 });
