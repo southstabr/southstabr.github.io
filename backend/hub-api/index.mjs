@@ -689,6 +689,9 @@ async function writeLanguagePreference(req, origin) {
   if (!user) return json({ error: "unauthorized", message: "Sign in to change your account language preference." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   const body = await bodyOf(req, 2048);
+  if (typeof body?.expectedUserId !== "string" || body.expectedUserId !== user.id) {
+    return json({error:"account_context_changed",message:"The signed-in account changed. Reload before saving this preference."},409,origin,sessionHeaders);
+  }
   const language = typeof body?.language === "string" ? body.language : "";
   if (!SUPPORTED_INTERFACE_LANGUAGES.has(language)) {
     return json({
@@ -719,6 +722,9 @@ async function readThemePreference(req,origin){
 async function writeThemePreference(req,origin){
   const user=await identity(req);if(!user)return json({error:"unauthorized"},401,origin);
   const headers=await refreshUserSession(req,user),body=await bodyOf(req,2048);
+  if (typeof body?.expectedUserId !== "string" || body.expectedUserId !== user.id) {
+    return json({error:"account_context_changed",message:"The signed-in account changed. Reload before saving this preference."},409,origin,headers);
+  }
   const value=typeof body?.theme==="string"?body.theme:"";
   if(!["light","dark"].includes(value))return json({error:"unsupported_theme",message:"Choose either the light or dark theme."},400,origin,headers);
   const result=await pool.query("UPDATE public.users SET preferred_theme=$2,preferred_theme_updated_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING preferred_theme,preferred_theme_updated_at",[user.id,value]);
