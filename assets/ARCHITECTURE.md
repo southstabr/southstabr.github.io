@@ -34,7 +34,7 @@ Extension definitions support:
 - `cost.region` and `cost.parent` for regional load accounting and nested enhancements.
 - `stylesheet`, `focusFallback` and an optional `when(context)` predicate.
 
-All dimensions are CSS pixels. Minimum dimensions, runtime availability and catalogue conditions are hard constraints. Every group includes an explicit empty option. Exclusive groups select at most one extension; non-exclusive groups respect `maxActive`. The evaluator compares complete cross-group combinations and validates dependencies and conflicts after combination generation. A switch margin retains only a still-viable previous composition when its score remains close.
+All dimensions are CSS pixels. Minimum dimensions, runtime availability and catalogue conditions are hard constraints. Every group includes an explicit empty option. Exclusive groups select at most one extension; non-exclusive groups respect `maxActive`. The evaluator compares complete cross-group combinations and validates dependencies and conflicts after combination generation. A switch margin retains only a still-viable previous composition when its score remains close. Exact score ties are resolved by lower estimated area, then higher legibility, then descending extension identifier as a final deterministic rule.
 
 ## SOUTHSTABR's current tables
 
@@ -115,6 +115,6 @@ The current complete combination is retained only when it remains feasible and i
 
 After applying a choice, the browser adapter checks essential hero and footer visibility, product-content fallback, region overflow and selected extension bounds. A failed composition gets at most two geometry-scoped recovery passes; the lowest-priority implicated extension is suppressed first, then the remaining implicated choices. The Essential directory remains the safe product-content fallback.
 
-Enable the audit view by setting `data-centralizer-audit="true"` on the root element or by adding `?centralizerAudit=1` to the homepage URL. The page then exposes `window.__SOUTHSTABR_CENTRALIZER__.getDiagnostics()` and writes real candidate scores, measured/estimated costs, group outcomes, combination totals and validation results to the browser console. No diagnostic panel or external evaluator is added to the public interface.
+Enable the audit view by setting `data-centralizer-audit="true"` on the root element or by adding `?centralizerAudit=1` to the homepage URL. The page then exposes `window.__SOUTHSTABR_CENTRALIZER__.getDiagnostics()` and writes real candidate scores, measured/estimated costs, group outcomes, the six highest-ranked complete combinations, combination totals and validation results to the browser console. No diagnostic panel or external evaluator is added to the public interface.
 
 The former forced `fallbackId` / `essentialFallback` behaviour is not part of selection. Group A may be empty; its four product destinations remain available through the Essential product directory.
