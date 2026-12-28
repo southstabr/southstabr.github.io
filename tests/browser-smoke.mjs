@@ -339,7 +339,9 @@ try {
       if(footerState.copyright.visible) {
         const linkTops=footerState.legalLinks.map(link=>link.top);
         assert.equal(Math.max(...linkTops)-Math.min(...linkTops)<=2,true,`Both legal links share one row while copyright is visible at ${width}px`);
-        assert.equal(Math.abs(footerState.copyright.top-linkTops[0])<=3,true,`Copyright shares the legal-links row at ${width}px`);
+        const copyrightCentre=(footerState.copyright.top+footerState.copyright.bottom)/2;
+        const linkCentres=footerState.legalLinks.map(link=>(link.top+link.bottom)/2);
+        assert.equal(Math.abs(copyrightCentre-linkCentres[0])<=2,true,`Copyright shares the legal-links row at ${width}px`);
         assert.equal(footerState.copyright.right<=Math.min(...footerState.legalLinks.map(link=>link.left)),true,`Copyright does not overlap the legal links at ${width}px`);
       }
       assert.equal(footerState.scrollWidth<=footerState.viewportWidth+1,true,`Footer never causes horizontal overflow at ${width}px`);
