@@ -13,8 +13,8 @@ test("shared interface preferences use a small versioned cookie scoped to the SO
   assert.equal(writeSharedPreferences({language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"},document,location),true);
   const saved=readSharedPreferences(document,location);
   assert.deepEqual(saved,{language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"});
-  assert.match(document.cookie,/Domain=southstabr\.github\.io/);
-  assert.match(document.cookie,/Path=\//);
+  assert.match(document.lastSetCookie,/Domain=southstabr\.github\.io/);
+  assert.match(document.lastSetCookie,/Path=\//);
 });
 
 test("updating one preference preserves the other and never stores arbitrary values",()=>{
