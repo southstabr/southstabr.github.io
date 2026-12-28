@@ -44,8 +44,8 @@ If a second paid Checkout Session is associated with an already-approved order, 
 | POST | `/subscriptions/renew` | Create or resume a one-time manual Essential renewal |
 | POST | `/webhooks/stripe` | Verify and process Stripe Checkout events |
 | POST | `/access/check` | Central authorization decision for DICTIONARY and FINANCE |
-| POST | `/finance/token` | Issue a short-lived Finance-only token after checking account session and entitlement |
-| POST | `/finance/token/verify` | Verify a Finance token and its current account entitlement |
+| POST | `/finance/token` | Issue a 120-second HS256 Finance token after checking the current HUB session and entitlement |
+| POST | `/finance/token/verify` | Legacy opaque-token verification during the transition window; new signed tokens are verified locally by Cloudflare |
 
 The browser return URL is not proof of payment. The webhook is the authority for activation. The browser can only read the authenticated account's payment status.
 
@@ -65,7 +65,8 @@ Historical payment records and directory mappings remain intact for accounting a
 
 ## Product data boundaries
 
-- Finance browser requests obtain a short-lived `finance:readwrite` token from the HUB. The Cloudflare `finance-api` Worker verifies that token against the HUB before accessing D1. The browser never supplies a trusted `user_id`.
+- Finance browser requests obtain a 120-second `finance:readwrite` HS256 token from the HUB. The Cloudflare Worker verifies its signature, issuer, audience, scope, account ID, session ID and expiry locally before accessing D1. New D1 requests do not call Neon for token introspection. Opaque tokens already issued before the rollout remain on a temporary legacy verification path until they expire. The browser never supplies a trusted `user_id`.
+- `AUTH_TOKEN_SECRET` is a shared server-side secret configured only in the Neon HUB Function and the Cloudflare Finance Worker. It must be rotated in both places together. The 120-second token lifetime defines the maximum propagation window for session revocation, account suspension and entitlement changes at the Finance edge; payment, subscription and account-management operations continue to revalidate directly against Neon.
 - Finance profiles, records and recovery backups are encrypted with AES-256-GCM in D1 and scoped by the authenticated user ID and currency profile.
 - Personal Dictionary data remains in browser `localStorage`; the HUB exposes no dictionary-content persistence route.
 
