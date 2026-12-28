@@ -75,7 +75,7 @@ InfinitePay's Checkout API always leaves credit card available. `payment_methods
 - Finance browser requests obtain a short-lived `finance:readwrite` token from the HUB. The Cloudflare `finance-api` Worker verifies that token against the HUB before accessing D1. The browser never supplies a trusted `user_id`.
 - Finance profiles, records and recovery backups are encrypted with AES-256-GCM in D1 and scoped by the authenticated user ID and currency profile.
 - Personal Dictionary data remains in browser `localStorage`; the HUB exposes no dictionary-content persistence route.
-- The legacy content database target is not a current data dependency. Its connection secret is retained temporarily for audit only; the active API code does not use it.
+- The former legacy content database endpoint was unavailable during the live health check. Its connection secret has been removed from the active Neon Function, and no current API route uses it. The remote endpoint itself was not deleted; any historical records there must be audited separately before any removal.
 
 ## Modules
 
