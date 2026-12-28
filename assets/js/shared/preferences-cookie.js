@@ -55,3 +55,11 @@ export function notifySharedPreferenceChange(storage=globalThis.localStorage) {
   }catch{return false;}
 }
 export const SHARED_PREFERENCE_PULSE_KEY=PULSE_KEY;
+
+if(typeof window!=="undefined"){
+  window.SouthstarPreferences=Object.freeze({
+    read:readSharedPreferences,
+    write:writeSharedPreferences,
+    notify:notifySharedPreferenceChange
+  });
+}
