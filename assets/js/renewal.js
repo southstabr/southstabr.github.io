@@ -1,5 +1,5 @@
 await window.SouthstarLanguage?.ready;
-import { hubRequest as api } from "./shared/hub-api.js";
+import { hubRequest as api } from "./shared/hub-api.js?v=auth-session-broadcast-v1";
 const params=new URLSearchParams(window.location.search);
 const status=document.querySelector("#service-status");
 const statusText=document.querySelector("#service-status-text");
