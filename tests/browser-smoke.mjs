@@ -1726,12 +1726,32 @@ try {
       Object.defineProperty(screen,"height",{configurable:true,get:()=>390});
     });
     await page.setViewportSize({width:844,height:390});
-    const landscape=await page.locator(".home-hero").evaluate(element=>({
-      width:element.getBoundingClientRect().width,
-      scrollWidth:document.documentElement.scrollWidth,
-      viewportWidth:document.documentElement.clientWidth
-    }));
-    assert.equal(landscape.scrollWidth<=landscape.viewportWidth+1,true,"Handheld landscape has no horizontal overflow");
+    await page.waitForFunction(() => {
+      const root=document.documentElement;
+      const gate=document.getElementById("southstar-orientation-gate");
+      return root.dataset.deviceClass==="handheld" &&
+        root.dataset.viewportOrientation==="landscape" &&
+        root.dataset.handheldLandscape==="true" &&
+        gate && !gate.hidden;
+    });
+    const landscape=await page.evaluate(()=>{
+      const gate=document.getElementById("southstar-orientation-gate");
+      const appContent=Array.from(document.body.children).filter(element=>element!==gate);
+      return {
+        scrollWidth:document.documentElement.scrollWidth,
+        viewportWidth:document.documentElement.clientWidth,
+        orientation:document.documentElement.dataset.viewportOrientation,
+        device:document.documentElement.dataset.deviceClass,
+        gateVisible:Boolean(gate&&!gate.hidden),
+        gateDisplay:gate?getComputedStyle(gate).display:"missing",
+        appContentHidden:appContent.every(element=>getComputedStyle(element).display==="none")
+      };
+    });
+    assert.equal(landscape.orientation,"landscape","The physical screen is recognised as landscape");
+    assert.equal(landscape.device,"handheld","A rotated phone remains a handheld device");
+    assert.equal(landscape.gateVisible,true,"The portrait-only gate is visible in handheld landscape");
+    assert.equal(landscape.appContentHidden,true,"Application content is removed from layout while landscape is blocked");
+    assert.equal(landscape.scrollWidth<=landscape.viewportWidth+1,true,"Handheld landscape has no horizontal overflow: "+JSON.stringify(landscape));
     await page.close();
 
     // Some Android browsers expose physical device-pixel dimensions in screen.*.
