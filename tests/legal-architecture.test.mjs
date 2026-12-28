@@ -1,0 +1,86 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+test("legal documents use one editorial structure without a reading-guide navigation", async () => {
+  for (const [path, expectedSections] of [["terms/index.html",14],["privacy/index.html",12]]) {
+    const html = await read(path);
+    assert.match(html, /class="legal-header-actions"/);
+    assert.match(html, /class="legal-navigation-cta"/);
+    assert.match(html, /class="legal-meta"/);
+    assert.match(html, /id="policy-content" class="legal-content"/);
+    assert.doesNotMatch(html, /legal-index|READING GUIDE|On this page/);
+    assert.doesNotMatch(html, /<nav class="legal-navigation"/);
+    assert.doesNotMatch(html, /SOUTHSTABR|SOUTHSTAR HUB|\bHUB\b/);
+    assert.equal([...html.matchAll(/<section\s+id=/g)].length, expectedSections, path + " preserves its full section structure");
+    assert.match(html, /Southstabr Core/);
+    assert.match(html, /<span>Southstabr<\/span>/);
+  }
+});
+
+test("Essential legal CSS owns the complete responsive and dark-mode foundation", async () => {
+  const css = await read("assets/css/essential/legal.css");
+  assert.match(css, /--legal-bg:#000000/);
+  assert.match(css, /@media\(max-width:700px\)/);
+  assert.match(css, /overflow-x:clip/);
+  assert.doesNotMatch(css, /legal-index|overflow-x:auto/);
+  assert.doesNotMatch(css, /@import/);
+});
+
+test("legal Centralizer measures the environment and selects optional extensions independently", async () => {
+  const engine = await read("assets/js/centralizer/legal-centralizer.mjs");
+  assert.match(engine, /createRegistry/);
+  assert.match(engine, /selectExtensions/);
+  assert.match(engine, /createPresentationObserver/);
+  for (const signal of ["width","height","viewportRatio","deviceClass","orientation","interactionMode","theme","language"]) {
+    assert.ok(engine.includes(signal), "Centralizer must consider " + signal);
+  }
+  assert.match(engine, /essentialIndependent:true/);
+  assert.match(engine, /retryFailedStylesheets/);
+  assert.match(engine, /getDiagnostics/);
+  for (const file of [
+    "assets/css/extensions/legal-wide-reading.css",
+    "assets/css/extensions/legal-medium-reading.css",
+    "assets/css/extensions/terms-catalogue.css",
+    "assets/css/extensions/privacy-data.css"
+  ]) await read(file);
+});
+
+test("the homepage keeps its composition while its dark canvas is absolute black", async () => {
+  const html = await read("index.html");
+  const css = await read("assets/css/essential/home.css");
+  assert.match(css, /--home-bg:#000000/);
+  assert.match(html, /<span>Southstabr<\/span>/);
+  assert.doesNotMatch(html, /SOUTHSTABR/);
+  assert.match(html, /class="home-hero"/);
+  assert.match(html, /class="home-products"/);
+});
+
+test("Core API consumers use the canonical module and retain the old module as a compatibility shim", async () => {
+  const canonical = await read("assets/js/shared/core-api.js");
+  const compatibility = await read("assets/js/shared/hub-api.js");
+  assert.match(canonical, /CORE_API_BASE/);
+  assert.match(canonical, /coreRequest/);
+  assert.match(canonical, /CoreRequestError/);
+  assert.match(canonical, /SouthstabrCoreAPI/);
+  assert.match(compatibility, /coreRequest as hubRequest/);
+  assert.match(compatibility, /CORE_API_BASE as HUB_API_BASE/);
+  for (const file of [
+    "assets/js/account.js",
+    "assets/js/dashboard.js",
+    "assets/js/renewal.js",
+    "assets/js/register/api.js",
+    "assets/js/shared/language-runtime.js"
+  ]) assert.match(await read(file), /core-api\.js/);
+});
+
+test("the staged naming migration records persisted identifiers that must not be renamed blindly", async () => {
+  const plan = await read("docs/architecture/southstabr-core-naming-migration.md");
+  for (const identifier of ["hubapi","__Host-southstar_hub_session","product code `HUB`","southstabr-hub","southstar."]) {
+    assert.ok(plan.includes(identifier), "Migration plan must account for " + identifier);
+  }
+  assert.match(plan, /reversible transactional data migration/i);
+  assert.match(plan, /dual-read/i);
+});
