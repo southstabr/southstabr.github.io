@@ -45,7 +45,7 @@
 .home-page .home-products::before {
   position: absolute;
   z-index: -1;
-  inset: 22px -5vw 0;
+  inset: 22px 0 0;
   border-radius: 42px;
   background:
     radial-gradient(ellipse at 20% 34%, var(--home-flow-green), transparent 64%),
