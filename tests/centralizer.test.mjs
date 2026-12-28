@@ -401,3 +401,13 @@ test("compact directory styling never removes any of the four product cards", as
   const productTileRules = [...css.matchAll(/([^{}]*\.product-tile[^{}]*)\{([^{}]*)\}/g)];
   assert.ok(productTileRules.every(([, , declarations]) => !/display\s*:\s*none/i.test(declarations)));
 });
+
+
+test("compact interactive previews keep all four product tabs available", async () => {
+  const catalogue = await readFile(new URL("../assets/js/system/home-presentation.mjs", import.meta.url), "utf8");
+  const css = await readFile(new URL("../assets/css/extensions/home-content-theme.css", import.meta.url), "utf8");
+  assert.ok(catalogue.includes('id: "C1"'));
+  assert.ok(catalogue.includes("min: { width: 280, height: 390 }"));
+  assert.ok(css.includes('[data-content-priority="secondary"]:not(.preview-tab)'));
+  assert.ok(!css.includes('.preview-tab[data-content-priority="secondary"],'));
+});
