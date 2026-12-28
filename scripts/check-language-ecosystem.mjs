@@ -37,7 +37,18 @@ const requiredFinanceUi = [
   "Your data stays on this device", "TOTAL CONFIRMED BALANCE",
   "Add a record", "Save entry", "Delete permanently", "Settings and preferences",
   "Language and currency", "Apply and reload", "PERSONAL FINANCE",
-  "OPERATIONS CENTRE", "FINANCIAL LEDGER", "No confirmed transactions."
+  "OPERATIONS CENTRE", "FINANCIAL LEDGER", "No confirmed transactions.",
+  "Asset inventory", "Assets and property", "Asset valuations", "Debt payments",
+  "Liabilities and repayment", "Annual expense planner", "Personal planning and tracking",
+  "Resilience and decisions", "Decision scenarios", "Income verification", "Self-employed work",
+  "Household bills", "Subscriptions and services", "Product catalogue", "Stock and restocking",
+  "Price history", "Wish list", "Debts and liabilities", "Close-out and reconciliation",
+  "Alert rules and thresholds", "Recovery plan", "Financial position", "Activity and notes",
+  "Forecasts and trends", "Stability and resilience", "Spending patterns", "Smart alerts",
+  "Transaction ledger", "Category budget", "Budget envelopes", "Annual bills",
+  "Monthly calendar", "7-day outlook", "Savings goals", "Purchase and instalment calculator",
+  "Financial integrity centre", "Data quality and coverage", "Your financial snapshot",
+  "Latest confirmed entries", "Upcoming payment", "Spending plan", "No results"
 ];
 const missingFinance = requiredFinanceUi.filter(value => typeof spanishFinance[value] !== "string");
 if (missingFinance.length) failures.push({
