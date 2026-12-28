@@ -61,98 +61,67 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22"></script>
+<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v23"></script>
 <script type="module">
 await window.SouthstarLanguage?.ready;
-const paymentParams=new URLSearchParams(window.location.search);
+const paymentParams=new URLSearchParams(location.search);
 if(paymentParams.get("payment")==="pending"){
-  document.title="Complete payment — SOUTHSTAR HUB";
-  document.querySelector("#service-status").hidden=true;
-  document.querySelector("#signin-view").hidden=true;
-  document.querySelector("#payment-return").hidden=true;
-  document.querySelector("#payment-pending").hidden=false;
-  const {hubRequest:api}=await import("../assets/js/shared/hub-api.js?v=auth-session-broadcast-v1");
-  const title=document.querySelector("#payment-title");
-  const copy=document.querySelector("#payment-copy");
-  const amount=document.querySelector("#payment-amount");
-  const countdown=document.querySelector("#payment-countdown");
-  const progress=document.querySelector("#payment-progress-fill");
-  const checkoutLink=document.querySelector("#checkout-link");
-  const state=document.querySelector("#payment-state");
-  const stateText=document.querySelector("#payment-state-text");
-  const instructions=document.querySelector("#payment-instructions");
-  const retryLink=document.querySelector("#retry-link");
-  let deadline=0,totalWindow=600000,tick=null,poll=null,polling=false,finished=false;
-  const money=cents=>new Intl.NumberFormat(window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA",{style:"currency",currency:"BRL"}).format(Number(cents)/100);
-  const trustedUrl=value=>{
-    try{const url=new URL(value),host=url.hostname.toLowerCase();return url.protocol==="https:"&&(host==="infinitepay.com.br"||host.endsWith(".infinitepay.com.br")||host==="infinitepay.io"||host.endsWith(".infinitepay.io"));}
-    catch{return false;}
-  };
-  const setState=(message,kind="")=>{stateText.textContent=message;state.classList.remove("is-success","is-error");if(kind)state.classList.add("is-"+kind);};
-  const stop=()=>{if(tick)clearInterval(tick);if(poll)clearInterval(poll);};
-  const retry=(url,message)=>{
-    finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href=url||"/register/";
-    title.textContent="Payment window closed";copy.textContent=message||"The ten-minute payment window has expired. Start again to create a fresh checkout.";
-    instructions.hidden=true;setState("A new payment link is required.","error");
-  };
-  const approved=()=>{
-    if(finished)return;finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=true;
-    title.textContent="Payment confirmed";copy.textContent="InfinitePay has confirmed your payment. Your SOUTHSTAR membership is now active.";
-    instructions.textContent="Your secure session is ready. Opening your SOUTHSTAR space…";setState("Payment independently verified.","success");
-    countdown.textContent="PAID";progress.style.width="100%";window.setTimeout(()=>window.location.replace("/dashboard/"),1100);
-  };
-  const updateTimer=()=>{
-    if(!deadline||finished)return;const remaining=Math.max(0,deadline-Date.now()),seconds=Math.max(0,Math.ceil(remaining/1000));
-    const timeParts=seconds>=3600?[Math.floor(seconds/3600),Math.floor((seconds%3600)/60),seconds%60]:[Math.floor(seconds/60),seconds%60];
-    countdown.textContent=timeParts.map(value=>String(value).padStart(2,"0")).join(":");
-    progress.style.width=(Math.max(0,Math.min(1,remaining/totalWindow))*100)+"%";
-    if(remaining===0){checkoutLink.hidden=true;setState("Time reached. Checking whether your payment was completed…");}
-  };
-  const showPending=data=>{
-    if(!trustedUrl(data.checkoutUrl)){retry("/register/","The payment service returned an invalid checkout address. Start again or contact support.");return;}
-    const dueAt=Date.parse(data.dueAt),serverNow=Date.parse(data.serverNow);
-    if(!Number.isFinite(dueAt)||!Number.isFinite(serverNow)){setState("The payment timer could not be verified. Reload this page to reconnect.","error");return;}
-    totalWindow=Math.max(1000,dueAt-serverNow);deadline=Date.now()+totalWindow;amount.textContent=money(data.amountCents);
-    const createdAt=Date.parse(data.createdAt);
-    const resumed=Number.isFinite(createdAt)&&(Date.now()-createdAt)>15000;
-    if(resumed)copy.textContent="You are resuming an existing checkout. Its original expiry is unchanged; reopening it does not restart the payment window.";
-    checkoutLink.href=data.checkoutUrl;checkoutLink.hidden=false;retryLink.hidden=true;instructions.hidden=false;
-    title.textContent="Complete your payment";copy.textContent="Open the secure InfinitePay checkout in a new tab. Keep this page open to follow the payment window and confirmation.";
-    setState("Waiting for payment confirmation…");updateTimer();if(!tick)tick=window.setInterval(updateTimer,1000);
-  };
-  const refresh=async()=>{
-    if(polling||finished)return;polling=true;
-    try{
-      const result=await api("/payments/current");
-      if(result.status==="approved"){approved();return;}
-      if(result.status==="legacy_conflict"){
-        finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=true;
-        title.textContent="Earlier checkout needs attention";
-        copy.textContent=result.message||"An earlier payment link is still active. The HUB has paused new checkout creation to prevent duplicate charges.";
-        instructions.hidden=false;
-        instructions.textContent=result.dueAt
-          ?"The earlier checkout may remain active until "+new Intl.DateTimeFormat(window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA",{dateStyle:"medium",timeStyle:"short"}).format(new Date(result.dueAt))+". A new ten-minute payment link can be created after that link is no longer active."
-          :"The earlier checkout has no confirmed expiry. Contact the payment provider before attempting another payment.";
-        amount.textContent=money(result.amountCents);countdown.textContent="HOLD";progress.style.width="0%";
-        setState("New checkout paused to prevent duplicate payment.","error");return;
-      }
-      if(result.status==="expired"||result.status==="unavailable"){retry(result.retryUrl,result.message);return;}
-      if(result.status==="preparing"){amount.textContent=money(result.amountCents);setState("Your payment link is being prepared…");return;}
-      if(result.status==="pending")showPending(result);
-    }catch(error){
-      if(error.status===401||error.status===404){
-        finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href=error.status===401?"/account/":"/register/";
-        title.textContent="Payment session unavailable";copy.textContent=error.message||"Return to SOUTHSTAR HUB to restart your payment.";
-        setState("The payment session could not be loaded.","error");
-      }else setState("Connection interrupted. The HUB will keep checking…","error");
-    }finally{polling=false;}
-  };
-  void refresh();poll=window.setInterval(()=>void refresh(),4000);
+ document.title="Complete payment — SOUTHSTAR HUB";
+ for(const id of ["service-status","signin-view","payment-return"]) { const node=document.getElementById(id); if(node)node.hidden=true; }
+ const pending=document.getElementById("payment-pending"); if(pending)pending.hidden=false;
+ const {hubRequest:api}=await import("../assets/js/shared/hub-api.js?v=auth-session-broadcast-v1");
+ const $=id=>document.getElementById(id);
+ const title=$("payment-title"),copy=$("payment-copy"),amount=$("payment-amount");
+ const link=$("checkout-link"),state=$("payment-state"),stateText=$("payment-state-text");
+ const instructions=$("payment-instructions"),retry=$("retry-link");
+ let busy=false,done=false,timer=null;
+ const money=cents=>new Intl.NumberFormat(window.SouthstarLanguage?.getLanguage()||"en-CA",{style:"currency",currency:"BRL"}).format(Number(cents||0)/100);
+ const safeCheckout=value=>{try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="buy.stripe.com"&&u.searchParams.has("client_reference_id");}catch{return false;}};
+ const status=(message,kind="")=>{if(stateText)stateText.textContent=message;if(state){state.classList.remove("is-success","is-error");if(kind)state.classList.add("is-"+kind);}};
+ const stop=()=>{if(timer)clearInterval(timer);};
+ const hideCheckout=()=>{if(link)link.hidden=true;if(instructions)instructions.hidden=true;};
+ const showRetry=url=>{hideCheckout();if(retry){retry.hidden=false;retry.href=url||"/register/";}};
+ const refresh=async()=>{
+  if(busy||done)return;busy=true;
+  try{
+   const p=await api("/payments/current");
+   if(amount)amount.textContent=money(p.amountCents||1500);
+   if(p.status==="approved"){
+    done=true;stop();hideCheckout();if(retry)retry.hidden=true;
+    if(title)title.textContent="Payment confirmed";
+    if(copy)copy.textContent="Stripe has confirmed your payment. Your SOUTHSTABR membership is active.";
+    status("Payment verified. Opening your account…","success");
+    setTimeout(()=>location.replace("/dashboard/"),900);return;
+   }
+   if(p.status==="pending"&&safeCheckout(p.checkoutUrl)){
+    if(title)title.textContent="Complete your payment";
+    if(copy)copy.textContent="Your account request is saved. Open the secure Stripe checkout in a new tab.";
+    if(link){link.href=p.checkoutUrl;link.hidden=false;const label=link.querySelector("span");if(label)label.textContent="Open Stripe checkout";}
+    if(instructions){instructions.hidden=false;instructions.textContent="Complete the one-time payment on the Stripe-hosted checkout. Keep this page open while the HUB verifies the payment.";}
+    if(retry)retry.hidden=true;status("Waiting for Stripe payment confirmation…");return;
+   }
+   if(p.status==="preparing"){
+    if(title)title.textContent="Preparing your checkout";
+    if(copy)copy.textContent="Your account request is saved. The HUB is preparing the Stripe payment link.";
+    hideCheckout();if(retry)retry.hidden=true;status("Waiting for the secure checkout link…");return;
+   }
+   done=true;stop();if(title)title.textContent="Payment not available";
+   if(copy)copy.textContent=p.message||"Payment is not confirmed. Access remains inactive until Stripe verifies the transaction.";
+   showRetry(p.retryUrl||"/register/");status("No verified payment is recorded for this account.","error");
+  }catch(error){
+   if(error.status===401||error.status===404){
+    done=true;stop();if(title)title.textContent="Payment session unavailable";
+    if(copy)copy.textContent=error.message||"Sign in with the account used to start this checkout.";
+    showRetry(error.status===401?"/account/":"/register/");status("The payment session could not be loaded.","error");
+   }else status("Connection interrupted. The HUB will keep checking…","error");
+  }finally{busy=false;}
+ };
+ await refresh();timer=setInterval(()=>void refresh(),4000);
 }else{
-  await import("../assets/js/account.js?v=payment-window-10m-v4-account-cleanup-v1");
+ await import("../assets/js/account.js?v=stripe-checkout-status-v2");
 }
 </script>
-<link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-orientation-gate-v17">
+<link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-orientation-gate-v23">
 
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
@@ -184,7 +153,7 @@ if(paymentParams.get("payment")==="pending"){
 </section>
 <section class="payment-return" id="payment-return" hidden aria-live="polite">
 <div class="return-symbol">✓</div>
-<div><h2 id="return-title">Checking your payment</h2><p id="return-copy">The HUB is checking the payment directly with InfinitePay.</p></div>
+<div><h2 id="return-title">Checking your payment</h2><p id="return-copy">The HUB is checking the payment directly with Stripe.</p></div>
 <a class="stage-link" href="/account/">Continue to sign in <span>↗</span></a>
 </section>
 <section class="payment-return payment-wait" id="payment-pending" hidden aria-live="polite">
@@ -198,9 +167,9 @@ if(paymentParams.get("payment")==="pending"){
 </div>
 <div class="payment-progress" aria-hidden="true"><span id="payment-progress-fill"></span></div>
 <a id="checkout-link" class="submit-button" href="#" target="_blank" rel="noopener noreferrer" hidden>
-<span>Open InfinitePay checkout</span>
+<span>Open Stripe checkout</span>
 </a>
-<p class="payment-instructions" id="payment-instructions">On the InfinitePay page, choose Pix. Scan its QR Code or copy the Pix code into any banking app that supports Pix.</p>
+<p class="payment-instructions" id="payment-instructions">On the Stripe page, choose Pix. Scan its QR Code or copy the Pix code into any banking app that supports Pix.</p>
 <div class="payment-state" id="payment-state" role="status" aria-live="polite"><span class="state-dot"></span><span id="payment-state-text">Connecting to the payment service…</span></div>
 <a id="retry-link" class="stage-link" href="/register/" hidden>Start a new payment</a>
 </div>

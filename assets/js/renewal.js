@@ -41,7 +41,7 @@ function renderPlans(){
  if(!active.length)throw new Error("The HUB has no active monthly memberships configured.");
  for(const plan of active){
   const card=document.createElement("button");
-  card.type="button";card.className="plan-card";card.setAttribute("aria-pressed","false");
+  card.type="button";card.className="plan-card";card.disabled=true;card.setAttribute("aria-pressed","false");
   const top=document.createElement("span");top.className="plan-card-top";
   const name=document.createElement("strong");name.textContent=plan.name;
   const tier=document.createElement("small");tier.textContent=Number(plan.family_seats||0)>0?"FAMILY":(plan.tier_code==="professional"?"FULL ACCESS":plan.tier_code.toUpperCase());
@@ -61,15 +61,13 @@ function renderPlans(){
   meta.textContent=metaParts.join(" · ");
   const bottom=document.createElement("span");bottom.className="plan-card-bottom";
   const cadence=document.createElement("span");cadence.textContent="ONE MONTH";
-  const label=document.createElement("strong");label.textContent="CHOOSE";
+  const label=document.createElement("strong");label.textContent="UNAVAILABLE";
   bottom.append(cadence,label);
   card.append(top,price,copy,meta,bottom);
-  card.addEventListener("click",()=>selectPlan(plan,card));
   grid.append(card);
  }
- const preferred=active.find(plan=>plan.id===profile?.subscription?.plan_id)||active[0];
- const preferredButton=[...grid.querySelectorAll(".plan-card")][active.indexOf(preferred)];
- if(preferredButton)selectPlan(preferred,preferredButton);
+ selectedPlanId.value="";
+ document.querySelector("#renew-button").disabled=true;
 }
 function showPendingCheckout(){
  window.location.replace("/account/?payment=pending");
@@ -77,8 +75,8 @@ function showPendingCheckout(){
 async function verifyRenewalPayment(){
  paymentResult.hidden=false;
  planPicker.hidden=true;pendingPanel.hidden=true;
- setStatus("Asking InfinitePay to verify your payment…");
- setMessage("Checking your payment","The HUB is checking the transaction directly with InfinitePay.");
+ setStatus("Asking Stripe to verify your payment…");
+ setMessage("Checking your payment","The HUB is checking the transaction directly with Stripe.");
  document.querySelector("#retry-verification").hidden=false;
  try{
   const result=await api("/payments/verify",{method:"POST",body:JSON.stringify({
@@ -111,26 +109,16 @@ async function verifyRenewalPayment(){
    setStatus("Payment verified. Account sign-in is required.","online");
    document.querySelector("#retry-verification").hidden=true;
   }else{
-   setMessage("Payment not confirmed yet",error.message||"Your access will return once InfinitePay confirms this payment.");
+   setMessage("Payment not confirmed yet",error.message||"Your access will return once Stripe confirms this payment.");
    setStatus("Access remains paused until the payment is verified.","error");
    document.querySelector("#retry-verification").hidden=false;
   }
  }
 }
 async function renew(){
- const button=document.querySelector("#renew-button");
- if(!selectedPlanId.value)return;
- button.disabled=true;
- setStatus("Creating your secure renewal checkout…");
- try{
-  const result=await api("/subscriptions/renew",{method:"POST",body:JSON.stringify({planId:selectedPlanId.value})});
-  if(result.status!=="awaiting_payment")throw new Error("The payment service did not prepare a checkout session.");
-  setStatus("Opening your payment window…","online");
-  window.location.assign("/account/?payment=pending");
- }catch(error){
-  setStatus(error.message,"error");
-  button.disabled=false;
- }
+  const button=document.querySelector("#renew-button");
+  if(button)button.disabled=true;
+  setStatus("Manual renewal is temporarily unavailable while the Stripe renewal flow is being prepared. Your membership has not been changed.","error");
 }
 document.querySelector("#renew-button").addEventListener("click",renew);
 document.querySelector("#retry-verification").addEventListener("click",verifyRenewalPayment);

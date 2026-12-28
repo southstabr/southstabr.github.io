@@ -45,8 +45,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/renewal.css?v=southstabr-renewal-v2">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22"></script>
-<script type="module" src="../assets/js/renewal.js"></script>
+<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v23"></script>
+<script type="module" src="../assets/js/renewal.js?v=stripe-renewal-unavailable-v2"></script>
 
 <link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-orientation-gate-v17">
 
@@ -84,7 +84,7 @@
 <div class="membership-summary">
 <div><span>LAST PLAN</span><strong id="previous-plan">—</strong></div>
 <div><span>LAST PERIOD ENDED</span><strong id="previous-end">—</strong></div>
-<div><span>PAYMENT METHOD</span><strong>PIX OR CREDIT CARD</strong></div>
+<div><span>PAYMENT METHOD</span><strong>STRIPE HOSTED CHECKOUT</strong></div>
 </div>
 <div class="product-locks">
 <div><span class="lock-icon">◈</span><div><strong>Personal Dictionary</strong><small>Locked until renewal</small></div><span class="lock-state">PAUSED</span></div>
@@ -96,7 +96,7 @@
 <div class="panel-topline"><span>02 / RESTORE YOUR ACCESS</span><span>MONTHLY MEMBERSHIP</span></div>
 <div id="plan-picker">
 <h2>Choose your plan</h2>
-<p class="panel-description">Select one of the available monthly memberships. Your next period begins when InfinitePay confirms payment.</p>
+<p class="panel-description">Select one of the available monthly memberships. Your next period begins when Stripe confirms payment.</p>
 <div id="plan-grid" class="plan-grid"><div class="loading-card">Loading available plans…</div></div>
 <button id="renew-button" class="pay-button" type="button" disabled>Continue to secure payment <span aria-hidden="true">→</span></button>
 </div>
@@ -113,7 +113,7 @@
 
 <section class="payment-result" id="payment-result" hidden aria-live="polite">
 <div class="result-symbol" id="result-symbol">◷</div>
-<div class="result-copy"><span class="section-index">PAYMENT VERIFICATION</span><h2 id="result-title">Checking your payment</h2><p id="result-description">InfinitePay is being asked directly whether this payment was approved.</p></div>
+<div class="result-copy"><span class="section-index">PAYMENT VERIFICATION</span><h2 id="result-title">Checking your payment</h2><p id="result-description">Stripe is being asked directly whether this payment was approved.</p></div>
 <button class="retry-button" id="retry-verification" type="button" hidden>Check payment again</button>
 </section>
 

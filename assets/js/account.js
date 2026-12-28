@@ -56,49 +56,38 @@ form.addEventListener("submit",async event=>{
 });
 
 async function verifyCheckoutReturn(){
-  document.querySelector("#signin-view").hidden=true;
-  paymentReturn.hidden=false;
-  setStatus("Checking your payment directly with InfinitePay…");
-  const title=document.querySelector("#return-title");
-  const copy=document.querySelector("#return-copy");
-  try{
-    const result=await api("/payments/verify",{method:"POST",body:JSON.stringify({
-      order_nsu:params.get("order_nsu")||"",
-      transaction_nsu:params.get("transaction_nsu")||"",
-      slug:params.get("slug")||"",
-      receipt_url:params.get("receipt_url")||"",
-      capture_method:params.get("capture_method")||""
-    })});
-    if(result.signedIn===false){
-      title.textContent="Payment confirmed";
-      copy.textContent=(result.message||"Your account is active.")+" Continue to sign in with your username and password.";
-      setStatus("Payment verified. Sign in to continue.","online");
-      window.history.replaceState({},document.title,window.location.pathname);
-      return;
-    }
-    const profile=await api("/auth/me");
-    if(profile.access?.status==="active"){
-      title.textContent="Payment confirmed";
-      copy.textContent=result.message||"Your account is active. Opening SOUTHSTAR HUB…";
-      setStatus("Payment verified. Your account is active.","online");
-      window.history.replaceState({},document.title,window.location.pathname);
-      window.setTimeout(()=>window.location.replace("/dashboard/"),900);
-      return;
-    }
-    throw new Error("The payment is confirmed, but account access is not yet active. Please sign in again.");
-  }catch(error){
-    if(error.status===403 && error.code==="checkout_session_mismatch"){
-      title.textContent="Payment confirmed";
-      copy.textContent=error.message+" Sign in with the correct account to continue.";
-      setStatus("Payment verified. Account sign-in is required.","online");
-    }else{
-      title.textContent="Payment is being checked";
-      copy.textContent=error.message||"Your account will activate automatically once InfinitePay confirms the payment.";
-      setStatus(copy.textContent,"error");
-    }
-  }finally{
-    window.history.replaceState({},document.title,window.location.pathname);
+ document.querySelector("#signin-view").hidden=true;
+ paymentReturn.hidden=false;
+ const title=document.querySelector("#return-title"),copy=document.querySelector("#return-copy");
+ title.textContent="Checking your payment";
+ copy.textContent="The HUB is checking the Stripe payment record. Access is granted only after verification.";
+ setStatus("Checking your payment with Stripe…");
+ try{
+  const p=await api("/payments/current");
+  if(p.status==="approved"){
+   const profile=await api("/auth/me");
+   if(profile.access?.status==="active"){
+    title.textContent="Payment confirmed";
+    copy.textContent="Stripe has confirmed your payment. Your SOUTHSTABR membership is active.";
+    setStatus("Payment verified. Your account is active.","online");
+    history.replaceState({},document.title,location.pathname);
+    setTimeout(()=>location.replace("/dashboard/"),800);return;
+   }
   }
+  if(p.status==="pending"||p.status==="preparing"){
+   title.textContent="Payment is being confirmed";
+   copy.textContent="The HUB has not received a verified payment confirmation yet. Returning to the payment-status page.";
+   setStatus("Waiting for Stripe confirmation…");
+   setTimeout(()=>location.replace("/account/?payment=pending"),1200);return;
+  }
+  title.textContent="Payment not confirmed";
+  copy.textContent="The payment has not been verified. Access remains inactive until Stripe confirms the transaction.";
+  setStatus("No verified payment is recorded for this account.","error");
+ }catch(error){
+  title.textContent="Payment status unavailable";
+  copy.textContent=error.message||"The HUB could not load the payment status. Sign in with the account used to start checkout.";
+  setStatus("The payment session could not be verified.","error");
+ }
 }
 
 (async()=>{
