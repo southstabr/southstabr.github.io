@@ -1,5 +1,6 @@
 await window.SouthstarLanguage?.ready;
 import { hubRequest as api } from "./shared/hub-api.js";
+import { clearAccountMirrors } from "./shared/language-runtime.js";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
  if(!value)return "Not set";
@@ -142,6 +143,7 @@ signOutButton?.addEventListener("click",async()=>{
  signOutButton.textContent="Signing out…";
  try{
   await api("/auth/logout",{method:"POST"});
+  clearAccountMirrors();
   window.location.replace("/");
  }catch(error){
   signOutButton.disabled=false;
