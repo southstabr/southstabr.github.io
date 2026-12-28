@@ -67,7 +67,10 @@ async function openHome({
   }
 
   await page.route(apiOrigin + "/**", route => route.abort());
-  if (blockedAsset) await page.route(blockedAsset, route => route.abort());
+  let assetBlocked = Boolean(blockedAsset);
+  if (blockedAsset) {
+    await page.route(blockedAsset, route => assetBlocked ? route.abort() : route.continue());
+  }
 
   const pageErrors = [];
   const assetErrors = [];
@@ -84,7 +87,12 @@ async function openHome({
     document.querySelector(".site-footer .footer-links") &&
     document.querySelectorAll(".product-tile").length === 4
   );
-  return { page, pageErrors, assetErrors };
+  return {
+    page,
+    pageErrors,
+    assetErrors,
+    unblockAsset: () => { assetBlocked = false; }
+  };
 }
 
 async function waitForCentralizer(page) {
@@ -223,7 +231,7 @@ try {
 
   // A failed directory stylesheet must not remove its content; an explicit retry can recover.
   {
-    const { page, pageErrors } = await openHome({
+    const { page, pageErrors, unblockAsset } = await openHome({
       viewport: { width: 390, height: 844 },
       phone: true,
       audit: true,
@@ -237,8 +245,8 @@ try {
     assert.equal(view.directoryVisible, true, "Essential markup must remain visible when the directory CSS fails");
     assert.equal(view.cardHeights.length, 4);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
-    // Remove the simulated outage before asking the engine to retry the failed asset.
-    await page.unroute(/home-directory\\.css/);
+    // Release the simulated outage before asking the engine to retry the failed asset.
+    unblockAsset();
     const retries = await page.evaluate(() => window.__SOUTHSTABR_CENTRALIZER__.retryFailedStylesheets());
     assert.equal(retries, 1);
     await page.waitForFunction(() => {
