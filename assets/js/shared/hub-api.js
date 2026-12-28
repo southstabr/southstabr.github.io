@@ -23,11 +23,17 @@ export async function hubRequest(path, options = {}) {
   if(snapshotRequest&&meSnapshotPromise)return copyJson(await meSnapshotPromise);
 
   const execute=async()=>{
-    const response = await fetch(HUB_API_BASE + path, {
-      credentials: "include",
-      cache: "no-store",
-      ...options
-    });
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),5000);
+    let response;
+    try{
+      response = await fetch(HUB_API_BASE + path, {
+        credentials: "include",
+        cache: "no-store",
+        ...options,
+        signal:options.signal||controller.signal
+      });
+    }finally{clearTimeout(timer);}
     let data = {};
     try { data = await response.json(); } catch {}
     if (!response.ok) {
