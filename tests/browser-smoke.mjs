@@ -966,6 +966,7 @@ try {
     await page.addInitScript(() => {
       localStorage.setItem("southstar.theme.preference.v1","dark");
       localStorage.setItem("southstar.theme.preference.source.v1","account");
+      localStorage.setItem("southstar.account.preference-owner.v1","browser-smoke-user");
       window.__themePaintHistory=[];
       const observer=new MutationObserver(() => {
         const value=document.documentElement.dataset.theme;
