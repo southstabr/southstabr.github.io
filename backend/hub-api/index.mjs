@@ -136,7 +136,7 @@ async function reserveRegistrationShard(username) {
       await client.query("UPDATE public.shard_reservations SET reservation_status='expired' WHERE reservation_id=$1",[row.reservation_id]);
     }
     const selected=await client.query(
-      "SELECT shard_id FROM public.shard_registry WHERE enabled=TRUE ORDER BY (account_count+reserved_count)::numeric/weight ASC,shard_id ASC FOR UPDATE LIMIT 1"
+      "SELECT shard_id FROM public.shard_registry WHERE enabled=TRUE ORDER BY (account_count+reserved_count)::numeric/weight ASC,shard_id ASC LIMIT 1 FOR UPDATE"
     );
     if(!selected.rowCount)throw new Error("No account shard is currently enabled.");
     const shardId=selected.rows[0].shard_id;
