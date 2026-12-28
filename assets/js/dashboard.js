@@ -1,5 +1,5 @@
 await window.SouthstarLanguage?.ready;
-import { hubRequest as api } from "./shared/hub-api.js";
+import { hubRequest as api } from "./shared/hub-api.js?v=auth-session-broadcast-v1";
 import { clearAccountMirrors } from "./shared/language-runtime.js";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
