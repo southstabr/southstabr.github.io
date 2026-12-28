@@ -18,5 +18,5 @@ if (elements.form && elements.fields && elements.planGrid && elements.continueBu
     elements.accountStep && elements.previewImage && elements.backButton) {
   startRegistrationPage();
 } else {
-  console.error("[SOUTHSTAR HUB] Registration page markup is incomplete.");
+  console.error("[Southstabr Core] Registration page markup is incomplete.");
 }
