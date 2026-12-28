@@ -63,6 +63,8 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
   let sessionUserId = authenticated ? "browser-smoke-user" : null;
   const preferenceState = new Map();
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(20000);
   page.runtimeDiagnostics=[];
   page.on("pageerror",error=>page.runtimeDiagnostics.push({type:"pageerror",message:error.message}));
   page.on("requestfailed",request=>{
