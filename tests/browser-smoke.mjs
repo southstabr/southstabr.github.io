@@ -1107,6 +1107,7 @@ try {
     assert.equal(headerBounds.right>=headerBounds.innerRight-8,true,"Legal preference controls remain at the top-right edge inside the header padding");
     assert.equal(await page.locator(".legal-sidebar").count(),0,"Legal pages do not render the retired contents rail");
     assert.equal(await page.locator(".legal-index").count(),1,"Legal documents include an in-page reading guide");
+    assert.equal(await page.locator(".legal-content").getAttribute("aria-label"),path==="/terms/"?"Terms of Service":"Privacy notice","The legal content has a valid accessible label");
     assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"grid","Wide legal documents use the adaptive reading layout");
     assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?12:14),true,"Legal sections are grouped as a structured document");
     
