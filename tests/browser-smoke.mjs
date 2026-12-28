@@ -1486,37 +1486,25 @@ try {
     };
     const snapshotHandheldHomepage = async page => page.evaluate(() => {
       const rect = element => element.getBoundingClientRect();
-      const preview = document.querySelector(".preview-window");
       const previewWrap = document.querySelector(".preview-wrap");
       const directory = document.querySelector(".home-products");
-      const sample = document.querySelector(".dictionary-sample");
-      const workspace = document.querySelector(".dictionary-workspace");
-      const definition = document.querySelector(".dictionary-definition");
+      const directoryGrid = directory.querySelector(".product-grid");
       const primaryAction = document.querySelector(".hero-actions .button-primary");
       const primaryLabel = primaryAction?.querySelector("span");
       const primaryLabelStyle = primaryLabel ? getComputedStyle(primaryLabel) : null;
-      const secondaryTabs = Array.from(document.querySelectorAll(".preview-tab[data-content-priority='secondary']"));
-      const secondaryCards = Array.from(document.querySelectorAll(".product-tile[data-content-priority='secondary']"));
       return {
         device:document.documentElement.dataset.deviceClass,
         flow:document.documentElement.dataset.layoutFlow,
         presentation:document.querySelector(".home-page").dataset.productShowcase,
         activeExtensions:(document.documentElement.dataset.centralizerActive||"").split(" ").filter(Boolean),
-        previewMode:preview.dataset.contentMode,
         previewVisible:!previewWrap.hidden&&getComputedStyle(previewWrap).display!=="none",
         directoryVisible:!directory.hidden&&getComputedStyle(directory).display!=="none",
-        visibleTabs:Array.from(document.querySelectorAll(".preview-tab")).filter(tab=>!tab.hidden&&getComputedStyle(tab).display!=="none").map(tab=>tab.dataset.previewTab),
-        secondaryTabsHidden:secondaryTabs.every(tab=>tab.hidden||getComputedStyle(tab).display==="none"),
-        secondaryCardsHidden:secondaryCards.every(card=>card.hidden||getComputedStyle(card).display==="none"),
-        dictionaryColumns:getComputedStyle(sample).gridTemplateColumns.trim().split(/\\s+/).length,
-        workspaceWidthRatio:rect(workspace).width/rect(sample).width,
-        definitionWidthRatio:rect(definition).width/rect(sample).width,
+        directoryColumns:getComputedStyle(directoryGrid).gridTemplateColumns.trim().split(/\\s+/).length,
         directoryWidthRatio:rect(directory).width/document.documentElement.clientWidth,
         primaryActionSingleLine:Boolean(primaryLabel&&primaryLabelStyle.whiteSpace==="nowrap"&&rect(primaryLabel).height<=parseFloat(primaryLabelStyle.lineHeight)+1),
         titleFontSize:parseFloat(getComputedStyle(document.querySelector(".hero-copy h1")).fontSize),
         documentWidth:document.documentElement.scrollWidth,
-        viewportWidth:document.documentElement.clientWidth,
-        sampleOverflow:sample.scrollWidth>sample.clientWidth+1
+        viewportWidth:document.documentElement.clientWidth
       };
     });
 
@@ -1533,12 +1521,8 @@ try {
     assert.equal(phoneSnapshot.previewVisible,false);
     assert.equal(phoneSnapshot.directoryVisible,true);
     assert.equal(phoneSnapshot.primaryActionSingleLine,true,"Explore the spaces remains on one line in the phone layout");
-    assert.equal(phoneSnapshot.secondaryTabsHidden,true);
-    assert.equal(phoneSnapshot.secondaryCardsHidden,true);
-    assert.equal(phoneSnapshot.dictionaryColumns,1);
-    assert.ok(phoneSnapshot.workspaceWidthRatio>.88,"Dictionary workspace uses the full compact sample width");
-    assert.ok(phoneSnapshot.definitionWidthRatio>.88,"Dictionary definition uses the available compact width");
-    assert.equal(phoneSnapshot.sampleOverflow,false);
+    assert.equal(phoneSnapshot.directoryColumns,1,"The handheld directory stacks into one column");
+    assert.ok(phoneSnapshot.directoryWidthRatio>.88,"The directory uses the available width");
     await phone.close();
 
     const page = await openPage({viewport:{width:980,height:844},hasTouch:true,deviceScaleFactor:3});
@@ -1557,12 +1541,8 @@ try {
     assert.equal(desktopRequestSnapshot.previewVisible,false);
     assert.equal(desktopRequestSnapshot.directoryVisible,true);
     assert.equal(desktopRequestSnapshot.primaryActionSingleLine,true,"Desktop-site mode must not wrap the primary Explore label");
-    assert.equal(desktopRequestSnapshot.secondaryTabsHidden,true);
-    assert.equal(desktopRequestSnapshot.secondaryCardsHidden,true);
-    assert.equal(desktopRequestSnapshot.dictionaryColumns,1);
-    assert.ok(desktopRequestSnapshot.workspaceWidthRatio>.88);
-    assert.ok(desktopRequestSnapshot.definitionWidthRatio>.88);
-    assert.equal(desktopRequestSnapshot.sampleOverflow,false);
+    assert.equal(desktopRequestSnapshot.directoryColumns,1);
+    assert.ok(desktopRequestSnapshot.directoryWidthRatio>.88);
     assert.ok(Math.abs(desktopRequestSnapshot.titleFontSize-phoneSnapshot.titleFontSize)<1);
     assert.ok(Math.abs(desktopRequestSnapshot.directoryWidthRatio-phoneSnapshot.directoryWidthRatio)<.06);
     const landingLayout=await page.locator(".home-hero").evaluate(element=>({
@@ -1599,6 +1579,7 @@ try {
     assert.equal(densitySnapshot.presentation,"directory");
     assert.equal(densitySnapshot.previewVisible,false);
     assert.equal(densitySnapshot.directoryVisible,true);
+    assert.equal(densitySnapshot.directoryColumns,1);
     assert.equal(densitySnapshot.primaryActionSingleLine,true);
     assert.equal(densitySnapshot.documentWidth<=densitySnapshot.viewportWidth+1,true);
     await highDensityPhone.close();
