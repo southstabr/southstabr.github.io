@@ -160,6 +160,21 @@ try {
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.locator('[data-preview-tab="moneta"]').getAttribute("aria-selected"), "true");
     assert.equal(await page.locator('[data-preview-panel="moneta"]').isVisible(), true);
+
+    const themeControls=page.locator(".language-switcher-host");
+    await themeControls.waitFor({state:"visible"});
+    await themeControls.evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==="dark"&&!document.documentElement.dataset.themeTransition);
+    const darkSurfaces=await page.evaluate(()=>({
+      canvas:getComputedStyle(document.querySelector(".home-page")).backgroundColor,
+      preview:getComputedStyle(document.querySelector(".preview-window")).backgroundColor
+    }));
+    assert.equal(darkSurfaces.canvas,"rgb(0, 0, 0)","The homepage dark canvas is absolute black");
+    assert.notEqual(darkSurfaces.preview,darkSurfaces.canvas,"The preview retains a distinct dark surface");
+    await themeControls.evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==="light"&&!document.documentElement.dataset.themeTransition);
+    const lightCanvas=await page.locator(".home-page").evaluate(element=>getComputedStyle(element).backgroundColor);
+    assert.equal(lightCanvas,"rgb(246, 247, 243)","The existing light homepage palette remains intact");
     await page.close();
   }
 
@@ -278,7 +293,7 @@ try {
     await page.close();
   }
 
-  console.log("Homepage visual smoke tests passed: desktop preview, handheld parity, desktop-site mode, CSS failure fallback, stylesheet retry, and module-independent Essential content.");
+  console.log("Homepage visual smoke tests passed: dark/light canvas, desktop preview, handheld parity, desktop-site mode, CSS failure fallback, stylesheet retry, and module-independent Essential content.");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
