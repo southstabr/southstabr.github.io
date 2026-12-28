@@ -5,7 +5,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export function createRegistrationHandler(dependencies) {
   const {
     pool, bodyOf, json, usernameOf, passwordHash, passwordMatches, randomUUID,
-    STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID, STRIPE_PRICE_ID, AUDIT_SQL,
+    STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID, STRIPE_PRICE_ID, STRIPE_PRODUCT_ID, STRIPE_SECRET_KEY, AUDIT_SQL,
     createPendingRegistrationSession, buildSessionCookie, PENDING_SESSION_MAX_AGE,
     commitDirectoryRegistration
   } = dependencies;
@@ -22,8 +22,10 @@ export function createRegistrationHandler(dependencies) {
         !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
-    if (!STRIPE_PAYMENT_LINK || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "") ||
-        !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID || "")) {
+    if (!STRIPE_PAYMENT_LINK || !/^https:\/\/buy\.stripe\.com\//.test(STRIPE_PAYMENT_LINK) ||
+        !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "") ||
+        !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID || "") ||
+        !/^prod_[A-Za-z0-9]+$/.test(STRIPE_PRODUCT_ID || "") || !STRIPE_SECRET_KEY) {
       return json({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
 

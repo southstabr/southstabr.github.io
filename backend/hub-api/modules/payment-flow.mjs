@@ -17,13 +17,16 @@ export function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, n
 }
 
 export function createPaymentHandlers(dependencies) {
-  const { pool, json, STRIPE_WEBHOOK_SECRET, STRIPE_PAYMENT_LINK_ID, AUDIT_SQL, onPaymentConfirmed = async () => {} } = dependencies;
+  const {
+    pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_SECRET_KEY,STRIPE_PAYMENT_LINK_ID,
+    STRIPE_PRICE_ID,STRIPE_PRODUCT_ID,AUDIT_SQL,onPaymentConfirmed=async()=>{}
+  } = dependencies;
   async function updateEvent(eventRowId, status, result) {
     await pool.query("UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
       [eventRowId, status, JSON.stringify(result || {})]);
   }
   async function stripeWebhook(req) {
-    if (!STRIPE_WEBHOOK_SECRET) return json({ error: "webhook_not_configured" }, 503);
+    if (!STRIPE_WEBHOOK_SECRET || !STRIPE_SECRET_KEY || !STRIPE_PAYMENT_LINK_ID || !STRIPE_PRICE_ID || !STRIPE_PRODUCT_ID) return json({error:"stripe_not_configured"},503);
     const rawBody = await req.text();
     if (rawBody.length > 1024 * 1024) return json({ error: "payload_too_large" }, 413);
     if (!verifyStripeWebhookSignature(rawBody, req.headers.get("stripe-signature") || "", STRIPE_WEBHOOK_SECRET)) {
@@ -34,6 +37,7 @@ export function createPaymentHandlers(dependencies) {
     if (typeof event.id !== "string" || !event.id.startsWith("evt_") || typeof event.type !== "string") {
       return json({ error: "invalid_event" }, 400);
     }
+    if(event.livemode !== true) return json({ok:true,ignored:true,reason:"test_mode_event"},200);
     const supported = new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired"]);
     if (!supported.has(event.type)) return json({ ok: true, ignored: true }, 200);
     const session = event.data?.object || {};
@@ -62,12 +66,46 @@ export function createPaymentHandlers(dependencies) {
       await updateEvent(eventRowId, "processed", { reason: "awaiting_async_payment_confirmation" });
       return json({ ok: true, pending: true }, 200);
     }
-    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent :
-      typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
-    const validSession = session.livemode === true && session.mode === "payment" && session.status === "complete" &&
-      session.payment_status === "paid" && session.payment_link === STRIPE_PAYMENT_LINK_ID &&
-      session.currency === "brl" && Number(session.amount_total) === 1500 && Boolean(paymentIntentId) &&
-      payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    let verifiedSession, lineItems;
+    try {
+      const sessionId = typeof session.id === "string" ? session.id : "";
+      if (!sessionId.startsWith("cs_")) throw new Error("Stripe Checkout Session ID is invalid.");
+      const base = "https://api.stripe.com/v1/checkout/sessions/" + encodeURIComponent(sessionId);
+      const getStripe = async url => {
+        const response = await fetch(url,{
+          method:"GET",
+          headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY},
+          signal:AbortSignal.timeout(12000)
+        });
+        const data = await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error("Stripe API verification failed with status "+response.status+".");
+        return data;
+      };
+      [verifiedSession,lineItems] = await Promise.all([
+        getStripe(base),
+        getStripe(base+"/line_items?limit=10")
+      ]);
+    } catch(error) {
+      await updateEvent(eventRowId,"failed",{reason:"stripe_api_verification_failed"});
+      console.error("[hub-api] Stripe Checkout Session retrieval failed",error.message);
+      return json({error:"stripe_api_verification_failed"},503);
+    }
+    const itemRows = Array.isArray(lineItems?.data) ? lineItems.data : [];
+    const lineItem = itemRows.length === 1 ? itemRows[0] : null;
+    const productId = typeof lineItem?.price?.product === "string" ? lineItem.price.product : lineItem?.price?.product?.id || "";
+    const paymentIntentId = typeof verifiedSession.payment_intent === "string" ? verifiedSession.payment_intent :
+      typeof verifiedSession.payment_intent?.id === "string" ? verifiedSession.payment_intent.id : "";
+    const validSession =
+      verifiedSession.id === session.id && verifiedSession.livemode === true &&
+      verifiedSession.client_reference_id === orderReference &&
+      verifiedSession.mode === "payment" && verifiedSession.status === "complete" &&
+      verifiedSession.payment_status === "paid" && verifiedSession.payment_link === STRIPE_PAYMENT_LINK_ID &&
+      verifiedSession.currency === "brl" && Number(verifiedSession.amount_total) === 1500 &&
+      Boolean(paymentIntentId) && payment.plan_code === "essential-monthly" &&
+      Number(payment.amount_cents) === 1500 && payment.currency === "BRL" &&
+      lineItem?.quantity === 1 && lineItem?.price?.id === STRIPE_PRICE_ID &&
+      productId === STRIPE_PRODUCT_ID && Number(lineItem?.price?.unit_amount) === 1500 &&
+      String(lineItem?.price?.currency).toLowerCase() === "brl";
     if (!validSession) {
       await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
       return json({ ok: true, manualReview: true }, 200);

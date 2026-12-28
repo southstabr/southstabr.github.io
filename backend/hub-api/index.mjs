@@ -40,6 +40,8 @@ const PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 const STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
 const STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
 const STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID || "";
+const STRIPE_PRODUCT_ID = process.env.STRIPE_PRODUCT_ID || "";
+const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
 const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 
 function json(body, status = 200, origin = null, extraHeaders = {}) {
@@ -784,7 +786,7 @@ async function plans(origin) {
 }
 const createCheckout = createRegistrationHandler({
   pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
-  STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_PRICE_ID,AUDIT_SQL,
+  STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_PRICE_ID,STRIPE_PRODUCT_ID,STRIPE_SECRET_KEY,AUDIT_SQL,
   createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE,
   commitDirectoryRegistration
 });
@@ -795,7 +797,7 @@ const createRenewalCheckout = createRenewalHandler({
 });
 
 const {stripeWebhook} = createPaymentHandlers({
-  pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,
+  pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_SECRET_KEY,STRIPE_PAYMENT_LINK_ID,STRIPE_PRICE_ID,STRIPE_PRODUCT_ID,AUDIT_SQL,
   onPaymentConfirmed:markDirectoryAccountActive
 });
 const currentPayment = createPaymentStatusHandler({
