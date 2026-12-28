@@ -279,7 +279,10 @@ try {
           productsVisible:!document.querySelector(".home-products").hidden,
           activeExtensions:window.__SOUTHSTABR_CENTRALIZER__?.getState().activeExtensions || [],
           groupSelections:window.__SOUTHSTABR_CENTRALIZER__?.getState().groups || {},
-          diagnostics:window.__SOUTHSTABR_CENTRALIZER__?.getDiagnostics() || {}
+          diagnostics:window.__SOUTHSTABR_CENTRALIZER__?.getDiagnostics() || {},
+          previewDisplay:getComputedStyle(document.querySelector(".preview-wrap")).display,
+          previewVisibility:getComputedStyle(document.querySelector(".preview-wrap")).visibility,
+          previewTabs:Array.from(document.querySelectorAll(".preview-tab")).map(tab=>({name:tab.dataset.previewTab,hidden:tab.hidden,display:getComputedStyle(tab).display,rect:tab.getBoundingClientRect().toJSON()}))
         };
       });
       if (dimensions.documentWidth > dimensions.viewport + 1) {
@@ -319,7 +322,7 @@ try {
       if (width === 1280) assert.deepEqual(dimensions.groupSelections.A, ["A1"], "The interactive preview wins at 1280px when its score is better");
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
       if (dimensions.presentation === "preview") {
-        assert.equal(await page.locator(".preview-tab:visible").count(), 4, `All four product tabs remain available at ${width}px`);
+        assert.equal(await page.locator(".preview-tab:visible").count(), 4, `All four product tabs remain available at ${width}px; active=${JSON.stringify(dimensions.activeExtensions)}; groups=${JSON.stringify(dimensions.groupSelections)}; preview=${dimensions.previewDisplay}/${dimensions.previewVisibility}; tabs=${JSON.stringify(dimensions.previewTabs)}; validation=${JSON.stringify(dimensions.diagnostics.validation)}`);
       }
       assert.equal(dimensions.productsVisible, dimensions.presentation === "directory", `The product cards match the selected showcase at ${width}px`);
       const footerState = await page.evaluate(() => {
