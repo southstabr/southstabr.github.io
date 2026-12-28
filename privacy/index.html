@@ -52,11 +52,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-orientation-gate-v19">
+<link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-black-theme-v20">
 <script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v24"></script>
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
-  <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
-  <link rel="stylesheet" href="/assets/css/essential/legal.css?v=20261228-legal-essential-r1">
+  <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261228-black-canvas-r1">
+  <link rel="stylesheet" href="/assets/css/essential/legal.css?v=20261228-legal-essential-r2">
   <link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=20261228-journey-r3">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
 <script>
@@ -110,10 +110,10 @@
 <p>The information depends on what you do. The account and checkout service currently processes the following categories:</p>
 <ul>
 <li><strong>Account details:</strong> username, internal account identifier, account status and role. The registration form does not ask for your full name, home address or date of birth.</li>
-<li><strong>Password security:</strong> a one-way password hash created with scrypt. The Southstabr Core does not store the password as readable text. Never send your password to support or enter it into an unrelated form.</li>
+<li><strong>Password security:</strong> a one-way password hash created with scrypt. Southstabr Core does not store the password as readable text. Never send your password to support or enter it into an unrelated form.</li>
 <li><strong>Session records:</strong> a random session token is placed in an essential browser cookie. The database stores a hash of that token, its account association, expiry and revocation status.</li>
 <li><strong>Abuse prevention:</strong> failed sign-in attempts are counted using a SHA-256 identifier derived from the submitted username and the connecting network address. The raw address is not stored in that rate-limit key. The counter is used to slow repeated guessing; after eight failures in a 15-minute window, sign-in attempts may be blocked for 15 minutes.</li>
-<li><strong>Membership and payment records:</strong> selected plan, amount, currency, payment status, Stripe Checkout Session, Payment Intent and Payment Link references, checkout/order reference, timestamps and receipt URL when returned. The Southstabr Core does not request or store your full card number or card security code.</li>
+<li><strong>Membership and payment records:</strong> selected plan, amount, currency, payment status, Stripe Checkout Session, Payment Intent and Payment Link references, checkout/order reference, timestamps and receipt URL when returned. Southstabr Core does not request or store your full card number or card security code.</li>
 <li><strong>Preference settings:</strong> chosen interface language and light/dark theme. When signed in, these preferences are stored on your account. When signed out, they are kept in this browser's localStorage and are not written to an anonymous preference row in the account database.</li>
 <li><strong>Product information:</strong> content you choose to enter into an available Southstabr product. The exact storage and synchronisation behaviour can differ by product; do not assume every product uses the same database or backup process. Product-specific notices must explain those details before the relevant feature is offered.</li>
 </ul>
@@ -182,7 +182,7 @@
 </section>
 <section id="security">
 <h2>Security and its limits</h2>
-<p>The Southstabr Core uses password hashing, authenticated sessions, access checks, payment verification and sign-in rate limiting. Account records and product content are held in separate database services. These controls reduce risk; they do not guarantee that an incident, outage, unauthorised disclosure or data loss can never occur.</p>
+<p>Southstabr Core uses password hashing, authenticated sessions, access checks, payment verification and sign-in rate limiting. Account records and product content are held in separate database services. These controls reduce risk; they do not guarantee that an incident, outage, unauthorised disclosure or data loss can never occur.</p>
 <p>Use a unique password, keep your device and browser updated, sign out on shared devices and report suspicious account activity through the official contact channel once it is published. Never share a session cookie or authentication token.</p>
 </section>
 <section id="updates">
