@@ -1684,21 +1684,6 @@ try {
       scrollWidth:document.documentElement.scrollWidth,
       viewportWidth:document.documentElement.clientWidth
     }));
-    console.log("HANDHELD LANDSCAPE DEBUG", JSON.stringify({
-      ...landscape,
-      windowWidth: await page.evaluate(() => window.innerWidth),
-      rootClientWidth: await page.evaluate(() => document.documentElement.clientWidth),
-      bodyScrollWidth: await page.evaluate(() => document.body.scrollWidth),
-      bodyClientWidth: await page.evaluate(() => document.body.clientWidth),
-      gate: await page.evaluate(() => {
-        const gate = document.querySelector("#southstar-orientation-gate");
-        if (!gate) return null;
-        const rect = gate.getBoundingClientRect();
-        const style = getComputedStyle(gate);
-        return { hidden: gate.hidden, rect: { left: rect.left, right: rect.right, width: rect.width }, display: style.display, padding: style.padding, boxSizing: style.boxSizing, scrollWidth: gate.scrollWidth, clientWidth: gate.clientWidth };
-      }),
-      rootAttributes: await page.locator("html").evaluate(el => ({ landscape: el.dataset.handheldLandscape, orientation: el.dataset.viewportOrientation, device: el.dataset.deviceClass }))
-    }));
     assert.equal(landscape.scrollWidth<=landscape.viewportWidth+1,true,"Handheld landscape has no horizontal overflow");
     await page.close();
 
