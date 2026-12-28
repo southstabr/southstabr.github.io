@@ -72,6 +72,25 @@ test("exclusive groups choose at most one extension, but different groups coexis
   assert.deepEqual(result.groupSelections.B, ["B1"]);
 });
 
+test("the evaluator compares complete A1/A2 and B1 present/absent combinations", () => {
+  const groups = [
+    { id: "A", exclusive: true, priority: 100, minScore: 0 },
+    { id: "B", exclusive: true, priority: 20, minScore: 0 }
+  ];
+  const extensions = [
+    { ...showcaseExtensions[0], min: { width: 100, height: 100 } },
+    { ...showcaseExtensions[1], min: { width: 100, height: 100 } },
+    { id: "B1", group: "B", priority: 10, min: { width: 1, height: 1 }, measureFrom: "footer" }
+  ];
+  const result = selectExtensions(groups, extensions, {
+    width: 1200, height: 800, footerWidth: 500, footerHeight: 80
+  });
+  const alternatives = result.diagnostics.composition.alternatives.map(item => item.extensions.join("+"));
+  for (const expected of ["A1+B1", "A1", "A2+B1", "A2", "B1", ""]) {
+    assert.ok(alternatives.includes(expected), `Missing evaluated composition: ${expected || "no extensions"}`);
+  }
+});
+
 test("B1 can be absent independently and reappear when measured footer room returns", () => {
   const groups = [{ id: "B", exclusive: true, priority: 20, minScore: 0 }];
   const extensions = [{
