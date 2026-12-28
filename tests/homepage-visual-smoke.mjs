@@ -190,7 +190,7 @@ try {
     await waitForCentralizer(page);
     const view = await snapshot(page);
     assert.equal(view.device, "handheld");
-    assert.equal(documentless(view.layoutFlow), "vertical");
+    assert.equal(view.layoutFlow, "vertical");
     assert.equal(view.presentation, "directory");
     assert.equal(view.activeExtensions.includes("A2"), true);
     assert.equal(view.activeExtensions.includes("A1"), false);
@@ -223,7 +223,6 @@ try {
 
   // A failed directory stylesheet must not remove its content; an explicit retry can recover.
   {
-    let failedOnce = false;
     const { page, pageErrors } = await openHome({
       viewport: { width: 390, height: 844 },
       phone: true,
@@ -276,6 +275,3 @@ try {
   await new Promise(resolveClose => server.close(resolveClose));
 }
 
-function documentless(value) {
-  return value;
-}
