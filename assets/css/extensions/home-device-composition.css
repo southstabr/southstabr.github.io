@@ -1,9 +1,12 @@
 /* Some tablet browsers retain a vertical device profile at wide viewport widths.
    Keep the homepage surfaces broad enough to use the available canvas. */
 @media(min-width:821px) and (max-width:1080px) {
-  html[data-layout-flow="vertical"] .home-page .home-hero,
-  html[data-layout-flow="vertical"] .home-page .home-products {
+  html[data-layout-flow="vertical"] .home-page .home-hero {
     width:min(calc(100% - 32px),max(760px,84vw)) !important;
+  }
+  html[data-layout-flow="vertical"] .home-page .home-products {
+    width:100% !important;
+    max-width:100%;
   }
 }
 
@@ -69,8 +72,8 @@ html[data-device-class="handheld"] .home-page .preview-panel {
   min-height:0;
 }
 html[data-device-class="handheld"] .home-page .home-products {
-  width:calc(100% - 32px);
-  max-width:none;
+  width:100% !important;
+  max-width:100%;
 }
 
 /* Compact state also controls inner sample columns. Container queries alone
@@ -166,4 +169,13 @@ html[data-device-class="handheld"] .home-page .product-grid {
 html[data-device-class="handheld"] .home-page .product-tile {
   min-width:0;
   min-height:0;
+}
+
+
+/* The directory is a child of the already-guttered hero.
+   Never subtract a second horizontal gutter from this nested surface. */
+html[data-layout-flow="vertical"] .home-page .home-products {
+  width:100% !important;
+  max-width:100%;
+  margin-inline:0;
 }
