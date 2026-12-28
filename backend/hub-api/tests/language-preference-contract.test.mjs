@@ -29,3 +29,11 @@ test("theme preferences require authentication and only persist light or dark",(
   assert.ok(api.includes("preferred_theme_updated_at=NOW()"));
   assert.ok(api.includes('!["light","dark"].includes(value)'));
 });
+
+
+test("language and theme preference routes return the verified account ID", () => {
+  assert.match(api, /async function readLanguagePreference\(req, origin\)[\s\S]*?userId: user\.id/);
+  assert.match(api, /async function writeLanguagePreference\(req, origin\)[\s\S]*?userId: user\.id/);
+  assert.match(api, /async function readThemePreference\(req,origin\)[\s\S]*?userId:user\.id/);
+  assert.match(api, /async function writeThemePreference\(req,origin\)[\s\S]*?userId:user\.id/);
+});
