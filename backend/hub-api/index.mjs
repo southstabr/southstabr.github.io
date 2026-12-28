@@ -418,8 +418,8 @@ async function recordLoginFailure(key) {
 async function clearLoginFailures(key) {
   await pool.query("DELETE FROM public.auth_login_attempts WHERE attempt_key=$1",[key]);
 }
-const HUB_LOGIN_URL = "https://southstabr.github.io/account/";
-const HUB_RENEWAL_URL = "https://southstabr.github.io/renewal/";
+const CORE_LOGIN_URL = "https://southstabr.github.io/account/";
+const CORE_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 
 async function refreshUserSession(req, user) {
   // Keep the browser cookie rolling, but avoid a PostgreSQL write on every
@@ -443,11 +443,11 @@ async function checkSystemAccess(req, origin) {
   const requestedSystemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
   const systemCode = requestedSystemCode === "MONETA" ? "FINANCE" : requestedSystemCode;
   if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode)) {
-    return json({ authorized: false, reason: "invalid_system", message: "The requested SOUTHSTAR product is invalid." }, 400, origin);
+    return json({ authorized: false, reason: "invalid_system", message: "The requested Southstabr product is invalid." }, 400, origin);
   }
   const user = await identity(req);
   if (!user) {
-    return json({ authorized: false, reason: "login_required", redirectUrl: HUB_LOGIN_URL, message: "Sign in to SOUTHSTAR HUB to continue." }, 401, origin);
+    return json({ authorized: false, reason: "login_required", redirectUrl: CORE_LOGIN_URL, message: "Sign in to Southstabr Core to continue." }, 401, origin);
   }
   const sessionHeaders = await refreshUserSession(req, user);
   const access = await pool.query(
@@ -455,7 +455,7 @@ async function checkSystemAccess(req, origin) {
     [systemCode, user.id]
   );
   if (!access.rowCount) {
-    return json({ authorized: false, reason: "payment_required", redirectUrl: HUB_RENEWAL_URL, message: "Your SOUTHSTAR membership needs to be renewed." }, 403, origin, sessionHeaders);
+    return json({ authorized: false, reason: "payment_required", redirectUrl: CORE_RENEWAL_URL, message: "Your Southstabr membership needs to be renewed." }, 403, origin, sessionHeaders);
   }
   return json({
     authorized: true,
@@ -483,7 +483,7 @@ function encodeJwtPart(value) {
 }
 async function createFinanceToken(req,origin) {
   const user=await identity(req);
-  if(!user)return json({error:"unauthorized",message:"Sign in to SOUTHSTAR HUB before opening Finance."},401,origin);
+  if(!user)return json({error:"unauthorized",message:"Sign in to Southstabr Core before opening Finance."},401,origin);
   const sessionHeaders=await refreshUserSession(req,user);
   if(!await userHasProductEntitlement(user.id,"FINANCE")) {
     return json({error:"product_access_required",message:"Your current membership does not include Finance."},403,origin,sessionHeaders);
@@ -1045,7 +1045,7 @@ async function trackAccess(req, origin) {
   const body = await bodyOf(req);
   const systemCode = typeof body.systemCode==="string" ? body.systemCode.trim().toUpperCase() : "";
   if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode))
-    return json({error:"invalid_system",message:"Choose a valid SOUTHSTAR system."},400,origin);
+    return json({error:"invalid_system",message:"Choose a valid Southstabr product."},400,origin);
   const allowed = await pool.query(
     "SELECT s.id,s.code,s.name FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) LIMIT 1",
     [systemCode,user.id]
@@ -1103,7 +1103,7 @@ export default {
           directory.state==="connected"&&directory.activeShards===2;
         return json({
           ok,
-          service:"SOUTHSTAR HUB API",
+          service:"Southstabr Core API",
           databases:{accountsA,accountsB,directory},
           routing:{strategy:"least-loaded-shard",defaultShard:"A",activeShards:directory.activeShards},
           payments:"stripe"
