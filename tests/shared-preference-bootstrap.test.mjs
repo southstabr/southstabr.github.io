@@ -12,7 +12,7 @@ const pages=[
   "privacy/index.html"
 ];
 
-test("all HUB pages read the shared theme cookie before falling back to local browser storage",async()=>{
+test("all Southstabr Core pages read the shared theme cookie before falling back to local browser storage",async()=>{
   for(const path of pages){
     const html=await readFile(new URL("../"+path,import.meta.url),"utf8");
     const cookieRead=html.indexOf("southstar.preferences.v1=");
@@ -23,11 +23,11 @@ test("all HUB pages read the shared theme cookie before falling back to local br
   }
 });
 
-test("the shared language runtime and account client use the same HUB request module",async()=>{
+test("the shared language runtime and account client use the same Core request module",async()=>{
   const runtime=await readFile(new URL("../assets/js/shared/language-runtime.js",import.meta.url),"utf8");
   const dashboard=await readFile(new URL("../assets/js/dashboard.js",import.meta.url),"utf8");
   const account=await readFile(new URL("../assets/js/account.js",import.meta.url),"utf8");
-  assert.match(runtime,/import \{hubRequest\} from "\.\/hub-api\.js"/);
-  assert.match(dashboard,/import \{ hubRequest as api \} from "\.\/shared\/hub-api\.js"/);
-  assert.match(account,/import \{ hubRequest as api \} from "\.\/shared\/hub-api\.js"/);
+  assert.match(runtime,/import \{coreRequest\} from "\.\/core-api\.js"/);
+  assert.match(dashboard,/import \{ coreRequest as api \} from "\.\/shared\/core-api\.js"/);
+  assert.match(account,/import \{ coreRequest as api \} from "\.\/shared\/core-api\.js"/);
 });
