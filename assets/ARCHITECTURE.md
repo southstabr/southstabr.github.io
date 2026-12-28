@@ -83,3 +83,37 @@ All footer layout, spacing, alignment, and legal-link interaction styles live in
 ## Compact preview content preservation
 
 The four preview tabs (Dictionary, Finance, Learning, and Games) remain available at compact widths. Group C1 is eligible from a 280px content region; container queries arrange tabs into two columns where needed. Compact styling may omit secondary labels and decorative artwork, but it does not hide product navigation.
+
+
+## Centralizer decision model
+
+The evaluator is a pure, deterministic global-composition search. Each registered group contributes an option set containing every eligible extension choice plus an explicit empty choice. Exclusive groups generate at most one selected extension; non-exclusive groups generate compatible subsets up to their configured `maxActive`. Dependencies and conflicts are checked against the completed cross-group combination, not against registration order.
+
+### Candidate feasibility and scoring
+
+Hard minimum width and height constraints, runtime availability, catalogue conditions and dependency contracts remove invalid choices before scoring. The default quality floor is 42/100 and can be configured per group with `minScore`.
+
+The default score is a weighted mean of six independently reported metrics:
+
+| Metric | Weight | Meaning |
+| --- | ---: | --- |
+| Spatial fit | 34% | Fit of required width, height and area in the observed region |
+| Information value | 20% | Useful information provided by the extension |
+| Legibility | 18% | Readability and usable interaction |
+| Space efficiency | 14% | Useful content relative to the estimated occupied area |
+| Priority | 8% | Local catalogue priority, capped at 100 |
+| Composition integrity | 6% | Penalty for spatial deficits and pressure on the layout |
+
+Weights are configurable per group or extension and normalized before use. A hidden alternative uses its validated catalogue estimate; the footer copyright uses measured footer text width and the observed footer region. The region dimensions come from live DOM geometry, not a viewport breakpoint.
+
+After candidate scoring, the evaluator estimates combined area load per region. Nested enhancements may declare `cost.parent` so their footprint is not counted twice when their parent is selected. A composition that pushes a candidate below its group's quality floor is rejected.
+
+### Stability, validation and diagnostics
+
+The current complete combination is retained only when it remains feasible and its score is within the largest configured group `switchMargin` of the new winner. A hard minimum, failed condition, dependency failure or runtime disable always overrides hysteresis.
+
+After applying a choice, the browser adapter checks essential hero and footer visibility, product-content fallback, region overflow and selected extension bounds. A failed composition gets at most two geometry-scoped recovery passes; the lowest-priority implicated extension is suppressed first, then the remaining implicated choices. The Essential directory remains the safe product-content fallback.
+
+Enable the audit view by setting `data-centralizer-audit="true"` on the root element or by adding `?centralizerAudit=1` to the homepage URL. The page then exposes `window.__SOUTHSTABR_CENTRALIZER__.getDiagnostics()` and writes real candidate scores, measured/estimated costs, group outcomes, combination totals and validation results to the browser console. No diagnostic panel or external evaluator is added to the public interface.
+
+The former forced `fallbackId` / `essentialFallback` behaviour is not part of selection. Group A may be empty; its four product destinations remain available through the Essential product directory.
