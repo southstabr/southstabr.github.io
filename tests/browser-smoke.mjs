@@ -1726,6 +1726,9 @@ try {
       Object.defineProperty(screen,"height",{configurable:true,get:()=>390});
     });
     await page.setViewportSize({width:844,height:390});
+    // Playwright changes the viewport, not the handset's physical orientation event.
+    // Dispatch the event a real phone sends so the runtime resets its pinch-zoom baseline.
+    await page.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
     await page.waitForFunction(() => {
       const root=document.documentElement;
       const gate=document.getElementById("southstar-orientation-gate");
@@ -1733,7 +1736,7 @@ try {
         root.dataset.viewportOrientation==="landscape" &&
         root.dataset.handheldLandscape==="true" &&
         gate && !gate.hidden;
-    });
+    },null,{timeout:5000});
     const landscape=await page.evaluate(()=>{
       const gate=document.getElementById("southstar-orientation-gate");
       const appContent=Array.from(document.body.children).filter(element=>element!==gate);
