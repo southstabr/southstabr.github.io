@@ -1918,7 +1918,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Save changes":"Salvar alterações",
       "Discard changes":"Descartar alterações",
       "Changes saved":"Alterações salvas",
-      "Changes could not be saved":"Não foi possível salvar as alterações"
+      "Changes could not be saved":"Não foi possível salvar as alterações",
       "The name or description exceeds the allowed length.": "O nome ou a descrição excede o limite permitido.",
       "Dictionary updated.": "Dicionário atualizado.",
       "Dictionary created.": "Dicionário criado.",
@@ -2539,7 +2539,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Save changes":"Guardar cambios",
       "Discard changes":"Descartar cambios",
       "Changes saved":"Cambios guardados",
-      "Changes could not be saved":"No se pudieron guardar los cambios"
+      "Changes could not be saved":"No se pudieron guardar los cambios",
       "The name or description exceeds the allowed length.": "El nombre o la descripción supera el límite permitido.",
       "Dictionary updated.": "Diccionario actualizado.",
       "Dictionary created.": "Diccionario creado.",
