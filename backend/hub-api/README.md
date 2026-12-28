@@ -5,10 +5,12 @@ Backend HTTP service for SOUTHSTAR HUB. The GitHub Pages front end contains no d
 ## Runtime
 
 - Runtime: Node.js 24 on Neon Functions.
-- Account and membership database: the Neon `Accounts` project, connected through server-side `DATABASE_URL`.
-- User content database: the separate Neon `Content account` project, connected through server-side `CONTENT_DATABASE_URL`.
-- Both connection URLs stay inside the Neon Function; neither is shipped to the browser.
-- Required environment configuration: `INFINITEPAY_API_KEY` (secret) and `INFINITEPAY_HANDLE` (configuration).
+- Account identity, credentials, sessions, memberships, subscriptions, payments and product permissions live in three Neon projects: `DIRECTORY`, `ACCOUNTS A` and `ACCOUNTS B`.
+- `DIRECTORY_DATABASE_URL`, `ACCOUNTS_A_DATABASE_URL` and `ACCOUNTS_B_DATABASE_URL` use dedicated runtime roles and remain server-side secrets.
+- The DIRECTORY assigns each account to one shard. The HUB routes each account request to that shard; A and B share the same schema and plan catalogue.
+- Finance records and encrypted recovery backups live in Cloudflare D1 through the `finance-api` Worker. Neon does not store Finance workspaces.
+- Personal Dictionary is browser-local only. Its library is stored in the browser's `localStorage`, with user-controlled import and export; it is not synchronised to Neon or D1.
+- Required payment configuration: `INFINITEPAY_API_KEY` (secret) and `INFINITEPAY_HANDLE` (configuration).
 - Public function URL: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/`
 - InfinitePay webhook: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/infinitepay`
 
@@ -28,7 +30,9 @@ Never place environment values in the Pages repository or browser code.
 | POST | `/subscriptions/renew` | Create or resume a one-time manual renewal checkout |
 | POST | `/payments/verify` | Independently verify the payment and finish a browser session |
 | POST | `/webhooks/infinitepay` | Receive and deduplicate provider events |
-| POST | `/access/check` | Central authorization decision for DICTIONARY and MONETA |
+| POST | `/access/check` | Central authorization decision for DICTIONARY and FINANCE |
+| POST | `/finance/token` | Issue a short-lived Finance-only token after checking the account session and entitlement |
+| POST | `/finance/token/verify` | Verify a Finance token and its current account entitlement
 
 The payment return parameters are never treated as proof. The server calls InfinitePay `payment_check` and checks the order, transaction, invoice slug and original `amount` against the saved payment. The browser's checkout-session cookie must match the account before the return can sign the browser in.
 
@@ -65,6 +69,13 @@ InfinitePay's Checkout API creates one-time payments. Monthly memberships are re
 Every new checkout explicitly sends `options.require_delivery_address: false` and omits both `address` and `customer`; no delivery address or customer contact details are requested by SOUTHSTAR HUB. InfinitePay may still require its own contact and one-time verification step, which the Checkout API does not let the merchant remove. Existing checkout URLs created before this configuration change cannot be retroactively modified; a fresh checkout link is required.
 
 InfinitePay's Checkout API always leaves credit card available. `payment_methods_enabled: ["pix"]` explicitly enables Pix; it does not disable the provider's card option. The customer can use Pix from any Brazilian bank or supported app by scanning the provider-hosted QR Code or copying its Pix code.
+
+## Product data boundaries
+
+- Finance browser requests obtain a short-lived `finance:readwrite` token from the HUB. The Cloudflare `finance-api` Worker verifies that token against the HUB before accessing D1. The browser never supplies a trusted `user_id`.
+- Finance profiles, records and recovery backups are encrypted with AES-256-GCM in D1 and scoped by the authenticated user ID and currency profile.
+- Personal Dictionary data remains in browser `localStorage`; the HUB exposes no dictionary-content persistence route.
+- The legacy content database target is not a current data dependency. Its connection secret is retained temporarily for audit only; the active API code does not use it.
 
 ## Modules
 
