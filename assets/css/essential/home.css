@@ -1,6 +1,6 @@
 /* ESSENTIAL CSS: the homepage stays readable and useful without any extension. */
 .home-page{--home-bg:#f6f7f3;--home-surface:#fff;--home-ink:#17221c;--home-muted:#5e6d63;--home-line:rgba(28,49,37,.16);--home-green:#27845f;--home-green-soft:#e5f3eb;--preview-bg:#fff;--preview-ink:#17221c;min-height:100vh;overflow-x:clip;background:var(--home-bg);color:var(--home-ink);font-family:var(--font,"Manrope","Segoe UI",system-ui,sans-serif)}
-:root[data-theme="dark"] .home-page{--home-bg:#111713;--home-surface:#1a241e;--home-ink:#edf3ed;--home-muted:#bac6bd;--home-line:rgba(222,238,225,.2);--home-green:#82c8a0;--home-green-soft:#243d2d;--preview-bg:#141d17;--preview-ink:#edf3ed}
+:root[data-theme="dark"] .home-page{--home-bg:#000000;--home-surface:#101010;--home-ink:#edf3ed;--home-muted:#bac6bd;--home-line:rgba(222,238,225,.2);--home-green:#82c8a0;--home-green-soft:#202a23;--preview-bg:#101010;--preview-ink:#edf3ed}
 .home-page .site-header{position:sticky;z-index:50;top:0;min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(16px,5vw,72px);border-bottom:1px solid var(--home-line);background:var(--home-bg)}
 .home-page .brand{display:inline-flex;flex:0 0 auto;align-items:center;gap:9px;color:var(--home-ink);font-size:12px;font-weight:800;letter-spacing:.13em;text-decoration:none;white-space:nowrap}
 .home-page .brand img{width:26px;height:26px}
