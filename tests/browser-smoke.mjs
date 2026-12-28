@@ -315,7 +315,7 @@ try {
       assert.ok(Array.isArray(dimensions.groupSelections.A), `The audit API reports Group A at ${width}px`);
       assert.ok(dimensions.diagnostics.A?.candidates?.some(candidate => candidate.id === "A1"), `A1 is evaluated at ${width}px`);
       assert.ok(dimensions.diagnostics.A?.candidates?.some(candidate => candidate.id === "A2"), `A2 is evaluated at ${width}px`);
-      if (width === 320) assert.deepEqual(dimensions.groupSelections.A, ["A2"], "The compact cards alternative wins at 320px when its score is better");
+      if (width === 320) assert.deepEqual(dimensions.groupSelections.A, ["A2"], "The compact cards alternative wins at 320px when its score is better; environment=" + JSON.stringify(dimensions.diagnostics.environment) + "; candidates=" + JSON.stringify(dimensions.diagnostics.A.candidates));
       if (width === 1280) assert.deepEqual(dimensions.groupSelections.A, ["A1"], "The interactive preview wins at 1280px when its score is better");
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
       if (dimensions.presentation === "preview") {
