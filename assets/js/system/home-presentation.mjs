@@ -7,8 +7,9 @@ export function registerHomePresentation(centralizer) {
     exclusive: true,
     maxActive: 1,
     priority: 100,
-    switchMargin: 5,
+    switchMargin: 2,
     minScore: 42,
+    weights: { space: 0.34, information: 0.22, legibility: 0.16, efficiency: 0.12, priority: 0.10, composition: 0.06 },
     apply: (selected, page) => {
       const directory = page.querySelector(".home-products");
       const previewSelected = selected.includes("A1");
