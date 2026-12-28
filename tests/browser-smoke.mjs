@@ -1379,6 +1379,7 @@ try {
       target.dispatchEvent(new TouchEvent("touchmove",{touches:[move],changedTouches:[move],bubbles:true,cancelable:true}));
     });
     await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.classList.contains("is-failed"),null,{timeout:5000});
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".home-page>main")).opacity==="1",null,{timeout:3000});
     const restored=await page.evaluate(()=>{
       const main=document.querySelector(".home-page>main");
       return {
