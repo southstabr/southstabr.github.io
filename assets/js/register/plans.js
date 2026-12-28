@@ -1,5 +1,5 @@
-import { coreRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v7";
-import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v7";
+import { coreRequest, formatPlanPrice } from "./api.js?v=southstabr-registration-v8-core";
+import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstabr-registration-v8-core";
 
 let selectedPlanId = "";
 let selectedPlan = null;
