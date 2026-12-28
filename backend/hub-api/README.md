@@ -10,7 +10,7 @@ Backend HTTP service for SOUTHSTAR HUB. The GitHub Pages front end contains no d
 - DIRECTORY assigns each account to a shard. The HUB routes each account request to that shard; A and B share the same schema and plan catalogue.
 - Finance records and encrypted recovery backups live in Cloudflare D1 through the `finance-api` Worker. Neon does not store Finance workspaces.
 - Personal Dictionary is browser-local only. Its library is stored in the browser's `localStorage`, with user-controlled import and export.
-- Stripe Payment Link, product and price identifiers are non-secret configuration. The Stripe webhook signing secret is a server-side secret.
+- The fixed Stripe Payment Link URL and ID are non-secret configuration. The Stripe webhook signing secret is a server-side secret. The webhook does not require a Stripe API secret: it verifies the signed event snapshot against the exact live Payment Link, BRL 15.00 amount, payment state and pending Essential order.
 - Public function URL: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/`
 - Stripe webhook: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/stripe`
 
@@ -24,7 +24,7 @@ The registration and renewal endpoints read the plan from PostgreSQL and require
 
 A pending payment and its order reference are committed before the checkout URL is returned. The Stripe Payment Link receives a unique `client_reference_id` for that order. The payment directory maps that reference to the correct account shard.
 
-Stripe sends `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired` events to the webhook. The HUB verifies the raw request body against the Stripe-Signature HMAC, checks the live-mode session, Payment Link ID, BRL currency, exact R$ 15.00 amount, account order reference and Essential plan record, then processes the event idempotently.
+Stripe sends `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired` events to the webhook. The HUB verifies the raw request body against the Stripe-Signature HMAC, then checks the signed live-mode Checkout Session snapshot, Payment Link ID, BRL currency, exact R$ 15.00 amount, payment-intent reference, account order reference and Essential plan record before processing the event idempotently. No browser return parameter or client-supplied status can activate access.
 
 Only a verified paid session activates the account. The entitlement begins at confirmation and ends exactly 30 days later. No recurring debit is created or authorised. Renewals are manually initiated by the account holder.
 
@@ -59,7 +59,7 @@ The cookie uses CHIPS partitioning because the Pages origin and Neon Function or
 
 Login errors use the same public response for an unknown username, a wrong password and an inactive account. A dummy Scrypt hash makes the server perform a comparable password-verification operation when the username does not exist. Login failures are rate-limited using a SHA-256 key derived from the normalised username and client address; raw usernames, addresses, passwords and tokens are not stored in the rate-limit table.
 
-Stripe webhook signatures are time-bounded and compared using constant-time byte comparison. Event IDs are deduplicated. The payload is stored as a SHA-256 hash rather than raw customer data. Events with a mismatched order, amount, currency, plan or Payment Link are recorded for manual review and never grant access.
+Stripe webhook signatures are time-bounded and compared using constant-time byte comparison. Event IDs are deduplicated. The payload is stored as a SHA-256 hash rather than raw customer data. Events with a mismatched order, amount, currency, payment state, plan or Payment Link are recorded for manual review and never grant access.
 
 Historical InfinitePay payment rows and directory mappings remain intact for accounting and audit. Migration `2026_12_28_007` adds `NOT VALID` database checks on ACCOUNTS A, ACCOUNTS B and DIRECTORY: old rows remain readable, while every new InfinitePay payment, webhook event or directory mapping is rejected. The live application no longer creates, verifies or receives payments through InfinitePay.
 
