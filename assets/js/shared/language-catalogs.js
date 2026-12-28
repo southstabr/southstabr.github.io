@@ -982,6 +982,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "SOUTHSTABR intends to make the R$15 Essential plan unavailable for a later purchase when an account records no meaningful activity within the Essential service for six consecutive months. What qualifies as activity, how it is measured and how advance notice is given still need to be formally defined and implemented. This rule is not currently active; it does not cancel a paid period or delete an account or its personal information.": "A SOUTHSTABR pretende tornar o plano Essential de R$ 15 indisponível para uma compra futura quando uma conta não registrar atividade significativa no serviço Essential por seis meses consecutivos. O que será considerado atividade, como ela será medida e como será enviado o aviso prévio ainda precisam ser definidos formalmente e implementados. Esta regra não está ativa no momento; ela não cancela um período já pago nem exclui a conta ou seus dados pessoais.",
     },
     "es-AR": {
+      "The shared SOUTHSTAR HUB client is unavailable.":"El cliente compartido de SOUTHSTAR HUB no está disponible.",
       "Manual records and forecasts.":"Registros manuales y previsiones.",
       "Your financial position.":"Tu situación financiera.",
       "Confirmed balances, recent activity and scheduled amounts are shown separately.":"Los saldos confirmados, la actividad reciente y los importes programados se muestran por separado.",
@@ -1876,6 +1877,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
   },
   dictionary: {
     "pt-BR": {
+      "The shared SOUTHSTAR HUB client is unavailable.":"O cliente compartilhado do SOUTHSTAR HUB não está disponível.",
       "Opening Personal Dictionary":"Abrindo o dicionário pessoal",
       "Opening your dictionary…":"Abrindo seu dicionário…",
       "Checking the application…":"Verificando o aplicativo…",
