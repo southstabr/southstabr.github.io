@@ -5713,6 +5713,7 @@ function createPaymentHandlers(dependencies) {
       if (row.status === "approved") {
         const sameReference = row.provider_transaction_id === transactionNsu && row.provider_invoice_slug === invoiceSlug;
         await client.query("COMMIT");
+        if (sameReference && typeof onPaymentConfirmed === "function") await onPaymentConfirmed(row.user_id);
         return sameReference ? { ok: true, alreadyConfirmed: true, userId: row.user_id } : { ok: false, reason: "payment_reference_mismatch" };
       }
       if (!["pending_review", "expired"].includes(row.status)) {
@@ -7041,8 +7042,10 @@ async function acceptFamilyInvitation(req, origin) {
     "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
     [digest(code)]
   );
-  if (invitationRoute.rowCount && invitationRoute.rows[0].shard_id !== currentShardId())
-    return json({ error: "family_shard_mismatch", message: "This existing account is stored in a different account shard. Contact support to link Family access safely." }, 409, origin, sessionHeaders);
+  if (!invitationRoute.rowCount)
+    return json({ error: "invitation_not_found", message: "This invitation is not registered in the central account directory." }, 404, origin, sessionHeaders);
+  if (invitationRoute.rows[0].shard_id !== currentShardId())
+    return json({ error: "family_shard_mismatch", message: "This account and the Family owner are stored in different account shards. The invitation cannot be linked without a safe account migration." }, 409, origin, sessionHeaders);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
