@@ -22,6 +22,8 @@ export function createCentralizer({
   const disabled = new Set();
   const failedStylesheets = new Set();
   const stylesheetLoads = new Map();
+  const stylesheetStates = new Map();
+  const STYLESHEET_TIMEOUT_MS = 7000;
   let running = false;
   let scheduled = false;
   let generation = 0;
@@ -105,26 +107,46 @@ export function createCentralizer({
     if (existing) {
       const ready = Promise.resolve(true);
       stylesheetLoads.set(path, ready);
+      stylesheetStates.set(path, { state: "loaded", source: "existing-link" });
       return ready;
     }
 
+    stylesheetStates.set(path, { state: "loading", startedAt: Date.now() });
     const promise = new Promise(resolve => {
       const link = documentRef.createElement("link");
+      let settled = false;
+      let timeoutId = 0;
+
+      const finish = (loaded, reason = null) => {
+        if (settled) return;
+        settled = true;
+        if (timeoutId) windowRef.clearTimeout(timeoutId);
+        if (loaded) {
+          link.dataset.loadState = "loaded";
+          stylesheetStates.set(path, { state: "loaded", completedAt: Date.now() });
+        } else {
+          link.dataset.loadState = reason === "timeout" ? "timed-out" : "failed";
+          link.remove();
+          failedStylesheets.add(path);
+          stylesheetLoads.delete(path);
+          stylesheetStates.set(path, { state: "failed", reason, completedAt: Date.now() });
+        }
+        resolve(loaded);
+      };
+
       link.rel = "stylesheet";
       link.href = path;
       link.dataset.centralizerStylesheet = path;
       link.dataset.loadState = "loading";
-      link.onload = () => {
-        link.dataset.loadState = "loaded";
-        resolve(true);
-      };
-      link.onerror = () => {
-        link.dataset.loadState = "failed";
-        link.remove();
-        failedStylesheets.add(path);
-        resolve(false);
-      };
-      documentRef.head.append(link);
+      link.onload = () => finish(true);
+      link.onerror = () => finish(false, "network-error");
+      timeoutId = windowRef.setTimeout(() => finish(false, "timeout"), STYLESHEET_TIMEOUT_MS);
+
+      try {
+        documentRef.head.append(link);
+      } catch {
+        finish(false, "attachment-error");
+      }
     });
 
     stylesheetLoads.set(path, promise);
@@ -396,6 +418,23 @@ export function createCentralizer({
     return true;
   }
 
+  // A failed stylesheet is isolated from content selection. This explicit
+  // recovery hook permits a later retry after a temporary network outage.
+  function retryFailedStylesheets() {
+    if (!failedStylesheets.size) return 0;
+    const paths = [...failedStylesheets];
+    paths.forEach(path => {
+      failedStylesheets.delete(path);
+      stylesheetLoads.delete(path);
+      stylesheetStates.set(path, { state: "retrying", requestedAt: Date.now() });
+      documentRef.querySelectorAll("link[data-centralizer-stylesheet]").forEach(link => {
+        if (link.dataset.centralizerStylesheet === path) link.remove();
+      });
+    });
+    schedule();
+    return paths.length;
+  }
+
   function destroy() {
     running = false;
     generation++;
@@ -415,10 +454,14 @@ export function createCentralizer({
     start,
     schedule,
     setExtensionEnabled,
+    retryFailedStylesheets,
     getState: () => ({
       activeExtensions: [...currentSelection.activeIds],
       groups: currentSelection.groupSelections,
       context: currentContext,
+      stylesheets: Object.fromEntries(stylesheetStates),
+      failedStylesheets: [...failedStylesheets],
+      fallback: page.dataset.centralizerFallback || null,
       diagnostics: currentDiagnostics
     }),
     getDiagnostics: () => currentDiagnostics,
