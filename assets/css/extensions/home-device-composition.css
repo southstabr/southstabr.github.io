@@ -157,3 +157,13 @@ html[data-device-class="handheld"] .home-page .sample-record-state,
 html[data-device-class="handheld"] .home-page .learning-status {
   font-size:max(11px,.82em);
 }
+
+
+/* A phone requesting the desktop site still receives a vertical product list. */
+html[data-device-class="handheld"] .home-page .product-grid {
+  grid-template-columns:minmax(0,1fr);
+}
+html[data-device-class="handheld"] .home-page .product-tile {
+  min-width:0;
+  min-height:0;
+}
