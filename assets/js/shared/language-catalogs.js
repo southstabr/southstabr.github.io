@@ -2510,6 +2510,9 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "verified": "verificado",
       "failed.": "falhou.",
 
+    
+      "e.g. pass away": "ex.: pass away",
+      "e.g. die out; die out of a region; die out completely": "ex.: die out; die out of a region; die out completely",
     },
     "es-AR": {
       "Opening Personal Dictionary":"Abriendo el diccionario personal",
@@ -3146,6 +3149,9 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "verified": "verificado",
       "failed.": "falló.",
 
+    
+      "e.g. pass away": "p. ej.: pass away",
+      "e.g. die out; die out of a region; die out completely": "p. ej.: die out; die out of a region; die out completely",
     }
   },
   moneta: {
