@@ -189,9 +189,7 @@ function updateAdaptiveProfile() {
   );
 
   // Physical orientation wins over the enlarged desktop layout viewport.
-  // Prefer the Screen Orientation API, with physical dimensions as fallback.
-  const orientationType = String(screen?.orientation?.type || "").toLowerCase();
-  const physicalLandscape = orientationType.startsWith("landscape") || screenWidth > screenHeight;
+  const physicalLandscape = screenWidth > screenHeight;
   const orientation = physicalLandscape ? "landscape" : "portrait";
   // Device identity takes priority over the browser's "desktop site" request.
   // A phone remains a phone: its navigation, typography and vertical composition
