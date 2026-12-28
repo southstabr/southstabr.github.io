@@ -1,6 +1,6 @@
 await window.SouthstarLanguage?.ready;
-import { coreRequest as api } from "./shared/core-api.js";
-import { clearAccountMirrors } from "./shared/language-runtime.js";
+import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v2";
+import { clearAccountMirrors } from "./shared/language-runtime.js?v=southstar-language-shift-v17-black";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
  if(!value)return "Not set";
