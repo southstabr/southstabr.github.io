@@ -61,7 +61,7 @@ export async function coreRequest(path, options = {}) {
       throw new CoreRequestError(
         data.message || "Southstabr Core could not complete the request.",
         response.status,
-        data.error || "core_request_failed",
+        data.error || "hub_request_failed",
         data
       );
     }
