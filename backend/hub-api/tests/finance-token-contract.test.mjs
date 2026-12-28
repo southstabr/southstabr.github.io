@@ -39,7 +39,7 @@ test("logout immediately revokes the session and clears the directory routing ca
 
 test("DIRECTORY session routing is reused briefly while ACCOUNTS still verifies every identity", () => {
   assert.match(api, /DIRECTORY_SESSION_CACHE_TTL_MS = 10_000/);
-  assert.match(api, /SELECT user_id,shard_id,expires_at FROM public\.session_directory/);
+  assert.match(api, /SELECT sd\.user_id,sd\.shard_id,sd\.expires_at FROM public\.session_directory sd JOIN public\.account_directory ad ON ad\.user_id=sd\.user_id AND ad\.account_status='active'/);
   assert.match(api, /return \{shardId:cached\.shardId,userId:cached\.userId,reservationId:null\}/);
   assert.match(api, /WHERE s\.token_hash=\$1 AND s\.user_id=\$2 AND s\.revoked_at IS NULL/);
   assert.match(api, /u\.status='active'/);
