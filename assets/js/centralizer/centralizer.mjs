@@ -326,7 +326,7 @@ export function createCentralizer({
     for (const id of suppressedByGeometry.get(geometryKey) || []) unavailable.add(id);
 
     for (const extension of registry.getExtensions()) {
-      if (extension.stylesheet && failedStylesheets.has(extension.stylesheet)) {
+      if (extension.stylesheetRequired !== false && extension.stylesheet && failedStylesheets.has(extension.stylesheet)) {
         unavailable.add(extension.id);
       }
     }
