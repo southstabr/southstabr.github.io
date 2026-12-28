@@ -99,3 +99,21 @@ test("Finance has an expanded Argentine Spanish catalogue for its core interface
   assert.equal(Object.keys(spanish).length >= 2100, true);
   for (const key of required) assert.equal(typeof spanish[key], "string", "Missing Finance Spanish copy: " + key);
 });
+
+test("published Terms and Privacy text is translated in Portuguese and Argentine Spanish", async () => {
+  const portuguese = SOUTHSTAR_LANGUAGE_CATALOGS.hub?.["pt-BR"] ?? {};
+  const spanish = SOUTHSTAR_LANGUAGE_CATALOGS.hub?.["es-AR"] ?? {};
+  for (const page of ["terms/index.html", "privacy/index.html"]) {
+    const html = await readFile(new URL("../../../" + page, import.meta.url), "utf8");
+    const withoutScripts = html.replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ");
+    const visibleText = new Set([...withoutScripts.matchAll(/>\\s*([^<>]+?)\\s*</g)]
+      .map(match => match[1].replace(/\\s+/g, " ").trim())
+      .filter(value => value.length >= 3 && /[A-Za-z]/.test(value) &&
+        !/[{};]/.test(value) && value !== "SOUTHSTABR" &&
+        value !== "SOUTHSTABR / SOUTHSTAR HUB." && value !== "© 2026 SOUTHSTABR"));
+    const missing = [...visibleText].filter(value =>
+      typeof portuguese[value] !== "string" || typeof spanish[value] !== "string"
+    );
+    assert.deepEqual(missing, [], page + " contains legal text without both translations");
+  }
+});
