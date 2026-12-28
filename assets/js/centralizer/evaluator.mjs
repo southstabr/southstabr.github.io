@@ -50,6 +50,8 @@ function compositionCost(selected, definitions, context) {
   const regions = new Map();
   let totalArea = 0;
   let totalLegibility = 0;
+  let legibilityCount = 0;
+  let enhancementCount = 0;
 
   for (const item of selected) {
     const extension = item.extension;
@@ -61,7 +63,13 @@ function compositionCost(selected, definitions, context) {
     current.availableArea = Math.max(current.availableArea, cost.availableArea);
     regions.set(cost.region, current);
     totalArea += cost.area;
-    totalLegibility += item.explanation.metrics.legibility;
+    const contributionWeight = Math.max(0, Math.min(1, finite(extension.cost?.scoreWeight, extension.cost?.parent ? 0 : 1)));
+    if (contributionWeight > 0) {
+      totalLegibility += item.explanation.metrics.legibility;
+      legibilityCount++;
+    } else {
+      enhancementCount++;
+    }
   }
 
   let penalty = 0;
@@ -82,7 +90,8 @@ function compositionCost(selected, definitions, context) {
   return {
     penalty,
     totalArea,
-    averageLegibility: selected.length ? totalLegibility / selected.length : 100,
+    averageLegibility: legibilityCount ? totalLegibility / legibilityCount : 100,
+    enhancementCount,
     regions: regionDiagnostics
   };
 }
@@ -226,6 +235,9 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
     if (Math.abs(left.cost.averageLegibility - right.cost.averageLegibility) > 0.01) {
       return right.cost.averageLegibility - left.cost.averageLegibility;
     }
+    if (left.cost.enhancementCount !== right.cost.enhancementCount) {
+      return right.cost.enhancementCount - left.cost.enhancementCount;
+    }
     return right.ids.join("|").localeCompare(left.ids.join("|"));
   });
 
@@ -295,6 +307,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
     score: Number(winner.score.toFixed(2)),
     rawScore: Number(winner.rawScore.toFixed(2)),
     costPenalty: Number(winner.cost.penalty.toFixed(2)),
+    enhancementCount: winner.cost.enhancementCount,
     regions: winner.cost.regions,
     combinationsEvaluated,
     searchLimitReached: combinationsEvaluated >= MAX_COMBINATIONS,
@@ -303,6 +316,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
       score: Number(item.score.toFixed(2)),
       rawScore: Number(item.rawScore.toFixed(2)),
       costPenalty: Number(item.cost.penalty.toFixed(2)),
+      enhancementCount: item.cost.enhancementCount,
       regions: item.cost.regions
     }))
   };
