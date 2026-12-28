@@ -848,7 +848,7 @@ try {
     await page.locator("#signin-username").fill("browser-smoke");
     await page.locator("#signin-password").fill("browser-smoke-password");
     await page.locator("#signin-form button[type=submit]").click();
-    await page.waitForURL("**/dashboard/");
+    await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
     await page.locator("#account-state").waitFor();
     assert.equal(new URL(page.url()).pathname, "/dashboard/");
     await page.close();
