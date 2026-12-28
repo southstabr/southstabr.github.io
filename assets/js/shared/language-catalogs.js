@@ -2378,7 +2378,11 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "HUB VERIFICATION UNAVAILABLE": "VERIFICAÇÃO DO HUB INDISPONÍVEL",
       "Open SOUTHSTAR HUB": "Abrir SOUTHSTAR HUB",
       "The Personal Dictionary application root could not be found.": "Não foi possível encontrar a raiz do aplicativo Personal Dictionary.",
-      "The DICTIONARY startup layer could not be found.": "Não foi possível encontrar a camada de inicialização do DICTIONARY.",
+      "The DICTIONARY startup layer could not be found.": "Não foi possível encontrar a camada de inicialização do DICTIONARY.",      "a useful example": "um exemplo útil",
+      "a word or expression": "uma palavra ou expressão",
+      "an example of": "um exemplo de",
+      "· STEP": "· ETAPA",
+
     },
     "es-AR": {
       "Opening Personal Dictionary":"Abriendo el diccionario personal",
@@ -3000,6 +3004,10 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Open SOUTHSTAR HUB": "Abrir SOUTHSTAR HUB",
       "The Personal Dictionary application root could not be found.": "No se pudo encontrar la raíz de la aplicación Personal Dictionary.",
       "The DICTIONARY startup layer could not be found.": "No se pudo encontrar la capa de inicio de DICTIONARY.",
+      "a useful example": "un ejemplo útil",
+      "a word or expression": "una palabra o expresión",
+      "an example of": "un ejemplo de",
+      "· STEP": "· PASO",
 
     }
   },
