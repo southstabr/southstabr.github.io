@@ -6,7 +6,8 @@ import {
   resolveLanguageFromSignals,
   resolveInitialLanguage,
   isLanguageSwitcherRoute,
-  clearAccountMirrors
+  clearAccountMirrors,
+  mayReusePreferenceMirrors
 } from "../../../assets/js/shared/language-runtime.js";
 
 test("SOUTHSTAR exposes only its three supported interface locales", () => {
@@ -117,4 +118,14 @@ test("initial language detection does not make IP lookup requests", async () => 
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("account preference mirrors are reused only by their owning account", () => {
+  assert.equal(mayReusePreferenceMirrors("user-a","user-a","account-mirror","account"), true);
+  assert.equal(mayReusePreferenceMirrors("user-b","user-a","account-mirror","account"), false);
+  assert.equal(mayReusePreferenceMirrors("user-b",null,"account-mirror","account"), false);
+  assert.equal(mayReusePreferenceMirrors("user-b",null,"manual","manual"), true);
+  assert.equal(mayReusePreferenceMirrors("user-b",null,"detected","default"), true);
+  assert.equal(mayReusePreferenceMirrors(null,"user-a","account-mirror","account"), false);
 });
