@@ -60,6 +60,16 @@
   if(arrived)root.dataset.journeyArrival="true";
   else if(performance.getEntriesByType?.("navigation")?.[0]?.type==="back_forward")root.dataset.journeyRestoring="true";
   else if(path==="/register")root.dataset.registerPolicyReview="required";
+  // Independent history fail-safe: never leave a restored document in its outgoing state.
+  window.addEventListener("pageshow",event=>{
+    const fromHistory=event.persisted===true||performance.getEntriesByType?.("navigation")?.[0]?.type==="back_forward";
+    if(!fromHistory)return;
+    delete root.dataset.journeyLeaving;
+    delete root.dataset.journeyArrival;
+    root.dataset.journeyRestoring="true";
+    document.body?.removeAttribute("aria-busy");
+    window.setTimeout(()=>delete root.dataset.journeyRestoring,700);
+  });
 })();
 </script>
 <script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r3"></script>
