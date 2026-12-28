@@ -77,6 +77,7 @@ test("sign-out cleanup removes only account preference mirrors and preserves pro
     ["southstar.theme.preference.v1", "dark"],
     ["southstar.theme.preference.source.v1", "account"],
     ["southstar.theme.preference.reconciliation.v1", "{}"],
+    ["southstar.account.preference-owner.v1", "user-a"],
     ["personal-dictionary.library.v2", "{\"entries\":[]}"],
     ["moneta.profile-index.v2", "{\"profiles\":[]}"]
   ]);
@@ -88,7 +89,8 @@ test("sign-out cleanup removes only account preference mirrors and preserves pro
     "spantial.interface-language.v1",
     "southstar.theme.preference.v1",
     "southstar.theme.preference.source.v1",
-    "southstar.theme.preference.reconciliation.v1"
+    "southstar.theme.preference.reconciliation.v1",
+    "southstar.account.preference-owner.v1"
   ]) assert.equal(values.has(key), false, key);
 
   assert.equal(values.has("personal-dictionary.library.v2"), true);
@@ -127,5 +129,9 @@ test("account preference mirrors are reused only by their owning account", () =>
   assert.equal(mayReusePreferenceMirrors("user-b",null,"account-mirror","account"), false);
   assert.equal(mayReusePreferenceMirrors("user-b",null,"manual","manual"), true);
   assert.equal(mayReusePreferenceMirrors("user-b",null,"detected","default"), true);
+  assert.equal(mayReusePreferenceMirrors("user-b",null,null,null), true);
+  assert.equal(mayReusePreferenceMirrors("user-b",null,"legacy","default"), false);
+  assert.equal(mayReusePreferenceMirrors("user-b",null,"local","default"), false);
+  assert.equal(mayReusePreferenceMirrors("user-b",null,"manual","unknown"), false);
   assert.equal(mayReusePreferenceMirrors(null,"user-a","account-mirror","account"), false);
 });
