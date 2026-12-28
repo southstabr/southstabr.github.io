@@ -1364,7 +1364,7 @@ try {
       await page.locator("#next-plan").click();
       assert.equal(await page.locator("#next-plan").isDisabled(),true,"Navigation is locked during the transition");
       assert.equal(await page.locator("#continue-to-account").isDisabled(),true,"A plan cannot be confirmed mid-transition");
-      await page.locator(".space-comet[data-comet-active='true']").waitFor();
+      await page.locator(".plan-card.is-transitioning.is-sweeping-next").waitFor();
       await waitForPlan(index);
       assert.equal(await page.locator(".plan-card").count(),1);
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),planCodes[index]);
