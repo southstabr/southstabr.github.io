@@ -1683,6 +1683,7 @@ try {
       width:element.getBoundingClientRect().width,
       scrollWidth:document.documentElement.scrollWidth,
       viewportWidth:document.documentElement.clientWidth
+    }));
     console.log("HANDHELD LANDSCAPE DEBUG", JSON.stringify({
       ...landscape,
       windowWidth: await page.evaluate(() => window.innerWidth),
