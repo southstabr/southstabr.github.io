@@ -52,7 +52,7 @@
 }
 .legal-page .brand img{width:27px;height:27px;filter:brightness(0) saturate(100%)}
 :root[data-theme="dark"] .legal-page .brand img{filter:brightness(0) invert(1)}
-.legal-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0;margin-left:auto}
+.legal-header-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:9px;min-width:0;margin-left:auto}
 .legal-navigation-cta{
   min-height:40px;
   display:inline-flex;
@@ -217,6 +217,10 @@
   .legal-page .legal-content p,.legal-page .legal-content li{font-size:14px;line-height:1.85}
   .plan-reference-grid{grid-template-columns:minmax(0,1fr);gap:9px}
   .legal-page footer{padding:18px}
+}
+@media(max-width:520px){
+  .legal-page .sitebar{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+  .legal-header-actions{width:100%;justify-content:space-between;margin:0;gap:8px}
 }
 @media(max-width:380px){
   .legal-page .sitebar{gap:8px}
