@@ -341,6 +341,11 @@ export function createCentralizer({
 
     // A failed optional stylesheet is excluded on later passes. The Essential
     // directory remains visible without relying on an extension fallback.
+    selection.diagnostics.runtime = {
+      failedStylesheets: [...failedStylesheets],
+      manuallyDisabledExtensions: [...disabled],
+      validationSuppressedExtensions: [...(suppressedByGeometry.get(geometryKey) || [])]
+    };
     const stylesheets = [...new Set(
       selection.activeIds
         .map(id => registry.getExtension(id)?.stylesheet)
@@ -350,6 +355,8 @@ export function createCentralizer({
     const results = await Promise.all(stylesheets.map(loadStylesheet));
     if (!running || runId !== generation) return;
     if (results.some(loaded => !loaded)) {
+      currentDiagnostics = selection.diagnostics;
+      if (auditMode) windowRef.console?.error?.("Centralizer stylesheet load failure", selection.diagnostics.runtime);
       schedule();
       return;
     }
