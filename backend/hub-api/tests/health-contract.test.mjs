@@ -8,6 +8,7 @@ const sharedHubClient = await readFile(new URL("../../../assets/js/shared/hub-ap
 test("health checks ACCOUNTS A, ACCOUNTS B and DIRECTORY independently", () => {
   assert.match(api, /accountPools\.A\.query\("SELECT current_database\(\) AS database_name/);
   assert.match(api, /accountPools\.B\.query\("SELECT current_database\(\) AS database_name/);
+  assert.match(api, /to_regprocedure\('public\.subscription_has_valid_entitlement\(uuid\)'\)/g);
   assert.match(api, /directoryPool\.query\("SELECT current_database\(\) AS database_name/);
   assert.match(api, /activeShards===2/);
   assert.match(api, /accountsA,accountsB,directory/);
@@ -17,8 +18,10 @@ test("health checks ACCOUNTS A, ACCOUNTS B and DIRECTORY independently", () => {
 test("health requires both account shards and the directory to be ready", () => {
   assert.match(api, /accountsA\.state==="connected"/);
   assert.match(api, /accountsA\.plansTableExists===true/);
+  assert.match(api, /accountsA\.entitlementFunctionExists===true/);
   assert.match(api, /accountsB\.state==="connected"/);
   assert.match(api, /accountsB\.plansTableExists===true/);
+  assert.match(api, /accountsB\.entitlementFunctionExists===true/);
   assert.match(api, /directory\.state==="connected"/);
   assert.match(api, /directory\.activeShards===2/);
   assert.match(api, /ok\?200:503,origin/);
