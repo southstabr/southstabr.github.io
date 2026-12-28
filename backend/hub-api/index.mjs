@@ -716,6 +716,7 @@ async function createFamilyInvitation(req, origin) {
       [user.id, digest(token)]
     );
     await client.query("COMMIT");
+    await commitDirectoryInvitation(digest(token),user.id,inserted.rows[0].expires_at);
     return json({
       ok: true,
       invitation: { id: inserted.rows[0].id, expiresAt: inserted.rows[0].expires_at },
@@ -752,10 +753,11 @@ async function revokeFamilyInvitation(req, origin) {
   const invitationId = typeof body.invitationId === "string" ? body.invitationId : "";
   if (!invitationId) return json({ error: "invalid_invitation" }, 400, origin, sessionHeaders);
   const result = await pool.query(
-    "UPDATE public.account_invitations SET status='revoked',revoked_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='pending' RETURNING id",
+    "UPDATE public.account_invitations SET status='revoked',revoked_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='pending' RETURNING id,token_hash",
     [invitationId, user.id]
   );
   if (!result.rowCount) return json({ error: "invitation_not_found", message: "This invitation is no longer available." }, 404, origin, sessionHeaders);
+  await revokeDirectoryInvitation(result.rows[0].token_hash);
   return json({ ok: true }, 200, origin, sessionHeaders);
 }
 
@@ -842,6 +844,12 @@ async function acceptFamilyInvitation(req, origin) {
   if (code.length < 32 || code.length > 128) {
     return json({ error: "invalid_invitation_code", message: "The invitation code is invalid." }, 400, origin, sessionHeaders);
   }
+  const invitationRoute=await directoryPool.query(
+    "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+    [digest(code)]
+  );
+  if(invitationRoute.rowCount&&invitationRoute.rows[0].shard_id!==currentShardId())
+    return json({error:"family_shard_mismatch",message:"This existing account is stored in a different account shard. Contact support to link Family access safely."},409,origin,sessionHeaders);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -894,6 +902,12 @@ async function registerFamilyInvitation(req, origin) {
     return json({ error: "invitation_registration_failed", message: error.message || "The invited account could not be created." }, error.status || 500, origin);
   } finally {
     client.release();
+  }
+  try{
+    await commitDirectoryRegistration(createdUser.id,createdUser.username,null,"active");
+  }catch(error){
+    console.error("[hub-api] Family invite account routing failed",error.message);
+    return json({error:"account_routing_unavailable",message:"The invited account was created, but central account routing could not be completed. Retry the invitation link."},503,origin);
   }
   const token = await createPersistentSession(createdUser.id);
   await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [createdUser.id]);
