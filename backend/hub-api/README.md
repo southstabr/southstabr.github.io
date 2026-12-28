@@ -61,7 +61,7 @@ Login errors use the same public response for an unknown username, a wrong passw
 
 Stripe webhook signatures are time-bounded and compared using constant-time byte comparison. Event IDs are deduplicated. The payload is stored as a SHA-256 hash rather than raw customer data. Events with a mismatched order, amount, currency, plan or Payment Link are recorded for manual review and never grant access.
 
-Historical payment rows, event records and directory mappings remain intact for accounting and audit. The live application no longer creates, verifies or receives payments through the retired provider.
+Historical InfinitePay payment rows and directory mappings remain intact for accounting and audit. Migration `2026_12_28_007` adds `NOT VALID` database checks on ACCOUNTS A, ACCOUNTS B and DIRECTORY: old rows remain readable, while every new InfinitePay payment, webhook event or directory mapping is rejected. The live application no longer creates, verifies or receives payments through InfinitePay.
 
 ## Product data boundaries
 
