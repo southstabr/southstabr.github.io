@@ -6237,8 +6237,6 @@ var pool = new Proxy(/* @__PURE__ */ Object.create(null), {
     return typeof value === "function" ? value.bind(database) : value;
   }
 });
-var contentPool = new On({ connectionString: process.env.CONTENT_DATABASE_URL, max: 3, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
-contentPool.on("error", (error) => console.error("[hub-api] legacy content database client error", error.message));
 var ALLOWED_ORIGIN = "https://southstabr.github.io";
 var SESSION_DAYS = 30;
 var SESSION_ABSOLUTE_DAYS = 90;
@@ -6693,146 +6691,6 @@ async function verifyFinanceToken(req, origin) {
     scope: "finance:readwrite",
     expiresAt: row.expires_at
   }, 200, origin);
-}
-async function readContentDocument(req, origin, productCode) {
-  const user = await identity(req);
-  if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
-  const sessionHeaders = await refreshUserSession(req, user);
-  if (!await userHasProductEntitlement(user.id, productCode)) {
-    return json({ error: "product_access_required", message: "Your current membership does not include this product." }, 403, origin, sessionHeaders);
-  }
-  const result = await contentPool.query(
-    "SELECT schema_version,revision,payload,updated_at FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' LIMIT 1",
-    [user.id, productCode]
-  );
-  const row = result.rows[0];
-  return json({
-    ok: true,
-    document: row ? {
-      schemaVersion: Number(row.schema_version),
-      revision: Number(row.revision),
-      payload: row.payload,
-      updatedAt: row.updated_at
-    } : null
-  }, 200, origin, sessionHeaders);
-}
-async function writeContentDocument(req, origin, productCode) {
-  const user = await identity(req);
-  if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
-  const sessionHeaders = await refreshUserSession(req, user);
-  if (!await userHasProductEntitlement(user.id, productCode)) {
-    return json({ error: "product_access_required", message: "Your current membership does not include this product." }, 403, origin, sessionHeaders);
-  }
-  const body = await bodyOf(req, 4 * 1024 * 1024);
-  const payload = body && typeof body.payload === "object" && body.payload !== null && !Array.isArray(body.payload) ? body.payload : null;
-  const schemaVersion = Number.isInteger(body?.schemaVersion) && body.schemaVersion > 0 ? body.schemaVersion : 1;
-  const expectedRevision = body?.expectedRevision;
-  if (!payload || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
-    return json({ error: "invalid_content_document", message: "A content object and expected revision are required." }, 400, origin, sessionHeaders);
-  }
-  if (JSON.stringify(payload).length > 38e5) {
-    return json({ error: "content_too_large", message: "This workspace is too large to synchronise in one request." }, 413, origin, sessionHeaders);
-  }
-  const client = await contentPool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))", [user.id, productCode]);
-    const currentResult = await client.query(
-      "SELECT schema_version,revision,payload,updated_at FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' FOR UPDATE",
-      [user.id, productCode]
-    );
-    const current = currentResult.rows[0] || null;
-    if (!current && expectedRevision !== 0) {
-      await client.query("ROLLBACK");
-      return json({ error: "content_revision_conflict", currentRevision: 0, message: "The server copy changed. Your local copy has been preserved." }, 409, origin, sessionHeaders);
-    }
-    if (current && Number(current.revision) !== expectedRevision) {
-      await client.query("ROLLBACK");
-      return json({ error: "content_revision_conflict", currentRevision: Number(current.revision), message: "The server copy changed elsewhere. Your local copy has been preserved." }, 409, origin, sessionHeaders);
-    }
-    let saved;
-    if (!current) {
-      const inserted = await client.query(
-        "INSERT INTO public.content_documents(user_id,product_code,document_key,schema_version,revision,payload) VALUES($1,$2,'workspace',$3,1,$4::jsonb) RETURNING revision,updated_at",
-        [user.id, productCode, schemaVersion, JSON.stringify(payload)]
-      );
-      saved = inserted.rows[0];
-    } else {
-      await client.query(
-        "INSERT INTO public.content_document_revisions(user_id,product_code,document_key,revision,schema_version,payload) VALUES($1,$2,'workspace',$3,$4,$5::jsonb) ON CONFLICT DO NOTHING",
-        [user.id, productCode, Number(current.revision), Number(current.schema_version), JSON.stringify(current.payload)]
-      );
-      const updated = await client.query(
-        "UPDATE public.content_documents SET schema_version=$3,revision=revision+1,payload=$4::jsonb,updated_at=NOW() WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' AND revision=$5 RETURNING revision,updated_at",
-        [user.id, productCode, schemaVersion, JSON.stringify(payload), expectedRevision]
-      );
-      if (!updated.rowCount) {
-        await client.query("ROLLBACK");
-        return json({ error: "content_revision_conflict", message: "The server copy changed during this save. Your local copy has been preserved." }, 409, origin, sessionHeaders);
-      }
-      saved = updated.rows[0];
-    }
-    await client.query(
-      "DELETE FROM public.content_document_revisions WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' AND revision NOT IN (SELECT revision FROM public.content_document_revisions WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' ORDER BY revision DESC LIMIT 20)",
-      [user.id, productCode]
-    );
-    await client.query("COMMIT");
-    return json({ ok: true, revision: Number(saved.revision), updatedAt: saved.updated_at }, 200, origin, sessionHeaders);
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => {
-    });
-    if (error.code === "23505") {
-      return json({ error: "content_revision_conflict", message: "Another device created this workspace first. Your local copy has been preserved." }, 409, origin, sessionHeaders);
-    }
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-async function deleteContentDocument(req, origin, productCode) {
-  const user = await identity(req);
-  if (!user) return json({ error: "unauthorized" }, 401, origin);
-  const sessionHeaders = await refreshUserSession(req, user);
-  if (!await userHasProductEntitlement(user.id, productCode)) {
-    return json({ error: "product_access_required" }, 403, origin, sessionHeaders);
-  }
-  const requested = new URL(req.url).searchParams.get("expectedRevision");
-  const expectedRevision = Number(requested);
-  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 1) {
-    return json({ error: "expected_revision_required" }, 400, origin, sessionHeaders);
-  }
-  const client = await contentPool.connect();
-  try {
-    await client.query("BEGIN");
-    const current = await client.query(
-      "SELECT revision FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' FOR UPDATE",
-      [user.id, productCode]
-    );
-    if (!current.rowCount) {
-      await client.query("ROLLBACK");
-      return json({ ok: true, deleted: false }, 200, origin, sessionHeaders);
-    }
-    if (Number(current.rows[0].revision) !== expectedRevision) {
-      await client.query("ROLLBACK");
-      return json({ error: "content_revision_conflict", currentRevision: Number(current.rows[0].revision) }, 409, origin, sessionHeaders);
-    }
-    await client.query(
-      "DELETE FROM public.content_document_revisions WHERE user_id=$1 AND product_code=$2 AND document_key='workspace'",
-      [user.id, productCode]
-    );
-    await client.query(
-      "DELETE FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' AND revision=$3",
-      [user.id, productCode, expectedRevision]
-    );
-    await client.query("COMMIT");
-    return json({ ok: true, deleted: true, verifiedRevision: expectedRevision }, 200, origin, sessionHeaders);
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => {
-    });
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 async function activeFamilyPlan(db, ownerUserId) {
   const result = await db.query(
@@ -7356,45 +7214,22 @@ var index_default = {
       return await accountContext.run(requestContext, async () => {
         try {
           if (req.method === "GET" && path === "/health") {
-            const [accountsA, accountsB, directory, content] = await Promise.all([
-              accountPools.A.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists })).catch(() => ({ state: "unavailable" })),
+            const [accountsA, accountsB, directory] = await Promise.all([
+              accountPools.A.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists })).catch(() => ({ state: "unavailable" })),
               accountPools.B.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists })).catch(() => ({ state: "unavailable" })),
-              directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts").then((result) => ({ state: "connected", database: result.rows[0].database_name, activeShards: result.rows[0].active_shards, mappedAccounts: result.rows[0].mapped_accounts })).catch(() => ({ state: "unavailable" })),
-              contentPool.query("SELECT current_database() AS database_name,to_regclass('public.content_documents') IS NOT NULL AS content_table_exists").then(async (result) => {
-                const meta = result.rows[0];
-                if (!meta.content_table_exists) return { state: "missing_table", database: meta.database_name, contentTableExists: false, documentCounts: [] };
-                const counts = await contentPool.query("SELECT product_code,count(*)::int AS count FROM public.content_documents GROUP BY product_code ORDER BY product_code");
-                return { state: "connected", database: meta.database_name, contentTableExists: true, documentCounts: counts.rows };
-              }).catch(() => ({ state: "unavailable" }))
+              directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts").then((result) => ({ state: "connected", database: result.rows[0].database_name, activeShards: result.rows[0].active_shards, mappedAccounts: result.rows[0].mapped_accounts })).catch(() => ({ state: "unavailable" }))
             ]);
-            const ok = accountsA.state === "connected" && accountsB.state === "connected" && accountsB.plansTableExists === true && directory.state === "connected" && directory.activeShards === 2;
-            const safeHost = (value) => {
-              try {
-                return new URL(value).hostname;
-              } catch {
-                return null;
-              }
-            };
+            const ok = accountsA.state === "connected" && accountsA.accountTableExists === true && accountsA.plansTableExists === true && accountsB.state === "connected" && accountsB.accountTableExists === true && accountsB.plansTableExists === true && directory.state === "connected" && directory.activeShards === 2;
             return json({
               ok,
               service: "SOUTHSTAR HUB API",
-              databases: {
-                accountsA: { ...accountsA, host: safeHost(process.env.ACCOUNTS_A_DATABASE_URL || process.env.DATABASE_URL) },
-                accountsB: { ...accountsB, host: safeHost(process.env.ACCOUNTS_B_DATABASE_URL) },
-                directory: { ...directory, host: safeHost(process.env.DIRECTORY_DATABASE_URL) },
-                legacyContent: { ...content, host: safeHost(process.env.CONTENT_DATABASE_URL) }
-              },
+              databases: { accountsA, accountsB, directory },
               routing: { strategy: "least-loaded-shard", defaultShard: "A", activeShards: directory.activeShards },
               payments: "infinitepay"
             }, ok ? 200 : 503, origin);
           }
           if (req.method === "POST" && path === "/finance/token") return await createFinanceToken(req, origin);
           if (req.method === "POST" && path === "/finance/token/verify") return await verifyFinanceToken(req, origin);
-          if (req.method === "DELETE" && path === "/content/moneta") return await deleteContentDocument(req, origin, "MONETA");
-          if (req.method === "GET" && path === "/content/moneta") return await readContentDocument(req, origin, "MONETA");
-          if (req.method === "PUT" && path === "/content/moneta") return await writeContentDocument(req, origin, "MONETA");
-          if (req.method === "GET" && path === "/content/dictionary") return await readContentDocument(req, origin, "DICTIONARY");
-          if (req.method === "PUT" && path === "/content/dictionary") return await writeContentDocument(req, origin, "DICTIONARY");
           if (req.method === "GET" && path === "/account/family") return await getFamilyOverview(req, origin);
           if (req.method === "POST" && path === "/account/family/invitations") return await createFamilyInvitation(req, origin);
           if (req.method === "POST" && path === "/account/family/remove") return await revokeFamilyGuest(req, origin);
