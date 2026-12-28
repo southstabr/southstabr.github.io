@@ -1,4 +1,4 @@
-import { hubRequest as api } from "./shared/hub-api.js?v=auth-session-broadcast-v1";
+import { coreRequest as api } from "./shared/core-api.js?v=auth-session-broadcast-v1";
 await window.SouthstarLanguage?.ready;
 const params=new URLSearchParams(window.location.search),status=document.querySelector("#service-status"),statusText=document.querySelector("#service-status-text");
 const planPicker=document.querySelector("#plan-picker"),paymentResult=document.querySelector("#payment-result");
@@ -29,12 +29,12 @@ async function refreshPayment(){
  try{const result=await api("/payments/current");
   if(result.status==="approved"){setMessage("Payment confirmed","Stripe has confirmed your payment. Your 30-day membership is active again.","success");setStatus("Access restored.","online");window.setTimeout(()=>window.location.replace("/dashboard/"),900);return;}
   if(result.status==="pending"){showPendingCheckout();return;}
-  setMessage("Payment not confirmed yet","The HUB is still waiting for Stripe’s signed confirmation.");setStatus("Access remains paused until confirmation.","error");
+  setMessage("Payment not confirmed yet","Southstabr Core is still waiting for Stripe’s signed confirmation.");setStatus("Access remains paused until confirmation.","error");
  }catch(error){setMessage("Payment status unavailable",error.message||"Sign in again to check your payment.");setStatus("The payment status could not be loaded.","error");}
 }
 async function renew(){
  const button=document.querySelector("#renew-button");if(!selectedPlanId)return;button.disabled=true;setStatus("Creating your Stripe renewal checkout…");
- try{const result=await api("/subscriptions/renew",{method:"POST",body:JSON.stringify({planId:selectedPlanId})});if(result.status!=="awaiting_payment")throw new Error("The HUB did not prepare a Stripe checkout.");setStatus("Opening secure Stripe checkout…","online");window.location.assign("/account/?payment=pending");}
+ try{const result=await api("/subscriptions/renew",{method:"POST",body:JSON.stringify({planId:selectedPlanId})});if(result.status!=="awaiting_payment")throw new Error("Southstabr Core did not prepare a Stripe checkout.");setStatus("Opening secure Stripe checkout…","online");window.location.assign("/account/?payment=pending");}
  catch(error){setStatus(error.message,"error");button.disabled=false;}
 }
 document.querySelector("#renew-button").addEventListener("click",renew);
