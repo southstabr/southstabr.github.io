@@ -306,6 +306,9 @@ try {
       assert.equal(dimensions.hero.width / dimensions.viewport >= .8, true, `Hero uses the available width at ${width}px`);
       assert.equal(dimensions.previewVisible !== dimensions.productsVisible, true, `Only one product showcase is visible at ${width}px`);
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
+      if (dimensions.presentation === "preview") {
+        assert.equal(await page.locator(".preview-tab:visible").count(), 4, `All four product tabs remain available at ${width}px`);
+      }
       assert.equal(dimensions.productsVisible, dimensions.presentation === "directory", `The product cards match the selected showcase at ${width}px`);
       const footerState = await page.evaluate(() => {
         const footerBox = document.querySelector(".site-footer").getBoundingClientRect();
