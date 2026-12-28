@@ -44,6 +44,16 @@ test("invalid and malformed preference cookies fail closed",()=>{
   assert.equal(readSharedPreferences(mockDocument("southstar.preferences.v1=%7B%22v%22%3A2%7D"),location),null);
 });
 
+test("clearing the shared theme override preserves the shared language preference",()=>{
+  const document=mockDocument();
+  const location={hostname:"southstabr.github.io",protocol:"https:"};
+  writeSharedPreferences({language:"pt-BR",theme:"dark",themeSource:"manual"},document,location);
+  assert.equal(writeSharedPreferences({clearTheme:true,themeSource:"default"},document,location),true);
+  assert.deepEqual(readSharedPreferences(document,location),{
+    language:"pt-BR",theme:null,languageSource:"detected",themeSource:"default"
+  });
+});
+
 test("cross-tab notification stores only a change pulse, never preference values",()=>{
   const values=new Map();
   const storage={setItem:(key,value)=>values.set(key,value)};
