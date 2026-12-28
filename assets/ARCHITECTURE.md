@@ -34,7 +34,7 @@ Extension definitions support:
 - `cost.region` and `cost.parent` for regional load accounting and nested enhancements.
 - `stylesheet`, `stylesheetRequired`, `focusFallback` and an optional `when(context)` predicate.
 
-All dimensions are CSS pixels. Minimum dimensions, runtime availability and catalogue conditions are hard constraints. Every group includes an explicit empty option. Exclusive groups select at most one extension; non-exclusive groups respect `maxActive`. The evaluator compares complete cross-group combinations and validates dependencies and conflicts after combination generation. A switch margin retains only a still-viable previous composition when its score remains close. Exact score ties are resolved by lower estimated area, then higher legibility, then descending extension identifier as a final deterministic rule.
+All dimensions are CSS pixels. Minimum dimensions, runtime availability and catalogue conditions are hard constraints. Every group includes an explicit empty option. Exclusive groups select at most one extension; non-exclusive groups respect `maxActive`. The evaluator compares complete cross-group combinations and validates dependencies and conflicts after combination generation. A switch margin is applied only to groups whose selections would change, using the smallest applicable margin; unrelated groups cannot make another group's choice artificially sticky. The previous complete composition is retained only when it remains viable and its score remains within that margin. Exact score ties are resolved by lower estimated area, then higher legibility, then descending extension identifier as a final deterministic rule.
 
 ## SOUTHSTABR's current tables
 
