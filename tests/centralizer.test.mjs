@@ -149,6 +149,23 @@ test("dependencies are evaluated across the complete composition, not by registr
   assert.ok(result.activeIds.includes("C1"));
 });
 
+test("a feasible nested enhancement is retained without adding a parent-selection vote", () => {
+  const groups = [
+    { id: "A", priority: 100, minScore: 0 },
+    { id: "C", priority: 60, minScore: 0 }
+  ];
+  const extensions = [
+    { id: "A1", group: "A", priority: 90, min: { width: 100, height: 100 }, cost: { width: 400, height: 300 } },
+    { id: "C1", group: "C", priority: 40, requires: ["A1"], min: { width: 100, height: 100 },
+      cost: { width: 100, height: 40, parent: "A1" } }
+  ];
+  const result = selectExtensions(groups, extensions, { width: 1000, height: 700 });
+  assert.ok(result.activeIds.includes("A1"));
+  assert.ok(result.activeIds.includes("C1"));
+  assert.equal(result.diagnostics.C.candidates[0].scoreContributionWeight, 0);
+  assert.equal(result.diagnostics.composition.enhancementCount, 1);
+});
+
 test("a dependent group remains empty when its required presentation is not selected", () => {
   const groups = [
     { id: "A", priority: 100, minScore: 0 },
