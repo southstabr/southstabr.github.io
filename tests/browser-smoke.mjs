@@ -200,17 +200,16 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
     } else if (url.pathname === "/plans") {
       body = {
         plans: [
-          { id: "browser-smoke-essential", code: "essential-monthly", name: "Essential", tier_code: "essential", price_cents: 1500, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, description: "Access to 4 SOUTHSTAR areas, including the core tools in your membership.", features: { "areas.total_limit": 4, "areas.individual_limit": 4, "areas.family_exclusive_limit": 0 } },
-          { id: "browser-smoke-start", code: "start-monthly", name: "Start", tier_code: "start", price_cents: 2500, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, description: "Access to 10 SOUTHSTAR areas with a broader set of tools and workflows.", features: { "areas.total_limit": 10, "areas.individual_limit": 10, "areas.family_exclusive_limit": 0 } },
-          { id: "browser-smoke-professional", code: "professional-monthly", name: "Professional", tier_code: "professional", price_cents: 4000, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, description: "Full individual access to all 30 individual SOUTHSTAR areas.", features: { "areas.total_limit": 30, "areas.individual_limit": 30, "areas.family_exclusive_limit": 0 } },
-          { id: "browser-smoke-family-essential", code: "family-essential-monthly", name: "Family Essential", tier_code: "family-essential", price_cents: 4500, currency: "BRL", billing_interval: "monthly", family_seats: 1, is_active: true, description: "35 SOUTHSTAR areas, including 5 Family-exclusive areas, for the owner and 1 invited guest.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } },
-          { id: "browser-smoke-family-advanced", code: "family-advanced-monthly", name: "Family Advanced", tier_code: "family-advanced", price_cents: 5000, currency: "BRL", billing_interval: "monthly", family_seats: 2, is_active: true, description: "35 SOUTHSTAR areas, including 5 Family-exclusive areas, for the owner and 2 invited guests.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } },
-          { id: "browser-smoke-family-ultimate", code: "family-ultimate-monthly", name: "Family Ultimate", tier_code: "family-ultimate", price_cents: 6500, currency: "BRL", billing_interval: "monthly", family_seats: 5, is_active: true, description: "35 SOUTHSTAR areas, including 5 Family-exclusive areas, for the owner and 5 invited guests.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } }
+          { id: "browser-smoke-essential", code: "essential-monthly", name: "Essential", tier_code: "essential", price_cents: 1500, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, is_purchasable: true, description: "Access to Essential for 30 days after a one-time payment.", features: { "areas.total_limit": 4, "areas.individual_limit": 4, "areas.family_exclusive_limit": 0 } },
+          { id: "browser-smoke-plus", code: "plus-monthly", name: "Plus", tier_code: "plus", price_cents: 2500, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, is_purchasable: false, description: "Access to the Plus membership. Not currently available for purchase.", features: { "areas.total_limit": 10, "areas.individual_limit": 10, "areas.family_exclusive_limit": 0 } },
+          { id: "browser-smoke-premium", code: "premium-monthly", name: "Premium", tier_code: "premium", price_cents: 4000, currency: "BRL", billing_interval: "monthly", family_seats: 0, is_active: true, is_purchasable: false, description: "Access to the Premium membership. Not currently available for purchase.", features: { "areas.total_limit": 30, "areas.individual_limit": 30, "areas.family_exclusive_limit": 0 } },
+          { id: "browser-smoke-family-premium", code: "family-premium-monthly", name: "Family Premium", tier_code: "family-premium", price_cents: 5500, currency: "BRL", billing_interval: "monthly", family_seats: 2, is_active: true, is_purchasable: false, description: "Family membership for up to 3 people, including the account owner. Not currently available for purchase.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } },
+          { id: "browser-smoke-family-advanced", code: "family-advanced-monthly", name: "Family Advanced", tier_code: "family-advanced", price_cents: 7000, currency: "BRL", billing_interval: "monthly", family_seats: 4, is_active: true, is_purchasable: false, description: "Family membership for up to 5 people, including the account owner. Not currently available for purchase.", features: { "areas.total_limit": 35, "areas.individual_limit": 30, "areas.family_exclusive_limit": 5 } }
         ]
       };
     } else if (url.pathname === "/checkout/create" && request.method() === "POST") {
       page.checkoutRequests.push(request.postDataJSON());
-      body = { ok:true,status:"awaiting_payment",checkoutUrl:"https://payments.example.test/checkout" };
+      body = { ok:true,status:"awaiting_payment",checkoutUrl:"https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02" };
     } else if (url.pathname === "/auth/logout") {
       status = logoutStatus;
       if (status === 200) {
@@ -220,7 +219,7 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
         body = { error: "logout_unavailable", message: "Test logout failure." };
       }
     } else if (url.pathname === "/payments/current") {
-      body = { status: "expired", retryUrl: "/register/", message: "Test checkout expired." };
+      body = { status: "pending", amountCents: 1500, checkoutUrl: "https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02" };
     } else if (url.pathname === "/activity/access") {
       body = { ok: true };
     }
@@ -1407,7 +1406,7 @@ try {
     await page.close();
   }
 
-  // Registration presents one live plan, spatially transitions between all six, and confirms the selected database ID.
+  // Registration presents one plan at a time, keeps all five visible, and blocks the four unavailable memberships.
   {
     const page = await openPage({ viewport:{width:1440,height:900} });
     await page.addInitScript(() => localStorage.setItem("southstar.theme.preference.v1","light"));
@@ -1417,16 +1416,16 @@ try {
     await page.locator(".plan-card").first().waitFor();
 
     assert.equal(await page.locator(".plan-card").count(),1,"Only one membership card is rendered at a time");
-    assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),"essential-monthly","The first live monthly plan is selected automatically");
+    assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),"essential-monthly","Essential is selected automatically");
     assert.equal(await page.locator(".plan-card").getAttribute("data-plan-id"),"browser-smoke-essential");
     assert.equal(await page.locator(".plan-card").getAttribute("data-plan-index"),"0");
     assert.equal(await page.locator(".plan-card-title").textContent(),"Essential");
     assert.match(await page.locator(".plan-card-price strong").textContent(),/15/,"The live first plan price remains R$ 15,00");
     assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-essential","The first live UUID is selected without user interaction");
-    assert.equal(await page.locator("#plan-position").textContent(),"01 / 06");
+    assert.equal(await page.locator("#plan-position").textContent(),"01 / 05");
     assert.equal(await page.locator("#previous-plan").isDisabled(),true,"Previous is disabled at the first plan");
     assert.equal(await page.locator("#next-plan").isEnabled(),true);
-    assert.equal(await page.locator("#continue-to-account").isEnabled(),true,"The preselected plan can be explicitly confirmed");
+    assert.equal(await page.locator("#continue-to-account").isEnabled(),true,"Essential can be explicitly confirmed");
     assert.equal(await page.locator("#register-submit").isDisabled(),true,"Payment cannot start on the selection step");
     assert.equal(await page.locator("#registration-account-step").isHidden(),true);
     assert.equal(await page.locator(".rank-stars .rank-star").count(),1,"The first plan displays exactly one rank star");
@@ -1464,15 +1463,15 @@ try {
     await switcher.evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(()=>document.documentElement.dataset.theme==="light" && document.documentElement.dataset.themeTransition===undefined);
 
-    const planCodes=["essential-monthly","start-monthly","professional-monthly","family-essential-monthly","family-advanced-monthly","family-ultimate-monthly"];
-    const planIds=["browser-smoke-essential","browser-smoke-start","browser-smoke-professional","browser-smoke-family-essential","browser-smoke-family-advanced","browser-smoke-family-ultimate"];
+    const planCodes=["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly"];
+     const planIds=["browser-smoke-essential","browser-smoke-plus","browser-smoke-premium","browser-smoke-family-premium","browser-smoke-family-advanced"];
     const waitForPlan=async index=>{
       await page.waitForFunction(i=>document.querySelector(".plan-card")?.dataset.planIndex===String(i),index);
       await page.waitForFunction(()=>!document.querySelector("#plan-grid")?.hasAttribute("aria-busy"));
     };
 
     // Move forward through every catalogue entry. Each move must run exactly one transition.
-    for(let index=1;index<6;index++){
+    for(let index=1;index<5;index++){
       await page.locator("#next-plan").click();
       assert.equal(await page.locator("#next-plan").isDisabled(),true,"Navigation is locked during the transition");
       assert.equal(await page.locator("#continue-to-account").isDisabled(),true,"A plan cannot be confirmed mid-transition");
@@ -1481,19 +1480,20 @@ try {
       assert.equal(await page.locator(".plan-card").count(),1);
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),planCodes[index]);
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-id"),planIds[index]);
-      assert.equal(await page.locator("#register-plan").inputValue(),planIds[index]);
-      const expectedStars=planCodes[index].startsWith("family-")?index-2:1;
+      assert.equal(await page.locator("#register-plan").inputValue(),"","A blocked plan never populates the submitted plan ID");
+       assert.equal(await page.locator("#continue-to-account").isDisabled(),true,"The four unavailable plans cannot be confirmed");
+       const expectedStars=planCodes[index].startsWith("family-")?index-2:1;
       assert.equal(await page.locator(".rank-stars .rank-star").count(),expectedStars,"The individual marker and Family constellation match the selected plan category");
       assert.equal(await page.locator(".rank-stars").getAttribute("data-star-count"),String(expectedStars));
-      assert.equal(await page.locator("#plan-position").textContent(),String(index+1).padStart(2,"0")+" / 06");
+      assert.equal(await page.locator("#plan-position").textContent(),String(index+1).padStart(2,"0")+" / 05");
       await page.locator(".space-comet").waitFor({state:"detached"});
     }
-    assert.equal(await page.locator("#next-plan").isDisabled(),true,"Next is disabled at the sixth plan");
+    assert.equal(await page.locator("#next-plan").isDisabled(),true,"Next is disabled at the fifth plan");
     assert.equal(await page.locator("#previous-plan").isEnabled(),true);
-    assert.equal(await page.locator(".rank-stars .rank-star").count(),3,"The highest Family plan uses the maximum three-star constellation");
+    assert.equal(await page.locator(".rank-stars .rank-star").count(),2,"Family Advanced uses the two-star constellation");
 
     // Move backwards through all plans, including the inverse comet transition.
-    for(let index=4;index>=0;index--){
+    for(let index=3;index>=0;index--){
       await page.locator("#previous-plan").click();
       await page.locator(".plan-card.is-transitioning.is-sweeping-previous").waitFor();
       await waitForPlan(index);
@@ -1513,17 +1513,17 @@ try {
     await page.locator("#next-plan").click();
     await waitForPlan(1);
     assert.equal(await page.locator(".space-comet").count(),0,"Reduced motion disables the comet and its trail");
-    assert.equal(await page.locator(".rank-stars .rank-star").count(),1,"The second individual plan keeps the single-star marker under reduced motion");
+    assert.equal(await page.locator(".rank-stars .rank-star").count(),1,"Plus keeps the single-star marker under reduced motion");
     await page.emulateMedia({reducedMotion:"no-preference"});
 
     // Verify the explicit confirmation step and the real selected plan ID sent to the HUB.
     await page.locator("#continue-to-account").click();
     await page.waitForFunction(()=>!document.querySelector("#registration-account-step").hidden);
     assert.equal(await page.locator("#registration-plans-step").isHidden(),true);
-    assert.equal(await page.locator("#registration-preview-name").textContent(),"Start");
+    assert.equal(await page.locator("#registration-preview-name").textContent(),"Essential");
     assert.equal(await page.locator("#registration-preview-price").textContent(),await page.locator(".plan-card-price strong").textContent());
-    assert.equal(await page.locator("#registration-preview-image").getAttribute("src"),"/assets/plans/start.svg");
-    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-start");
+    assert.equal(await page.locator("#registration-preview-image").getAttribute("src"),"/assets/plans/essential.svg");
+    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-essential");
     assert.equal(await page.locator("#register-submit").isEnabled(),true,"Checkout is available only after confirming a plan and opening the account step");
     assert.equal(page.checkoutRequests?.length||0,0,"Confirm plan only opens the account step and does not start payment");
     await page.locator("#register-username").fill("new-account");
@@ -1533,9 +1533,9 @@ try {
     const checkoutRequestPromise=page.waitForRequest(request=>request.url().includes("/checkout/create")&&request.method()==="POST");
     await page.locator("#register-submit").click();
     const checkoutRequest=await checkoutRequestPromise;
-    assert.equal(checkoutRequest.postDataJSON().planId,"browser-smoke-start","The checkout receives the selected plan UUID, not its name or array position");
+    assert.equal(checkoutRequest.postDataJSON().planId,"browser-smoke-essential","The checkout receives the selected plan UUID, not its name or array position");
     assert.equal(page.checkoutRequests.length,1,"Exactly one checkout is created by the final account submission, never by plan navigation or confirmation");
-    assert.equal(page.checkoutRequests[0].planId,"browser-smoke-start");
+    assert.equal(page.checkoutRequests[0].planId,"browser-smoke-essential");
     await page.close();
   }
 

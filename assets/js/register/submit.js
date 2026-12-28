@@ -17,7 +17,7 @@ function validateCredentials() {
   setInvalid(elements.passwordConfirmation, !confirmationValid);
 
   if (!planValid) {
-    setFormMessage("Only Essential is available for purchase during this test. Choose Essential to continue.", "error");
+    setFormMessage("Only Essential is currently available for purchase. Choose Essential to continue.", "error");
     elements.planGrid.querySelector(".plan-select")?.focus();
     return null;
   }
@@ -58,16 +58,16 @@ async function submitRegistration() {
         planId: getSelectedPlanId(),
         termsAccepted: true,
         privacyAccepted: true,
-        termsVersion: "2026-12-28",
-        privacyVersion: "2026-12-28",
+        termsVersion: "2026-12-28-r2",
+        privacyVersion: "2026-12-28-r2",
       }),
     });
 
     if (result.status !== "awaiting_payment") {
-      throw new Error("The payment session could not be prepared. Please try again.");
+      throw new Error("Stripe checkout could not be prepared. Please try again.");
     }
 
-    setFormMessage("Your account request is saved. Preparing your payment…", "success");
+    setFormMessage("Your account request is saved. Preparing Stripe checkout…", "success");
     window.location.assign("/account/?payment=pending");
   } catch (error) {
     const message = error.message || "Your account could not be created. Please try again.";
