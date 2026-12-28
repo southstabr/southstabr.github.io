@@ -307,20 +307,41 @@ try {
       assert.equal(dimensions.previewVisible !== dimensions.productsVisible, true, `Only one product showcase is visible at ${width}px`);
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
       assert.equal(dimensions.productsVisible, dimensions.presentation === "directory", `The product cards match the selected showcase at ${width}px`);
-      const footerState = await page.evaluate(() => ({
-        copyrightVisible:!document.querySelector(".footer-copy").hidden,
-        legalLinks:[...document.querySelectorAll(".footer-links a")].map(link=>({
-          visible:!!(link.getClientRects().length && getComputedStyle(link).visibility!=="hidden"),
-          left:link.getBoundingClientRect().left,
-          right:link.getBoundingClientRect().right
-        })),
-        scrollWidth:document.documentElement.scrollWidth,
-        viewportWidth:document.documentElement.clientWidth
-      }));
+      const footerState = await page.evaluate(() => {
+        const copyright = document.querySelector(".footer-copy");
+        const copyBox = copyright.getBoundingClientRect();
+        return {
+          copyright:{
+            visible:!copyright.hidden,
+            left:copyBox.left,
+            right:copyBox.right,
+            top:copyBox.top,
+            bottom:copyBox.bottom
+          },
+          legalLinks:[...document.querySelectorAll(".footer-links a")].map(link=>{
+            const box=link.getBoundingClientRect();
+            return {
+              visible:!!(link.getClientRects().length && getComputedStyle(link).visibility!=="hidden"),
+              left:box.left,
+              right:box.right,
+              top:box.top,
+              bottom:box.bottom
+            };
+          }),
+          scrollWidth:document.documentElement.scrollWidth,
+          viewportWidth:document.documentElement.clientWidth
+        };
+      });
       assert.equal(footerState.legalLinks.length,2,`Both legal links remain in the DOM at ${width}px`);
       assert.equal(footerState.legalLinks.every(link=>link.visible && link.left>=-1 && link.right<=footerState.viewportWidth+1),true,`Both legal links remain visible and inside the viewport at ${width}px`);
-      if(width<=430) assert.equal(footerState.copyrightVisible,false,`Copyright yields to legal links at ${width}px`);
-      if(width>=768) assert.equal(footerState.copyrightVisible,true,`Copyright returns when footer space is sufficient at ${width}px`);
+      if(width===320) assert.equal(footerState.copyright.visible,false,`Copyright yields when the narrow footer cannot fit it at ${width}px`);
+      if(width>=768) assert.equal(footerState.copyright.visible,true,`Copyright returns when footer space is sufficient at ${width}px`);
+      if(footerState.copyright.visible) {
+        const linkTops=footerState.legalLinks.map(link=>link.top);
+        assert.equal(Math.max(...linkTops)-Math.min(...linkTops)<=2,true,`Both legal links share one row while copyright is visible at ${width}px`);
+        assert.equal(Math.abs(footerState.copyright.top-linkTops[0])<=3,true,`Copyright shares the legal-links row at ${width}px`);
+        assert.equal(footerState.copyright.right<=Math.min(...footerState.legalLinks.map(link=>link.left)),true,`Copyright does not overlap the legal links at ${width}px`);
+      }
       assert.equal(footerState.scrollWidth<=footerState.viewportWidth+1,true,`Footer never causes horizontal overflow at ${width}px`);
       if (dimensions.presentation === "directory") {
         assert.equal(dimensions.products.width / dimensions.viewport >= .8, true, `The selected directory uses the available width at ${width}px`);
