@@ -56,6 +56,7 @@ try {
     assert.equal(response?.status(), 200, document.path + " must return HTTP 200");
     await page.waitForFunction(() => Boolean(window.SouthstarLanguage?.ready));
     await page.evaluate(() => window.SouthstarLanguage.ready);
+    await page.waitForFunction(() => document.body.dataset.legalCentralizer === "ready");
 
     assert.equal(
       await page.locator("body").getAttribute("data-publication-revision"),
@@ -67,6 +68,8 @@ try {
     assert.equal(await page.locator(".legal-content > section").count(), document.sections);
     assert.equal(await page.locator(".legal-index").count(), 1, "Each policy page must render its reading guide");
     assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "grid", "Wide screens use the adaptive reading layout");
+    assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).wordBreak), "normal");
+    assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).hyphens), "none");
 
     await page.screenshot({
       path: "artifacts/legal-pages/" + document.name + "-desktop.png",
@@ -97,6 +100,7 @@ try {
     await page.waitForFunction(expected => document.title === expected, document.esTitle);
 
     await page.setViewportSize({ width: 390, height: 780 });
+    await page.waitForFunction(() => !document.querySelector('link[data-legal-extension="wide-reading"]'));
     assert.equal(await page.locator(".legal-index").count(), 1, "The mobile document retains its reading guide");
     assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block");
     assert.equal(
