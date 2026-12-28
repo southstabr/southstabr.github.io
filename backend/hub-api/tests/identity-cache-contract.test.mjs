@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 
 const sharedClient=await readFile(new URL("../../../assets/js/shared/hub-api.js",import.meta.url),"utf8");
+const api=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
 
 test("HUB identity bootstrap coalesces duplicate reads for a short bounded window",()=>{
   assert.match(sharedClient,/ME_SNAPSHOT_TTL_MS = 5000/);
