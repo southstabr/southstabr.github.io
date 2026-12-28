@@ -34,7 +34,7 @@ The payment return parameters are never treated as proof. The server calls Infin
 
 ## Session model
 
-Sessions are opaque random values. Only their SHA-256 digests are stored in PostgreSQL. The browser receives a host-only, `Secure`, `HttpOnly`, `SameSite=None`, `Partitioned` cookie from the API origin. A pending registration receives a short-lived 48-hour session bound to the account that created its checkout. Once payment is verified in that browser, the same session is extended to 30 days. Successful sign-in also creates a 30-day persistent session. `/auth/me` renews the expiry while the session is active. Logout revokes the database session and expires the cookie.
+Sessions are opaque random values. Only their SHA-256 digests are stored in PostgreSQL. The browser receives a host-only, `Secure`, `HttpOnly`, `SameSite=None`, `Partitioned` cookie from the API origin. A pending registration receives a short-lived 48-hour session bound to the account that created its checkout. Once payment is verified in that browser, the same session is extended to a 30-day rolling idle window. Successful sign-in also creates a 30-day session. Authenticated activity renews that idle window, but every session has a hard 90-day lifetime from its original creation. After 90 days the user must sign in again. Logout revokes the database session and expires the cookie.
 
 The cookie uses CHIPS partitioning because the Pages origin and Neon Function origin differ. The browser must support partitioned cookies and credentialed CORS. A browser that blocks the session cookie can still have its payment confirmed by the server, but must sign in manually afterwards.
 
