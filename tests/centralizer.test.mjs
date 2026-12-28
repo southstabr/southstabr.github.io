@@ -338,12 +338,28 @@ test("the Centralizer exposes diagnostics only in an explicit audit mode", async
   assert.ok(engine.includes("validateRenderedComposition"));
 });
 
-test("the Essential footer centres legal links when B1 is absent", async () => {
+test("the homepage has no copyright group and keeps legal links centred", async () => {
   const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
   const engine = await readFile(new URL("../assets/js/centralizer/centralizer.mjs", import.meta.url), "utf8");
-  assert.ok(essential.includes('.site-footer[data-copyright-state="hidden"] .footer-links'));
+  const catalogue = await readFile(new URL("../assets/js/system/home-presentation.mjs", import.meta.url), "utf8");
+  const markup = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(essential.includes(".site-footer"));
   assert.ok(essential.includes("justify-content:center"));
-  assert.ok(engine.includes('footer.dataset.copyrightState = active.has("B1") ? "visible" : "hidden"'));
+  assert.equal(essential.includes("copyright-state"), false);
+  assert.equal(engine.includes("B1"), false);
+  assert.equal(catalogue.includes('registerGroup("B"'), false);
+  assert.equal(markup.includes("footer-copy"), false);
+});
+
+test("homepage content does not use scroll-triggered reveal effects", async () => {
+  const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
+  const experience = await readFile(new URL("../assets/js/system/home-experience.js", import.meta.url), "utf8");
+  const markup = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.equal(essential.includes("data-motion-ready"), false);
+  assert.equal(essential.includes("[data-reveal]"), false);
+  assert.equal(experience.includes("IntersectionObserver"), false);
+  assert.equal(experience.includes("is-visible"), false);
+  assert.equal(markup.includes("data-reveal"), false);
 });
 
 
@@ -355,12 +371,10 @@ test("a physical handheld always receives the directory presentation in either b
     registerExtension:definition=>extensions.push(definition)
   });
   const handheld=selectExtensions(groups,extensions,{
-    deviceClass:"handheld",width:980,height:844,footerWidth:0,footerHeight:70,
-    footerLinksWidth:0,footerCopyWidth:0,footerInlineGap:0
+    deviceClass:"handheld",width:980,height:844,footerWidth:0,footerHeight:70
   });
   const computer=selectExtensions(groups,extensions,{
-    deviceClass:"computer",width:1440,height:900,footerWidth:900,footerHeight:70,
-    footerLinksWidth:230,footerCopyWidth:140,footerInlineGap:18
+    deviceClass:"computer",width:1440,height:900,footerWidth:900,footerHeight:70
   });
   assert.deepEqual(handheld.groupSelections.A,["A2"]);
   assert.equal(handheld.activeIds.includes("A1"),false);
