@@ -343,7 +343,7 @@ jobs:
                 const editorialCssFound = html.includes('/assets/css/essential/page-journey.css?v=20261228-journey-r3');
                 const globalCssFound = productRoute
                   ? html.includes('/assets/css/global-compatibility.css?v=southstar-orientation-gate-v17')
-                  : /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=southstar-black-theme-v20["']/.test(html);
+                  : /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=southstar-black-theme-v21["']/.test(html);
                 const globalRuntimeFound = productRoute
                   ? html.includes('/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22')
                   : html.includes('/assets/js/global-compatibility.js?v=southstabr-core-client-v29');
