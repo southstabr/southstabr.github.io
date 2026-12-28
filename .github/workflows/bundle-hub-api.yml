@@ -473,6 +473,13 @@ jobs:
           if (unauthenticated.status !== 401) {
             throw new Error("Finance data must reject unauthenticated reads; got " + unauthenticated.status);
           }
+          const invalidToken = await fetch(base + "/v1/finance/profile?currency=BRL", {
+            headers: { "Authorization": "Bearer " + "A".repeat(64) },
+            cache: "no-store"
+          });
+          if (invalidToken.status !== 401) {
+            throw new Error("Finance Worker could not verify/reject a token through the Neon HUB; got " + invalidToken.status);
+          }
           const allowed = await fetch(base + "/v1/finance/profile?currency=BRL", {
             method: "OPTIONS",
             headers: {
