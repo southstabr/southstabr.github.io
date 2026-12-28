@@ -81,9 +81,6 @@
   background: color-mix(in srgb, var(--home-surface) 68%, var(--home-green-soft));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--home-green) 12%, transparent) inset;
 }
-.home-page .site-footer {
-  border-top-color: color-mix(in srgb, var(--home-line) 75%, var(--home-green));
-}
 @keyframes home-current-flow {
   0% { transform: translate3d(-.6%, -.3%, 0) scale(1); }
   50% { transform: translate3d(.5%, .35%, 0) scale(1.025); }
