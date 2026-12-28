@@ -1,128 +1,280 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { calculateDesktopExpansion, selectExtensions, scoreExtension } from "../assets/js/system/centralizer.mjs";
+import {
+  calculateDesktopExpansion,
+  scoreExtension
+} from "../assets/js/centralizer/rules.mjs";
+import { selectExtensions } from "../assets/js/centralizer/evaluator.mjs";
+import { createRegistry } from "../assets/js/centralizer/registry.mjs";
 
 const showcaseGroups = [{
-  id: "product-showcase", exclusive: true, maxActive: 1, priority: 100,
-  fallbackId: "directory", switchMargin: 0
+  id: "A",
+  exclusive: true,
+  maxActive: 1,
+  priority: 100,
+  fallbackId: "A2",
+  switchMargin: 0
 }];
+
 const showcaseExtensions = [
   {
-    id: "preview", group: "product-showcase", priority: 96,
+    id: "A1",
+    group: "A",
+    priority: 96,
+    informationValue: 100,
+    legibility: 94,
     min: { width: 280, height: 420 },
-    cost: { width: 690, height: 610, spacing: { inline: 64, block: 44 } }
+    cost: { width: 690, height: 610, spacing: { inline: 64, block: 44 } },
+    replaces: ["A2"]
   },
   {
-    id: "directory", group: "product-showcase", priority: 84,
-    min: { width: 520, height: 260 },
-    cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } }
+    id: "A2",
+    group: "A",
+    priority: 84,
+    informationValue: 88,
+    legibility: 96,
+    min: { width: 280, height: 260 },
+    cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
+    essentialFallback: true,
+    replaces: ["A1"]
   }
 ];
 
-test("compact portrait space selects the interactive preview", () => {
-  const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 358, height: 740 });
-  assert.deepEqual(result.groupSelections["product-showcase"], ["preview"]);
-  assert.equal(result.activeIds.includes("directory"), false);
-});
-
-test("the compact showcase remains viable at the requested phone widths", () => {
+test("the interactive preview is selected at all requested handset widths", () => {
   for (const viewportWidth of [320, 360, 375, 390, 430]) {
-    const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: viewportWidth - 32, height: 740 });
-    assert.deepEqual(result.groupSelections["product-showcase"], ["preview"], `Phone width ${viewportWidth}px should select the preview`);
+    const result = selectExtensions(
+      showcaseGroups,
+      showcaseExtensions,
+      { width: viewportWidth - 32, height: 740 }
+    );
+    assert.deepEqual(
+      result.groupSelections.A,
+      ["A1"],
+      `Expected the preview at ${viewportWidth}px viewport width`
+    );
   }
 });
 
-test("tablet and desktop widths compare available height rather than assuming a device class", () => {
-  const tablet = selectExtensions(showcaseGroups, showcaseExtensions, { width: 736, height: 740 });
-  const desktop = selectExtensions(showcaseGroups, showcaseExtensions, { width: 1200, height: 680 });
-  assert.deepEqual(tablet.groupSelections["product-showcase"], ["preview"]);
-  assert.deepEqual(desktop.groupSelections["product-showcase"], ["preview"]);
+test("tablet and desktop decisions use available space, not a device label", () => {
+  for (const [viewportWidth, contentWidth, height] of [
+    [768, 736, 740],
+    [1024, 992, 740],
+    [1280, 1200, 680]
+  ]) {
+    const result = selectExtensions(
+      showcaseGroups,
+      showcaseExtensions,
+      { width: contentWidth, height }
+    );
+    assert.deepEqual(result.groupSelections.A, ["A1"], `Unexpected selection at ${viewportWidth}px`);
+  }
 });
 
-test("wide but short space selects the cards presentation", () => {
-  const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 960, height: 326 });
-  assert.deepEqual(result.groupSelections["product-showcase"], ["directory"]);
-  assert.equal(result.activeIds.includes("preview"), false);
+test("a wide but short region selects the cards presentation", () => {
+  const result = selectExtensions(
+    showcaseGroups,
+    showcaseExtensions,
+    { width: 960, height: 326 }
+  );
+  assert.deepEqual(result.groupSelections.A, ["A2"]);
+  assert.equal(result.activeIds.includes("A1"), false);
 });
 
-test("a roomy viewport selects the higher-priority richer presentation", () => {
-  const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 1200, height: 680 });
-  assert.deepEqual(result.groupSelections["product-showcase"], ["preview"]);
+test("exclusive groups never select both competing presentations", () => {
+  const result = selectExtensions(
+    showcaseGroups,
+    showcaseExtensions,
+    { width: 1200, height: 680 }
+  );
+  assert.equal(result.groupSelections.A.length, 1);
+  assert.equal(new Set(result.groupSelections.A).size, 1);
 });
 
-test("exclusive groups never select two competing presentations", () => {
-  const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 1200, height: 680 });
-  assert.equal(result.groupSelections["product-showcase"].length, 1);
-});
-
-test("non-exclusive groups can select multiple compatible extensions", () => {
-  const groups = [{ id: "visual-details", exclusive: false, maxActive: 2, priority: 10 }];
+test("non-exclusive groups respect their maximum simultaneous extension count", () => {
+  const groups = [{ id: "C", exclusive: false, maxActive: 2, priority: 10 }];
   const extensions = [
-    { id: "ornament-a", group: "visual-details", priority: 10, min: { width: 100, height: 100 }, cost: { width: 100, height: 100 } },
-    { id: "ornament-b", group: "visual-details", priority: 9, min: { width: 100, height: 100 }, cost: { width: 100, height: 100 } }
+    { id: "C1", group: "C", priority: 10, min: { width: 100, height: 100 } },
+    { id: "C2", group: "C", priority: 9, min: { width: 100, height: 100 } },
+    { id: "C3", group: "C", priority: 8, min: { width: 100, height: 100 } }
   ];
   const result = selectExtensions(groups, extensions, { width: 1000, height: 800 });
-  assert.deepEqual(new Set(result.groupSelections["visual-details"]), new Set(["ornament-a", "ornament-b"]));
+  assert.deepEqual(result.groupSelections.C, ["C1", "C2"]);
 });
 
 test("dependencies and conflicts are evaluated across groups", () => {
   const groups = [
-    { id: "base", exclusive: true, priority: 20 },
-    { id: "details", exclusive: false, maxActive: 2, priority: 10 }
+    { id: "A", exclusive: true, priority: 20 },
+    { id: "B", exclusive: false, maxActive: 2, priority: 10 }
   ];
   const extensions = [
-    { id: "base-preview", group: "base", priority: 10, min: { width: 100, height: 100 } },
-    { id: "dependent", group: "details", priority: 20, requires: ["base-preview"], min: { width: 100, height: 100 } },
-    { id: "blocked", group: "details", priority: 30, conflictsWith: ["base-preview"], min: { width: 100, height: 100 } }
+    { id: "A1", group: "A", priority: 10, min: { width: 100, height: 100 } },
+    { id: "B1", group: "B", priority: 20, requires: ["A1"], min: { width: 100, height: 100 } },
+    { id: "B2", group: "B", priority: 30, conflictsWith: ["A1"], min: { width: 100, height: 100 } }
   ];
   const result = selectExtensions(groups, extensions, { width: 900, height: 700 });
-  assert.ok(result.activeIds.includes("dependent"));
-  assert.equal(result.activeIds.includes("blocked"), false);
+  assert.ok(result.activeIds.includes("B1"));
+  assert.equal(result.activeIds.includes("B2"), false);
 });
 
-test("hysteresis preserves the current option when scores are close", () => {
-  const groups = [{ id: "mode", exclusive: true, priority: 10, switchMargin: 6 }];
+test("a stability margin preserves the previous viable selection", () => {
+  const groups = [{ id: "A", exclusive: true, priority: 10, switchMargin: 6 }];
   const extensions = [
-    { id: "steady", group: "mode", priority: 20, min: { width: 100, height: 100 } },
-    { id: "challenger", group: "mode", priority: 23, min: { width: 100, height: 100 } }
+    { id: "A1", group: "A", priority: 20, min: { width: 100, height: 100 } },
+    { id: "A2", group: "A", priority: 23, min: { width: 100, height: 100 } }
   ];
-  const result = selectExtensions(groups, extensions, { width: 900, height: 700 }, { mode: "steady" });
-  assert.deepEqual(result.groupSelections.mode, ["steady"]);
+  const result = selectExtensions(
+    groups,
+    extensions,
+    { width: 900, height: 700 },
+    { A: "A1" }
+  );
+  assert.deepEqual(result.groupSelections.A, ["A1"]);
 });
 
-test("a group uses its essential fallback when no alternative fits", () => {
-  const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 200, height: 180 });
-  assert.deepEqual(result.groupSelections["product-showcase"], ["directory"]);
+test("the registered Essential fallback is selected when no candidate fits", () => {
+  const result = selectExtensions(
+    showcaseGroups,
+    showcaseExtensions,
+    { width: 200, height: 180 }
+  );
+  assert.deepEqual(result.groupSelections.A, ["A2"]);
 });
 
-test("a failed rich extension is excluded while its essential alternative remains available", () => {
-  const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 358, height: 740 }, {}, new Set(["preview"]));
-  assert.deepEqual(result.groupSelections["product-showcase"], ["directory"]);
-  assert.equal(result.activeIds.includes("preview"), false);
+test("a failed rich extension is excluded while the Essential cards remain", () => {
+  const result = selectExtensions(
+    showcaseGroups,
+    showcaseExtensions,
+    { width: 358, height: 740 },
+    {},
+    new Set(["A1"])
+  );
+  assert.deepEqual(result.groupSelections.A, ["A2"]);
+  assert.equal(result.activeIds.includes("A1"), false);
 });
 
-test("space cost includes surrounding spacing and minimum dimensions are enforced", () => {
-  const descriptor = { priority: 10, min: { width: 500, height: 300 }, cost: { width: 400, height: 200, spacing: { inline: 40, block: 20 } } };
+test("minimum dimensions, estimated spacing and information value affect scoring", () => {
+  const descriptor = {
+    priority: 10,
+    informationValue: 100,
+    legibility: 100,
+    min: { width: 500, height: 300 },
+    cost: { width: 400, height: 200, spacing: { inline: 40, block: 20 } }
+  };
   assert.equal(Number.isFinite(scoreExtension(descriptor, { width: 499, height: 500 })), false);
   assert.equal(Number.isFinite(scoreExtension(descriptor, { width: 600, height: 500 })), true);
+
+  const informative = scoreExtension(descriptor, { width: 600, height: 500 });
+  const lowValue = scoreExtension({
+    ...descriptor,
+    informationValue: 0,
+    legibility: 20
+  }, { width: 600, height: 500 });
+  assert.ok(informative > lowValue);
 });
 
-test("the homepage loads Essential CSS statically and Extensions CSS on demand", async () => {
+test("desktop expansion is progressive, desktop-only and capped at 20%", () => {
+  assert.equal(calculateDesktopExpansion(1280), 1);
+  assert.equal(calculateDesktopExpansion(1440), 1.05);
+  assert.equal(calculateDesktopExpansion(1600), 1.1);
+  assert.equal(calculateDesktopExpansion(1920), 1.2);
+  assert.equal(calculateDesktopExpansion(2560), 1.2);
+  assert.equal(calculateDesktopExpansion(1920, "tablet"), 1);
+  assert.equal(calculateDesktopExpansion(1920, "handheld"), 1);
+  assert.equal(calculateDesktopExpansion(1920, "unknown"), 1);
+});
+
+test("the registry accepts only explicitly declared A-Z groups and matching extension IDs", () => {
+  const registry = createRegistry();
+  assert.throws(() => registry.registerGroup("product-showcase"), /uppercase letter/);
+  registry.registerGroup("A", { exclusive: true, fallbackId: "A2" });
+  assert.equal(registry.getGroups().length, 1);
+  assert.throws(
+    () => registry.registerExtension({ id: "B1", group: "B" }),
+    /Register group B/
+  );
+  registry.registerExtension({ id: "A2", group: "A", essentialFallback: true });
+  assert.deepEqual(registry.getExtensions().map(item => item.id), ["A2"]);
+  assert.throws(
+    () => registry.registerExtension({ id: "A2", group: "A" }),
+    /Duplicate extension/
+  );
+  assert.throws(
+    () => registry.registerExtension({ id: "A3", group: "B" }),
+    /group letter/
+  );
+});
+
+test("the footer copyright is selected from measured content, translated links and available width", () => {
+  const groups = [{ id: "B", exclusive: true, maxActive: 1, priority: 20 }];
+  const extensions = [{
+    id: "B1",
+    group: "B",
+    measureFrom: "footer",
+    priority: 10,
+    min: { width: 1, height: 20 },
+    cost: { width: 164, height: 24, spacing: { inline: 12, block: 0 } },
+    when: context =>
+      context.footerWidth >=
+      context.footerLinksWidth + context.footerCopyWidth + context.footerInlineGap
+  }];
+  const noRoom = selectExtensions(groups, extensions, {
+    footerWidth: 340, footerHeight: 76,
+    footerLinksWidth: 215, footerCopyWidth: 110, footerInlineGap: 18
+  });
+  const enoughRoom = selectExtensions(groups, extensions, {
+    footerWidth: 360, footerHeight: 76,
+    footerLinksWidth: 215, footerCopyWidth: 110, footerInlineGap: 18
+  });
+  const translatedLinksNeedMoreRoom = selectExtensions(groups, extensions, {
+    footerWidth: 360, footerHeight: 76,
+    footerLinksWidth: 250, footerCopyWidth: 110, footerInlineGap: 18
+  });
+  assert.deepEqual(noRoom.groupSelections.B, []);
+  assert.deepEqual(enoughRoom.groupSelections.B, ["B1"]);
+  assert.deepEqual(translatedLinksNeedMoreRoom.groupSelections.B, []);
+});
+
+test("the homepage loads Essential CSS statically and extension styles on demand", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("/assets/css/system/home-essential.css"));
-  assert.ok(!html.includes("/assets/css/system/home.css"));
-  assert.ok(html.includes('data-extension-target="product-preview" hidden'));
-  assert.ok(html.includes('data-extension-target="product-directory"'));
-  assert.ok(html.includes('id="product-showcase"'));
-  assert.ok(html.includes('data-product-showcase="directory"'));
+  assert.ok(html.includes("/assets/css/essential/home.css"));
+  assert.ok(!html.includes("/assets/css/system/home-essential.css"));
+  assert.ok(html.includes('data-extension-target="A1" hidden'));
+  assert.ok(html.includes('data-extension-target="A2"'));
+  assert.ok(html.includes('data-extension-target="B1" hidden'));
+  assert.ok(html.includes('class="footer-copy-measure"'));
+  assert.ok(html.includes('href="/privacy/">Privacy Notice</a>'));
+  assert.ok(html.includes('href="/terms/">Terms of Service</a>'));
   assert.ok(html.includes("/assets/js/system/home-experience.js"));
 });
 
+test("the homepage catalogue registers only the real groups A through D", async () => {
+  const catalogue = await readFile(
+    new URL("../assets/js/system/home-presentation.mjs", import.meta.url),
+    "utf8"
+  );
+  for (const id of ["A", "B", "C", "D"]) {
+    assert.ok(catalogue.includes(`registerGroup("${id}"`));
+  }
+  for (const id of ["E", "F", "Z"]) {
+    assert.ok(!catalogue.includes(`registerGroup("${id}"`));
+  }
+  for (const id of ["A1", "A2", "B1", "C1", "D1"]) {
+    assert.ok(catalogue.includes(`id: "${id}"`));
+  }
+  assert.ok(catalogue.includes('fallbackId: "A2"'));
+  assert.ok(catalogue.includes('requires: ["A1"]'));
+});
 
-test("preview and directory styles are split into focused, lazy-loaded modules", async () => {
-  const previewStyles = await readFile(new URL("../assets/css/extensions/home-experience.css", import.meta.url), "utf8");
-  const directoryStyles = await readFile(new URL("../assets/css/extensions/home-directory.css", import.meta.url), "utf8");
+test("preview and directory styles remain split into focused, lazy-loaded modules", async () => {
+  const previewStyles = await readFile(
+    new URL("../assets/css/extensions/home-experience.css", import.meta.url),
+    "utf8"
+  );
+  const directoryStyles = await readFile(
+    new URL("../assets/css/extensions/home-directory.css", import.meta.url),
+    "utf8"
+  );
   const previewModules = [
     "home-preview-frame.css",
     "home-atmosphere.css",
@@ -134,52 +286,34 @@ test("preview and directory styles are split into focused, lazy-loaded modules",
     "home-showcase-composition.css",
     "home-desktop-expansion.css"
   ];
-  const importsFrom = stylesheet => [...stylesheet.matchAll(/@import url\("\.\/([^"?]+)\?v=/g)].map(match => match[1]);
+  const importsFrom = stylesheet =>
+    [...stylesheet.matchAll(/@import url\("\.\/([^\"?]+)\?v=/g)].map(match => match[1]);
   assert.deepEqual(importsFrom(previewStyles), previewModules);
-  assert.deepEqual(importsFrom(directoryStyles), ["home-atmosphere.css", "home-showcase-composition.css", "home-desktop-expansion.css"]);
+  assert.deepEqual(importsFrom(directoryStyles), [
+    "home-atmosphere.css",
+    "home-showcase-composition.css",
+    "home-desktop-expansion.css"
+  ]);
 });
 
-
-test("desktop expansion is progressive, capped at 20%, and excluded from handheld/tablet profiles", () => {
-  assert.equal(calculateDesktopExpansion(1280),1);
-  assert.equal(calculateDesktopExpansion(1440),1.05);
-  assert.equal(calculateDesktopExpansion(1600),1.1);
-  assert.equal(calculateDesktopExpansion(1920),1.2);
-  assert.equal(calculateDesktopExpansion(2560),1.2);
-  assert.equal(calculateDesktopExpansion(1920,"tablet"),1);
-  assert.equal(calculateDesktopExpansion(1920,"handheld"),1);
-});
-
-test("footer copyright is an optional Group B extension measured against footer space", () => {
-  const groups = [{id:"footer-details",exclusive:false,maxActive:1,priority:20}];
-  const extensions = [{
-    id:"footer-copyright",group:"footer-details",measureFrom:"footer",priority:10,
-    min:{width:560,height:24},
-    cost:{width:520,height:24,spacing:{inline:32,block:0}}
-  }];
-  const compact = selectExtensions(groups,extensions,{width:390,height:700,footerWidth:394,footerHeight:76});
-  const roomy = selectExtensions(groups,extensions,{width:390,height:700,footerWidth:688,footerHeight:76});
-  assert.deepEqual(compact.groupSelections["footer-details"],[]);
-  assert.deepEqual(roomy.groupSelections["footer-details"],["footer-copyright"]);
-});
-
-test("legal links stay in Essential HTML while copyright is initially hidden", async () => {
-  const html = await readFile(new URL("../index.html",import.meta.url),"utf8");
-  const essential = await readFile(new URL("../assets/css/system/home-essential.css",import.meta.url),"utf8");
-  const catalogue = await readFile(new URL("../assets/js/system/home-presentation.mjs",import.meta.url),"utf8");
-  assert.ok(html.includes('data-extension-target="footer-copyright" hidden'));
-  assert.ok(html.includes('href="/privacy/">Privacy Notice</a>'));
-  assert.ok(html.includes('href="/terms/">Terms of Service</a>'));
+test("Essential footer keeps its links in a flexible row and sacrifices copyright first", async () => {
+  const essential = await readFile(
+    new URL("../assets/css/essential/home.css", import.meta.url),
+    "utf8"
+  );
   assert.ok(essential.includes(".footer-copy[hidden]"));
-  assert.ok(catalogue.includes('id: "footer-copyright"'));
-  assert.ok(catalogue.includes('group: "footer-details"'));
-  assert.ok(catalogue.includes('tier: "B"'));
-  assert.ok((await readFile(new URL("../assets/js/system/centralizer.mjs",import.meta.url),"utf8")).includes('tier: options.tier === "B" ? "B" : "A"'));
-  assert.ok(catalogue.includes('measureFrom: "footer"'));
+  assert.ok(essential.includes(".footer-copy-measure"));
+  assert.ok(essential.includes("flex-direction:row"));
+  assert.ok(!essential.includes("flex-direction:column"));
+  assert.ok(essential.includes("white-space:nowrap"));
 });
 
-
-test("footer copyright activation also accounts for translated legal-link width", async () => {
-  const catalogue = await readFile(new URL("../assets/js/system/home-presentation.mjs",import.meta.url),"utf8");
-  assert.ok(catalogue.includes("context.footerWidth >= context.footerLinksWidth + 182"));
+test("the homepage experience imports the separated Centralizer engine", async () => {
+  const js = await readFile(
+    new URL("../assets/js/system/home-experience.js", import.meta.url),
+    "utf8"
+  );
+  assert.ok(js.includes("../centralizer/centralizer.mjs"));
+  assert.ok(js.includes('active.has("C1")'));
 });
+

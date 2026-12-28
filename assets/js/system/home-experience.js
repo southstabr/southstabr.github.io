@@ -1,4 +1,4 @@
-import { createCentralizer } from "./centralizer.mjs";
+import { createCentralizer } from "../centralizer/centralizer.mjs";
 import { registerHomePresentation } from "./home-presentation.mjs";
 
 const page = document.querySelector(".home-page");
@@ -61,7 +61,7 @@ if (page) {
   const previewWrap = preview?.closest(".preview-wrap");
   page.addEventListener("southstar:centralizerchange", event => {
     const active = new Set(event.detail?.activeExtensions || []);
-    const hasSecondaryTabs = active.has("preview-secondary-tabs");
+    const hasSecondaryTabs = active.has("C1");
     const mode = hasSecondaryTabs ? "complete" : "compact";
     if (preview) preview.dataset.contentMode = mode;
     if (previewWrap) previewWrap.dataset.contentMode = mode;

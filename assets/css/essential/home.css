@@ -56,12 +56,71 @@
 @media(prefers-reduced-motion:reduce){.home-page[data-motion-ready="true"] [data-reveal],.home-page[data-motion-ready="true"] [data-reveal].is-visible{opacity:1;transform:none;transition:none}}
 
 
-/* The legal links are Essential; copyright visibility is controlled by Group B. */
+/* Essential legal footer: the Centralizer only controls optional copyright visibility. */
 .home-page .footer-copy[hidden] {display:none!important}
-.home-page .footer-links {min-width:0;margin-left:auto;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 22px}
-.home-page .footer-links a {display:inline-flex;min-height:36px;align-items:center;padding:4px 0}
-.home-page .footer-links a:focus-visible {outline:2px solid var(--home-green);outline-offset:4px;border-radius:2px}
+.home-page .footer-copy-measure {
+  position:fixed;
+  left:-10000px;
+  top:0;
+  display:inline-flex;
+  width:max-content;
+  color:var(--home-muted);
+  font-size:11px;
+  line-height:1.5;
+  visibility:hidden;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.home-page .site-footer {
+  display:flex;
+  flex-direction:row;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px clamp(10px,1.5vw,18px);
+}
+.home-page .footer-copy {
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+.home-page .footer-links {
+  min-width:0;
+  max-width:100%;
+  margin-left:auto;
+  display:flex;
+  flex:0 1 auto;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:6px clamp(12px,2vw,22px);
+}
+.home-page .footer-links a {
+  display:inline-flex;
+  min-height:36px;
+  flex:0 0 auto;
+  align-items:center;
+  padding:4px 0;
+  white-space:nowrap;
+}
+.home-page .footer-links a:focus-visible {
+  outline:2px solid var(--home-green);
+  outline-offset:4px;
+  border-radius:2px;
+}
 @media(max-width:700px) {
-  .home-page .site-footer {align-items:flex-start;flex-direction:column;justify-content:flex-start;gap:8px}
-  .home-page .footer-links {width:100%;justify-content:flex-start;margin-left:0;gap:6px 20px}
+  .home-page .site-footer {
+    align-items:center;
+    flex-direction:row;
+    justify-content:space-between;
+    gap:6px 10px;
+  }
+  .home-page .footer-copy {font-size:10px}
+  .home-page .footer-links {
+    width:auto;
+    max-width:100%;
+    flex:0 1 auto;
+    justify-content:flex-end;
+    margin-left:auto;
+    gap:4px 12px;
+  }
 }

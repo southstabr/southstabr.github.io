@@ -1,0 +1,343 @@
+/**
+ * CENTRALIZER
+ * Browser adapter for the generic registry and pure evaluator.
+ * Essential markup and styles are deliberately outside this module.
+ */
+import { createRegistry } from "./registry.mjs";
+import { selectExtensions } from "./evaluator.mjs";
+import { calculateDesktopExpansion, finite } from "./rules.mjs";
+import { createPresentationObserver } from "./observer.mjs";
+
+export function createCentralizer({
+  page,
+  region,
+  windowRef = globalThis.window,
+  documentRef = globalThis.document
+} = {}) {
+  if (!page || !region || !windowRef || !documentRef) {
+    throw new TypeError("CENTRALIZER requires a page, a measurement region, window and document.");
+  }
+
+  const registry = createRegistry();
+  const disabled = new Set();
+  const failedStylesheets = new Set();
+  const stylesheetLoads = new Map();
+  let running = false;
+  let scheduled = false;
+  let generation = 0;
+  let animationFrame = 0;
+  let currentSelection = { activeIds: [], groupSelections: {}, diagnostics: {} };
+  let currentContext = null;
+
+  const observer = createPresentationObserver({
+    region,
+    footer: page.querySelector(".site-footer"),
+    windowRef,
+    documentRef,
+    onChange: schedule
+  });
+
+  function measureSingleLineLinks(links, footer) {
+    if (!links || !footer) return 0;
+
+    const clone = links.cloneNode(true);
+    clone.setAttribute("aria-hidden", "true");
+    clone.removeAttribute("id");
+    Object.assign(clone.style, {
+      position: "fixed",
+      left: "-10000px",
+      top: "0",
+      width: "max-content",
+      maxWidth: "none",
+      flex: "none",
+      flexWrap: "nowrap",
+      margin: "0",
+      visibility: "hidden",
+      pointerEvents: "none"
+    });
+    clone.style.setProperty("width", "max-content", "important");
+    clone.style.setProperty("max-width", "none", "important");
+    clone.style.setProperty("flex-wrap", "nowrap", "important");
+    footer.append(clone);
+    const width = Math.max(0, finite(clone.getBoundingClientRect().width));
+    clone.remove();
+    return width;
+  }
+
+  function readContext() {
+    const root = documentRef.documentElement;
+    const rootStyle = windowRef.getComputedStyle(root);
+    const bounds = region.getBoundingClientRect();
+    const deviceClass = root.dataset.deviceClass || "unknown";
+    const physicalWidth = parseFloat(rootStyle.getPropertyValue("--adaptive-effective-width"));
+    const layoutWidth = Math.max(0, finite(bounds.width));
+    const width = deviceClass === "handheld" && Number.isFinite(physicalWidth) && physicalWidth > 0
+      ? Math.min(layoutWidth, physicalWidth)
+      : layoutWidth;
+
+    const visualHeight = finite(windowRef.visualViewport?.height, finite(windowRef.innerHeight));
+    const physicalHeight = parseFloat(rootStyle.getPropertyValue("--adaptive-screen-height"));
+    const availableViewportHeight =
+      deviceClass === "handheld" && Number.isFinite(physicalHeight) && physicalHeight > 0
+        ? Math.min(visualHeight || physicalHeight, physicalHeight)
+        : visualHeight;
+
+    const header = page.querySelector(".site-header");
+    const headerHeight = header ? finite(header.getBoundingClientRect().height) : 0;
+    const height = Math.max(0, availableViewportHeight - headerHeight - 32);
+
+    const footer = page.querySelector(".site-footer");
+    const footerStyle = footer ? windowRef.getComputedStyle(footer) : null;
+    const footerBounds = footer?.getBoundingClientRect();
+    const footerPadding = footerStyle
+      ? finite(parseFloat(footerStyle.paddingLeft)) + finite(parseFloat(footerStyle.paddingRight))
+      : 0;
+    const footerWidth = Math.max(0, finite(footerBounds?.width) - footerPadding);
+    const footerHeight = Math.max(0, finite(footerBounds?.height));
+    const footerLinks = page.querySelector(".footer-links");
+    const footerLinksWidth = measureSingleLineLinks(footerLinks, footer);
+    const footerCopyWidth = Math.max(0,
+      finite(page.querySelector(".footer-copy-measure")?.getBoundingClientRect().width)
+    );
+    const footerInlineGap = Math.max(0, finite(parseFloat(footerStyle?.columnGap)));
+    const viewportWidth = finite(root.clientWidth, finite(windowRef.innerWidth));
+    const desktopExpansion = calculateDesktopExpansion(viewportWidth, deviceClass);
+
+    return {
+      width,
+      height,
+      footerWidth,
+      footerHeight,
+      footerLinksWidth,
+      footerCopyWidth,
+      footerInlineGap,
+      desktopExpansion,
+      layoutWidth,
+      viewportHeight: availableViewportHeight,
+      deviceClass,
+      viewportProfile: root.dataset.viewportProfile || "unknown",
+      layoutFlow: root.dataset.layoutFlow || "unknown",
+      theme: root.dataset.theme || "light",
+      language: root.lang || "en-CA",
+      page
+    };
+  }
+
+  function loadStylesheet(path) {
+    if (!path || failedStylesheets.has(path)) return Promise.resolve(false);
+    if (stylesheetLoads.has(path)) return stylesheetLoads.get(path);
+
+    const existing = [...documentRef.querySelectorAll("link[data-centralizer-stylesheet]")].find(link =>
+      link.dataset.centralizerStylesheet === path &&
+      link.dataset.loadState === "loaded"
+    );
+    if (existing) {
+      const ready = Promise.resolve(true);
+      stylesheetLoads.set(path, ready);
+      return ready;
+    }
+
+    const promise = new Promise(resolve => {
+      const link = documentRef.createElement("link");
+      link.rel = "stylesheet";
+      link.href = path;
+      link.dataset.centralizerStylesheet = path;
+      link.dataset.loadState = "loading";
+      link.onload = () => {
+        link.dataset.loadState = "loaded";
+        resolve(true);
+      };
+      link.onerror = () => {
+        link.dataset.loadState = "failed";
+        link.remove();
+        failedStylesheets.add(path);
+        resolve(false);
+      };
+      documentRef.head.append(link);
+    });
+
+    stylesheetLoads.set(path, promise);
+    return promise;
+  }
+
+  function applySelection(selection, context) {
+    const active = new Set(selection.activeIds);
+    const changes = [];
+
+    for (const extension of registry.getExtensions()) {
+      if (!extension.target) continue;
+      let targets = [];
+      try {
+        targets = [...page.querySelectorAll(extension.target)];
+      } catch {
+        continue;
+      }
+      for (const element of targets) {
+        changes.push({ element, extension, enabled: active.has(extension.id) });
+      }
+    }
+
+    const activeElement = documentRef.activeElement;
+    const focusLoss = changes.find(change =>
+      !change.enabled &&
+      activeElement &&
+      change.element.contains(activeElement)
+    );
+    if (focusLoss) {
+      const fallback = focusLoss.extension.focusFallback
+        ? page.querySelector(focusLoss.extension.focusFallback)
+        : page.querySelector("[data-extension-focus-fallback]");
+      if (fallback && typeof fallback.focus === "function") {
+        fallback.focus({ preventScroll: true });
+      }
+    }
+
+    for (const change of changes) {
+      change.element.hidden = !change.enabled;
+      if (change.enabled) change.element.dataset.extensionActive = change.extension.id;
+      else delete change.element.dataset.extensionActive;
+    }
+
+    // Page-specific presentation state belongs to the page catalogue, not the engine.
+    for (const group of registry.getGroups()) {
+      if (typeof group.apply !== "function") continue;
+      try {
+        group.apply(selection.groupSelections[group.id] || [], page, context, selection);
+      } catch {
+        // A catalogue callback cannot disable Essential content.
+      }
+    }
+
+    page.dataset.centralizerActive = selection.activeIds.join(" ");
+    page.dataset.centralizerReady = "true";
+    page.dataset.centralizerState = "ready";
+    page.dataset.adaptiveContentReady = "true";
+    page.style.setProperty("--home-desktop-expansion", String(context.desktopExpansion || 1));
+    page.dataset.centralizerRevision = String(finite(page.dataset.centralizerRevision) + 1);
+
+    currentSelection = selection;
+    currentContext = context;
+
+    page.dispatchEvent(new windowRef.CustomEvent("southstar:centralizerchange", {
+      detail: {
+        activeExtensions: [...selection.activeIds],
+        groups: selection.groupSelections,
+        scores: selection.diagnostics,
+        context
+      }
+    }));
+  }
+
+  async function evaluate() {
+    if (!running) return;
+    const runId = ++generation;
+    const context = readContext();
+    const unavailable = new Set(disabled);
+
+    for (const extension of registry.getExtensions()) {
+      if (extension.stylesheet && failedStylesheets.has(extension.stylesheet)) {
+        unavailable.add(extension.id);
+      }
+    }
+
+    const selection = selectExtensions(
+      registry.getGroups(),
+      registry.getExtensions(),
+      context,
+      currentSelection.groupSelections,
+      unavailable
+    );
+
+    // A failed optional stylesheet is skipped on later passes. An Essential
+    // fallback can therefore render without creating an endless retry cycle.
+    const stylesheets = [...new Set(
+      selection.activeIds
+        .map(id => registry.getExtension(id)?.stylesheet)
+        .filter(path => path && !failedStylesheets.has(path))
+    )];
+
+    const results = await Promise.all(stylesheets.map(loadStylesheet));
+    if (!running || runId !== generation) return;
+    if (results.some(loaded => !loaded)) {
+      schedule();
+      return;
+    }
+
+    applySelection(selection, context);
+  }
+
+  function schedule() {
+    if (!running || scheduled) return;
+    scheduled = true;
+    page.dataset.centralizerState = "evaluating";
+    const requestFrame = windowRef.requestAnimationFrame ||
+      (callback => windowRef.setTimeout(callback, 16));
+    animationFrame = requestFrame(() => {
+      scheduled = false;
+      void evaluate();
+    });
+  }
+
+  function registerGroup(id, options) {
+    registry.registerGroup(id, options);
+    if (running) schedule();
+    return api;
+  }
+
+  function registerExtension(definition) {
+    registry.registerExtension(definition);
+    if (running) schedule();
+    return api;
+  }
+
+  function start() {
+    if (running) return api;
+    running = true;
+    page.dataset.centralizerState = "evaluating";
+    observer.start();
+    schedule();
+    return api;
+  }
+
+  function setExtensionEnabled(id, enabled) {
+    const extension = registry.getExtension(id);
+    if (!extension) return false;
+
+    const protectedFallback =
+      registry.getGroups().some(group => group.fallbackId === id) ||
+      extension.essentialFallback === true;
+    if (protectedFallback && !enabled) return false;
+
+    if (enabled) disabled.delete(id);
+    else disabled.add(id);
+    schedule();
+    return true;
+  }
+
+  function destroy() {
+    running = false;
+    generation++;
+    if (animationFrame) {
+      const cancelFrame = windowRef.cancelAnimationFrame || windowRef.clearTimeout;
+      cancelFrame?.call(windowRef, animationFrame);
+    }
+    observer.destroy();
+    scheduled = false;
+    page.dataset.centralizerState = "stopped";
+  }
+
+  const api = {
+    registerGroup,
+    registerExtension,
+    start,
+    schedule,
+    setExtensionEnabled,
+    getState: () => ({
+      activeExtensions: [...currentSelection.activeIds],
+      groups: currentSelection.groupSelections,
+      context: currentContext
+    }),
+    destroy
+  };
+  return api;
+}

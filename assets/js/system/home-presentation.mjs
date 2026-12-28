@@ -1,74 +1,101 @@
 /**
- * Home-specific extension catalogue.
- * The Centralizer remains generic; this file owns page priorities and costs.
+ * SOUTHSTABR homepage extension catalogue.
+ * The letters are local identifiers, not universal content categories.
  */
 export function registerHomePresentation(centralizer) {
-  centralizer.registerGroup("product-showcase", {
-    exclusive: true, maxActive: 1, priority: 100,
-    fallbackId: "product-directory", switchMargin: 5
+  centralizer.registerGroup("A", {
+    exclusive: true,
+    maxActive: 1,
+    priority: 100,
+    fallbackId: "A2",
+    switchMargin: 5,
+    apply: (selected, page) => {
+      page.dataset.productShowcase = selected.includes("A1") ? "preview" : "directory";
+    }
   });
 
   centralizer.registerExtension({
-    id: "product-preview",
-    group: "product-showcase",
+    id: "A1",
+    group: "A",
     target: ".preview-wrap",
     priority: 96,
+    informationValue: 100,
+    legibility: 94,
     min: { width: 280, height: 420 },
     cost: { width: 690, height: 610, spacing: { inline: 64, block: 44 } },
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v2",
-    replaces: ["product-directory"]
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v3",
+    replaces: ["A2"]
   });
 
   centralizer.registerExtension({
-    id: "product-directory",
-    group: "product-showcase",
+    id: "A2",
+    group: "A",
     target: ".home-products",
     priority: 84,
-    min: { width: 520, height: 260 },
+    informationValue: 88,
+    legibility: 96,
+    min: { width: 280, height: 260 },
     cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
-    stylesheet: "/assets/css/extensions/home-directory.css?v=20261227-centralizer-v1",
+    stylesheet: "/assets/css/extensions/home-directory.css?v=20261227-centralizer-v2",
     essentialFallback: true,
-    replaces: ["product-preview"]
+    replaces: ["A1"]
   });
 
-  // Group B is reserved for optional footer details. Legal links remain Essential.
-  centralizer.registerGroup("footer-details", {
-    exclusive: false, maxActive: 1, priority: 20, tier: "B"
+  centralizer.registerGroup("B", {
+    exclusive: true,
+    maxActive: 1,
+    priority: 20
   });
   centralizer.registerExtension({
-    id: "footer-copyright",
-    group: "footer-details",
+    id: "B1",
+    group: "B",
     target: ".footer-copy",
     measureFrom: "footer",
     priority: 10,
-    min: { width: 560, height: 24 },
-    cost: { width: 520, height: 24, spacing: { inline: 32, block: 0 } },
-    when: context => context.footerWidth >= context.footerLinksWidth + 182
+    informationValue: 22,
+    legibility: 100,
+    min: { width: 1, height: 20 },
+    cost: { width: 164, height: 24, spacing: { inline: 12, block: 0 } },
+    when: context =>
+      context.footerWidth >=
+      context.footerLinksWidth + context.footerCopyWidth + context.footerInlineGap
   });
 
-  centralizer.registerGroup("preview-content", { exclusive: false, maxActive: 1, priority: 60 });
+  centralizer.registerGroup("C", {
+    exclusive: true,
+    maxActive: 1,
+    priority: 60
+  });
   centralizer.registerExtension({
-    id: "preview-secondary-tabs",
-    group: "preview-content",
+    id: "C1",
+    group: "C",
     target: ".preview-tab[data-content-priority='secondary']",
     priority: 52,
+    informationValue: 64,
+    legibility: 90,
     min: { width: 540, height: 390 },
     cost: { width: 360, height: 48, spacing: { inline: 16, block: 10 } },
-    requires: ["product-preview"],
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v2",
+    requires: ["A1"],
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v3",
     focusFallback: "#preview-tab-dictionary"
   });
 
-  centralizer.registerGroup("visual-details", { exclusive: false, maxActive: 1, priority: 40 });
+  centralizer.registerGroup("D", {
+    exclusive: true,
+    maxActive: 1,
+    priority: 40
+  });
   centralizer.registerExtension({
-    id: "preview-atmosphere",
-    group: "visual-details",
+    id: "D1",
+    group: "D",
     target: ".preview-orbit, .preview-spark",
     priority: 24,
+    informationValue: 8,
+    legibility: 100,
     min: { width: 940, height: 620 },
     cost: { width: 520, height: 140, spacing: { inline: 64, block: 28 } },
-    requires: ["product-preview"],
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v2"
+    requires: ["A1"],
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v3"
   });
 
   return centralizer;
