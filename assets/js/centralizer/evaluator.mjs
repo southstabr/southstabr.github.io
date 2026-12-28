@@ -178,7 +178,8 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
     for (const item of selected) {
       const group = groupList.find(entry => entry.id === item.extension.group);
       const groupFactor = 0.85 + Math.min(100, Math.max(0, finite(group?.priority))) / 100 * 0.15;
-      rawScore += item.score * groupFactor;
+      const contribution = Math.max(0, Math.min(1, finite(item.extension.cost?.scoreWeight, item.extension.cost?.parent ? 0 : 1)));
+      rawScore += item.score * groupFactor * contribution;
       const parentSelected = item.extension.cost?.parent && selectedIds.has(item.extension.cost.parent);
       const regionLoad = cost.regions[item.explanation.cost.region];
       const penaltyShare = parentSelected || !regionLoad
