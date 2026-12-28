@@ -5379,6 +5379,8 @@ function createRegistrationHandler(dependencies) {
     STRIPE_PAYMENT_LINK: STRIPE_PAYMENT_LINK2,
     STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
     STRIPE_PRICE_ID: STRIPE_PRICE_ID2,
+    STRIPE_PRODUCT_ID: STRIPE_PRODUCT_ID2,
+    STRIPE_SECRET_KEY: STRIPE_SECRET_KEY2,
     AUDIT_SQL: AUDIT_SQL2,
     createPendingRegistrationSession: createPendingRegistrationSession2,
     buildSessionCookie: buildSessionCookie2,
@@ -5395,7 +5397,7 @@ function createRegistrationHandler(dependencies) {
     if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 || !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json2({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
-    if (!STRIPE_PAYMENT_LINK2 || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "") || !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID2 || "")) {
+    if (!STRIPE_PAYMENT_LINK2 || !/^https:\/\/buy\.stripe\.com\//.test(STRIPE_PAYMENT_LINK2) || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "") || !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID2 || "") || !/^prod_[A-Za-z0-9]+$/.test(STRIPE_PRODUCT_ID2 || "") || !STRIPE_SECRET_KEY2) {
       return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
     const planResult = await pool2.query(
@@ -5434,7 +5436,7 @@ function createRegistrationHandler(dependencies) {
         createdUser = inserted.rows[0];
       }
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at) VALUES($1,'2026-12-28','2026-12-28',NOW()) ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at) VALUES($1,'2026-12-28-r2','2026-12-28-r2',NOW()) ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
       const pendingResult = await client.query(
@@ -5540,8 +5542,18 @@ function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, now = Da
   });
 }
 function createPaymentHandlers(dependencies) {
-  const { pool: pool2, json: json2, STRIPE_WEBHOOK_SECRET: STRIPE_WEBHOOK_SECRET2, STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2, AUDIT_SQL: AUDIT_SQL2, onPaymentConfirmed = async () => {
-  } } = dependencies;
+  const {
+    pool: pool2,
+    json: json2,
+    STRIPE_WEBHOOK_SECRET: STRIPE_WEBHOOK_SECRET2,
+    STRIPE_SECRET_KEY: STRIPE_SECRET_KEY2,
+    STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
+    STRIPE_PRICE_ID: STRIPE_PRICE_ID2,
+    STRIPE_PRODUCT_ID: STRIPE_PRODUCT_ID2,
+    AUDIT_SQL: AUDIT_SQL2,
+    onPaymentConfirmed = async () => {
+    }
+  } = dependencies;
   async function updateEvent(eventRowId, status, result) {
     await pool2.query(
       "UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
@@ -5549,7 +5561,7 @@ function createPaymentHandlers(dependencies) {
     );
   }
   async function stripeWebhook2(req) {
-    if (!STRIPE_WEBHOOK_SECRET2) return json2({ error: "webhook_not_configured" }, 503);
+    if (!STRIPE_WEBHOOK_SECRET2 || !STRIPE_SECRET_KEY2 || !STRIPE_PAYMENT_LINK_ID2 || !STRIPE_PRICE_ID2 || !STRIPE_PRODUCT_ID2) return json2({ error: "stripe_not_configured" }, 503);
     const rawBody = await req.text();
     if (rawBody.length > 1024 * 1024) return json2({ error: "payload_too_large" }, 413);
     if (!verifyStripeWebhookSignature(rawBody, req.headers.get("stripe-signature") || "", STRIPE_WEBHOOK_SECRET2)) {
@@ -5564,6 +5576,7 @@ function createPaymentHandlers(dependencies) {
     if (typeof event.id !== "string" || !event.id.startsWith("evt_") || typeof event.type !== "string") {
       return json2({ error: "invalid_event" }, 400);
     }
+    if (event.livemode !== true) return json2({ ok: true, ignored: true, reason: "test_mode_event" }, 200);
     const supported = /* @__PURE__ */ new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired"]);
     if (!supported.has(event.type)) return json2({ ok: true, ignored: true }, 200);
     const session = event.data?.object || {};
@@ -5592,8 +5605,35 @@ function createPaymentHandlers(dependencies) {
       await updateEvent(eventRowId, "processed", { reason: "awaiting_async_payment_confirmation" });
       return json2({ ok: true, pending: true }, 200);
     }
-    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
-    const validSession = session.livemode === true && session.mode === "payment" && session.status === "complete" && session.payment_status === "paid" && session.payment_link === STRIPE_PAYMENT_LINK_ID2 && session.currency === "brl" && Number(session.amount_total) === 1500 && Boolean(paymentIntentId) && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    let verifiedSession, lineItems;
+    try {
+      const sessionId = typeof session.id === "string" ? session.id : "";
+      if (!sessionId.startsWith("cs_")) throw new Error("Stripe Checkout Session ID is invalid.");
+      const base = "https://api.stripe.com/v1/checkout/sessions/" + encodeURIComponent(sessionId);
+      const getStripe = async (url) => {
+        const response = await fetch(url, {
+          method: "GET",
+          headers: { Authorization: "Bearer " + STRIPE_SECRET_KEY2 },
+          signal: AbortSignal.timeout(12e3)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error("Stripe API verification failed with status " + response.status + ".");
+        return data;
+      };
+      [verifiedSession, lineItems] = await Promise.all([
+        getStripe(base),
+        getStripe(base + "/line_items?limit=10")
+      ]);
+    } catch (error) {
+      await updateEvent(eventRowId, "failed", { reason: "stripe_api_verification_failed" });
+      console.error("[hub-api] Stripe Checkout Session retrieval failed", error.message);
+      return json2({ error: "stripe_api_verification_failed" }, 503);
+    }
+    const itemRows = Array.isArray(lineItems?.data) ? lineItems.data : [];
+    const lineItem = itemRows.length === 1 ? itemRows[0] : null;
+    const productId = typeof lineItem?.price?.product === "string" ? lineItem.price.product : lineItem?.price?.product?.id || "";
+    const paymentIntentId = typeof verifiedSession.payment_intent === "string" ? verifiedSession.payment_intent : typeof verifiedSession.payment_intent?.id === "string" ? verifiedSession.payment_intent.id : "";
+    const validSession = verifiedSession.id === session.id && verifiedSession.livemode === true && verifiedSession.client_reference_id === orderReference && verifiedSession.mode === "payment" && verifiedSession.status === "complete" && verifiedSession.payment_status === "paid" && verifiedSession.payment_link === STRIPE_PAYMENT_LINK_ID2 && verifiedSession.currency === "brl" && Number(verifiedSession.amount_total) === 1500 && Boolean(paymentIntentId) && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL" && lineItem?.quantity === 1 && lineItem?.price?.id === STRIPE_PRICE_ID2 && productId === STRIPE_PRODUCT_ID2 && Number(lineItem?.price?.unit_amount) === 1500 && String(lineItem?.price?.currency).toLowerCase() === "brl";
     if (!validSession) {
       await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
       return json2({ ok: true, manualReview: true }, 200);
@@ -5882,6 +5922,8 @@ var PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 var STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
 var STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
 var STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID || "";
+var STRIPE_PRODUCT_ID = process.env.STRIPE_PRODUCT_ID || "";
+var STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
 var STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 function json(body, status = 200, origin = null, extraHeaders = {}) {
   const headers = {
@@ -6631,6 +6673,8 @@ var createCheckout = createRegistrationHandler({
   STRIPE_PAYMENT_LINK,
   STRIPE_PAYMENT_LINK_ID,
   STRIPE_PRICE_ID,
+  STRIPE_PRODUCT_ID,
+  STRIPE_SECRET_KEY,
   AUDIT_SQL,
   createPendingRegistrationSession,
   buildSessionCookie,
@@ -6653,7 +6697,10 @@ var { stripeWebhook } = createPaymentHandlers({
   pool,
   json,
   STRIPE_WEBHOOK_SECRET,
+  STRIPE_SECRET_KEY,
   STRIPE_PAYMENT_LINK_ID,
+  STRIPE_PRICE_ID,
+  STRIPE_PRODUCT_ID,
   AUDIT_SQL,
   onPaymentConfirmed: markDirectoryAccountActive
 });
