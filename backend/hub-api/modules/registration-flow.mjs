@@ -1,5 +1,7 @@
 import { PAYMENT_WINDOW_MINUTES, CHECKOUT_ATTEMPT_RETRY_SECONDS, isWithinTenMinuteCheckoutWindow } from "./payment-window.mjs";
 
+// Keep the recorded acceptance versions aligned with the public policy documents.
+
 export function createRegistrationHandler(dependencies) {
   const {
     pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,

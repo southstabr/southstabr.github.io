@@ -744,6 +744,8 @@ try {
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     assert.deepEqual(page.preferenceCalls,[],"Registration stores its theme and language locally");
+    assert.equal(await page.locator("#register-policy-gate").isVisible(),true,"Direct registration opens with the policy review");
+    assert.equal(await page.locator(".policy-entry-links a").count(),2,"The entry gate links to both policy documents");
     await continuePastPolicyGate(page);
     await page.locator("#register-form").waitFor();
     await page.locator(".plan-card").first().waitFor();
@@ -1308,6 +1310,35 @@ try {
     await page.waitForURL("**/");
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     assert.equal(new URL(page.url()).pathname, "/");
+    await page.close();
+  }
+
+  // A mobile bottom-edge pull moves the public journey from the home page to Terms.
+  {
+    const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+    await page.evaluate(()=>{
+      const makeTouch=y=>new Touch({identifier:1,target:document.body,clientX:180,clientY:y,screenX:180,screenY:y,pageX:180,pageY:y});
+      const send=(type,y)=>{const touch=makeTouch(y);document.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[touch],changedTouches:[touch],bubbles:true,cancelable:true}));};
+      send("touchstart",720);send("touchmove",640);send("touchmove",560);send("touchmove",480);
+    });
+    await page.waitForURL("**/terms/",{timeout:8000});
+    await page.waitForFunction(()=>document.documentElement.dataset.journeyArrival==="true");
+    assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms","The pull gesture opens the next document");
+    await page.close();
+  }
+
+  // A completed journey arrival skips the direct-entry policy gate on registration.
+  {
+    const page=await openPage({viewport:{width:390,height:844},hasTouch:true});
+    await page.addInitScript(()=>sessionStorage.setItem("southstabr.page-journey.v1",JSON.stringify({from:"/privacy",to:"/register",at:Date.now()})));
+    await page.goto(origin + "/register/");
+    await waitForLanguage(page);
+    assert.equal(await page.locator("#register-policy-gate").isVisible(),false,"A journey arrival does not show the direct-entry gate");
+    await page.locator("#register-form").waitFor({state:"visible"});
     await page.close();
   }
 
