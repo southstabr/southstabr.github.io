@@ -3,7 +3,7 @@
 .home-page .preview-window[data-content-mode="compact"] .preview-tabs {
   grid-template-columns:repeat(2,minmax(0,1fr));
 }
-.home-page .preview-window[data-content-mode="compact"] [data-content-priority="secondary"] {
+.home-page .preview-window[data-content-mode="compact"] [data-content-priority="secondary"]:not(.preview-tab) {
   display:none;
 }
 .home-page .preview-window[data-content-mode="compact"] .preview-tab {
@@ -62,7 +62,7 @@
    state so keyboard and assistive-technology navigation match what is shown. */
 @container southstar-preview (max-width:440px) {
   .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  [data-content-priority="secondary"] { display:none; }
+  [data-content-priority="secondary"]:not(.preview-tab) { display:none; }
   .preview-tab { min-height:42px; padding-inline:12px; font-size:12px; }
   .preview-intro { margin-top:18px; margin-bottom:16px; }
   .preview-panel-heading { margin-bottom:12px; }
@@ -93,7 +93,6 @@
 }
 @supports not (container-type:inline-size) {
   @media(max-width:560px) {
-    .home-page .preview-tab[data-content-priority="secondary"],
     .home-page .tile-art[data-content-priority="secondary"],
     .home-page .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .home-page .product-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
