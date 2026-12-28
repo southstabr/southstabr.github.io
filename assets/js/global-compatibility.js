@@ -55,14 +55,26 @@ function updateAdaptiveProfile() {
   const availableWidth = Math.max(1, Math.min(screenWidth, Math.round(screen?.availWidth || screenWidth)));
   const availableHeight = Math.max(1, Math.min(screenHeight, Math.round(screen?.availHeight || screenHeight)));
   const shortEdge = Math.min(screenWidth, screenHeight);
+  const longEdge = Math.max(screenWidth, screenHeight);
+  const screenAspectRatio = longEdge / Math.max(1, shortEdge);
   const touchPoints = Number(navigator.maxTouchPoints || 0);
   const touch = Boolean(coarsePointerQuery?.matches || touchPoints > 0);
   const userAgent = String(navigator.userAgent || "");
   const phoneUserAgent = /iPhone|iPod|Android.*Mobile|Mobile/i.test(userAgent) && !/iPad/i.test(userAgent);
-  const handheld = phoneUserAgent || (touch && shortEdge < 600);
-  const tabletPlatform = /iPad|Tablet|Android(?!.*Mobile)/i.test(userAgent) ||
+  const pixelRatio = Math.max(1, Number(window.devicePixelRatio) || 1);
+  // Android desktop-site mode replaces the mobile User-Agent and commonly
+  // expands the layout viewport to 980 CSS pixels. Use touch capability and
+  // the physical screen's tall aspect ratio as independent phone evidence.
+  // The density-adjusted check also covers browsers exposing screen dimensions
+  // in device pixels instead of CSS pixels.
+  const phoneGeometry = touch && screenAspectRatio >= 1.65 &&
+    (shortEdge <= 900 || shortEdge / pixelRatio <= 600);
+  const handheld = phoneUserAgent || (touch && shortEdge < 600) || phoneGeometry;
+  const tabletPlatform = !handheld && (
+    /iPad|Tablet|Android(?!.*Mobile)/i.test(userAgent) ||
     (navigator.platform === "MacIntel" && touchPoints > 1) ||
-    (touch && shortEdge <= 900 && shortEdge >= 600);
+    (touch && shortEdge <= 1100 && shortEdge >= 600)
+  );
 
   // Physical orientation wins over the enlarged desktop layout viewport.
   const physicalLandscape = screenWidth > screenHeight;
@@ -113,7 +125,8 @@ function updateAdaptiveProfile() {
   root.style.setProperty("--adaptive-screen-height", availableHeight + "px");
   root.style.setProperty("--adaptive-ui-scale", uiScale.toFixed(4));
   root.style.setProperty("--adaptive-body-width", bodyWidth.toFixed(2) + "px");
-  const handheldTitleSize = Math.min(59, Math.max(42, availableWidth * 0.111));
+  const handheldTitleWidth = desktopRequested ? Math.min(availableWidth, layoutWidth / uiScale) : availableWidth;
+  const handheldTitleSize = Math.min(59, Math.max(42, handheldTitleWidth * 0.111));
   const handheldPreviewTitleSize = Math.min(20, Math.max(18, availableWidth * 0.0513));
   root.style.setProperty("--adaptive-handheld-title-size", handheldTitleSize.toFixed(2) + "px");
   root.style.setProperty("--adaptive-handheld-preview-title-size", handheldPreviewTitleSize.toFixed(2) + "px");
