@@ -211,6 +211,9 @@ export function createCentralizer({
       }
     }
 
+    const footer = page.querySelector(".site-footer");
+    if (footer) footer.dataset.copyrightState = active.has("B1") ? "visible" : "hidden";
+
     page.dataset.centralizerActive = selection.activeIds.join(" ");
     page.dataset.centralizerReady = "true";
     page.dataset.centralizerState = "ready";
