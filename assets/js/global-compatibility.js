@@ -1,4 +1,4 @@
-import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-language-shift-v16-core";
+import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-language-shift-v17-black";
 import { coreRequest } from "./shared/core-api.js";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v19-core";
