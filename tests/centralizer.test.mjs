@@ -220,18 +220,18 @@ test("the footer copyright is selected from measured content, translated links a
     cost: { width: 164, height: 24, spacing: { inline: 12, block: 0 } },
     when: context =>
       context.footerWidth >=
-      context.footerLinksWidth + context.footerCopyWidth + context.footerInlineGap
+      context.footerLinksWidth + context.footerCopyWidth + context.footerInlineGap + 20
   }];
   const noRoom = selectExtensions(groups, extensions, {
     footerWidth: 340, footerHeight: 76,
     footerLinksWidth: 215, footerCopyWidth: 110, footerInlineGap: 18
   });
   const enoughRoom = selectExtensions(groups, extensions, {
-    footerWidth: 360, footerHeight: 76,
+    footerWidth: 380, footerHeight: 76,
     footerLinksWidth: 215, footerCopyWidth: 110, footerInlineGap: 18
   });
   const translatedLinksNeedMoreRoom = selectExtensions(groups, extensions, {
-    footerWidth: 360, footerHeight: 76,
+    footerWidth: 380, footerHeight: 76,
     footerLinksWidth: 250, footerCopyWidth: 110, footerInlineGap: 18
   });
   assert.deepEqual(noRoom.groupSelections.B, []);
