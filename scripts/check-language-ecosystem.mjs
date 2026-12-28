@@ -18,7 +18,7 @@ function isTranslatable(value) {
   return value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value);
 }
 
-const financeSource = await readFile("finance/src/app/localization.js", "utf8");
+const financeSource = await readFile("moneta/src/app/localization.js", "utf8");
 const mapStart = financeSource.indexOf("const ALL_UI_TRANSLATIONS = Object.freeze({");
 if (mapStart < 0) throw new Error("Could not find Finance's canonical English interface catalogue.");
 const mapEnd = financeSource.indexOf("\n});", mapStart);
@@ -29,7 +29,7 @@ for (const match of financeMapSource.matchAll(/^\s*"((?:\\.|[^"\\])*)"\s*:\s*"((
   const value = normalise(unquote(match[2]));
   if (isTranslatable(value)) englishStrings.add(value);
 }
-const spanishFinance = SOUTHSTAR_LANGUAGE_CATALOGS.finance?.["es-AR"] ?? {};
+const spanishFinance = SOUTHSTAR_LANGUAGE_CATALOGS.moneta?.["es-AR"] ?? {};
 const missingFinance = [...englishStrings].filter(value => typeof spanishFinance[value] !== "string");
 if (missingFinance.length) failures.push({
   product: "Finance",
