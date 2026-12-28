@@ -4,7 +4,7 @@ import { SOUTHSTAR_LANGUAGE_CATALOGS } from "../assets/js/shared/language-catalo
 
 const failures = [];
 const ignored = new Set([
-  "MONETA", "DICTIONARY", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
+  "Finance", "DICTIONARY", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
   "R$", "CA$", "Pix", "PIX", "InfinitePay", "ID", "JSON", "CSV",
   "PDF", "HTML", "CSS", "JavaScript", "TypeScript", "UUID", "URL"
 ]);
@@ -18,24 +18,24 @@ function isTranslatable(value) {
   return value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value);
 }
 
-const monetaSource = await readFile("moneta/src/app/localization.js", "utf8");
-const mapStart = monetaSource.indexOf("const ALL_UI_TRANSLATIONS = Object.freeze({");
-if (mapStart < 0) throw new Error("Could not find MONETA's canonical English interface catalogue.");
-const mapEnd = monetaSource.indexOf("\n});", mapStart);
-if (mapEnd < 0) throw new Error("Could not find the end of MONETA's canonical interface catalogue.");
-const monetaMapSource = monetaSource.slice(mapStart, mapEnd);
+const financeSource = await readFile("finance/src/app/localization.js", "utf8");
+const mapStart = financeSource.indexOf("const ALL_UI_TRANSLATIONS = Object.freeze({");
+if (mapStart < 0) throw new Error("Could not find Finance's canonical English interface catalogue.");
+const mapEnd = financeSource.indexOf("\n});", mapStart);
+if (mapEnd < 0) throw new Error("Could not find the end of Finance's canonical interface catalogue.");
+const financeMapSource = financeSource.slice(mapStart, mapEnd);
 const englishStrings = new Set();
-for (const match of monetaMapSource.matchAll(/^\s*"((?:\\.|[^"\\])*)"\s*:\s*"((?:\\.|[^"\\])*)",?\s*$/gm)) {
+for (const match of financeMapSource.matchAll(/^\s*"((?:\\.|[^"\\])*)"\s*:\s*"((?:\\.|[^"\\])*)",?\s*$/gm)) {
   const value = normalise(unquote(match[2]));
   if (isTranslatable(value)) englishStrings.add(value);
 }
-const spanishMoneta = SOUTHSTAR_LANGUAGE_CATALOGS.moneta?.["es-AR"] ?? {};
-const missingMoneta = [...englishStrings].filter(value => typeof spanishMoneta[value] !== "string");
-if (missingMoneta.length) failures.push({
-  product: "MONETA",
+const spanishFinance = SOUTHSTAR_LANGUAGE_CATALOGS.finance?.["es-AR"] ?? {};
+const missingFinance = [...englishStrings].filter(value => typeof spanishFinance[value] !== "string");
+if (missingFinance.length) failures.push({
+  product: "Finance",
   total: englishStrings.size,
-  missing: missingMoneta.length,
-  examples: missingMoneta.slice(0, 160)
+  missing: missingFinance.length,
+  examples: missingFinance.slice(0, 160)
 });
 
 async function listFiles(directory) {
@@ -113,7 +113,7 @@ if (missingDictionary.length) failures.push({
 
 const status = {
   supportedLocales: Object.keys(SOUTHSTAR_LANGUAGE_CATALOGS.hub ?? {}),
-  moneta: { total: englishStrings.size, translated: englishStrings.size - missingMoneta.length, missing: missingMoneta.length },
+  finance: { total: englishStrings.size, translated: englishStrings.size - missingFinance.length, missing: missingFinance.length },
   personalDictionary: { scannedFiles: dictionaryFiles.length, total: dictionaryUiStrings.size, translated: dictionaryUiStrings.size - missingDictionary.length, missing: missingDictionary.length }
 };
 console.log(JSON.stringify(status, null, 2));
