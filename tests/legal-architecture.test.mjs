@@ -34,6 +34,10 @@ test("legal Centralizer measures the environment and selects optional extensions
   assert.match(engine, /createRegistry/);
   assert.match(engine, /selectExtensions/);
   assert.match(engine, /createPresentationObserver/);
+  assert.match(engine, /createLegalExtensionDefinitions/);
+  const catalogue = await read("assets/js/centralizer/legal-catalogue.mjs");
+  assert.match(catalogue, /viewportRatio/);
+  assert.match(catalogue, /interactionMode/);
   for (const signal of ["width","height","viewportRatio","deviceClass","orientation","interactionMode","theme","language"]) {
     assert.ok(engine.includes(signal), "Centralizer must consider " + signal);
   }
