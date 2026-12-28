@@ -234,15 +234,15 @@ async function mapDirectorySession(token,userId,expiresAt,sessionId) {
     [digest(token),userId,shardId,expiresAt,sessionId]
   );
 }
-async function commitDirectoryRegistration(userId,username,payment) {
+async function commitDirectoryRegistration(userId,username,payment,accountStatus='pending') {
   const shardId=currentShardId();
   const normalized=String(username||"").trim().toLowerCase();
   const client=await directoryPool.connect();
   try{
     await client.query("BEGIN");
     await client.query(
-      "INSERT INTO public.account_directory(user_id,username_normalized,shard_id,account_status) VALUES($1,$2,$3,'pending') ON CONFLICT(user_id) DO UPDATE SET username_normalized=EXCLUDED.username_normalized,shard_id=EXCLUDED.shard_id,account_status='pending',updated_at=NOW()",
-      [userId,normalized,shardId]
+      "INSERT INTO public.account_directory(user_id,username_normalized,shard_id,account_status) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET username_normalized=EXCLUDED.username_normalized,shard_id=EXCLUDED.shard_id,account_status=EXCLUDED.account_status,updated_at=NOW()",
+      [userId,normalized,shardId,accountStatus]
     );
     const contextReservation=accountContext.getStore()?.reservationId;
     if(contextReservation){
@@ -281,6 +281,15 @@ async function commitDirectoryPayment(userId,payment) {
 }
 async function markDirectoryAccountActive(userId) {
   await directoryPool.query("UPDATE public.account_directory SET account_status='active',updated_at=NOW() WHERE user_id=$1",[userId]);
+}
+async function commitDirectoryInvitation(tokenHash,ownerUserId,expiresAt) {
+  await directoryPool.query(
+    "INSERT INTO public.invitation_directory(token_hash,owner_user_id,shard_id,expires_at) VALUES($1,$2,$3,$4) ON CONFLICT(token_hash) DO UPDATE SET owner_user_id=EXCLUDED.owner_user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,revoked_at=NULL",
+    [tokenHash,ownerUserId,currentShardId(),expiresAt]
+  );
+}
+async function revokeDirectoryInvitation(tokenHash) {
+  if(tokenHash)await directoryPool.query("UPDATE public.invitation_directory SET revoked_at=NOW() WHERE token_hash=$1",[tokenHash]);
 }
 
 async function identity(req) {
@@ -901,17 +910,19 @@ async function plans(origin) {
 const createCheckout = createRegistrationHandler({
   pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
   buildInfinitePayCheckoutPayload,SITE_RETURN_URL,AUDIT_SQL,INFINITEPAY_API,
-  createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE
+  createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE,
+  commitDirectoryRegistration
 });
 
 const createRenewalCheckout = createRenewalHandler({
   pool,bodyOf,json,identity,randomUUID,buildInfinitePayCheckoutPayload,
-  RENEWAL_RETURN_URL,AUDIT_SQL,INFINITEPAY_API
+  RENEWAL_RETURN_URL,AUDIT_SQL,INFINITEPAY_API,
+  commitDirectoryPayment
 });
 
 const {verifyPayment,infinitePayWebhook} = createPaymentHandlers({
   pool,bodyOf,json,INFINITEPAY_API,getSessionForRequest,extendSession,
-  SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL
+  SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL,onPaymentConfirmed:markDirectoryAccountActive
 });
 const currentPayment = createPaymentStatusHandler({
   pool,getSessionForRequest,extendSession,buildSessionCookie,SESSION_MAX_AGE,json
