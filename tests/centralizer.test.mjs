@@ -355,7 +355,7 @@ test("the public homepage product introduction uses Finance and Finanças rather
     "utf8"
   );
   const homeIntroduction = catalogue
-    .split("\\n")
+    .split("\n")
     .find(line => line.includes("SOUTHSTABR brings together separate products"));
   assert.ok(homeIntroduction);
   assert.ok(homeIntroduction.includes("Finance, Learning and Games"));
