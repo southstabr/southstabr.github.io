@@ -346,7 +346,7 @@ jobs:
                   : /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=southstar-black-theme-v20["']/.test(html);
                 const globalRuntimeFound = productRoute
                   ? html.includes('/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22')
-                  : html.includes('/assets/js/global-compatibility.js?v=southstabr-core-client-v27');
+                  : html.includes('/assets/js/global-compatibility.js?v=southstabr-core-client-v28');
                 const sharedAssetsFound = globalCssFound && globalRuntimeFound;
                 const legalAssetsFound = !legalRoute || (legalCssFound && editorialCssFound);
                 const pageAssetsFound = sharedAssetsFound && legalAssetsFound;
@@ -387,7 +387,7 @@ jobs:
             ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v17-black"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
             ["/assets/js/shared/language-catalogs.js", "Privacy Notice."],
-            ["/assets/js/global-compatibility.js", "language-catalogs.js?v=southstar-catalogues-v20-core"],
+            ["/assets/js/global-compatibility.js", "language-catalogs.js?v=southstar-catalogues-v21-core"],
             ["/assets/css/system/access.css", ".registration-grid"],
             ["/assets/css/system/responsive.css", "data-device-class"],
             ["/assets/js/register/main.js", "startRegistrationPage"],
