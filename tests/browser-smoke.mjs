@@ -770,7 +770,7 @@ try {
     assert.equal(await page.locator("#signin-username").getAttribute("placeholder"), null);
     assert.equal(await page.locator("#signin-password").getAttribute("placeholder"), null);
     await page.locator(".account-create-button").click();
-    await page.waitForURL("**/register/");
+    await page.waitForURL("**/register/",{waitUntil:"commit"});
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     assert.deepEqual(page.preferenceCalls,[],"Registration stores its theme and language locally");
@@ -1229,7 +1229,7 @@ try {
     });
     assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.account.preference-owner.v1")),"browser-smoke-user","The dashboard binds preference mirrors to the signed-in account");
     await page.locator("#signout-button").click();
-    await page.waitForURL("**/");
+    await page.waitForURL("**/",{waitUntil:"commit"});
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(new URL(page.url()).pathname, "/");
@@ -1358,7 +1358,7 @@ try {
     await page.goto(origin + "/renewal/");
     await page.locator("#renewal-username").filter({ hasText: "BROWSER-SMOKE" }).waitFor();
     await page.locator("#signout-button").click();
-    await page.waitForURL("**/");
+    await page.waitForURL("**/",{waitUntil:"commit"});
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     assert.equal(new URL(page.url()).pathname, "/");
     await page.close();
@@ -1382,13 +1382,13 @@ try {
     assert.equal(new URL(page.url()).pathname,"/","A brief accidental pull must not navigate");
     const earlyProgress=Number(await page.locator(".journey-indicator").getAttribute("aria-valuenow"));
     assert.ok(earlyProgress>0&&earlyProgress<40,"The indicator advances gradually during the six-second hold");
-    await page.waitForURL("**/terms/",{timeout:8000});
+    await page.waitForURL("**/terms/",{timeout:8000},{waitUntil:"commit"});
     await page.waitForFunction(()=>document.documentElement.dataset.journeyArrival==="true");
     assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms","The pull gesture opens the next document");
 
     // Browser Back and Forward must recover a document kept in the back-forward cache.
     await page.goBack();
-    await page.waitForURL("**/",{timeout:8000});
+    await page.waitForURL("**/",{timeout:8000},{waitUntil:"commit"});
     await page.waitForFunction(()=>getComputedStyle(document.querySelector(".home-page>main")).animationName==="journey-content-restore",null,{timeout:4000});
     await page.waitForFunction(()=> {
       const main=document.querySelector(".home-page>main");
@@ -1396,7 +1396,7 @@ try {
     },null,{timeout:5000});
     assert.equal(await page.locator(".home-page>main").isVisible(),true,"Back restores the homepage interface instead of a blank theme-coloured page");
     await page.goForward();
-    await page.waitForURL("**/terms/",{timeout:8000});
+    await page.waitForURL("**/terms/",{timeout:8000},{waitUntil:"commit"});
     await page.waitForFunction(()=>getComputedStyle(document.querySelector(".legal-page>main")).animationName==="journey-content-restore",null,{timeout:4000});
     await page.waitForFunction(()=> {
       const main=document.querySelector(".legal-page>main");
