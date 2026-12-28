@@ -28,8 +28,10 @@ export function normaliseGroupDefinition(id, options = {}) {
   if (typeof id !== "string" || !GROUP_ID.test(id)) {
     throw new TypeError("A group identifier must be one uppercase letter from A to Z.");
   }
-  const weights = { ...DEFAULT_SCORING_WEIGHTS, ...(options.weights || {}) };
-  const weightTotal = Object.values(weights).reduce((sum, value) => sum + Math.max(0, finite(value)), 0) || 1;
+  const weights = Object.fromEntries(Object.entries(DEFAULT_SCORING_WEIGHTS).map(([key, fallback]) => [
+    key, Math.max(0, finite(options.weights?.[key], fallback))
+  ]));
+  const weightTotal = Object.values(weights).reduce((sum, value) => sum + value, 0) || 1;
   for (const key of Object.keys(weights)) weights[key] = Math.max(0, finite(weights[key])) / weightTotal;
   return {
     id,
@@ -145,8 +147,10 @@ export function explainExtension(extension, context = {}, weights = {}) {
   const composition = 100 * (1 - (
     widthDeficit * 0.30 + heightDeficit * 0.45 + areaDeficit * 0.25
   ));
-  const configuredWeights = { ...DEFAULT_SCORING_WEIGHTS, ...(weights || {}), ...(extension?.weights || {}) };
-  const totalWeight = Object.values(configuredWeights).reduce((sum, value) => sum + Math.max(0, finite(value)), 0) || 1;
+  const configuredWeights = Object.fromEntries(Object.entries(DEFAULT_SCORING_WEIGHTS).map(([key, fallback]) => [
+    key, Math.max(0, finite(extension?.weights?.[key], finite(weights?.[key], fallback)))
+  ]));
+  const totalWeight = Object.values(configuredWeights).reduce((sum, value) => sum + value, 0) || 1;
   const normalised = Object.fromEntries(Object.entries(configuredWeights).map(([key, value]) => [
     key, Math.max(0, finite(value)) / totalWeight
   ]));
