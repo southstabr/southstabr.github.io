@@ -223,30 +223,45 @@ async function createFinanceToken(req,origin) {
   if(!await userHasProductEntitlement(user.id,"FINANCE")) {
     return json({error:"product_access_required",message:"Your current membership does not include Finance."},403,origin,sessionHeaders);
   }
-  const secret=process.env.FINANCE_AUTH_TOKEN_SECRET;
-  if(typeof secret!=="string"||Buffer.byteLength(secret)<32) {
-    return json({error:"finance_auth_unavailable",message:"Finance secure access is temporarily unavailable."},503,origin,sessionHeaders);
-  }
-  const now=Math.floor(Date.now()/1000);
-  const header=encodeJwtPart({alg:"HS256",typ:"JWT"});
-  const claims=encodeJwtPart({
-    iss:"southstabr-hub",
-    aud:"southstabr-finance",
-    sub:user.id,
-    scope:"finance:readwrite",
-    iat:now,
-    exp:now+300,
-    jti:randomUUID()
-  });
-  const input=header+"."+claims;
-  const signature=createHmac("sha256",secret).update(input).digest("base64url");
+  if(!user.session_id)return json({error:"finance_auth_unavailable"},503,origin,sessionHeaders);
+  const token=randomBytes(32).toString("base64url");
+  const expiresAt=new Date(Date.now()+5*60*1000);
+  await pool.query(
+    "DELETE FROM public.finance_access_tokens WHERE expires_at<NOW()-INTERVAL '1 day'"
+  );
+  await pool.query(
+    "INSERT INTO public.finance_access_tokens(token_hash,user_id,session_id,scope,expires_at) VALUES($1,$2,$3,'finance:readwrite',$4)",
+    [digest(token),user.id,user.session_id,expiresAt]
+  );
   return json({
-    token:input+"."+signature,
+    token,
     tokenType:"Bearer",
-    expiresAt:new Date((now+300)*1000).toISOString(),
+    expiresAt:expiresAt.toISOString(),
     userId:user.id,
     scope:"finance:readwrite"
   },200,origin,sessionHeaders);
+}
+
+async function verifyFinanceToken(req,origin) {
+  const token=bearer(req);
+  if(!token)return json({authenticated:false,error:"unauthorized"},401,origin);
+  const result=await pool.query(
+    "SELECT u.id AS user_id,f.id AS token_id,f.expires_at FROM public.finance_access_tokens f JOIN public.sessions s ON s.id=f.session_id AND s.user_id=f.user_id JOIN public.users u ON u.id=f.user_id WHERE f.token_hash=$1 AND f.scope='finance:readwrite' AND f.expires_at>NOW() AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
+    [digest(token),SESSION_ABSOLUTE_DAYS]
+  );
+  const row=result.rows[0];
+  if(!row)return json({authenticated:false,error:"unauthorized"},401,origin);
+  if(!await userHasProductEntitlement(row.user_id,"FINANCE")) {
+    await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1",[row.token_id]);
+    return json({authenticated:false,error:"product_access_required"},403,origin);
+  }
+  await pool.query("UPDATE public.finance_access_tokens SET last_used_at=NOW() WHERE id=$1",[row.token_id]);
+  return json({
+    authenticated:true,
+    userId:row.user_id,
+    scope:"finance:readwrite",
+    expiresAt:row.expires_at
+  },200,origin);
 }
 
 async function readContentDocument(req, origin, productCode) {
@@ -835,8 +850,13 @@ async function trackAccess(req, origin) {
 }
 async function logout(req, origin) {
   const token = sessionToken(req);
-  if (token)
-    await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL",[digest(token)]);
+  if (token) {
+    const session=await pool.query("SELECT id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL",[digest(token)]);
+    if(session.rowCount){
+      await pool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1",[session.rows[0].id]);
+      await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND revoked_at IS NULL",[session.rows[0].id]);
+    }
+  }
   return json({ok:true},200,origin,{"Set-Cookie":clearSessionCookie()});
 }
 export default {
@@ -879,6 +899,7 @@ export default {
         },ok?200:503,origin);
       }
       if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
+      if (req.method==="POST" && path==="/finance/token/verify") return await verifyFinanceToken(req,origin);
       if (req.method==="DELETE" && path==="/content/moneta") return await deleteContentDocument(req,origin,"MONETA");
       if (req.method==="GET" && path==="/content/moneta") return await readContentDocument(req,origin,"MONETA");
       if (req.method==="PUT" && path==="/content/moneta") return await writeContentDocument(req,origin,"MONETA");
