@@ -315,7 +315,7 @@ jobs:
             ["/account/", "payment-pending"],
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
-            ["/dashboard/", "moneta-card"],
+            ["/dashboard/", "finance-card"],
             ["/moneta/", "MONETA · Personal finance"],
             ["/dictionary/", "Personal Dictionary"],
             ["/privacy/", 'data-publication-revision="legal-20261228-r2"'],
