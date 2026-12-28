@@ -1120,10 +1120,10 @@ try {
   }
 
 
-  // Legal documents expose the shared language preference in their own navigation.
+  // Legal documents expose the shared language and theme controls in their compact header.
   for (const [path, expectedHeading, expectedTitle] of [
-    ["/terms/","Termos de Serviço.","Termos de Serviço | SOUTHSTABR"],
-    ["/privacy/","Aviso de Privacidade.","Aviso de Privacidade | SOUTHSTABR"]
+    ["/terms/","Termos de Serviço.","Termos de Serviço | Southstabr"],
+    ["/privacy/","Aviso de Privacidade.","Aviso de Privacidade | Southstabr"]
   ]) {
     const page = await openPage();
     const browserErrors = [];
@@ -1149,9 +1149,9 @@ try {
     });
     assert.equal(headerBounds.right>=headerBounds.innerRight-8,true,"Legal preference controls remain at the top-right edge inside the header padding");
     assert.equal(await page.locator(".legal-sidebar").count(),0,"Legal pages do not render the retired contents rail");
-    assert.equal(await page.locator(".legal-index").count(),1,"Legal documents include an in-page reading guide");
+    assert.equal(await page.locator(".legal-index").count(),0,"Legal documents do not render the removed reading guide");
     assert.equal(await page.locator(".legal-content").getAttribute("aria-label"),path==="/terms/"?"Terms of Service":"Privacy notice","The legal content has a valid accessible label");
-    assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"grid","Wide legal documents use the adaptive reading layout");
+    assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Legal documents keep a single editorial reading column");
     assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?12:14),true,"Legal sections are grouped as a structured document");
     
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
@@ -1159,7 +1159,7 @@ try {
     const secondaryColor=await page.locator(".legal-content p").first().evaluate(element=>getComputedStyle(element).color);
     const secondaryChannels=secondaryColor.match(/\d+/g)?.map(Number)||[];
     assert.equal(
-      secondaryChannels.length===3&&secondaryChannels.every((value,index)=>Math.abs(value-[193,204,195][index])<=1),
+      secondaryChannels.length===3&&secondaryChannels.every((value,index)=>Math.abs(value-[181,190,183][index])<=1),
       true,
       "Legal secondary text is light enough in dark mode"
     );
@@ -1172,8 +1172,8 @@ try {
     await page.waitForFunction(expected => document.title === expected, expectedTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
     const sourceLead = path === "/terms/"
-      ? "A practical agreement explaining account creation, product status, membership access, checkout, content, restrictions and the rights that remain protected under Brazilian law. Read it before registering or paying."
-      : "A plain-language account of the personal data used by SOUTHSTABR, the providers involved, the controls available to you and the items the operator has not yet completed.";
+      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Review the agreement before creating an account or purchasing a plan."
+      : "A practical account of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law.";
     assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy follows the selected locale");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
@@ -1186,9 +1186,9 @@ try {
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
     assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
-    await page.waitForFunction(() => !document.querySelector('link[data-legal-extension="wide-reading"]'));
+    await page.waitForFunction(() => !document.querySelector('link[data-legal-extension="A1"]'));
     assert.equal(await page.locator(".legal-sidebar").count(),0,"Mobile legal pages do not render the retired contents rail");
-    assert.equal(await page.locator(".legal-index").count(),1,"The reading guide remains available on mobile");
+    assert.equal(await page.locator(".legal-index").count(),0,"The removed reading guide is not replaced on mobile");
     assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Mobile legal documents keep the single-column layout");
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Mobile legal document has no horizontal overflow");
     assert.deepEqual(browserErrors, [], path + " produced first-party browser errors: " + browserErrors.join(" | "));
@@ -1202,7 +1202,7 @@ try {
     assert.deepEqual(page.preferenceCalls,[],"Renewal never reads or writes account theme and language preferences");
     await page.close();
   }
-  // Independent products must not inherit the HUB preference controls at their own root URL.
+  // Independent products must not inherit Southstabr Core preference controls at their own root URL.
   for (const productName of ["MONETA","Personal Dictionary"]) {
     const page=await openPage();
     await page.addInitScript(name=>{
@@ -1214,7 +1214,7 @@ try {
     },productName);
     await page.goto(origin + "/");
     await waitForLanguage(page);
-    assert.equal(await page.locator(".language-switcher-host").count(),0,productName+" does not expose HUB-level theme or language controls");
+    assert.equal(await page.locator(".language-switcher-host").count(),0,productName+" does not expose Core-level theme or language controls");
     assert.deepEqual(page.preferenceCalls,[],productName+" does not access account-level preference endpoints");
     await page.close();
   }
@@ -1308,7 +1308,7 @@ try {
     assert.equal(
       page.identityCalls.filter(call=>call.method==="GET").length,
       1,
-      "The dashboard loads account identity and both preferences through one coalesced HUB profile read"
+      "The dashboard loads account identity and both preferences through one coalesced Core profile read"
     );
     for (const width of [1440, 1280, 1152, 1024, 960, 768, 430, 390, 360, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
@@ -1569,7 +1569,7 @@ try {
     assert.equal(await page.locator("#continue-to-account").isEnabled(),true,"Returning to Essential restores the confirmation action");
     await page.emulateMedia({reducedMotion:"no-preference"});
 
-    // Verify the explicit confirmation step and the real selected plan ID sent to the HUB.
+    // Verify the explicit confirmation step and the real selected plan ID sent to Southstabr Core.
     await page.locator("#continue-to-account").click();
     await page.waitForFunction(()=>!document.querySelector("#registration-account-step").hidden);
     assert.equal(await page.locator("#registration-plans-step").isHidden(),true);
@@ -1802,7 +1802,7 @@ try {
     await register.close();
   }
 
-  console.log("SOUTHSTABR browser smoke tests passed: route guard, legal language controls and translation, contextual plan details, mobile/tablet profiles, sign-out, and responsive layouts.");
+  console.log("Southstabr browser smoke tests passed: route guard, legal language controls and translation, contextual plan details, mobile/tablet profiles, sign-out, and responsive layouts.");
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
