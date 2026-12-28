@@ -19,6 +19,9 @@ test("registration displays five plans and blocks the four unavailable choices",
   assert.match(registrationSource, /PUBLIC_PLAN_CODES\.some\(code => !uniqueCodes\.has\(code\)\)/);
   assert.match(registrationSource, /selectedIndex = loadedPlans\.findIndex\(plan => plan\.code === "essential-monthly"\)/);
   assert.match(registrationSource, /plan\.is_purchasable/);
+  assert.match(registrationSource, /plan\.code !== "essential-monthly"/);
+  assert.match(renewalSource, /plan\.is_purchasable/);
+  assert.match(renewalSource, /plan\.code !== "essential-monthly"/);
   assert.match(registrationSource, /NOT AVAILABLE YET/);
   assert.match(registrationSource, /continueButton\.disabled = isTransitioning \|\| !selectedPlan \|\| selectedPlan\.is_purchasable !== true/);
   assert.doesNotMatch(registrationSource, /family-ultimate-monthly/);
