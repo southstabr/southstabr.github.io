@@ -373,6 +373,42 @@ export function createCentralizer({
     applySelection(selection, context);
   }
 
+  function restoreEssentialContent(error) {
+    const preview = page.querySelector(".preview-wrap");
+    const directory = page.querySelector(".home-products");
+    if (preview) preview.hidden = true;
+    if (directory) {
+      directory.hidden = false;
+      directory.dataset.contentMode = "compact";
+      delete directory.dataset.extensionActive;
+    }
+
+    page.dataset.productShowcase = "directory";
+    page.dataset.centralizerFallback = "evaluation-error";
+    page.dataset.centralizerState = "fallback";
+    page.dataset.centralizerReady = "true";
+    page.dataset.adaptiveContentReady = "true";
+    page.dataset.centralizerActive = "";
+    page.style.setProperty("--home-desktop-expansion", "1");
+    currentSelection = { activeIds: [], groupSelections: {}, diagnostics: {} };
+    currentDiagnostics = {
+      runtime: {
+        state: "essential-fallback",
+        reason: "evaluation-error",
+        message: String(error?.message || error || "Unknown Centralizer error")
+      }
+    };
+
+    if (auditMode) windowRef.console?.error?.("SOUTHSTABR Centralizer restored Essential content after an evaluation error.", error);
+    try {
+      page.dispatchEvent(new windowRef.CustomEvent("southstar:centralizerchange", {
+        detail: { activeExtensions: [], groups: {}, scores: currentDiagnostics, context: currentContext }
+      }));
+    } catch {
+      // The static Essential directory remains available even if event delivery fails.
+    }
+  }
+
   function schedule() {
     if (!running || scheduled) return;
     scheduled = true;
@@ -381,7 +417,7 @@ export function createCentralizer({
       (callback => windowRef.setTimeout(callback, 16));
     animationFrame = requestFrame(() => {
       scheduled = false;
-      void evaluate();
+      void evaluate().catch(error => restoreEssentialContent(error));
     });
   }
 
