@@ -1325,10 +1325,16 @@ try {
     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
     await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
     await page.evaluate(()=>{
-      const makeTouch=y=>new Touch({identifier:1,target:document.body,clientX:180,clientY:y,screenX:180,screenY:y,pageX:180,pageY:y});
-      const send=(type,y)=>{const touch=makeTouch(y);document.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[touch],changedTouches:[touch],bubbles:true,cancelable:true}));};
-      send("touchstart",720);send("touchmove",640);send("touchmove",560);send("touchmove",480);
+      const target=document.querySelector(".site-footer .footer-link");
+      const makeTouch=y=>new Touch({identifier:1,target,clientX:180,clientY:y,screenX:180,screenY:y,pageX:180,pageY:y});
+      const send=(type,y)=>{const touch=makeTouch(y);target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[touch],changedTouches:[touch],bubbles:true,cancelable:true}));};
+      send("touchstart",720);send("touchmove",700);
     });
+    await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.classList.contains("is-visible"));
+    await page.waitForTimeout(1200);
+    assert.equal(new URL(page.url()).pathname,"/","A brief accidental pull must not navigate");
+    const earlyProgress=Number(await page.locator(".journey-indicator").getAttribute("aria-valuenow"));
+    assert.ok(earlyProgress>0&&earlyProgress<40,"The indicator advances gradually during the six-second hold");
     await page.waitForURL("**/terms/",{timeout:8000});
     await page.waitForFunction(()=>document.documentElement.dataset.journeyArrival==="true");
     assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms","The pull gesture opens the next document");
