@@ -33,13 +33,14 @@ export function writeSharedPreferences(patch={},documentRef=globalThis.document,
   if(!documentRef||!compatibleHost(locationRef)||locationRef?.protocol!=="https:")return false;
   const current=readSharedPreferences(documentRef,locationRef)||{};
   const language=LANGUAGES.has(patch.language)?patch.language:current.language||null;
-  const theme=THEMES.has(patch.theme)?patch.theme:current.theme||null;
+  const clearTheme=patch.clearTheme===true;
+  const theme=clearTheme?null:(THEMES.has(patch.theme)?patch.theme:current.theme||null);
   const next={
     v:1,
     language,
     theme,
     languageSource:normaliseSource(patch.languageSource,LANGUAGE_SOURCES,current.languageSource||"detected"),
-    themeSource:normaliseSource(patch.themeSource,THEME_SOURCES,current.themeSource||"default")
+    themeSource:clearTheme?"default":normaliseSource(patch.themeSource,THEME_SOURCES,current.themeSource||"default")
   };
   try{
     const value=encodeURIComponent(JSON.stringify(next));
