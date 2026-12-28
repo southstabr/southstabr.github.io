@@ -3,7 +3,7 @@ import { PAYMENT_WINDOW_MINUTES, CHECKOUT_ATTEMPT_RETRY_SECONDS, isWithinTenMinu
 export function createRenewalHandler(dependencies) {
   const {
     pool,bodyOf,json,identity,randomUUID,buildInfinitePayCheckoutPayload,
-    RENEWAL_RETURN_URL,AUDIT_SQL,INFINITEPAY_API
+    RENEWAL_RETURN_URL,AUDIT_SQL,INFINITEPAY_API,commitDirectoryPayment
   } = dependencies;
 
   return async function createRenewalCheckout(req,origin) {
@@ -137,6 +137,15 @@ export function createRenewalHandler(dependencies) {
       },500,origin);
     } finally {
       client.release();
+    }
+
+    if(typeof commitDirectoryPayment==="function"){
+      try{
+        await commitDirectoryPayment(user.id,payment);
+      }catch(error){
+        console.error("[hub-api] renewal shard index could not be committed",error.message);
+        return json({error:"payment_routing_unavailable",message:"The renewal order is saved, but its central routing index could not be completed. Retry shortly."},503,origin);
+      }
     }
 
     if (existingCheckout) {
