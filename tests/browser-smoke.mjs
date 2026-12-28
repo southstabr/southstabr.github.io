@@ -1168,9 +1168,11 @@ try {
     await page.locator("#signout-button").click();
     await page.waitForURL("**/");
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    await waitForLanguage(page);
     assert.equal(new URL(page.url()).pathname, "/");
     const cleared=await page.evaluate(()=>({
-      language:localStorage.getItem("southstar.language.preference.v1"),
+      locale:document.documentElement.lang,
+      language:JSON.parse(localStorage.getItem("southstar.language.preference.v1")||"null"),
       legacyLanguage:localStorage.getItem("spantial.interface-language.v1"),
       theme:localStorage.getItem("southstar.theme.preference.v1"),
       themeSource:localStorage.getItem("southstar.theme.preference.source.v1"),
@@ -1179,12 +1181,13 @@ try {
       dictionary:localStorage.getItem("personal-dictionary.library.v2"),
       finance:localStorage.getItem("moneta.profile-index.v2")
     }));
-    assert.equal(cleared.language,null,"Sign-out clears the language mirror");
-    assert.equal(cleared.legacyLanguage,null,"Sign-out clears the legacy language mirror");
-    assert.equal(cleared.theme,null,"Sign-out clears the theme mirror");
-    assert.equal(cleared.themeSource,null,"Sign-out clears the theme source marker");
-    assert.equal(cleared.owner,null,"Sign-out clears the account ownership marker");
-    assert.equal(cleared.reconciliation,null,"Sign-out clears the theme reconciliation marker");
+    assert.equal(cleared.language?.source,"detected","After sign-out only a fresh anonymous language preference remains");
+    assert.equal(cleared.language?.locale,cleared.locale,"The anonymous language mirror matches the current page");
+    assert.equal(cleared.legacyLanguage,cleared.locale,"The legacy compatibility mirror contains only the anonymous language");
+    assert.equal(cleared.theme,"light","The anonymous page returns to its default light theme");
+    assert.equal(cleared.themeSource,"default","The theme is not attributed to the previous account");
+    assert.equal(cleared.owner,null,"Sign-out clears the previous account ownership marker");
+    assert.equal(cleared.reconciliation,null,"Sign-out clears the previous account theme reconciliation marker");
     assert.equal(cleared.dictionary,"preserve-dictionary","Sign-out does not destroy local dictionary content");
     assert.equal(cleared.finance,"preserve-finance","Sign-out does not destroy local financial content");
     await page.close();
