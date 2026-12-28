@@ -283,7 +283,7 @@ try {
     await phone.waitForFunction(() => document.documentElement.dataset.handheldLandscape === "true");
     assert.equal(await phone.locator("#southstar-orientation-gate").isVisible(),true);
     assert.equal(await phone.locator("#southstar-orientation-title").textContent(),"Keep your screen upright");
-    assert.equal(await phone.locator("#app").evaluate(element=>element.inert),true);
+    assert.equal(await phone.locator("main").first().evaluate(element=>element.inert),true);
     await phone.evaluate(() => {
       Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
       Object.defineProperty(screen,"height",{configurable:true,get:()=>844});
@@ -291,7 +291,7 @@ try {
     });
     await phone.waitForFunction(() => !document.documentElement.hasAttribute("data-handheld-landscape"));
     assert.equal(await phone.locator("#southstar-orientation-gate").isHidden(),true);
-    assert.equal(await phone.locator("#app").evaluate(element=>element.inert),false);
+    assert.equal(await phone.locator("main").first().evaluate(element=>element.inert),false);
     await phone.close();
   }
 
