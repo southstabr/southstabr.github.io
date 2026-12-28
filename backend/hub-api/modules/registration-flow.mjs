@@ -4,7 +4,7 @@ export function createRegistrationHandler(dependencies) {
   const {
     pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
     buildInfinitePayCheckoutPayload,SITE_RETURN_URL,AUDIT_SQL,INFINITEPAY_API,
-    createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE
+    createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE,commitDirectoryRegistration
   } = dependencies;
 
   return async function createCheckout(req, origin) {
@@ -148,6 +148,15 @@ export function createRegistrationHandler(dependencies) {
         },500,origin);
       } finally {
         client.release();
+      }
+
+      if(typeof commitDirectoryRegistration==="function"){
+        try{
+          await commitDirectoryRegistration(payment.user_id,username,payment,"pending");
+        }catch(error){
+          console.error("[hub-api] account directory registration could not be committed",error.message);
+          return json({error:"account_routing_unavailable",message:"Your account request is saved, but secure account routing could not be completed. Retry using the same username before opening another checkout."},503,origin);
+        }
       }
     
       if (existingCheckout) {
