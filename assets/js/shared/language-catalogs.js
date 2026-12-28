@@ -40,7 +40,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Account access":"Acesso à conta","Already have an account? Sign in":"Já tem uma conta? Entre",
       "Get to know SOUTHSTABR":"Conheça a SOUTHSTABR","Independent software.":"Software independente.","Built for specific work.":"Feito para tarefas específicas.",
       "AN INDEPENDENT DIGITAL ECOSYSTEM":"UM ECOSSISTEMA DIGITAL INDEPENDENTE",
-      "SOUTHSTABR brings together separate products, each built for a different kind of work. Personal Dictionary is available now; MONETA, Learning and Games are still in development.":"A SOUTHSTABR reúne produtos independentes, cada um criado para uma finalidade diferente. O Personal Dictionary já está disponível; MONETA, Learning e Games continuam em desenvolvimento.",
+      "SOUTHSTABR brings together separate products, each built for a different kind of work. Personal Dictionary is available now; Finance, Learning and Games are still in development.":"A SOUTHSTABR reúne produtos independentes, cada um criado para uma finalidade diferente. O Personal Dictionary já está disponível; Finanças, Learning e Games continuam em desenvolvimento.",
       "Separate products.":"Produtos separados.","Different jobs.":"Funções diferentes.",
       
       "Meanings, examples and related words.":"Significados, exemplos e palavras relacionadas.","Explore Personal Dictionary":"Conheça o dicionário pessoal",

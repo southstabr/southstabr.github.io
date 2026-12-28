@@ -349,6 +349,20 @@ test("the preview header overrides both compact and physical-handheld styles at 
   assert.ok(css.includes('html[data-device-class="handheld"] .home-page .site-header'));
 });
 
+test("the public homepage product introduction uses Finance and Finanças rather than the retired name", async () => {
+  const catalogue = await readFile(
+    new URL("../assets/js/shared/language-catalogs.js", import.meta.url),
+    "utf8"
+  );
+  const homeIntroduction = catalogue
+    .split("\\n")
+    .find(line => line.includes("SOUTHSTABR brings together separate products"));
+  assert.ok(homeIntroduction);
+  assert.ok(homeIntroduction.includes("Finance, Learning and Games"));
+  assert.ok(homeIntroduction.includes("Finanças, Learning e Games"));
+  assert.ok(!homeIntroduction.includes("MONETA"));
+});
+
 test("the homepage experience imports the separated Centralizer engine", async () => {
   const js = await readFile(
     new URL("../assets/js/system/home-experience.js", import.meta.url),
