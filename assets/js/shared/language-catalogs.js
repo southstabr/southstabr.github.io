@@ -5585,6 +5585,17 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "Coverage based on declared essential costs": "Cobertura basada en los gastos esenciales declarados",
       "Guides, tutorials and explanations for Finance's operational areas.": "Guías, tutoriales y explicaciones de las áreas operativas de Finance.",
       "WORKSPACE CONTROL": "CONTROL DEL ESPACIO DE TRABAJO",
+      "Check": "Verificar",
+      "Dynamic dashboard label": "Etiqueta dinámica del panel",
+      "Dynamic analysis label": "Etiqueta dinámica del análisis",
+      "Dynamic response-step title": "Título dinámico del paso de respuesta",
+      "Dynamic scenario title": "Título dinámico del escenario",
+      "Dynamic section title": "Título dinámico de la sección",
+      "Display, language, currency and financial profile preferences.": "Preferencias de visualización, idioma, moneda y perfil financiero.",
+      "Transactions for the selected period, separated by type and status.": "Transacciones del período seleccionado, separadas por tipo y estado.",
+      "Entries this period": "Registros de este período",
+      "Date not supplied": "Fecha no indicada",
+      "Entries and forecasts for this period will appear here. Pending items do not change balances until confirmed.": "Los registros y las proyecciones de este período aparecerán acá. Los elementos pendientes no modifican los saldos hasta que se confirmen.",
 
     }
   }
