@@ -42,7 +42,15 @@ const browser = await chromium.launch({ headless: true });
 
 function profile(accessStatus = "active", userId = "browser-smoke-user") {
   return {
-    user: { id: userId, username: "browser-smoke", lastLoginAt: "2026-12-26T12:00:00.000Z" },
+    user: {
+      id: userId,
+      username: "browser-smoke",
+      lastLoginAt: "2026-12-26T12:00:00.000Z",
+      preferredLanguage: "en-CA",
+      preferredLanguageUpdatedAt: "2026-12-26T12:00:00.000Z",
+      preferredTheme: "dark",
+      preferredThemeUpdatedAt: "2026-12-26T12:00:00.000Z"
+    },
     access: { status: accessStatus, validUntil: "2027-12-26T12:00:00.000Z" },
     subscription: null,
     systems: [],
