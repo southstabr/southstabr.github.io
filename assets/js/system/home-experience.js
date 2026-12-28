@@ -7,12 +7,13 @@ if (page) {
   const reduceMotion = () => reduceMotionQuery.matches;
 
   page.querySelectorAll("[data-scroll-to]").forEach(control => {
-    control.addEventListener("click", () => {
+    control.addEventListener("click", event => {
       const requestedId = control.dataset.scrollTo;
       const target = requestedId === "product-showcase"
         ? page.querySelector(page.dataset.productShowcase === "preview" ? ".preview-wrap" : ".home-products")
         : document.getElementById(requestedId);
       if (!target || target.hidden) return;
+      event.preventDefault();
       target.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
     });
   });
