@@ -569,7 +569,7 @@ function mountSwitcher() {
   const route = normalisePathname(window.location.pathname);
   const legalRoute = isLegalLanguageRoute(route);
   if (!legalRoute && !isLanguageSwitcherRoute(route,window.location.search)) return;
-  const hostSelector = legalRoute ? ".legal-page .sitebar" : ({
+  const hostSelector = legalRoute ? ".legal-page .legal-header-actions" : ({
     "/":".site-header",
     "/dashboard":".dashboard-header .header-account",
     "/account":".access-header",
