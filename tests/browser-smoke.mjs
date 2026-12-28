@@ -399,6 +399,7 @@ try {
       assert.equal(footerState.scrollWidth<=footerState.viewportWidth+1,true,`Footer never causes horizontal overflow at ${width}px`);
       if (dimensions.presentation === "directory") {
         assert.equal(dimensions.products.width / dimensions.viewport >= .8, true, `The selected directory uses the available width at ${width}px`);
+        if (width <= 1080) assert.ok(dimensions.products.width / dimensions.hero.width >= .98, `The nested directory fills its already-guttered hero at ${width}px`);
       } else {
         assert.equal(dimensions.preview.width <= dimensions.hero.width + 1, true, `Preview stays inside the hero at ${width}px`);
       }
@@ -1503,7 +1504,7 @@ try {
     assert.equal(phoneSnapshot.directoryVisible,true);
     assert.equal(phoneSnapshot.primaryActionSingleLine,true,"Explore the spaces remains on one line in the phone layout");
     assert.equal(phoneSnapshot.directoryColumns,1,"The handheld directory stacks into one column");
-    assert.ok(phoneSnapshot.directoryWidthRatio>.88,"The directory uses the available width");
+    assert.ok(phoneSnapshot.directoryWidthRatio>.88,"The directory uses the available width; snapshot="+JSON.stringify(phoneSnapshot));
     await phone.close();
 
     const page = await openPage({viewport:{width:980,height:844},hasTouch:true,deviceScaleFactor:3});
@@ -1523,7 +1524,7 @@ try {
     assert.equal(desktopRequestSnapshot.directoryVisible,true);
     assert.equal(desktopRequestSnapshot.primaryActionSingleLine,true,"Desktop-site mode must not wrap the primary Explore label");
     assert.equal(desktopRequestSnapshot.directoryColumns,1);
-    assert.ok(desktopRequestSnapshot.directoryWidthRatio>.88);
+    assert.ok(desktopRequestSnapshot.directoryWidthRatio>.88,"Desktop-requested handheld directory uses the available width; snapshot="+JSON.stringify(desktopRequestSnapshot));
     assert.ok(Math.abs(desktopRequestSnapshot.titleFontSize-phoneSnapshot.titleFontSize)<1);
     assert.ok(Math.abs(desktopRequestSnapshot.directoryWidthRatio-phoneSnapshot.directoryWidthRatio)<.06);
     const landingLayout=await page.locator(".home-hero").evaluate(element=>({
