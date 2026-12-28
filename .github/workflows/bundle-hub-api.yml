@@ -70,7 +70,7 @@ jobs:
       - name: Install Chromium for browser smoke tests
         run: |
           npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: Run SOUTHSTABR browser smoke tests
         run: node tests/browser-smoke.mjs
       - name: Check dedicated account routes and current product names
