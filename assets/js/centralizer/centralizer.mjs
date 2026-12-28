@@ -42,38 +42,6 @@ export function createCentralizer({
     onChange: schedule
   });
 
-  function measureSingleLine(element, footer) {
-    if (!element || !footer) return 0;
-
-    const clone = element.cloneNode(true);
-    clone.hidden = false;
-    clone.removeAttribute("hidden");
-    clone.removeAttribute("id");
-    clone.querySelectorAll("[id]").forEach(child => child.removeAttribute("id"));
-    clone.setAttribute("aria-hidden", "true");
-    Object.assign(clone.style, {
-      position: "fixed",
-      left: "-10000px",
-      top: "0",
-      display: "inline-flex",
-      width: "max-content",
-      maxWidth: "none",
-      flex: "none",
-      flexWrap: "nowrap",
-      margin: "0",
-      visibility: "hidden",
-      pointerEvents: "none"
-    });
-    clone.style.setProperty("display", "inline-flex", "important");
-    clone.style.setProperty("width", "max-content", "important");
-    clone.style.setProperty("max-width", "none", "important");
-    clone.style.setProperty("flex-wrap", "nowrap", "important");
-    footer.append(clone);
-    const width = Math.max(0, finite(clone.getBoundingClientRect().width));
-    clone.remove();
-    return width;
-  }
-
   function readContext() {
     const root = documentRef.documentElement;
     const rootStyle = windowRef.getComputedStyle(root);
@@ -104,10 +72,6 @@ export function createCentralizer({
       : 0;
     const footerWidth = Math.max(0, finite(footerBounds?.width) - footerPadding);
     const footerHeight = Math.max(0, finite(footerBounds?.height));
-    const footerLinks = page.querySelector(".footer-links");
-    const footerLinksWidth = measureSingleLine(footerLinks, footer);
-    const footerCopyWidth = measureSingleLine(page.querySelector(".footer-copy"), footer);
-    const footerInlineGap = Math.max(0, finite(parseFloat(footerStyle?.columnGap)));
     const viewportWidth = finite(root.clientWidth, finite(windowRef.innerWidth));
     const desktopExpansion = calculateDesktopExpansion(viewportWidth, deviceClass);
     const geometryKey = [width, height, footerWidth].map(value => Math.round(value * 10) / 10).join(":");
@@ -117,10 +81,6 @@ export function createCentralizer({
       height,
       footerWidth,
       footerHeight,
-      footerLinksWidth,
-      footerCopyWidth,
-      footerInlineGap,
-      measurements: { B1: { width: footerLinksWidth + footerCopyWidth + footerInlineGap, height: 24, source: "observed-footer-content" } },
       geometryKey,
       desktopExpansion,
       layoutWidth,
@@ -220,7 +180,6 @@ export function createCentralizer({
     }
 
     const footer = page.querySelector(".site-footer");
-    if (footer) footer.dataset.copyrightState = active.has("B1") ? "visible" : "hidden";
 
     page.dataset.centralizerActive = selection.activeIds.join(" ");
     page.dataset.centralizerReady = "true";
@@ -277,7 +236,7 @@ export function createCentralizer({
     if (region && region.scrollWidth > region.clientWidth + 1) {
       issues.push({ region: "main-content-overflow", extensionIds: registry.getExtensions().filter(extension => active.has(extension.id) && extension.cost?.region !== "footer" && extension.measureFrom !== "footer").map(extension => extension.id) });
     }
-    if (footer && footer.scrollWidth > footer.clientWidth + 1) issues.push({ region: "footer-overflow", extensionIds: active.has("B1") ? ["B1"] : [] });
+    if (footer && footer.scrollWidth > footer.clientWidth + 1) issues.push({ region: "footer-overflow", extensionIds: [] });
     for (const extension of registry.getExtensions()) {
       if (!active.has(extension.id) || !extension.target) continue;
       const container = extension.measureFrom === "footer" || extension.cost?.region === "footer" ? footer : region;
