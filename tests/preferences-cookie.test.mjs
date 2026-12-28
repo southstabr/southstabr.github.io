@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,SHARED_PREFERENCE_PULSE_KEY} from "../assets/js/shared/preferences-cookie.js";
 
 function mockDocument(initial=""){
-  let cookie=initial;
-  return {get cookie(){return cookie;},set cookie(value){cookie=value.split(";")[0];}};
+  let cookie=initial,lastSetCookie="";
+  return {get cookie(){return cookie;},set cookie(value){lastSetCookie=value;cookie=value.split(";")[0];},get lastSetCookie(){return lastSetCookie;}};
 }
 
 test("shared interface preferences use a small versioned cookie scoped to the SOUTHSTABR site",()=>{
