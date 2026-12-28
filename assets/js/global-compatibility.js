@@ -27,6 +27,118 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) verifyPublicRoute();
 });
 
+// One orientation gate is shared by every SOUTHSTABR first-party product.
+// It blocks only physical phones in landscape; tablets and computers remain free.
+const orientationGate = (() => {
+  if (!document.body) return null;
+  const gate = document.createElement("section");
+  gate.id = "southstar-orientation-gate";
+  gate.className = "southstar-orientation-gate";
+  gate.hidden = true;
+  gate.tabIndex = -1;
+  gate.setAttribute("role", "alertdialog");
+  gate.setAttribute("aria-modal", "true");
+  gate.setAttribute("aria-live", "assertive");
+  gate.setAttribute("aria-labelledby", "southstar-orientation-title");
+  gate.setAttribute("aria-describedby", "southstar-orientation-description");
+  gate.innerHTML = `
+    <div class="orientation-gate__content">
+      <div class="orientation-gate__brand"><span aria-hidden="true">✳</span><span>SOUTHSTABR</span></div>
+      <div class="orientation-gate__panel">
+        <div class="orientation-gate__illustration" aria-hidden="true">
+          <svg viewBox="0 0 220 176" role="presentation">
+            <path class="orientation-gate__orbit" d="M53 57C36 73 36 103 54 119"/>
+            <path class="orientation-gate__orbit" d="m43 113 11 7 7-11"/>
+            <path class="orientation-gate__orbit" d="M167 119c18-16 18-46 0-62"/>
+            <path class="orientation-gate__orbit" d="m178 63-11-7-7 11"/>
+            <rect class="orientation-gate__phone" x="82" y="20" width="56" height="116" rx="12"/>
+            <rect class="orientation-gate__screen" x="88" y="30" width="44" height="92" rx="5"/>
+            <path class="orientation-gate__speaker" d="M103 25h14"/>
+            <circle class="orientation-gate__home" cx="110" cy="129" r="2"/>
+            <path class="orientation-gate__spark" d="M110 148v10m-5-5h10"/>
+          </svg>
+        </div>
+        <span class="orientation-gate__eyebrow" data-orientation-eyebrow>PORTRAIT ORIENTATION REQUIRED</span>
+        <h1 id="southstar-orientation-title" data-orientation-title>Keep your screen upright</h1>
+        <p id="southstar-orientation-description" data-orientation-description>This experience is designed for portrait mode. Rotate your phone back to continue.</p>
+        <div class="orientation-gate__hint"><span aria-hidden="true">↻</span><span data-orientation-hint>The page will resume automatically when your screen is upright.</span></div>
+      </div>
+      <div class="orientation-gate__foot">A CONSISTENT EXPERIENCE ACROSS SOUTHSTABR</div>
+    </div>`;
+  document.body.append(gate);
+  return gate;
+})();
+const orientationGateInertState = new Map();
+let orientationGateFocusReturn = null;
+
+function updateOrientationGateCopy() {
+  if (!orientationGate) return;
+  const language = String(document.documentElement.lang || "en-CA").toLowerCase();
+  const copy = language.startsWith("pt")
+    ? {
+        eyebrow:"ORIENTAÇÃO VERTICAL OBRIGATÓRIA",
+        title:"Mantenha a tela na vertical",
+        description:"Esta experiência foi projetada para o modo vertical. Gire o celular de volta para continuar.",
+        hint:"A página será retomada automaticamente quando a tela estiver na vertical."
+      }
+    : language.startsWith("es")
+      ? {
+          eyebrow:"ORIENTACIÓN VERTICAL OBLIGATORIA",
+          title:"Mantén la pantalla en vertical",
+          description:"Esta experiencia está diseñada para el modo vertical. Gira el teléfono para continuar.",
+          hint:"La página se reanudará automáticamente cuando la pantalla esté en vertical."
+        }
+      : {
+          eyebrow:"PORTRAIT ORIENTATION REQUIRED",
+          title:"Keep your screen upright",
+          description:"This experience is designed for portrait mode. Rotate your phone back to continue.",
+          hint:"The page will resume automatically when your screen is upright."
+        };
+  orientationGate.querySelector("[data-orientation-eyebrow]").textContent = copy.eyebrow;
+  orientationGate.querySelector("[data-orientation-title]").textContent = copy.title;
+  orientationGate.querySelector("[data-orientation-description]").textContent = copy.description;
+  orientationGate.querySelector("[data-orientation-hint]").textContent = copy.hint;
+}
+
+function setOrientationGate(active) {
+  if (!orientationGate) return;
+  const shouldShow = Boolean(active);
+  const isVisible = !orientationGate.hidden;
+  if (shouldShow === isVisible) return;
+
+  if (shouldShow) {
+    orientationGateFocusReturn = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    document.body.querySelectorAll(":scope > *").forEach(element => {
+      if (element === orientationGate) return;
+      orientationGateInertState.set(element, Boolean(element.inert));
+      element.inert = true;
+    });
+    updateOrientationGateCopy();
+    orientationGate.hidden = false;
+    document.documentElement.dataset.handheldLandscape = "true";
+    window.requestAnimationFrame(() => {
+      if (!orientationGate.hidden) orientationGate.focus({ preventScroll: true });
+    });
+    return;
+  }
+
+  orientationGate.hidden = true;
+  document.documentElement.removeAttribute("data-handheld-landscape");
+  orientationGateInertState.forEach((wasInert, element) => {
+    if (element.isConnected) element.inert = wasInert;
+  });
+  orientationGateInertState.clear();
+  if (orientationGateFocusReturn?.isConnected && !orientationGateFocusReturn.inert) {
+    orientationGateFocusReturn.focus?.({ preventScroll: true });
+  }
+  orientationGateFocusReturn = null;
+}
+
+updateOrientationGateCopy();
+window.addEventListener("southstar:languagechange", updateOrientationGateCopy);
+
 // Separate physical device geometry from the browser's layout viewport.
 // A phone remains a phone even when its browser requests the desktop site.
 // Compensate only for the browser's desktop-fit reduction, while keeping the
@@ -77,7 +189,9 @@ function updateAdaptiveProfile() {
   );
 
   // Physical orientation wins over the enlarged desktop layout viewport.
-  const physicalLandscape = screenWidth > screenHeight;
+  // Prefer the Screen Orientation API, with physical dimensions as fallback.
+  const orientationType = String(screen?.orientation?.type || "").toLowerCase();
+  const physicalLandscape = orientationType.startsWith("landscape") || screenWidth > screenHeight;
   const orientation = physicalLandscape ? "landscape" : "portrait";
   // Device identity takes priority over the browser's "desktop site" request.
   // A phone remains a phone: its navigation, typography and vertical composition
@@ -118,6 +232,7 @@ function updateAdaptiveProfile() {
   root.dataset.desktopLayoutRequested = String(desktopRequested);
   root.dataset.inputMode = inputMode;
   root.dataset.viewportOrientation = orientation;
+  setOrientationGate(handheld && physicalLandscape);
   root.dataset.layoutFlow = layoutFlow;
   root.style.setProperty("--adaptive-layout-flow", layoutFlow === "vertical" ? "column" : "balanced");
   root.style.setProperty("--adaptive-effective-width", effectiveWidth + "px");

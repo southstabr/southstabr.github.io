@@ -270,6 +270,31 @@ try {
     await context.close();
   }
 
+  // A physical phone in landscape is blocked and automatically resumes in portrait.
+  {
+    const phone = await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
+    await phone.goto(origin + "/");
+    await waitForLanguage(phone);
+    await phone.evaluate(() => {
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>844});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>390});
+      window.dispatchEvent(new Event("orientationchange"));
+    });
+    await phone.waitForFunction(() => document.documentElement.dataset.handheldLandscape === "true");
+    assert.equal(await phone.locator("#southstar-orientation-gate").isVisible(),true);
+    assert.equal(await phone.locator("#southstar-orientation-title").textContent(),"Keep your screen upright");
+    assert.equal(await phone.locator("#app").evaluate(element=>element.inert),true);
+    await phone.evaluate(() => {
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>844});
+      window.dispatchEvent(new Event("orientationchange"));
+    });
+    await phone.waitForFunction(() => !document.documentElement.hasAttribute("data-handheld-landscape"));
+    assert.equal(await phone.locator("#southstar-orientation-gate").isHidden(),true);
+    assert.equal(await phone.locator("#app").evaluate(element=>element.inert),false);
+    await phone.close();
+  }
+
   // Anonymous entry pages remain available, while the selector is mounted on authorised routes.
   {
     const page = await openPage();

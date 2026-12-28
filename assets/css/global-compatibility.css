@@ -196,24 +196,71 @@ body :is(
     transition-duration: .01ms !important;
   }
 }
-#portrait-orientation-notice {
-  position: fixed;
-  z-index: 100000;
-  inset-inline: 1rem;
-  bottom: max(1rem, env(safe-area-inset-bottom));
-  width: fit-content;
-  max-width: min(34rem, calc(100% - 2rem));
-  margin-inline: auto;
-  padding: .85rem 1rem;
-  border: 1px solid rgba(239,244,242,.24);
-  background: rgba(12,16,19,.96);
-  color: #eef2ef;
-  box-shadow: 0 18px 55px rgba(0,0,0,.36);
-  font: 500 .875rem/1.5 var(--font, system-ui, sans-serif);
-  text-align: center;
-  backdrop-filter: blur(14px);
+/* Shared portrait-only gate for every first-party SOUTHSTABR product. */
+:root {
+  --orientation-gate-bg:#f2f5f0;
+  --orientation-gate-panel:rgba(255,255,255,.76);
+  --orientation-gate-ink:#17231b;
+  --orientation-gate-muted:#68766d;
+  --orientation-gate-line:rgba(38,73,52,.16);
+  --orientation-gate-accent:#438a70;
 }
-#portrait-orientation-notice[hidden] { display: none !important; }
+:root[data-theme="dark"] {
+  --orientation-gate-bg:#0c110e;
+  --orientation-gate-panel:rgba(23,31,26,.82);
+  --orientation-gate-ink:#edf3ed;
+  --orientation-gate-muted:#a0afa4;
+  --orientation-gate-line:rgba(207,227,211,.16);
+  --orientation-gate-accent:#8bc5a7;
+}
+@media(prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) {
+    --orientation-gate-bg:#0c110e;
+    --orientation-gate-panel:rgba(23,31,26,.82);
+    --orientation-gate-ink:#edf3ed;
+    --orientation-gate-muted:#a0afa4;
+    --orientation-gate-line:rgba(207,227,211,.16);
+    --orientation-gate-accent:#8bc5a7;
+  }
+}
+html[data-handheld-landscape="true"],
+html[data-handheld-landscape="true"] body {
+  width:100%!important;height:100%!important;min-height:100%!important;
+  overflow:hidden!important;overscroll-behavior:none!important;
+  background:var(--orientation-gate-bg)!important;
+}
+html[data-handheld-landscape="true"] body > :not(#southstar-orientation-gate) {
+  visibility:hidden!important;pointer-events:none!important;
+}
+#southstar-orientation-gate {
+  position:fixed;z-index:2147483647;inset:0;display:grid;
+  width:100%;height:100%;min-height:100%;place-items:center;overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:max(24px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+  background:radial-gradient(ellipse at 50% 34%,rgba(82,145,105,.12),transparent 46%),var(--orientation-gate-bg);
+  color:var(--orientation-gate-ink);font-family:var(--font,Manrope,"Segoe UI",system-ui,sans-serif);
+  text-align:center;isolation:isolate;-webkit-font-smoothing:antialiased;
+}
+#southstar-orientation-gate[hidden]{display:none!important}
+.orientation-gate__content{display:flex;width:min(100%,520px);flex-direction:column;align-items:center;gap:clamp(22px,5vh,42px);margin:auto}
+.orientation-gate__brand{display:flex;align-items:center;justify-content:center;gap:11px;color:var(--orientation-gate-ink);font-size:11px;font-weight:750;letter-spacing:.2em}
+.orientation-gate__brand span:first-child{font-size:25px;line-height:1}
+.orientation-gate__panel{width:100%;padding:clamp(22px,5vw,38px);border:1px solid var(--orientation-gate-line);border-radius:26px;background:var(--orientation-gate-panel);box-shadow:0 24px 80px rgba(15,35,23,.09),inset 0 1px rgba(255,255,255,.35);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.orientation-gate__illustration{display:grid;width:100%;min-height:128px;place-items:center;margin:0 auto 12px}
+.orientation-gate__illustration svg{width:min(220px,70%);height:auto;overflow:visible}
+.orientation-gate__orbit{fill:none;stroke:var(--orientation-gate-accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.orientation-gate__phone{fill:none;stroke:var(--orientation-gate-ink);stroke-width:3}
+.orientation-gate__screen{fill:var(--orientation-gate-accent);opacity:.15}
+.orientation-gate__speaker,.orientation-gate__home{fill:none;stroke:var(--orientation-gate-ink);stroke-width:2;stroke-linecap:round;opacity:.75}
+.orientation-gate__spark{fill:none;stroke:var(--orientation-gate-accent);stroke-width:2.5;stroke-linecap:round}
+.orientation-gate__eyebrow{display:block;margin:0 0 13px;color:var(--orientation-gate-accent);font-size:10px;font-weight:750;letter-spacing:.14em}
+.orientation-gate__panel h1{margin:0;color:var(--orientation-gate-ink);font-size:clamp(25px,5vw,34px);font-weight:680;letter-spacing:-.045em;line-height:1.12}
+.orientation-gate__panel p{max-width:390px;margin:15px auto 0;color:var(--orientation-gate-muted);font-size:14px;line-height:1.75}
+.orientation-gate__hint{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:24px;padding-top:18px;border-top:1px solid var(--orientation-gate-line);color:var(--orientation-gate-muted);font-size:11px;line-height:1.55}
+.orientation-gate__hint span:first-child{color:var(--orientation-gate-accent);font-size:19px}
+.orientation-gate__foot{color:var(--orientation-gate-muted);font-size:9px;font-weight:650;letter-spacing:.16em}
+@media(max-height:520px){.orientation-gate__content{gap:12px}.orientation-gate__panel{padding:17px 22px}.orientation-gate__illustration{min-height:75px;margin-bottom:4px}.orientation-gate__illustration svg{width:125px}.orientation-gate__panel h1{font-size:25px}.orientation-gate__panel p{margin-top:8px;font-size:12px}.orientation-gate__hint{margin-top:12px;padding-top:10px}}
+@media(prefers-reduced-motion:reduce){#southstar-orientation-gate *,#southstar-orientation-gate *::before,#southstar-orientation-gate *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 
 /* Keep protected public-entry pages from flashing before the session decision. */
