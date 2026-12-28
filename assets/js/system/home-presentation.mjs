@@ -29,7 +29,7 @@ export function registerHomePresentation(centralizer) {
     legibility: 94,
     min: { width: 280, height: 420 },
     cost: { width: 690, height: 610, spacing: { inline: 64, block: 44 } },
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-responsive-v1",
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-static-content-v2",
     // A real handheld keeps the same product directory in both browser modes.
     // A desktop-site User-Agent must not promote it to the preview layout.
     when: context => context.deviceClass !== "handheld",
@@ -45,29 +45,9 @@ export function registerHomePresentation(centralizer) {
     legibility: 96,
     min: { width: 280, height: 260 },
     cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
-    stylesheet: "/assets/css/extensions/home-directory.css?v=20261228-responsive-v1",
+    stylesheet: "/assets/css/extensions/home-directory.css?v=20261228-static-content-v2",
     stylesheetRequired: false,
     replaces: ["A1"]
-  });
-
-  centralizer.registerGroup("B", {
-    exclusive: true,
-    maxActive: 1,
-    priority: 20
-  });
-  centralizer.registerExtension({
-    id: "B1",
-    group: "B",
-    target: ".footer-copy",
-    measureFrom: "footer",
-    priority: 10,
-    informationValue: 22,
-    legibility: 100,
-    min: { width: 1, height: 20 },
-    cost: { width: 164, height: 24, spacing: { inline: 12, block: 0 } },
-    when: context =>
-      context.footerWidth >=
-      context.footerLinksWidth + context.footerCopyWidth + context.footerInlineGap + 56
   });
 
   centralizer.registerGroup("C", {
@@ -85,7 +65,7 @@ export function registerHomePresentation(centralizer) {
     min: { width: 280, height: 390 },
     cost: { width: 360, height: 48, spacing: { inline: 16, block: 10 }, parent: "A1" },
     requires: ["A1"],
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-responsive-v1",
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-static-content-v2",
     focusFallback: "#preview-tab-dictionary"
   });
 
@@ -104,7 +84,7 @@ export function registerHomePresentation(centralizer) {
     min: { width: 940, height: 620 },
     cost: { width: 520, height: 140, spacing: { inline: 64, block: 28 }, parent: "A1" },
     requires: ["A1"],
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-responsive-v1"
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-static-content-v2"
   });
 
   return centralizer;
