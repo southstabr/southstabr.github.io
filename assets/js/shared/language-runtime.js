@@ -1,4 +1,4 @@
-import {coreRequest} from "./core-api.js";
+import {coreRequest} from "./core-api.js?v=southstabr-core-api-v2";
 import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,SHARED_PREFERENCE_PULSE_KEY} from "./preferences-cookie.js";
 
 const LOCALES = Object.freeze(["pt-BR", "es-AR", "en-CA"]);
