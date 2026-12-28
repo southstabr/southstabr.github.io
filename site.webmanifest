@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "SOUTHSTAR HUB",
-  "short_name": "SOUTHSTAR",
-  "description": "A personal home for the SOUTHSTAR digital ecosystem.",
+  "name": "Southstabr Core",
+  "short_name": "Southstabr",
+  "description": "A personal home for the Southstabr digital ecosystem.",
   "start_url": "/dashboard/",
   "scope": "/",
   "display": "standalone",
