@@ -37,7 +37,25 @@ jobs:
           find modules -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
       - name: Run backend contract tests
         working-directory: backend/hub-api
-        run: node --test tests/*.test.mjs
+        run: |
+          node --test \
+            tests/audit-sql.test.mjs \
+            tests/checkout-payload.test.mjs \
+            tests/health-contract.test.mjs \
+            tests/language-preference-contract.test.mjs \
+            tests/language-runtime.test.mjs \
+            tests/login-enumeration.test.mjs \
+            tests/payment-processing-contract.test.mjs \
+            tests/payment-status-contract.test.mjs \
+            tests/payment-window.test.mjs \
+            tests/plan-catalogue.test.mjs \
+            tests/registration-contract.test.mjs \
+            tests/renewal-contract.test.mjs \
+            tests/security-identifiers.test.mjs \
+            tests/session-cookie.test.mjs \
+            tests/session-lifetime-contract.test.mjs \
+            tests/subscription-entitlement.test.mjs \
+            tests/finance-token-contract.test.mjs
       - name: Build the self-contained Neon Function
         working-directory: backend/hub-api
         run: |
