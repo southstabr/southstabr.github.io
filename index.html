@@ -71,7 +71,7 @@
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
   <link rel="stylesheet" href="/assets/css/essential/home.css?v=20261228-viewport-parity-v23">
-<link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=20261228-journey-r1">
+<link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=20261228-journey-r2">
 <script>
 (() => {
   const root=document.documentElement, key="southstabr.page-journey.v1";
@@ -81,6 +81,7 @@
   path=path||"/";
   try{const marker=JSON.parse(sessionStorage.getItem(key)||"null");let target=typeof marker?.to==="string"?marker.to:"";if(target.endsWith("/index.html"))target=target.slice(0,-10);while(target.length>1&&target.endsWith("/"))target=target.slice(0,-1);target=target||"/";if(marker&&target===path&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){arrived=true;sessionStorage.removeItem(key);}}catch{}
   if(arrived)root.dataset.journeyArrival="true";
+  else if(performance.getEntriesByType?.("navigation")?.[0]?.type==="back_forward")root.dataset.journeyRestoring="true";
   else if(path==="/register")root.dataset.registerPolicyReview="required";
 })();
 </script>
@@ -376,7 +377,7 @@
     </nav>
   </footer>
 
-  <script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r1"></script>
+  <script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r2"></script>
 <script type="module" src="/assets/js/system/home-experience.js?v=20261228-home-resilience-v23"></script>
 </body>
 </html>

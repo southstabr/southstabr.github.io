@@ -1339,6 +1339,59 @@ try {
     await page.waitForURL("**/terms/",{timeout:8000});
     await page.waitForFunction(()=>document.documentElement.dataset.journeyArrival==="true");
     assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms","The pull gesture opens the next document");
+
+    // Browser Back and Forward must recover a document kept in the back-forward cache.
+    await page.goBack();
+    await page.waitForURL("**/",{timeout:8000});
+    await page.waitForFunction(()=> {
+      const main=document.querySelector(".home-page>main");
+      return main&&document.documentElement.dataset.journeyLeaving!=="true"&&!document.body.hasAttribute("aria-busy")&&getComputedStyle(main).opacity==="1";
+    },null,{timeout:5000});
+    assert.equal(await page.locator(".home-page>main").isVisible(),true,"Back restores the homepage interface instead of a blank theme-coloured page");
+    await page.goForward();
+    await page.waitForURL("**/terms/",{timeout:8000});
+    await page.waitForFunction(()=> {
+      const main=document.querySelector(".legal-page>main");
+      return main&&document.documentElement.dataset.journeyLeaving!=="true"&&!document.body.hasAttribute("aria-busy")&&getComputedStyle(main).opacity==="1";
+    },null,{timeout:5000});
+    assert.equal(await page.locator(".legal-page>main").isVisible(),true,"Forward restores the Terms interface");
+
+    await page.close();
+  }
+
+  // A blocked location.assign restores the content and gives an explicit retry animation.
+  {
+    const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
+    await page.addInitScript(()=>{
+      try{Object.defineProperty(Location.prototype,"assign",{configurable:true,writable:true,value(){throw new Error("Simulated navigation failure");}});}catch{}
+    });
+    await page.goto(origin+"/");
+    await waitForLanguage(page);
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+    await page.evaluate(()=>{
+      const native=window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame=callback=>native(timestamp=>callback(timestamp+7000));
+      const target=document.querySelector(".site-footer .footer-link");
+      const touch=y=>new Touch({identifier:3,target,clientX:180,clientY:y,screenX:180,screenY:y,pageX:180,pageY:y});
+      const start=touch(720),move=touch(700);
+      target.dispatchEvent(new TouchEvent("touchstart",{touches:[start],changedTouches:[start],bubbles:true,cancelable:true}));
+      target.dispatchEvent(new TouchEvent("touchmove",{touches:[move],changedTouches:[move],bubbles:true,cancelable:true}));
+    });
+    await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.classList.contains("is-failed"),null,{timeout:5000});
+    const restored=await page.evaluate(()=>{
+      const main=document.querySelector(".home-page>main");
+      return {
+        leaving:document.documentElement.dataset.journeyLeaving,
+        busy:document.body.hasAttribute("aria-busy"),
+        opacity:main?getComputedStyle(main).opacity:null,
+        message:document.querySelector(".journey-indicator .journey-indicator__copy span")?.textContent
+      };
+    });
+    assert.equal(restored.leaving,undefined,"A failed redirect clears the outgoing state");
+    assert.equal(restored.busy,false,"A failed redirect clears aria-busy");
+    assert.equal(restored.opacity,"1","A failed redirect restores visible page content");
+    assert.match(restored.message,/Try again/,"A failed redirect gives the user a retry cue");
     await page.close();
   }
 
