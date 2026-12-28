@@ -108,6 +108,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
   const candidateRecords = new Map();
   const optionsByGroup = new Map();
   const compositionRejected = new Set();
+  const contractRejected = new Map();
 
   for (const group of groupList) {
     const records = extensions
@@ -155,11 +156,20 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
     const selectedIds = new Set(selected.map(item => item.extension.id));
 
     for (const item of selected) {
-      if (!dependenciesSatisfied(item.extension, selectedIds)) return;
+      if (!dependenciesSatisfied(item.extension, selectedIds)) {
+        const missing = [...toList(item.extension.requires).filter(id => !selectedIds.has(id))];
+        const anyMissing = toList(item.extension.requiresAny).length && !toList(item.extension.requiresAny).some(id => selectedIds.has(id));
+        contractRejected.set(item.extension.id, missing.length ? "missing-dependency:" + missing.join(",") : anyMissing ? "no-requiresAny-match" : "dependency-contract-not-met");
+        return;
+      }
     }
     for (let index = 0; index < selected.length; index++) {
       for (let other = index + 1; other < selected.length; other++) {
-        if (!compatiblePair(selected[index].extension, selected[other].extension)) return;
+        if (!compatiblePair(selected[index].extension, selected[other].extension)) {
+          contractRejected.set(selected[index].extension.id, "incompatible-with:" + selected[other].extension.id);
+          contractRejected.set(selected[other].extension.id, "incompatible-with:" + selected[index].extension.id);
+          return;
+        }
       }
     }
 
@@ -215,7 +225,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
     if (Math.abs(left.cost.averageLegibility - right.cost.averageLegibility) > 0.01) {
       return right.cost.averageLegibility - left.cost.averageLegibility;
     }
-    return left.ids.join("|").localeCompare(right.ids.join("|"));
+    return right.ids.join("|").localeCompare(left.ids.join("|"));
   });
 
   let winner = validCombinations[0] || {
@@ -247,13 +257,20 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
       selected: groupSelections[group.id],
       reason: chosen.length
         ? "selected-in-highest-scoring-compatible-composition"
-        : records.length
-          ? "no-candidate-survived-viability-dependencies-and-composition"
-          : "group-has-no-registered-extensions",
+        : records.length && records.every(record => !record.eligible)
+          ? "all-candidates-ineligible"
+          : records.length
+            ? "no-candidate-selected-in-winning-global-composition"
+            : "group-has-no-registered-extensions",
       candidates: records.map(record => ({
         id: record.extension.id,
         eligible: record.eligible,
-        reason: compositionRejected.has(record.extension.id) ? "rejected-by-combined-region-cost" : record.reason,
+        selected: activeSet.has(record.extension.id),
+        reason: activeSet.has(record.extension.id)
+          ? "selected-in-winning-composition"
+          : contractRejected.get(record.extension.id) || (compositionRejected.has(record.extension.id)
+            ? "rejected-by-combined-region-cost"
+            : record.eligible ? "eligible-but-not-selected-by-global-score" : record.reason),
         score: Number.isFinite(record.score) ? Number(record.score.toFixed(2)) : null,
         metrics: record.explanation.metrics,
         cost: record.explanation.cost
