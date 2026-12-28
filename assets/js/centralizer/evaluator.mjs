@@ -56,14 +56,17 @@ function compositionCost(selected, definitions, context) {
   for (const item of selected) {
     const extension = item.extension;
     const parent = extension.cost?.parent;
-    if (parent && selectedIds.has(parent)) continue;
+    const contributionWeight = Math.max(0, Math.min(1, finite(extension.cost?.scoreWeight, parent ? 0 : 1)));
+    if (parent && selectedIds.has(parent)) {
+      if (contributionWeight === 0) enhancementCount++;
+      continue;
+    }
     const cost = item.explanation.cost;
     const current = regions.get(cost.region) || { area: 0, availableArea: cost.availableArea };
     current.area += cost.area;
     current.availableArea = Math.max(current.availableArea, cost.availableArea);
     regions.set(cost.region, current);
     totalArea += cost.area;
-    const contributionWeight = Math.max(0, Math.min(1, finite(extension.cost?.scoreWeight, extension.cost?.parent ? 0 : 1)));
     if (contributionWeight > 0) {
       totalLegibility += item.explanation.metrics.legibility;
       legibilityCount++;
@@ -243,7 +246,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
 
   let winner = validCombinations[0] || {
     selected: [], ids: [], score: 0, rawScore: 0,
-    cost: { penalty: 0, totalArea: 0, averageLegibility: 100, regions: {} }
+    cost: { penalty: 0, totalArea: 0, averageLegibility: 100, enhancementCount: 0, regions: {} }
   };
 
   const previousIds = [];
