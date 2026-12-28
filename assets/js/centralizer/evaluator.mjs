@@ -132,6 +132,8 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
             ? explanation.reasons.join(", ")
             : belowThreshold
               ? "below-group-quality-threshold"
+              : compositionRejected.has(extension.id)
+              ? "rejected-by-combined-region-cost"
               : "eligible"
         };
       });
