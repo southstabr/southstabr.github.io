@@ -50,6 +50,27 @@ test("the group may remain empty when neither presentation meets minimum dimensi
   assert.ok(result.diagnostics.A.candidates.every(item => !item.eligible));
 });
 
+test("nested C1 and D1 enhancements do not inflate A1's parent-presentation score", () => {
+  const groups = [
+    { id: "A", priority: 100, minScore: 0 },
+    { id: "C", priority: 60, minScore: 0 },
+    { id: "D", priority: 40, minScore: 0 }
+  ];
+  const extensions = [
+    ...showcaseExtensions,
+    { id: "C1", group: "C", priority: 100, informationValue: 100, legibility: 100,
+      requires: ["A1"], min: { width: 100, height: 100 },
+      cost: { width: 100, height: 40, parent: "A1" } },
+    { id: "D1", group: "D", priority: 100, informationValue: 100, legibility: 100,
+      requires: ["A1"], min: { width: 100, height: 100 },
+      cost: { width: 100, height: 40, parent: "A1" } }
+  ];
+  const result = selectExtensions(groups, extensions, { width: 320, height: 800 });
+  assert.deepEqual(result.groupSelections.A, ["A2"]);
+  assert.deepEqual(result.groupSelections.C, []);
+  assert.deepEqual(result.groupSelections.D, []);
+});
+
 test("a tall but short region rejects A1 and can select A2", () => {
   const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 900, height: 300 });
   assert.deepEqual(result.groupSelections.A, ["A2"]);
