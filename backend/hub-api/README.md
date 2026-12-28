@@ -1,13 +1,13 @@
-# SOUTHSTAR HUB API
+# Southstabr Core API
 
-Backend HTTP service for SOUTHSTAR HUB. The GitHub Pages front end contains no database credentials or payment secrets. Account, checkout, access and payment decisions are made by this Neon Function.
+Backend HTTP service for Southstabr Core. The GitHub Pages front end contains no database credentials or payment secrets. Account, checkout, access and payment decisions are made by this Neon Function.
 
 ## Runtime and data boundaries
 
 - Runtime: Node.js 24 on Neon Functions.
 - Account identity, credentials, sessions, memberships, subscriptions, payments and product permissions live in three Neon projects: `DIRECTORY`, `ACCOUNTS A` and `ACCOUNTS B`.
 - `DIRECTORY_DATABASE_URL`, `ACCOUNTS_A_DATABASE_URL` and `ACCOUNTS_B_DATABASE_URL` remain server-side secrets.
-- DIRECTORY assigns each account to a shard. The HUB routes each account request to that shard; A and B share the same schema and plan catalogue.
+- DIRECTORY assigns each account to a shard. Southstabr Core routes each account request to that shard; A and B share the same schema and plan catalogue.
 - Finance records and encrypted recovery backups live in Cloudflare D1 through the `finance-api` Worker. Neon does not store Finance workspaces.
 - Personal Dictionary is browser-local only. Its library is stored in the browser's `localStorage`, with user-controlled import and export.
 - The fixed Stripe Payment Link URL and ID are non-secret configuration. The Stripe webhook signing secret is a server-side secret. The webhook does not require a Stripe API secret: it verifies the signed event snapshot against the exact live Payment Link, BRL 15.00 amount, payment state and pending Essential order.
@@ -24,7 +24,7 @@ The registration and renewal endpoints read the plan from PostgreSQL and require
 
 A pending payment and its order reference are committed before the checkout URL is returned. The Stripe Payment Link receives a unique `client_reference_id` for that order. The payment directory maps that reference to the correct account shard.
 
-Stripe sends `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired` events to the webhook. The HUB verifies the raw request body against the Stripe-Signature HMAC, then checks the signed live-mode Checkout Session snapshot, Payment Link ID, BRL currency, exact R$ 15.00 amount, payment-intent reference, account order reference and Essential plan record before processing the event idempotently. No browser return parameter or client-supplied status can activate access.
+Stripe sends `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired` events to the webhook. Southstabr Core verifies the raw request body against the Stripe-Signature HMAC, then checks the signed live-mode Checkout Session snapshot, Payment Link ID, BRL currency, exact R$ 15.00 amount, payment-intent reference, account order reference and Essential plan record before processing the event idempotently. No browser return parameter or client-supplied status can activate access.
 
 Only a verified paid session activates the account. The entitlement begins at confirmation and ends exactly 30 days later. No recurring debit is created or authorised. Renewals are manually initiated by the account holder.
 
@@ -44,7 +44,7 @@ If a second paid Checkout Session is associated with an already-approved order, 
 | POST | `/subscriptions/renew` | Create or resume a one-time manual Essential renewal |
 | POST | `/webhooks/stripe` | Verify and process Stripe Checkout events |
 | POST | `/access/check` | Central authorization decision for DICTIONARY and FINANCE |
-| POST | `/finance/token` | Issue a 120-second HS256 Finance token after checking the current HUB session and entitlement |
+| POST | `/finance/token` | Issue a 120-second HS256 Finance token after checking the current Southstabr Core session and entitlement |
 | POST | `/finance/token/verify` | Legacy opaque-token verification during the transition window; new signed tokens are verified locally by Cloudflare |
 
 The browser return URL is not proof of payment. The webhook is the authority for activation. The browser can only read the authenticated account's payment status.
@@ -65,10 +65,10 @@ Historical payment records and directory mappings remain intact for accounting a
 
 ## Product data boundaries
 
-- Finance browser requests obtain a 120-second `finance:readwrite` HS256 token from the HUB. The Cloudflare Worker verifies its signature, issuer, audience, scope, account ID, session ID and expiry locally before accessing D1. New D1 requests do not call Neon for token introspection. Opaque tokens already issued before the rollout remain on a temporary legacy verification path until they expire. The browser never supplies a trusted `user_id`.
-- `AUTH_TOKEN_SECRET` is a shared server-side secret configured only in the Neon HUB Function and the Cloudflare Finance Worker. It must be rotated in both places together. The 120-second token lifetime defines the maximum propagation window for session revocation, account suspension and entitlement changes at the Finance edge; payment, subscription and account-management operations continue to revalidate directly against Neon.
+- Finance browser requests obtain a 120-second `finance:readwrite` HS256 token from Southstabr Core. The Cloudflare Worker verifies its signature, issuer, audience, scope, account ID, session ID and expiry locally before accessing D1. New D1 requests do not call Neon for token introspection. Opaque tokens already issued before the rollout remain on a temporary legacy verification path until they expire. The browser never supplies a trusted `user_id`.
+- `AUTH_TOKEN_SECRET` is a shared server-side secret configured only in the Neon Southstabr Core function and the Cloudflare Finance Worker. It must be rotated in both places together. The 120-second token lifetime defines the maximum propagation window for session revocation, account suspension and entitlement changes at the Finance edge; payment, subscription and account-management operations continue to revalidate directly against Neon.
 - Finance profiles, records and recovery backups are encrypted with AES-256-GCM in D1 and scoped by the authenticated user ID and currency profile.
-- Personal Dictionary data remains in browser `localStorage`; the HUB exposes no dictionary-content persistence route.
+- Personal Dictionary data remains in browser `localStorage`; Southstabr Core exposes no dictionary-content persistence route.
 
 ## Modules
 
