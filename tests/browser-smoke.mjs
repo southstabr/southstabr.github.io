@@ -245,6 +245,15 @@ async function waitForLanguage(page) {
   });
 }
 
+async function continuePastPolicyGate(page) {
+  const gate = page.locator("#register-policy-gate");
+  if (await gate.isVisible()) {
+    await page.waitForFunction(() => document.getElementById("policy-entry-continue")?.dataset.policyGateReady === "true");
+    await page.locator("#policy-entry-continue").click();
+    await page.waitForFunction(() => document.documentElement.dataset.registerPolicyReview === undefined);
+  }
+}
+
 async function resizeAndWaitForHome(page, viewport) {
   const before = Number(await page.locator(".home-page").getAttribute("data-centralizer-revision") || 0);
   await page.setViewportSize(viewport);
@@ -735,6 +744,7 @@ try {
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     assert.deepEqual(page.preferenceCalls,[],"Registration stores its theme and language locally");
+    await continuePastPolicyGate(page);
     await page.locator("#register-form").waitFor();
     await page.locator(".plan-card").first().waitFor();
     await page.close();
@@ -1306,8 +1316,9 @@ try {
     const page = await openPage({ viewport:{width:1440,height:900} });
     await page.addInitScript(() => localStorage.setItem("southstar.theme.preference.v1","light"));
     await page.goto(origin + "/register/");
-    await page.locator(".plan-card").first().waitFor();
     await waitForLanguage(page);
+    await continuePastPolicyGate(page);
+    await page.locator(".plan-card").first().waitFor();
 
     assert.equal(await page.locator(".plan-card").count(),1,"Only one membership card is rendered at a time");
     assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),"essential-monthly","The first live monthly plan is selected automatically");
@@ -1441,8 +1452,9 @@ try {
       Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
     });
     await page.goto(origin+"/register/");
-    await page.locator(".plan-card").waitFor();
     await waitForLanguage(page);
+    await continuePastPolicyGate(page);
+    await page.locator(".plan-card").waitFor();
     const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,mode:element.dataset.mobileBrowserMode}));
     assert.equal(profile.device,"handheld");
     assert.equal(profile.mode,"handheld-stable");
@@ -1605,6 +1617,8 @@ try {
       Object.defineProperty(screen,"height",{configurable:true,get:()=>844});
     });
     await register.goto(origin+"/register/");
+    await register.waitForFunction(() => Boolean(window.SouthstarLanguage?.ready));
+    await continuePastPolicyGate(register);
     await register.locator(".plan-card").first().waitFor();
     const compactPlan=register.locator(".plan-card").first();
     assert.equal(await compactPlan.locator(".plan-help-button").count(),0,"Desktop-requested phones use the same integrated plan cards");
