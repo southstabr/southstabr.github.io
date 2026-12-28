@@ -37,3 +37,8 @@ test("language and theme preference routes return the verified account ID", () =
   assert.match(api, /async function readThemePreference\(req,origin\)[\s\S]*?userId:user\.id/);
   assert.match(api, /async function writeThemePreference\(req,origin\)[\s\S]*?userId:user\.id/);
 });
+
+
+test("preference writes require the current authenticated user ID", () => {
+  assert.match(api, /body\?\.expectedUserId !== "string" \|\| body\.expectedUserId !== user\.id/);
+});
