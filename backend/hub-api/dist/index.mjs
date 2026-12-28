@@ -5378,9 +5378,6 @@ function createRegistrationHandler(dependencies) {
     randomUUID: randomUUID2,
     STRIPE_PAYMENT_LINK: STRIPE_PAYMENT_LINK2,
     STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
-    STRIPE_PRICE_ID: STRIPE_PRICE_ID2,
-    STRIPE_PRODUCT_ID: STRIPE_PRODUCT_ID2,
-    STRIPE_SECRET_KEY: STRIPE_SECRET_KEY2,
     AUDIT_SQL: AUDIT_SQL2,
     createPendingRegistrationSession: createPendingRegistrationSession2,
     buildSessionCookie: buildSessionCookie2,
@@ -5397,7 +5394,7 @@ function createRegistrationHandler(dependencies) {
     if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 || !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json2({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
-    if (!STRIPE_PAYMENT_LINK2 || !/^https:\/\/buy\.stripe\.com\//.test(STRIPE_PAYMENT_LINK2) || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "") || !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID2 || "") || !/^prod_[A-Za-z0-9]+$/.test(STRIPE_PRODUCT_ID2 || "") || !STRIPE_SECRET_KEY2) {
+    if (!STRIPE_PAYMENT_LINK2 || !/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK2) || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "")) {
       return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
     const planResult = await pool2.query(
@@ -5745,7 +5742,6 @@ function createRenewalHandler(dependencies) {
     randomUUID: randomUUID2,
     STRIPE_PAYMENT_LINK: STRIPE_PAYMENT_LINK2,
     STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
-    STRIPE_PRICE_ID: STRIPE_PRICE_ID2,
     AUDIT_SQL: AUDIT_SQL2,
     commitDirectoryPayment: commitDirectoryPayment2
   } = dependencies;
@@ -5757,7 +5753,7 @@ function createRenewalHandler(dependencies) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId)) {
       return json2({ error: "invalid_plan", message: "Choose a membership that is currently available." }, 400, origin);
     }
-    if (!STRIPE_PAYMENT_LINK2 || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "") || !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID2 || "")) {
+    if (!STRIPE_PAYMENT_LINK2 || !/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK2) || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "")) {
       return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
     const planResult = await pool2.query(
@@ -5892,9 +5888,6 @@ var SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
 var PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 var STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
 var STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
-var STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID || "";
-var STRIPE_PRODUCT_ID = process.env.STRIPE_PRODUCT_ID || "";
-var STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
 var STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 function json(body, status = 200, origin = null, extraHeaders = {}) {
   const headers = {
@@ -6643,9 +6636,6 @@ var createCheckout = createRegistrationHandler({
   randomUUID,
   STRIPE_PAYMENT_LINK,
   STRIPE_PAYMENT_LINK_ID,
-  STRIPE_PRICE_ID,
-  STRIPE_PRODUCT_ID,
-  STRIPE_SECRET_KEY,
   AUDIT_SQL,
   createPendingRegistrationSession,
   buildSessionCookie,
@@ -6660,7 +6650,6 @@ var createRenewalCheckout = createRenewalHandler({
   randomUUID,
   STRIPE_PAYMENT_LINK,
   STRIPE_PAYMENT_LINK_ID,
-  STRIPE_PRICE_ID,
   AUDIT_SQL,
   commitDirectoryPayment
 });
@@ -6668,10 +6657,7 @@ var { stripeWebhook } = createPaymentHandlers({
   pool,
   json,
   STRIPE_WEBHOOK_SECRET,
-  STRIPE_SECRET_KEY,
   STRIPE_PAYMENT_LINK_ID,
-  STRIPE_PRICE_ID,
-  STRIPE_PRODUCT_ID,
   AUDIT_SQL,
   onPaymentConfirmed: markDirectoryAccountActive
 });
