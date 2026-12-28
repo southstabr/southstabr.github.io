@@ -40,18 +40,17 @@ jobs:
         run: |
           node --test \
             tests/audit-sql.test.mjs \
-            tests/checkout-payload.test.mjs \
             tests/health-contract.test.mjs \
             tests/language-preference-contract.test.mjs \
             tests/language-runtime.test.mjs \
             tests/login-enumeration.test.mjs \
             tests/payment-processing-contract.test.mjs \
             tests/payment-status-contract.test.mjs \
-            tests/payment-window.test.mjs \
             tests/plan-catalogue.test.mjs \
             tests/registration-contract.test.mjs \
             tests/renewal-contract.test.mjs \
             tests/security-identifiers.test.mjs \
+            tests/stripe-checkout.test.mjs \
             tests/session-cookie.test.mjs \
             tests/session-lifetime-contract.test.mjs \
             tests/subscription-entitlement.test.mjs \

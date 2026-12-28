@@ -3,7 +3,6 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { promisify } from "node:util";
 import { Pool } from "@neondatabase/serverless";
 import { AUDIT_SQL } from "./modules/audit-sql.mjs";
-import { buildInfinitePayCheckoutPayload } from "./modules/checkout-payload.mjs";
 import { readSessionCookie, buildSessionCookie, clearSessionCookie } from "./modules/session-cookie.mjs";
 import { loginAttemptKey } from "./modules/security-identifiers.mjs";
 import { createRegistrationHandler } from "./modules/registration-flow.mjs";
@@ -38,9 +37,10 @@ const SESSION_DAYS = 30;
 const SESSION_ABSOLUTE_DAYS = 90;
 const SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
 const PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
-const INFINITEPAY_API = "https://api.checkout.infinitepay.io";
-const SITE_RETURN_URL = "https://southstabr.github.io/account/?payment=return";
-const RENEWAL_RETURN_URL = "https://southstabr.github.io/renewal/?payment=return";
+const STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
+const STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
+const STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID || "";
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 
 function json(body, status = 200, origin = null, extraHeaders = {}) {
   const headers = {
@@ -169,11 +169,14 @@ async function resolveRequestShard(req,path) {
     );
     return {shardId:result.rows[0]?.shard_id||"A",reservationId:null};
   }
-  if(path==="/webhooks/infinitepay"&&req.method==="POST"){
-    const body=await req.clone().json().catch(()=>({}));
-    const orderNsu=typeof body.order_nsu==="string"?body.order_nsu:"";
-    if(orderNsu){
-      const result=await directoryPool.query("SELECT shard_id FROM public.payment_directory WHERE provider='infinitepay' AND provider_order_id=$1 LIMIT 1",[orderNsu]);
+  if(path==="/webhooks/stripe"&&req.method==="POST"){
+    const event=await req.clone().json().catch(()=>({}));
+    const orderReference=typeof event?.data?.object?.client_reference_id==="string"?event.data.object.client_reference_id:"";
+    if(orderReference){
+      const result=await directoryPool.query(
+        "SELECT shard_id FROM public.payment_directory WHERE provider='stripe' AND provider_order_id=$1 LIMIT 1",
+        [orderReference]
+      );
       if(result.rowCount)return {shardId:result.rows[0].shard_id,reservationId:null};
     }
     return {shardId:"A",reservationId:null};
@@ -257,8 +260,8 @@ async function commitDirectoryRegistration(userId,username,payment,accountStatus
     }
     if(payment?.provider_order_id&&payment?.id){
       await client.query(
-        "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES('infinitepay',$1,$2,$3,$4,$5) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
-        [payment.provider_order_id,payment.id,payment.subscription_id,userId,shardId]
+        "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
+        [payment.provider||"stripe",payment.provider_order_id,payment.id,payment.subscription_id,userId,shardId]
       );
     }
     await client.query("COMMIT");
@@ -269,8 +272,8 @@ async function commitDirectoryPayment(userId,payment) {
   if(!payment?.id||!payment?.subscription_id||!payment?.provider_order_id)return;
   const shardId=currentShardId();
   await directoryPool.query(
-    "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES('infinitepay',$1,$2,$3,$4,$5) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
-    [payment.provider_order_id,payment.id,payment.subscription_id,userId,shardId]
+    "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
+    [payment.provider||"stripe",payment.provider_order_id,payment.id,payment.subscription_id,userId,shardId]
   );
   await directoryPool.query(
     "INSERT INTO public.subscription_directory(subscription_id,user_id,shard_id) VALUES($1,$2,$3) ON CONFLICT(subscription_id) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id",
@@ -775,26 +778,25 @@ async function registerFamilyInvitation(req, origin) {
 
 async function plans(origin) {
   const result = await pool.query(
-    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.family_seats,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
+    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
   );
   return json({ plans: result.rows }, 200, origin);
 }
 const createCheckout = createRegistrationHandler({
   pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
-  buildInfinitePayCheckoutPayload,SITE_RETURN_URL,AUDIT_SQL,INFINITEPAY_API,
+  STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_PRICE_ID,AUDIT_SQL,
   createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE,
   commitDirectoryRegistration
 });
 
 const createRenewalCheckout = createRenewalHandler({
-  pool,bodyOf,json,identity,randomUUID,buildInfinitePayCheckoutPayload,
-  RENEWAL_RETURN_URL,AUDIT_SQL,INFINITEPAY_API,
-  commitDirectoryPayment
+  pool,bodyOf,json,identity,randomUUID,STRIPE_PAYMENT_LINK,
+  STRIPE_PAYMENT_LINK_ID,STRIPE_PRICE_ID,AUDIT_SQL,commitDirectoryPayment
 });
 
-const {verifyPayment,infinitePayWebhook} = createPaymentHandlers({
-  pool,bodyOf,json,INFINITEPAY_API,getSessionForRequest,extendSession,
-  SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL,onPaymentConfirmed:markDirectoryAccountActive
+const {stripeWebhook} = createPaymentHandlers({
+  pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,
+  onPaymentConfirmed:markDirectoryAccountActive
 });
 const currentPayment = createPaymentStatusHandler({
   pool,getSessionForRequest,extendSession,buildSessionCookie,SESSION_MAX_AGE,json
@@ -846,11 +848,11 @@ async function me(req, origin) {
     [user.id]
   );
   const subscription = await pool.query(
-    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,p.family_seats,p.price_cents AS current_plan_price_cents,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
+    "SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,30 AS access_days,'one_time' AS payment_mode,p.family_seats,p.price_cents AS current_plan_price_cents,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,grant_record.grant_type,grant_record.ends_at AS grant_ends_at FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id LEFT JOIN LATERAL (SELECT grant_type,ends_at FROM public.subscription_grants WHERE subscription_id=sub.id AND revoked_at IS NULL AND starts_at<=NOW() AND ends_at>NOW() ORDER BY created_at DESC LIMIT 1) grant_record ON TRUE WHERE sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status IN ('active','expired','canceled') ORDER BY sub.created_at DESC LIMIT 1",
     [user.id]
   );
   const pending = await pool.query(
-    "SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='infinitepay' AND pay.status IN ('pending_review','expired') AND pay.due_at>NOW() ORDER BY pay.created_at DESC LIMIT 1",
+    "SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 1",
     [user.id]
   );
   const accessCheck = await pool.query(
@@ -1000,7 +1002,7 @@ export default {
           service:"SOUTHSTAR HUB API",
           databases:{accountsA,accountsB,directory},
           routing:{strategy:"least-loaded-shard",defaultShard:"A",activeShards:directory.activeShards},
-          payments:"infinitepay"
+          payments:"stripe"
         },ok?200:503,origin);
       }
       if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
@@ -1016,10 +1018,9 @@ export default {
       if (req.method==="GET" && path==="/plans") return await plans(origin);
       if (req.method==="POST" && path==="/checkout/create") return await createCheckout(req,origin);
       if (req.method==="POST" && path==="/subscriptions/renew") return await createRenewalCheckout(req,origin);
-      // The account payment screen reads only the authenticated user’s latest InfinitePay order.
+      // Payment status is account-scoped; Stripe webhooks verify the raw signed body.
       if (req.method==="GET" && path==="/payments/current") return await currentPayment(req,origin);
-      if (req.method==="POST" && path==="/payments/verify") return await verifyPayment(req,origin);
-      if (req.method==="POST" && path==="/webhooks/infinitepay") return await infinitePayWebhook(req);
+      if (req.method==="POST" && path==="/webhooks/stripe") return await stripeWebhook(req);
       if (req.method==="POST" && path==="/auth/login") return await login(req,origin);
       if (req.method==="GET" && path==="/preferences/language") return await readLanguagePreference(req,origin);
       if (req.method==="PUT" && path==="/preferences/language") return await writeLanguagePreference(req,origin);

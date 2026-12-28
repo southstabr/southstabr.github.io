@@ -1,217 +1,142 @@
-import { webhookEventType, webhookEventId, webhookPayloadHash } from "./security-identifiers.mjs";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+
+export function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, now = Date.now(), toleranceSeconds = 300) {
+  if (typeof rawBody !== "string" || typeof signatureHeader !== "string" || !secret) return false;
+  const fields = signatureHeader.split(",").map(part => part.trim().split("=", 2));
+  const timestamp = fields.find(([key]) => key === "t")?.[1];
+  const signatures = fields.filter(([key]) => key === "v1").map(([, value]) => value).filter(Boolean);
+  if (!timestamp || !/^\d+$/.test(timestamp) || !signatures.length) return false;
+  const seconds = Number(timestamp);
+  if (!Number.isSafeInteger(seconds) || Math.abs(Math.floor(now / 1000) - seconds) > toleranceSeconds) return false;
+  const expected = createHmac("sha256", secret).update(timestamp + "." + rawBody, "utf8").digest();
+  return signatures.some(value => {
+    if (!/^[a-f0-9]{64}$/i.test(value)) return false;
+    const supplied = Buffer.from(value, "hex");
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  });
+}
 
 export function createPaymentHandlers(dependencies) {
-  const {
-    pool,bodyOf,json,INFINITEPAY_API,getSessionForRequest,extendSession,
-    SESSION_MAX_AGE,buildSessionCookie,AUDIT_SQL,onPaymentConfirmed
-  } = dependencies;
-
-  async function requestInfinitePayStatus(orderNsu, transactionNsu, invoiceSlug) {
-    const apiKey = process.env.INFINITEPAY_API_KEY;
-    const handle = process.env.INFINITEPAY_HANDLE;
-    if (!apiKey || !handle) throw new Error("InfinitePay payment verification is not configured.");
-    const response = await fetch(INFINITEPAY_API + "/payment_check", {
-      method:"POST",
-      headers:{"Content-Type":"application/json","X-Api-Key":apiKey},
-      body:JSON.stringify({handle,order_nsu:orderNsu,transaction_nsu:transactionNsu,slug:invoiceSlug}),
-      signal:AbortSignal.timeout(12000)
-    });
-    const result = await response.json().catch(()=>({}));
-    return {httpOk:response.ok,result};
+  const { pool, json, STRIPE_WEBHOOK_SECRET, STRIPE_PAYMENT_LINK_ID, AUDIT_SQL, onPaymentConfirmed = async () => {} } = dependencies;
+  async function updateEvent(eventRowId, status, result) {
+    await pool.query("UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
+      [eventRowId, status, JSON.stringify(result || {})]);
   }
-  
-  async function confirmInfinitePayPayment(orderNsu, transactionNsu, invoiceSlug, receiptUrl, captureMethod) {
-    if (!orderNsu || !transactionNsu || !invoiceSlug) return {ok:false,reason:"missing_payment_reference"};
-    const existing = await pool.query(
-      "SELECT p.id,p.status,p.amount_cents,p.user_id,p.subscription_id,p.provider_invoice_slug,p.provider_transaction_id FROM public.payments p WHERE p.provider='infinitepay' AND p.provider_order_id=$1 LIMIT 1",
-      [orderNsu]
-    );
-    const payment = existing.rows[0];
-    if (!payment) return {ok:false,reason:"unknown_order"};
-  
-    // Never let an already-paid order authenticate someone with mismatched or guessed return parameters.
-    if (payment.status === "approved") {
-      if (payment.provider_transaction_id !== transactionNsu || payment.provider_invoice_slug !== invoiceSlug)
-        return {ok:false,reason:"payment_reference_mismatch"};
-      if(typeof onPaymentConfirmed==="function")await onPaymentConfirmed(payment.user_id);
-      return {ok:true,alreadyConfirmed:true,userId:payment.user_id};
+  async function stripeWebhook(req) {
+    if (!STRIPE_WEBHOOK_SECRET) return json({ error: "webhook_not_configured" }, 503);
+    const rawBody = await req.text();
+    if (rawBody.length > 1024 * 1024) return json({ error: "payload_too_large" }, 413);
+    if (!verifyStripeWebhookSignature(rawBody, req.headers.get("stripe-signature") || "", STRIPE_WEBHOOK_SECRET)) {
+      return json({ error: "invalid_signature" }, 400);
     }
-    // A verified payment is honoured even if its local ten-minute deadline has just passed.
-    if (!["pending_review","expired"].includes(payment.status))
-      return {ok:false,reason:"payment_not_pending"};
-    if (payment.provider_invoice_slug && payment.provider_invoice_slug !== invoiceSlug)
-      return {ok:false,reason:"invoice_reference_mismatch"};
-  
-    const checked = await requestInfinitePayStatus(orderNsu,transactionNsu,invoiceSlug);
-    const result = checked.result;
-    if (!checked.httpOk || result.success !== true || result.paid !== true)
-      return {ok:false,reason:"payment_not_confirmed"};
-    if (Number(result.amount) !== Number(payment.amount_cents))
-      return {ok:false,reason:"amount_mismatch"};
-  
+    let event;
+    try { event = JSON.parse(rawBody); } catch { return json({ error: "invalid_event_json" }, 400); }
+    if (typeof event.id !== "string" || !event.id.startsWith("evt_") || typeof event.type !== "string") {
+      return json({ error: "invalid_event" }, 400);
+    }
+    const supported = new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired"]);
+    if (!supported.has(event.type)) return json({ ok: true, ignored: true }, 200);
+    const session = event.data?.object || {};
+    const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
+    const paymentResult = orderReference ? await pool.query(
+      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
+      [orderReference]
+    ) : { rows: [] };
+    const payment = paymentResult.rows[0] || null;
+    const payloadHash = createHash("sha256").update(rawBody).digest("hex");
+    const insertedEvent = await pool.query(
+      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
+      [event.id, payment?.id || null, event.type, payloadHash]
+    );
+    if (!insertedEvent.rowCount) return json({ ok: true, duplicate: true }, 200);
+    const eventRowId = insertedEvent.rows[0].id;
+    if (!payment) {
+      await updateEvent(eventRowId, "ignored", { reason: "order_reference_not_found" });
+      return json({ ok: true, ignored: true }, 200);
+    }
+    if (event.type === "checkout.session.async_payment_failed" || event.type === "checkout.session.expired") {
+      await updateEvent(eventRowId, "processed", { reason: event.type });
+      return json({ ok: true, pending: true }, 200);
+    }
+    if (event.type === "checkout.session.completed" && session.payment_status !== "paid") {
+      await updateEvent(eventRowId, "processed", { reason: "awaiting_async_payment_confirmation" });
+      return json({ ok: true, pending: true }, 200);
+    }
+    const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent :
+      typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
+    const validSession = session.livemode === true && session.mode === "payment" && session.status === "complete" &&
+      session.payment_status === "paid" && session.payment_link === STRIPE_PAYMENT_LINK_ID &&
+      session.currency === "brl" && Number(session.amount_total) === 1500 && Boolean(paymentIntentId) &&
+      payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    if (!validSession) {
+      await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
+      return json({ ok: true, manualReview: true }, 200);
+    }
     const client = await pool.connect();
+    let confirmedUserId = null;
+    let alreadyConfirmed = false;
     try {
       await client.query("BEGIN");
       const locked = await client.query(
-        "SELECT id,status,user_id,subscription_id,amount_cents,provider_invoice_slug,provider_transaction_id FROM public.payments WHERE id=$1 FOR UPDATE",
+        "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.provider_payment_id,pay.provider_transaction_id,pay.provider_order_id,pay.amount_cents,pay.currency FROM public.payments pay WHERE pay.id=$1 FOR UPDATE",
         [payment.id]
       );
-      const row = locked.rows[0];
-      if (row.status === "approved") {
-        const sameReference = row.provider_transaction_id === transactionNsu && row.provider_invoice_slug === invoiceSlug;
+      const current = locked.rows[0];
+      if (!current) {
+        await client.query("ROLLBACK");
+        await updateEvent(eventRowId, "ignored", { reason: "payment_record_disappeared" });
+        return json({ ok: true, ignored: true }, 200);
+      }
+      if (current.status === "approved") {
+        if (current.provider_payment_id === session.id) {
+          alreadyConfirmed = true;
+          confirmedUserId = current.user_id;
+          await client.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+            [eventRowId, JSON.stringify({ alreadyConfirmed: true, checkoutSessionId: session.id })]);
+          await client.query("COMMIT");
+        } else {
+          await client.query("UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+            [eventRowId, JSON.stringify({ reason: "second_paid_checkout_for_same_order", checkoutSessionId: session.id })]);
+          await client.query("COMMIT");
+          return json({ ok: true, manualReview: true }, 200);
+        }
+      } else if (!["pending_review","expired"].includes(current.status)) {
+        await client.query("UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+          [eventRowId, JSON.stringify({ reason: "payment_not_eligible_for_approval", status: current.status })]);
         await client.query("COMMIT");
-        if(sameReference&&typeof onPaymentConfirmed==="function")await onPaymentConfirmed(row.user_id);
-        return sameReference ? {ok:true,alreadyConfirmed:true,userId:row.user_id} : {ok:false,reason:"payment_reference_mismatch"};
+        return json({ ok: true, manualReview: true }, 200);
+      } else {
+        await client.query(
+          "UPDATE public.payments SET status='approved',provider_payment_id=$2,provider_transaction_id=$3,provider_invoice_slug=$4,provider_capture_method='stripe_checkout',provider_paid_amount_cents=$5,paid_at=NOW(),payment_confirmed_at=NOW() WHERE id=$1",
+          [current.id, session.id, paymentIntentId, session.payment_link, Number(session.amount_total)]
+        );
+        await client.query(
+          "UPDATE public.subscriptions SET status='active',current_period_start=NOW(),current_period_end=NOW()+INTERVAL '30 days',cancel_at_period_end=FALSE,updated_at=NOW() WHERE id=$1",
+          [current.subscription_id]
+        );
+        await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1", [current.user_id]);
+        await client.query(AUDIT_SQL.paymentConfirmed, [current.id, current.provider_order_id, session.id, session.payment_link, Number(session.amount_total)]);
+        await client.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+          [eventRowId, JSON.stringify({ checkoutSessionId: session.id, paymentIntentId, amountCents: Number(session.amount_total), accessDays: 30 })]);
+        confirmedUserId = current.user_id;
+        await client.query("COMMIT");
       }
-      if (!["pending_review","expired"].includes(row.status)) {
-        await client.query("ROLLBACK");
-        return {ok:false,reason:"payment_state_changed"};
-      }
-      if (row.provider_invoice_slug && row.provider_invoice_slug !== invoiceSlug) {
-        await client.query("ROLLBACK");
-        return {ok:false,reason:"invoice_reference_mismatch"};
-      }
-      if (Number(row.amount_cents) !== Number(result.amount)) {
-        await client.query("ROLLBACK");
-        return {ok:false,reason:"amount_mismatch"};
-      }
-      const updated = await client.query(
-        "UPDATE public.payments SET status='approved',paid_at=NOW(),payment_confirmed_at=NOW(),provider_transaction_id=$2,provider_invoice_slug=$3,provider_capture_method=$4,provider_paid_amount_cents=$5,provider_receipt_url=$6 WHERE id=$1 AND status IN ('pending_review','expired') RETURNING id",
-        [row.id,transactionNsu,invoiceSlug,String(result.capture_method || captureMethod || "").slice(0,40),Number(result.paid_amount || result.amount),typeof receiptUrl==="string" && /^https:\/\//.test(receiptUrl)?receiptUrl:null]
-      );
-      if (!updated.rowCount) {
-        await client.query("ROLLBACK");
-        return {ok:false,reason:"payment_state_changed"};
-      }
-      await client.query(
-        "UPDATE public.subscriptions sub SET status='active',starts_at=NOW(),current_period_start=NOW(),current_period_end=CASE WHEN p.billing_interval='yearly' THEN NOW()+INTERVAL '1 year' ELSE NOW()+INTERVAL '1 month' END,updated_at=NOW() FROM public.plans p WHERE sub.id=$1 AND p.id=sub.plan_id",
-        [row.subscription_id]
-      );
-      await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1 AND status='pending'",[row.user_id]);
-      await client.query(AUDIT_SQL.paymentConfirmed,[row.id,orderNsu,transactionNsu,invoiceSlug,Number(result.amount)]);
-      await client.query("COMMIT");
-      if(typeof onPaymentConfirmed==="function")await onPaymentConfirmed(row.user_id);
-      return {ok:true,alreadyConfirmed:false,userId:row.user_id};
     } catch (error) {
-      await client.query("ROLLBACK").catch(()=>{});
-      if (error.code === "23505") return {ok:false,reason:"transaction_already_used"};
-      throw error;
-    } finally { client.release(); }
+      await client.query("ROLLBACK").catch(() => {});
+      await updateEvent(eventRowId, "failed", { reason: "database_processing_failed" }).catch(() => {});
+      console.error("[hub-api] Stripe webhook processing failed", error.message);
+      return json({ error: "payment_processing_failed" }, 500);
+    } finally {
+      client.release();
+    }
+    try {
+      if (confirmedUserId) await onPaymentConfirmed(confirmedUserId);
+    } catch (error) {
+      await updateEvent(eventRowId, "failed", { reason: "account_directory_sync_failed" }).catch(() => {});
+      console.error("[hub-api] Stripe account directory sync failed", error.message);
+      return json({ error: "account_activation_sync_failed" }, 500);
+    }
+    return json({ ok: true, confirmed: true, alreadyConfirmed }, 200);
   }
-  
-  async function verifyPayment(req, origin) {
-    const body = await bodyOf(req);
-    const browserSession = await getSessionForRequest(req);
-    const result = await confirmInfinitePayPayment(
-      typeof body.order_nsu === "string" ? body.order_nsu : "",
-      typeof body.transaction_nsu === "string" ? body.transaction_nsu : "",
-      typeof body.slug === "string" ? body.slug : "",
-      typeof body.receipt_url === "string" ? body.receipt_url : "",
-      typeof body.capture_method === "string" ? body.capture_method : ""
-    );
-    if (!result.ok)
-      return json({ok:false,status:"pending",reason:result.reason,message:"The payment is not yet confirmed. Access will be enabled only after InfinitePay verifies the transaction."},409,origin);
-
-    // The InfinitePay return parameters confirm payment, but cannot by themselves authenticate a browser.
-    if (!browserSession)
-      return json({ok:true,status:"approved",signedIn:false,
-        message:"Payment confirmed and your account is active. Sign in with your username and password to continue."},200,origin);
-    if (browserSession.user_id !== result.userId)
-      return json({error:"checkout_session_mismatch",message:"This payment belongs to a different account session. Sign in with the account used to create the checkout."},403,origin);
-
-    await extendSession(browserSession.id);
-    await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='active'",[result.userId]);
-    await pool.query(
-      "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'user_signed_in_after_payment','user',$1,jsonb_build_object('provider','infinitepay'))",
-      [result.userId]
-    );
-    return json({
-      ok:true,status:"approved",signedIn:true,alreadyConfirmed:!!result.alreadyConfirmed,
-      message:"Payment confirmed. Your account is active and you are now signed in."
-    },200,origin,{"Set-Cookie":buildSessionCookie(browserSession.token,SESSION_MAX_AGE)});
-  }
-  
-  async function reviewNegativeInfinitePayEvent(payment, eventType, transactionNsu, invoiceSlug) {
-    const checked = await requestInfinitePayStatus(payment.provider_order_id,transactionNsu,invoiceSlug);
-    const result = checked.result || {};
-    const referencesMatch = checked.httpOk === true &&
-      result.success === true &&
-      Number(result.amount) === Number(payment.amount_cents);
-
-    // InfinitePay exposes only paid=true/false in payment_check; its unsigned webhook cannot prove refund/cancellation.
-    // Record negative events for review. Never change payment or entitlement state based only on paid=false.
-    return {
-      reason:referencesMatch ? "negative_event_requires_manual_review" : "negative_event_not_independently_verified",
-      providerCheck:referencesMatch ? "references_match_paid_false_or_nonfinal" : "reference_or_provider_check_failed",
-      providerSuccess:result.success === true,
-      providerPaid:result.paid === true,
-      eventType
-    };
-  }
-
-  async function infinitePayWebhook(req) {
-    const body = await bodyOf(req);
-    const orderNsu = typeof body.order_nsu === "string" ? body.order_nsu : "";
-    const transactionNsu = typeof body.transaction_nsu === "string" ? body.transaction_nsu : "";
-    const invoiceSlug = typeof body.invoice_slug === "string" ? body.invoice_slug : (typeof body.slug === "string" ? body.slug : "");
-    if (!orderNsu) return json({error:"invalid_webhook",message:"The payment order reference is missing."},400);
-  
-    const eventType = webhookEventType(body);
-    const eventId = webhookEventId(body,eventType);
-    const paymentResult = await pool.query(
-      "SELECT id,user_id,subscription_id,status,amount_cents,provider_order_id,provider_invoice_slug,provider_transaction_id FROM public.payments WHERE provider='infinitepay' AND provider_order_id=$1 LIMIT 1",
-      [orderNsu]
-    );
-    const payment = paymentResult.rows[0] || null;
-    const payloadHash = webhookPayloadHash(body);
-    const inserted = await pool.query(
-      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,processing_status,payload_sha256,result) VALUES('infinitepay',$1,$2,$3,'received',$4,'{}'::jsonb) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
-      [eventId,payment?.id || null,eventType,payloadHash]
-    );
-    if (!inserted.rowCount) return json({ok:true,duplicate:true,processed:false},200);
-    const eventRowId = inserted.rows[0].id;
-  
-    if (!payment) {
-      await pool.query("UPDATE public.payment_events SET processing_status='ignored',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-        [eventRowId,JSON.stringify({reason:"unknown_order",orderNsu})]);
-      return json({ok:true,ignored:true},200);
-    }
-  
-    if (eventType === "created") {
-      await pool.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=jsonb_build_object('recorded',true) WHERE id=$1",[eventRowId]);
-      return json({ok:true,recorded:true,event:"created"},200);
-    }
-  
-    const negativeEvent = ["refunded","canceled","payment_failed"].includes(eventType);
-    if (!transactionNsu || !invoiceSlug) {
-      await pool.query("UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-        [eventRowId,JSON.stringify({reason:"missing_transaction_reference"})]);
-      return json({ok:true,manualReview:true},200);
-    }
-  
-    if (negativeEvent) {
-      const reviewed = await reviewNegativeInfinitePayEvent(payment,eventType,transactionNsu,invoiceSlug);
-      await pool.query("UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-        [eventRowId,JSON.stringify(reviewed)]);
-      return json({ok:true,processed:false,manualReview:true},200);
-    }
-  
-    const confirmed = await confirmInfinitePayPayment(
-      orderNsu,transactionNsu,invoiceSlug,
-      typeof body.receipt_url === "string" ? body.receipt_url : "",
-      typeof body.capture_method === "string" ? body.capture_method : ""
-    );
-    if (confirmed.ok) {
-      await pool.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-        [eventRowId,JSON.stringify({confirmed:true,alreadyConfirmed:!!confirmed.alreadyConfirmed})]);
-      return json({ok:true,confirmed:true},200);
-    }
-    const processingStatus = confirmed.reason === "payment_not_confirmed" ? "failed" : "manual_review";
-    await pool.query("UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
-      [eventRowId,processingStatus,JSON.stringify({reason:confirmed.reason})]);
-    if (processingStatus === "failed") return json({error:"payment_not_confirmed"},400);
-    return json({ok:true,manualReview:true},200);
-  }
-
-  return {verifyPayment,infinitePayWebhook};
+  return { stripeWebhook };
 }

@@ -1,42 +1,35 @@
-import { createPaymentHandlers } from "../modules/payment-flow.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
+import { createHmac } from "node:crypto";
+import { verifyStripeWebhookSignature } from "../modules/payment-flow.mjs";
 const source = await readFile(new URL("../modules/payment-flow.mjs", import.meta.url), "utf8");
-
-test("an already approved order authenticates only with its exact provider references",()=>{
-  assert.match(source,/payment\.provider_transaction_id !== transactionNsu/);
-  assert.match(source,/payment\.provider_invoice_slug !== invoiceSlug/);
-  assert.match(source,/return \{ok:true,alreadyConfirmed:true,userId:payment\.user_id\}/);
+test("Stripe webhook signatures verify the exact raw body and timestamp", () => {
+  const raw = '{"id":"evt_test","type":"checkout.session.completed"}';
+  const secret = "whsec_test_secret";
+  const now = 1_800_000_000_000;
+  const timestamp = String(Math.floor(now / 1000));
+  const signature = createHmac("sha256", secret).update(timestamp + "." + raw).digest("hex");
+  assert.equal(verifyStripeWebhookSignature(raw, "t=" + timestamp + ",v1=" + signature, secret, now), true);
+  assert.equal(verifyStripeWebhookSignature(raw + " ", "t=" + timestamp + ",v1=" + signature, secret, now), false);
+  assert.equal(verifyStripeWebhookSignature(raw, "t=" + timestamp + ",v1=" + signature, secret, now + 600_000), false);
 });
-
-test("webhook approval uses an independent InfinitePay status check",()=>{
-  assert.match(source,/requestInfinitePayStatus\(orderNsu,transactionNsu,invoiceSlug\)/);
-  assert.match(source,/result\.success !== true \|\| result\.paid !== true/);
-  assert.match(source,/Number\(result\.amount\) !== Number\(payment\.amount_cents\)/);
+test("only the live Essential Payment Link and exact BRL 15.00 payment can activate access", () => {
+  assert.match(source, /session\.livemode === true/);
+  assert.match(source, /session\.payment_link === STRIPE_PAYMENT_LINK_ID/);
+  assert.match(source, /session\.currency === "brl"/);
+  assert.match(source, /Number\(session\.amount_total\) === 1500/);
+  assert.match(source, /payment\.plan_code === "essential-monthly"/);
+  assert.match(source, /payment\.currency === "BRL"/);
 });
-
-test("payment return parameters cannot create a browser session without a matching checkout session",()=>{
-  assert.match(source,/const browserSession = await getSessionForRequest\(req\)/);
-  assert.match(source,/if \(!browserSession\)/);
-  assert.match(source,/browserSession\.user_id !== result\.userId/);
-  assert.match(source,/extendSession\(browserSession\.id\)/);
+test("webhook events are deduplicated and the payment row is locked before entitlement", () => {
+  assert.match(source, /ON CONFLICT\(provider,provider_event_id\)/);
+  assert.match(source, /FOR UPDATE/);
+  assert.match(source, /processing_status='manual_review'/);
+  assert.match(source, /current_period_end=NOW\(\)\+INTERVAL '30 days'/);
+  assert.match(source, /provider_payment_id === session\.id/);
 });
-
-test("negative webhook events are recorded for review without changing entitlements",()=>{
-  assert.match(source,/reviewNegativeInfinitePayEvent/);
-  assert.match(source,/requestInfinitePayStatus\(payment\.provider_order_id,transactionNsu,invoiceSlug\)/);
-  assert.match(source,/negative_event_requires_manual_review/);
-  assert.match(source,/processing_status='manual_review'/);
-  assert.doesNotMatch(source,/UPDATE public\.subscriptions SET status='canceled'/);
+test("payment confirmation is driven by Stripe signed webhooks, not browser returns", () => {
+  assert.match(source, /stripeWebhook/);
+  assert.doesNotMatch(source, /requestInfinitePayStatus|infinitepay/i);
 });
-
-
-test("payment handler factory binds the browser session dependencies it calls",()=>{
-  assert.match(source,/getSessionForRequest,extendSession/);
-  assert.match(source,/const browserSession = await getSessionForRequest\(req\)/);
-  assert.match(source,/await extendSession\(browserSession\.id\)/);
-});
-
-
