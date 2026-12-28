@@ -32,6 +32,7 @@ export function createCentralizer({
   let currentDiagnostics = {};
   const suppressedByGeometry = new Map();
   const validationAttempts = new Map();
+  let lastValidationResult = null;
 
   const observer = createPresentationObserver({
     region,
@@ -230,7 +231,10 @@ export function createCentralizer({
 
     currentSelection = selection;
     currentContext = context;
-    currentDiagnostics = selection.diagnostics || {};
+    currentDiagnostics = {
+      ...(selection.diagnostics || {}),
+      ...(lastValidationResult ? { validation: lastValidationResult } : {})
+    };
     if (auditMode) {
       windowRef.console?.groupCollapsed?.("SOUTHSTABR Centralizer evaluation");
       windowRef.console?.table?.(registry.getGroups().map(group => ({ group: group.id, selected: (selection.groupSelections[group.id] || []).join(", ") || "none", reason: selection.diagnostics?.[group.id]?.reason || "not evaluated" })));
@@ -291,6 +295,9 @@ export function createCentralizer({
     if (!validationAttempts.has(key)) validationAttempts.set(key, 0);
     if (!issues.length) {
       page.dataset.centralizerValidation = "passed";
+      lastValidationResult = { status: "passed", issues: [], geometryKey: key, retries: validationAttempts.get(key) || 0 };
+      currentDiagnostics = { ...currentDiagnostics, validation: lastValidationResult };
+      if (auditMode) windowRef.console?.log?.("Centralizer post-render validation", lastValidationResult);
       return;
     }
     page.dataset.centralizerValidation = "issues-found";
@@ -321,7 +328,7 @@ export function createCentralizer({
     const unavailable = new Set(disabled);
     const geometryKey = context.geometryKey;
     for (const key of [...suppressedByGeometry.keys()]) {
-      if (key !== geometryKey) { suppressedByGeometry.delete(key); validationAttempts.delete(key); }
+      if (key !== geometryKey) { suppressedByGeometry.delete(key); validationAttempts.delete(key); lastValidationResult = null; }
     }
     for (const id of suppressedByGeometry.get(geometryKey) || []) unavailable.add(id);
 
