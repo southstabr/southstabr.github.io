@@ -1,5 +1,5 @@
 import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v15";
-import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-responsive-v1";
+import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-static-content-v2";
 
 const page = document.querySelector(".home-page");
 if (page) {
@@ -94,22 +94,5 @@ if (page) {
     }, { passive: true });
   }
 
-  // Reveal remains reversible on scroll and is disabled when reduced motion is requested.
-  const revealItems = Array.from(page.querySelectorAll("[data-reveal]"));
-  if (reduceMotion() || !("IntersectionObserver" in window)) {
-    revealItems.forEach(item => item.classList.add("is-visible"));
-  } else {
-    const revealObserver = new IntersectionObserver(entries => {
-      entries.forEach(entry => entry.target.classList.toggle("is-visible", entry.isIntersecting));
-    }, { threshold: 0.08, rootMargin: "-6% 0px -6% 0px" });
-    revealItems.forEach(item => {
-      const bounds = item.getBoundingClientRect();
-      item.classList.toggle("is-visible", bounds.bottom > 0 && bounds.top < window.innerHeight);
-      revealObserver.observe(item);
-    });
-    reduceMotionQuery.addEventListener?.("change", () => {
-      if (reduceMotion()) revealItems.forEach(item => item.classList.add("is-visible"));
-    });
-  }
-  page.dataset.motionReady = "true";
+
 }
