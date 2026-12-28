@@ -112,7 +112,13 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
         else traceElement(record.target,"MutationObserver."+record.type);
       }
     });
-    observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
+    const observeDocumentRoot = () => {
+      if (document.documentElement) {
+        observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});
+      }
+    };
+    if (document.documentElement) observeDocumentRoot();
+    else document.addEventListener("DOMContentLoaded",observeDocumentRoot,{once:true});
   });
   page.checkoutRequests = [];
   page.preferenceCalls = [];
