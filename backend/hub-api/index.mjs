@@ -1,4 +1,5 @@
-import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { promisify } from "node:util";
 import { Pool } from "@neondatabase/serverless";
 import { AUDIT_SQL } from "./modules/audit-sql.mjs";
@@ -11,10 +12,28 @@ import { createPaymentStatusHandler } from "./modules/payment-status.mjs";
 import { createRenewalHandler } from "./modules/renewal-flow.mjs";
 
 const scrypt = promisify(scryptCallback);
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5, idleTimeoutMillis: 10000, connectionTimeoutMillis: 8000 });
-pool.on("error", (error) => console.error("[hub-api] database client error", error.message));
-const contentPool = new Pool({ connectionString: process.env.CONTENT_DATABASE_URL, max: 5, idleTimeoutMillis: 10000, connectionTimeoutMillis: 8000 });
-contentPool.on("error", (error) => console.error("[hub-api] content database client error", error.message));
+const accountContext = new AsyncLocalStorage();
+function createDatabasePool(connectionString,label) {
+  if(!connectionString)throw new Error(label+" database connection is not configured.");
+  const database=new Pool({connectionString,max:5,idleTimeoutMillis:10000,connectionTimeoutMillis:8000});
+  database.on("error",error=>console.error("[hub-api] "+label+" database client error",error.message));
+  return database;
+}
+const accountPools=Object.freeze({
+  A:createDatabasePool(process.env.ACCOUNTS_A_DATABASE_URL||process.env.DATABASE_URL,"ACCOUNTS A"),
+  B:createDatabasePool(process.env.ACCOUNTS_B_DATABASE_URL,"ACCOUNTS B")
+});
+const directoryPool=createDatabasePool(process.env.DIRECTORY_DATABASE_URL,"DIRECTORY");
+const pool=new Proxy(Object.create(null),{
+  get(_target,property) {
+    const shardId=accountContext.getStore()?.shardId||"A";
+    const database=accountPools[shardId]||accountPools.A;
+    const value=Reflect.get(database,property,database);
+    return typeof value==="function"?value.bind(database):value;
+  }
+});
+const contentPool = new Pool({ connectionString: process.env.CONTENT_DATABASE_URL, max: 3, idleTimeoutMillis: 10000, connectionTimeoutMillis: 8000 });
+contentPool.on("error", (error) => console.error("[hub-api] legacy content database client error", error.message));
 
 const ALLOWED_ORIGIN = "https://southstabr.github.io";
 const SESSION_DAYS = 30;
@@ -89,33 +108,220 @@ function bearer(req) {
 function sessionToken(req) {
   return bearer(req) || readSessionCookie(req.headers.get("cookie") || "");
 }
+function currentShardId() {
+  return accountContext.getStore()?.shardId||"A";
+}
+async function reserveRegistrationShard(username) {
+  const normalized=String(username||"").trim().toLowerCase();
+  if(!/^[a-z0-9._-]{3,50}$/.test(normalized))return {shardId:"A",reservationId:null};
+  const existingAccount=await directoryPool.query(
+    "SELECT shard_id FROM public.account_directory WHERE username_normalized=$1 AND account_status<>'deleted' LIMIT 1",
+    [normalized]
+  );
+  if(existingAccount.rowCount)return {shardId:existingAccount.rows[0].shard_id,reservationId:null};
+  const client=await directoryPool.connect();
+  try {
+    await client.query("BEGIN");
+    const existing=await client.query(
+      "SELECT reservation_id,shard_id,reservation_status,expires_at FROM public.shard_reservations WHERE username_normalized=$1 FOR UPDATE",
+      [normalized]
+    );
+    const row=existing.rows[0];
+    if(row?.reservation_status==="pending"&&new Date(row.expires_at).getTime()>Date.now()){
+      await client.query("COMMIT");
+      return {shardId:row.shard_id,reservationId:row.reservation_id};
+    }
+    if(row?.reservation_status==="pending"){
+      await client.query("UPDATE public.shard_registry SET reserved_count=GREATEST(0,reserved_count-1),updated_at=NOW() WHERE shard_id=$1",[row.shard_id]);
+      await client.query("UPDATE public.shard_reservations SET reservation_status='expired' WHERE reservation_id=$1",[row.reservation_id]);
+    }
+    const selected=await client.query(
+      "SELECT shard_id FROM public.shard_registry WHERE enabled=TRUE ORDER BY (account_count+reserved_count)::numeric/weight ASC,shard_id ASC FOR UPDATE LIMIT 1"
+    );
+    if(!selected.rowCount)throw new Error("No account shard is currently enabled.");
+    const shardId=selected.rows[0].shard_id;
+    let reservation;
+    if(row){
+      reservation=await client.query(
+        "UPDATE public.shard_reservations SET shard_id=$2,reservation_status='pending',created_at=NOW(),expires_at=NOW()+INTERVAL '30 minutes',committed_user_id=NULL,committed_at=NULL WHERE reservation_id=$1 RETURNING reservation_id",
+        [row.reservation_id,shardId]
+      );
+    }else{
+      reservation=await client.query(
+        "INSERT INTO public.shard_reservations(username_normalized,shard_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 minutes') RETURNING reservation_id",
+        [normalized,shardId]
+      );
+    }
+    await client.query("UPDATE public.shard_registry SET reserved_count=reserved_count+1,updated_at=NOW() WHERE shard_id=$1",[shardId]);
+    await client.query("COMMIT");
+    return {shardId,reservationId:reservation.rows[0].reservation_id};
+  }catch(error){
+    await client.query("ROLLBACK").catch(()=>{});
+    throw error;
+  }finally{client.release();}
+}
+async function resolveRequestShard(req,path) {
+  if(path==="/health"||path==="/plans")return {shardId:"A",reservationId:null};
+  if(path==="/finance/token/verify"){
+    const token=bearer(req);
+    if(!token)return {shardId:"A",reservationId:null};
+    const result=await directoryPool.query(
+      "SELECT shard_id FROM public.finance_token_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      [digest(token)]
+    );
+    return {shardId:result.rows[0]?.shard_id||"A",reservationId:null};
+  }
+  if(path==="/webhooks/infinitepay"&&req.method==="POST"){
+    const body=await req.clone().json().catch(()=>({}));
+    const orderNsu=typeof body.order_nsu==="string"?body.order_nsu:"";
+    if(orderNsu){
+      const result=await directoryPool.query("SELECT shard_id FROM public.payment_directory WHERE provider='infinitepay' AND provider_order_id=$1 LIMIT 1",[orderNsu]);
+      if(result.rowCount)return {shardId:result.rows[0].shard_id,reservationId:null};
+    }
+    return {shardId:"A",reservationId:null};
+  }
+  if(path==="/auth/login"&&req.method==="POST"){
+    const body=await req.clone().json().catch(()=>({}));
+    const normalized=usernameOf(body.username).toLowerCase();
+    const result=await directoryPool.query("SELECT shard_id FROM public.account_directory WHERE username_normalized=$1 AND account_status<>'deleted' LIMIT 1",[normalized]);
+    return {shardId:result.rows[0]?.shard_id||"A",reservationId:null};
+  }
+  if(path==="/checkout/create"&&req.method==="POST"){
+    const body=await req.clone().json().catch(()=>({}));
+    const reservation=await reserveRegistrationShard(usernameOf(body.username));
+    return reservation;
+  }
+  if((path==="/account/invitations/verify"&&req.method==="GET")||
+     (path==="/account/invitations/register"&&req.method==="POST")){
+    let code="";
+    if(req.method==="GET")code=new URL(req.url).searchParams.get("code")||"";
+    else {const body=await req.clone().json().catch(()=>({}));code=typeof body.code==="string"?body.code:"";}
+    if(code){
+      const result=await directoryPool.query(
+        "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+        [digest(code)]
+      );
+      if(result.rowCount)return {shardId:result.rows[0].shard_id,reservationId:null};
+    }
+    return {shardId:"A",reservationId:null};
+  }
+  const token=sessionToken(req);
+  if(token){
+    const result=await directoryPool.query(
+      "SELECT shard_id FROM public.session_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      [digest(token)]
+    );
+    if(result.rowCount)return {shardId:result.rows[0].shard_id,reservationId:null};
+    // Recover an older session from ACCOUNTS A before requiring a fresh login.
+    const legacy=await accountPools.A.query(
+      "SELECT user_id,expires_at FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      [digest(token)]
+    );
+    if(legacy.rowCount){
+      await directoryPool.query(
+        "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at) VALUES($1,$2,'A',$3) ON CONFLICT(token_hash) DO NOTHING",
+        [digest(token),legacy.rows[0].user_id,legacy.rows[0].expires_at]
+      );
+      return {shardId:"A",reservationId:null};
+    }
+  }
+  return {shardId:"A",reservationId:null};
+}
+async function mapDirectorySession(token,userId,expiresAt,sessionId) {
+  const shardId=currentShardId();
+  await directoryPool.query(
+    "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at,session_id) VALUES($1,$2,$3,$4,$5) ON CONFLICT(token_hash) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,session_id=EXCLUDED.session_id,revoked_at=NULL",
+    [digest(token),userId,shardId,expiresAt,sessionId]
+  );
+}
+async function commitDirectoryRegistration(userId,username,payment) {
+  const shardId=currentShardId();
+  const normalized=String(username||"").trim().toLowerCase();
+  const client=await directoryPool.connect();
+  try{
+    await client.query("BEGIN");
+    await client.query(
+      "INSERT INTO public.account_directory(user_id,username_normalized,shard_id,account_status) VALUES($1,$2,$3,'pending') ON CONFLICT(user_id) DO UPDATE SET username_normalized=EXCLUDED.username_normalized,shard_id=EXCLUDED.shard_id,account_status='pending',updated_at=NOW()",
+      [userId,normalized,shardId]
+    );
+    const contextReservation=accountContext.getStore()?.reservationId;
+    if(contextReservation){
+      await client.query("UPDATE public.shard_reservations SET reservation_status='committed',committed_user_id=$2,committed_at=NOW() WHERE reservation_id=$1",[contextReservation,userId]);
+    }else{
+      await client.query("UPDATE public.shard_reservations SET reservation_status='committed',committed_user_id=$2,committed_at=NOW() WHERE username_normalized=$1 AND reservation_status='pending'",[normalized,userId]);
+    }
+    await client.query("UPDATE public.shard_registry SET account_count=(SELECT count(*) FROM public.account_directory a WHERE a.shard_id=$1 AND a.account_status<>'deleted'),reserved_count=(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=$1 AND r.reservation_status='pending' AND r.expires_at>NOW()),updated_at=NOW() WHERE shard_id=$1",[shardId]);
+    if(payment?.subscription_id){
+      await client.query(
+        "INSERT INTO public.subscription_directory(subscription_id,user_id,shard_id) VALUES($1,$2,$3) ON CONFLICT(subscription_id) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id",
+        [payment.subscription_id,userId,shardId]
+      );
+    }
+    if(payment?.provider_order_id&&payment?.id){
+      await client.query(
+        "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES('infinitepay',$1,$2,$3,$4,$5) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
+        [payment.provider_order_id,payment.id,payment.subscription_id,userId,shardId]
+      );
+    }
+    await client.query("COMMIT");
+  }catch(error){await client.query("ROLLBACK").catch(()=>{});throw error;}
+  finally{client.release();}
+}
+async function commitDirectoryPayment(userId,payment) {
+  if(!payment?.id||!payment?.subscription_id||!payment?.provider_order_id)return;
+  const shardId=currentShardId();
+  await directoryPool.query(
+    "INSERT INTO public.payment_directory(provider,provider_order_id,payment_id,subscription_id,user_id,shard_id) VALUES('infinitepay',$1,$2,$3,$4,$5) ON CONFLICT(provider,provider_order_id) DO UPDATE SET payment_id=EXCLUDED.payment_id,subscription_id=EXCLUDED.subscription_id,user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,updated_at=NOW()",
+    [payment.provider_order_id,payment.id,payment.subscription_id,userId,shardId]
+  );
+  await directoryPool.query(
+    "INSERT INTO public.subscription_directory(subscription_id,user_id,shard_id) VALUES($1,$2,$3) ON CONFLICT(subscription_id) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id",
+    [payment.subscription_id,userId,shardId]
+  );
+}
+async function markDirectoryAccountActive(userId) {
+  await directoryPool.query("UPDATE public.account_directory SET account_status='active',updated_at=NOW() WHERE user_id=$1",[userId]);
+}
 
 async function identity(req) {
-  const token = sessionToken(req);
-  if (!token) return null;
-  const result = await pool.query(
-    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
-    [digest(token),SESSION_ABSOLUTE_DAYS]
+  const token=sessionToken(req);
+  if(!token)return null;
+  const directory=await directoryPool.query(
+    "SELECT user_id,shard_id FROM public.session_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+    [digest(token)]
   );
-  return result.rows[0] || null;
+  if(!directory.rowCount||directory.rows[0].shard_id!==currentShardId())return null;
+  const result=await pool.query(
+    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
+    [digest(token),directory.rows[0].user_id,SESSION_ABSOLUTE_DAYS]
+  );
+  return result.rows[0]||null;
 }
 
 async function createPersistentSession(userId) {
-  const token = randomBytes(32).toString("base64url");
-  await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day'))",
+  const token=randomBytes(32).toString("base64url");
+  const saved=await pool.query(
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day')) RETURNING id,expires_at",
     [userId,digest(token),SESSION_DAYS]
   );
+  try{
+    await mapDirectorySession(token,userId,saved.rows[0].expires_at,saved.rows[0].id);
+  }catch(error){
+    await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1",[saved.rows[0].id]).catch(()=>{});
+    throw error;
+  }
   return token;
 }
 
 async function createPendingRegistrationSession(userId) {
-  const token = randomBytes(32).toString("base64url");
+  const token=randomBytes(32).toString("base64url");
   await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL",[userId]);
-  await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '48 hours')",
+  await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL",[userId]);
+  const saved=await pool.query(
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '48 hours') RETURNING id,expires_at",
     [userId,digest(token)]
   );
+  await mapDirectorySession(token,userId,saved.rows[0].expires_at,saved.rows[0].id);
   return token;
 }
 
@@ -130,10 +336,11 @@ async function getSessionForRequest(req) {
 }
 
 async function extendSession(sessionId) {
-  await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",
+  const saved=await pool.query(
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') RETURNING expires_at,token_hash",
     [sessionId,SESSION_DAYS,SESSION_ABSOLUTE_DAYS]
   );
+  if(saved.rowCount)await directoryPool.query("UPDATE public.session_directory SET expires_at=$2 WHERE session_id=$1",[sessionId,saved.rows[0].expires_at]);
 }
 
 function clientAddress(req) {
@@ -165,12 +372,13 @@ const HUB_LOGIN_URL = "https://southstabr.github.io/account/";
 const HUB_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 
 async function refreshUserSession(req, user) {
-  await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day')",
+  const saved=await pool.query(
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') RETURNING expires_at",
     [user.session_id,SESSION_DAYS,SESSION_ABSOLUTE_DAYS]
   );
-  const token = sessionToken(req);
-  return token ? { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) } : {};
+  if(saved.rowCount)await directoryPool.query("UPDATE public.session_directory SET expires_at=$2 WHERE session_id=$1",[user.session_id,saved.rows[0].expires_at]);
+  const token=sessionToken(req);
+  return token?{"Set-Cookie":buildSessionCookie(token,SESSION_MAX_AGE)}:{};
 }
 
 async function checkSystemAccess(req, origin) {
@@ -229,10 +437,20 @@ async function createFinanceToken(req,origin) {
   await pool.query(
     "DELETE FROM public.finance_access_tokens WHERE expires_at<NOW()-INTERVAL '1 day'"
   );
+  const tokenHash=digest(token);
   await pool.query(
     "INSERT INTO public.finance_access_tokens(token_hash,user_id,session_id,scope,expires_at) VALUES($1,$2,$3,'finance:readwrite',$4)",
-    [digest(token),user.id,user.session_id,expiresAt]
+    [tokenHash,user.id,user.session_id,expiresAt]
   );
+  try{
+    await directoryPool.query(
+      "INSERT INTO public.finance_token_directory(token_hash,user_id,shard_id,expires_at) VALUES($1,$2,$3,$4) ON CONFLICT(token_hash) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,revoked_at=NULL",
+      [tokenHash,user.id,currentShardId(),expiresAt]
+    );
+  }catch(error){
+    await pool.query("DELETE FROM public.finance_access_tokens WHERE token_hash=$1",[tokenHash]).catch(()=>{});
+    throw error;
+  }
   return json({
     token,
     tokenType:"Bearer",
@@ -253,6 +471,7 @@ async function verifyFinanceToken(req,origin) {
   if(!row)return json({authenticated:false,error:"unauthorized"},401,origin);
   if(!await userHasProductEntitlement(row.user_id,"FINANCE")) {
     await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1",[row.token_id]);
+    await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[digest(token)]);
     return json({authenticated:false,error:"product_access_required"},403,origin);
   }
   await pool.query("UPDATE public.finance_access_tokens SET last_used_at=NOW() WHERE id=$1",[row.token_id]);
@@ -849,13 +1068,16 @@ async function trackAccess(req, origin) {
   return json({ok:true,system:{code:allowed.rows[0].code,name:allowed.rows[0].name}},201,origin);
 }
 async function logout(req, origin) {
-  const token = sessionToken(req);
-  if (token) {
-    const session=await pool.query("SELECT id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL",[digest(token)]);
+  const token=sessionToken(req);
+  if(token){
+    const tokenHash=digest(token);
+    const session=await pool.query("SELECT id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL",[tokenHash]);
     if(session.rowCount){
-      await pool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1",[session.rows[0].id]);
+      const financeTokens=await pool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash",[session.rows[0].id]);
+      for(const item of financeTokens.rows)await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[item.token_hash]);
       await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND revoked_at IS NULL",[session.rows[0].id]);
     }
+    await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE token_hash=$1",[tokenHash]);
   }
   return json({ok:true},200,origin,{"Set-Cookie":clearSessionCookie()});
 }
