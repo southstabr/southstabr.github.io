@@ -3,7 +3,6 @@ import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChang
 
 const LOCALES = Object.freeze(["pt-BR", "es-AR", "en-CA"]);
 const NAMES = Object.freeze({"pt-BR":"Português (Brasil)","es-AR":"Español (Argentina)","en-CA":"English (Canada)"});
-const API = null;
 const KEY = "southstar.language.preference.v1";
 const LEGACY_KEY = "spantial.interface-language.v1";
 const THEME_KEY = "southstar.theme.preference.v1";
@@ -789,8 +788,6 @@ async function retrySync() {
       const hadAccountOwner=Boolean(readAccountOwner());
       if(hadAccountOwner){
         clearAccountMirrors();
-        persistLocal(locale,"manual");
-        persistLocalTheme(theme,"manual");
         applyTheme();
         apply();
       }
@@ -913,8 +910,6 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
       if(signedIn===false){
         signedInUserId=null;
         if(readAccountOwner()){
-          const keepLanguage=manualVersion!==revisionAtStart;
-          const keepTheme=themeVersion!==themeRevisionAtStart;
           clearAccountMirrors();
           persistLocal(locale,"manual");
           persistLocalTheme(theme,"manual");
@@ -941,8 +936,6 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
           readLocalThemeSource()||(cachedTheme?"unknown":null)
         );
         if(accountChanged){
-          const keepLanguage=manualVersion!==revisionAtStart;
-          const keepTheme=themeVersion!==themeRevisionAtStart;
           clearAccountMirrors();
           applyTheme();
           apply();
