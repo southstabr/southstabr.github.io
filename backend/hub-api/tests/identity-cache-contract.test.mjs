@@ -19,3 +19,10 @@ test("login and logout publish a cross-tab event without putting credentials in 
   assert.match(sharedClient,/channel\.postMessage\(\{type:"session-changed"\}\)/);
   assert.doesNotMatch(sharedClient,/setItem\([^\n]*password|setItem\([^\n]*token/i);
 });
+
+test("session routing and identity reject accounts that DIRECTORY no longer marks active",()=>{
+  assert.match(api,/JOIN public\.account_directory ad ON ad\.user_id=sd\.user_id AND ad\.account_status='active'/);
+  assert.match(api,/SELECT account_status FROM public\.account_directory WHERE user_id=\$1 LIMIT 1/);
+  assert.match(api,/legacyAccount\.rows\[0\]\.account_status!=="active"/);
+  assert.match(api,/u\.status='active'/);
+});
