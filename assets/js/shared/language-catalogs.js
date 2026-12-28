@@ -2382,6 +2382,9 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "a word or expression": "uma palavra ou expressão",
       "an example of": "um exemplo de",
       "· STEP": "· ETAPA",
+      "exclusive entry was also removed; shared entries were kept.": "o verbete exclusivo também foi removido; os verbetes compartilhados foram mantidos.",
+      "exclusive entries were also removed; shared entries were kept.": "os verbetes exclusivos também foram removidos; os verbetes compartilhados foram mantidos.",
+      "An unexpected error occurred in this area.": "Ocorreu um erro inesperado nesta área.",
 
     },
     "es-AR": {
@@ -3008,6 +3011,9 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "a word or expression": "una palabra o expresión",
       "an example of": "un ejemplo de",
       "· STEP": "· PASO",
+      "exclusive entry was also removed; shared entries were kept.": "también se eliminó la entrada exclusiva; las entradas compartidas se conservaron.",
+      "exclusive entries were also removed; shared entries were kept.": "también se eliminaron las entradas exclusivas; las entradas compartidas se conservaron.",
+      "An unexpected error occurred in this area.": "Ocurrió un error inesperado en esta sección.",
 
     }
   },
