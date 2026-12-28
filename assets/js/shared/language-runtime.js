@@ -937,6 +937,11 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
         );
         if(accountChanged){
           clearAccountMirrors();
+          // Never carry a previous account's in-memory preference into the
+          // next account. Start from the new account's saved values; if none
+          // exist, fall back to the browser's initial language and light theme.
+          locale=accountLocale||resolveInitialLanguage(null);
+          theme=accountTheme||"light";
           applyTheme();
           apply();
         }
