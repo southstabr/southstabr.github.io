@@ -383,6 +383,17 @@ try {
         assert.equal(columns.trim().split(/\s+/).length, 2, `Hero uses two columns on wide screens at ${width}px`);
       }
     }
+    // If neither alternative meets its minimum geometry, Group A is empty while Essential cards remain visible.
+    await resizeAndWaitForHome(page,{width:240,height:220});
+    const emptyGroupState = await page.evaluate(() => ({
+      groupA:window.__SOUTHSTABR_CENTRALIZER__?.getState().groups.A || [],
+      previewHidden:document.querySelector(".preview-wrap").hidden,
+      productsHidden:document.querySelector(".home-products").hidden
+    }));
+    assert.deepEqual(emptyGroupState.groupA,[],"Group A may intentionally select no extension");
+    assert.equal(emptyGroupState.previewHidden,true,"The unviable preview is not forced into the narrow region");
+    assert.equal(emptyGroupState.productsHidden,false,"The Essential product directory remains visible when Group A is empty");
+
     // A wide but short viewport should prefer the cards alternative, not a device-class rule.
     await resizeAndWaitForHome(page,{width:1024,height:430});
     await page.waitForFunction(() => document.querySelector(".home-page")?.dataset.productShowcase === "directory");
