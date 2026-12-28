@@ -1,4 +1,4 @@
-name: Bundle HUB API
+name: Bundle Southstabr Core API
 
 on:
   push:
@@ -70,13 +70,15 @@ jobs:
           find assets/js -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
       - name: Test the homepage Centralizer
         run: node --test tests/centralizer.test.mjs
-      - name: Test shared preference cookies and HUB identity request coalescing
+      - name: Test shared preference cookies and Core identity request coalescing
         run: node --test tests/preferences-cookie.test.mjs tests/hub-api.test.mjs tests/language-runtime.test.mjs
+      - name: Test legal editorial architecture and Core naming
+        run: node --test tests/legal-architecture.test.mjs
       - name: Test public-route authentication policy
         run: node --test tests/auth-routing.test.mjs
       - name: Test shared first-paint preference bootstrap across HUB pages
         run: node --test tests/shared-preference-bootstrap.test.mjs
-      - name: Verify live HUB health and public plan catalogue before browser tests
+      - name: Verify live Core health and public plan catalogue before browser tests
         run: |
           node --input-type=module <<'NODE'
           const base = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
@@ -91,13 +93,13 @@ jobs:
             }
           }
           NODE
-      - name: Measure progressive read-only HUB and Finance edge load
+      - name: Measure progressive read-only Core and Finance edge load
         run: node scripts/neon-load-smoke.mjs
       - name: Install Chromium for browser smoke tests
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install chromium
-      - name: Run SOUTHSTABR browser smoke tests
+      - name: Run Southstabr browser smoke tests
         run: node tests/browser-smoke.mjs
       - name: Run homepage visual resilience tests
         run: node tests/homepage-visual-smoke.mjs
@@ -122,7 +124,7 @@ jobs:
           ! grep -q 'assets/js/register.js' register/index.html
           grep -q 'assets/css/system/access.css' account/index.html register/index.html
           ! grep -q 'SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/account.js assets/js/dashboard.js backend/hub-api/index.mjs
-      - name: Smoke-test the live HUB API
+      - name: Smoke-test the live Southstabr Core API
         env:
           HUB_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
         run: |
@@ -277,7 +279,7 @@ jobs:
 
           console.log("Invalid registration, unauthenticated payment status, unsigned Stripe webhook and logout boundaries passed without creating test accounts or charges.");
           NODE
-      - name: Smoke-test central HUB product authorisation
+      - name: Smoke-test central Core product authorisation
         env:
           HUB_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
         run: |
@@ -311,20 +313,20 @@ jobs:
           }
           console.log("HUB authorisation endpoint denies unauthenticated product access and returns the sign-in destination.");
           NODE
-      - name: Smoke-test published SOUTHSTAR pages
+      - name: Smoke-test published Southstabr pages
         run: |
           node --input-type=module <<'NODE'
           const base = "https://southstabr.github.io";
           const routes = [
-            ["/", "SOUTHSTABR"],
+            ["/", "Southstabr"],
             ["/account/", "payment-pending"],
             ["/register/", "register-form"],
             ["/renewal/", "renewal-title"],
             ["/dashboard/", "finance-card"],
             ["/moneta/", "Finance · Personal finance", "product"],
             ["/dictionary/", "Personal Dictionary", "product"],
-            ["/privacy/", 'data-publication-revision="legal-20261228-r2"'],
-            ["/terms/", 'data-publication-revision="legal-20261228-r2"']
+            ["/privacy/", 'data-publication-revision="legal-20261228-r3"'],
+            ["/terms/", 'data-publication-revision="legal-20261228-r3"']
             // DICTIONARY and MONETA are separately deployed product apps, not files in this HUB repository.
           ];
           for (const [path, marker, pageType = "site"] of routes) {
@@ -337,14 +339,14 @@ jobs:
                 const response = await fetch(base + path, { cache: "no-store" });
                 const html = await response.text();
                 const markerFound = html.includes(marker);
-                const legalCssFound = html.includes('/assets/css/essential/legal.css?v=20261228-legal-essential-r1');
+                const legalCssFound = html.includes('/assets/css/essential/legal.css?v=20261228-legal-essential-r3');
                 const editorialCssFound = html.includes('/assets/css/essential/page-journey.css?v=20261228-journey-r3');
                 const globalCssFound = productRoute
                   ? html.includes('/assets/css/global-compatibility.css?v=southstar-orientation-gate-v17')
-                  : /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=southstar-orientation-gate-v\d+["']/.test(html);
+                  : /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=southstar-black-theme-v20["']/.test(html);
                 const globalRuntimeFound = productRoute
                   ? html.includes('/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22')
-                  : html.includes('/assets/js/global-compatibility.js?v=southstar-orientation-gate-v24');
+                  : html.includes('/assets/js/global-compatibility.js?v=southstabr-core-client-v26');
                 const sharedAssetsFound = globalCssFound && globalRuntimeFound;
                 const legalAssetsFound = !legalRoute || (legalCssFound && editorialCssFound);
                 const pageAssetsFound = sharedAssetsFound && legalAssetsFound;
@@ -378,18 +380,18 @@ jobs:
           const assets = [
             ["/assets/css/system/foundation.css", "--ss-canvas"],
             ["/assets/css/global-compatibility.css", "backdrop-filter:saturate(.88)"],
-            ["/assets/css/system/home.css", ".home-page"],
+            ["/assets/css/essential/home.css", ".home-page"],
             ["/assets/css/system/dashboard.css", ".workspace-page"],
             ["/assets/css/essential/legal.css", ".legal-page"],
             ["/assets/css/essential/page-journey.css", ".journey-indicator"],
-            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v15"],
+            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v17-black"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
             ["/assets/js/shared/language-catalogs.js", "Privacy Notice."],
-            ["/assets/js/global-compatibility.js", "language-catalogs.js?v=southstar-catalogues-v18"],
+            ["/assets/js/global-compatibility.js", "language-catalogs.js?v=southstar-catalogues-v19-core"],
             ["/assets/css/system/access.css", ".registration-grid"],
             ["/assets/css/system/responsive.css", "data-device-class"],
             ["/assets/js/register/main.js", "startRegistrationPage"],
-            ["/assets/js/register/api.js", "hubRequest"],
+            ["/assets/js/register/api.js", "coreRequest"],
             ["/assets/js/register/plans.js", "loadPlans"],
             ["/assets/js/register/submit.js", "submitRegistration"]
           ];
