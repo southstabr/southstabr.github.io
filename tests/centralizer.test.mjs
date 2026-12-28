@@ -118,3 +118,22 @@ test("the homepage loads Essential CSS statically and Extensions CSS on demand",
   assert.ok(html.includes('data-product-showcase="directory"'));
   assert.ok(html.includes("/assets/js/system/home-experience.js"));
 });
+
+
+test("preview and directory styles are split into focused, lazy-loaded modules", async () => {
+  const previewStyles = await readFile(new URL("../assets/css/extensions/home-experience.css", import.meta.url), "utf8");
+  const directoryStyles = await readFile(new URL("../assets/css/extensions/home-directory.css", import.meta.url), "utf8");
+  const previewModules = [
+    "home-preview-frame.css",
+    "home-atmosphere.css",
+    "home-layout.css",
+    "home-adaptive-states.css",
+    "home-content-theme.css",
+    "home-product-samples.css",
+    "home-device-composition.css",
+    "home-showcase-composition.css"
+  ];
+  const importsFrom = stylesheet => [...stylesheet.matchAll(/@import url\("\.\/([^"?]+)\?v=/g)].map(match => match[1]);
+  assert.deepEqual(importsFrom(previewStyles), previewModules);
+  assert.deepEqual(importsFrom(directoryStyles), ["home-atmosphere.css", "home-showcase-composition.css"]);
+});

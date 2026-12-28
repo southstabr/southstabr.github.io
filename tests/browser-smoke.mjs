@@ -205,6 +205,21 @@ async function resizeAndWaitForHome(page, viewport) {
 }
 
 try {
+  // Essential content remains available when all homepage JavaScript is disabled.
+  {
+    const context = await browser.newContext({
+      javaScriptEnabled:false,
+      viewport:{width:390,height:844}
+    });
+    const page = await context.newPage();
+    await page.goto(origin + "/");
+    assert.equal(await page.locator(".home-products").isVisible(),true,"Essential product cards remain visible without JavaScript");
+    assert.equal(await page.locator(".home-products .product-tile").count(),4,"All four product descriptions remain in the essential fallback");
+    assert.equal(await page.locator(".preview-wrap").isVisible(),false,"The optional preview does not flash before CENTRALIZER runs");
+    assert.equal(await page.locator(".site-footer .footer-link").count(),2,"Legal links remain available without JavaScript");
+    await context.close();
+  }
+
   // Anonymous entry pages remain available, while the selector is mounted on authorised routes.
   {
     const page = await openPage();

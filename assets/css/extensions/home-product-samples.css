@@ -1,0 +1,522 @@
+/* Product previews are compact product walkthroughs, not decorative placeholders. */
+.home-page .dictionary-sample,
+.home-page .moneta-sample,
+.home-page .learning-sample,
+.home-page .games-sample {
+  display:grid;
+  min-height:0;
+  gap:18px;
+  padding:18px;
+  overflow:hidden;
+  border:1px solid var(--preview-line);
+  border-radius:12px;
+  background:var(--preview-surface);
+  color:var(--preview-ink);
+}
+.home-page .sample-caption {
+  display:block;
+  margin:0 0 8px;
+  color:var(--preview-muted);
+  font-family:var(--mono);
+  font-size:8px;
+  font-weight:600;
+  letter-spacing:.09em;
+  line-height:1.5;
+}
+.home-page .sample-record-state,
+.home-page .learning-status {
+  color:var(--preview-muted);
+  font-family:var(--mono);
+  font-size:8px;
+  font-weight:600;
+  letter-spacing:.055em;
+  white-space:nowrap;
+}
+.home-page .dictionary-sample {
+  grid-template-columns:minmax(0,1.28fr) minmax(156px,.72fr);
+}
+.home-page .dictionary-primary { min-width:0; }
+.home-page .dictionary-entry-topline {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:14px;
+}
+.home-page .dictionary-entry-topline .sample-caption { margin:0; }
+.home-page .dictionary-heading {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+}
+.home-page .dictionary-heading h3 {
+  margin:0;
+  color:var(--preview-ink);
+  font-size:clamp(25px,2.7vw,32px);
+  font-weight:800;
+  letter-spacing:-.065em;
+  line-height:1.08;
+}
+.home-page .dictionary-heading .word-type {
+  padding:4px 7px;
+  border:1px solid var(--preview-line);
+  border-radius:5px;
+  background:var(--preview-soft);
+  color:var(--home-green);
+  font-family:var(--mono);
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:.07em;
+}
+.home-page .dictionary-pronunciation {
+  display:block;
+  margin-top:7px;
+  color:var(--preview-muted);
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.025em;
+}
+.home-page .dictionary-definition {
+  max-width:440px;
+  margin:13px 0 0;
+  color:var(--preview-ink);
+  font-size:13px;
+  font-weight:550;
+  line-height:1.65;
+}
+.home-page .dictionary-example {
+  margin-top:17px;
+  padding:11px 13px;
+  border-left:2px solid var(--home-green);
+  border-radius:0 7px 7px 0;
+  background:color-mix(in srgb,var(--preview-bg) 68%,var(--preview-surface));
+}
+.home-page .dictionary-example p,
+.home-page .dictionary-related p {
+  margin:0;
+  color:var(--preview-muted);
+  font-size:10px;
+  line-height:1.65;
+}
+.home-page .dictionary-related { margin-top:15px; padding:0; border:0; }
+.home-page .dictionary-related .sample-caption { margin-bottom:5px; }
+.home-page .dictionary-workspace {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:13px;
+  padding-left:18px;
+  border-left:1px solid var(--preview-line);
+}
+.home-page .dictionary-workspace > .sample-caption { margin-bottom:-3px; }
+.home-page .dictionary-counts {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.home-page .dictionary-counts > div { display:grid; gap:2px; }
+.home-page .dictionary-counts strong {
+  color:var(--preview-ink);
+  font-size:23px;
+  font-weight:750;
+  letter-spacing:-.05em;
+  line-height:1.1;
+}
+.home-page .dictionary-counts span,
+.home-page .dictionary-personal-note p {
+  color:var(--preview-muted);
+  font-size:9px;
+  line-height:1.55;
+}
+.home-page .dictionary-personal-note p { margin:0; }
+.home-page .dictionary-review {
+  display:grid;
+  gap:3px;
+  padding-top:11px;
+  border-top:1px solid var(--preview-line);
+}
+.home-page .dictionary-review strong {
+  color:var(--preview-ink);
+  font-size:10px;
+  font-weight:700;
+}
+.home-page .dictionary-modules {
+  margin:auto 0 0;
+  padding-top:11px;
+  border-top:1px solid var(--preview-line);
+  color:var(--home-green);
+  font-size:9px;
+  font-weight:700;
+  line-height:1.65;
+}
+.home-page .preview-open-link {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-top:13px;
+  color:var(--home-green);
+  font-size:10px;
+  font-weight:750;
+  text-decoration:none;
+}
+.home-page .preview-open-link:hover { color:var(--preview-ink); }
+.home-page .preview-open-link span { transition:transform .2s ease; }
+.home-page .preview-open-link:hover span { transform:translate(2px,-2px); }
+
+/* Finance keeps confirmed balances, ledger activity and forecasts distinct. */
+.home-page .finance-sample { gap:15px; }
+.home-page .finance-sample-topline {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.home-page .finance-sample-topline .sample-caption { margin:0; }
+.home-page .finance-overview {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:20px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--preview-line);
+}
+.home-page .finance-total,
+.home-page .finance-account-summary { min-width:0; }
+.home-page .finance-total > strong {
+  display:block;
+  margin-top:4px;
+  color:var(--preview-ink);
+  font-size:clamp(25px,3vw,34px);
+  font-weight:800;
+  letter-spacing:-.065em;
+  line-height:1.08;
+  white-space:nowrap;
+}
+.home-page .finance-total > span:last-child {
+  display:block;
+  margin-top:6px;
+  color:var(--preview-muted);
+  font-size:9px;
+}
+.home-page .finance-account-summary {
+  padding-left:18px;
+  border-left:1px solid var(--preview-line);
+}
+.home-page .finance-account-summary > div,
+.home-page .finance-record {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.home-page .finance-account-summary > div {
+  padding:5px 0;
+  color:var(--preview-muted);
+  font-size:9px;
+}
+.home-page .finance-account-summary > div strong {
+  color:var(--preview-ink);
+  font-size:9px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.home-page .finance-activity > .sample-caption { margin-bottom:4px; }
+.home-page .finance-record {
+  min-width:0;
+  padding:8px 0;
+  border-top:1px solid var(--preview-line);
+}
+.home-page .finance-record > div {
+  display:grid;
+  min-width:0;
+  gap:2px;
+}
+.home-page .finance-record > div strong {
+  overflow:hidden;
+  color:var(--preview-ink);
+  font-size:10px;
+  font-weight:700;
+  text-overflow:ellipsis;
+}
+.home-page .finance-record > div span {
+  color:var(--preview-muted);
+  font-size:8px;
+}
+.home-page .finance-record > strong {
+  flex:0 0 auto;
+  color:var(--preview-ink);
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.home-page .finance-record > .finance-positive { color:var(--home-green); }
+.home-page .finance-planning {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px 16px;
+  padding:12px;
+  border-radius:8px;
+  background:var(--preview-soft);
+}
+.home-page .finance-planning > div { display:grid; min-width:0; gap:3px; }
+.home-page .finance-planning .sample-caption { margin:0; font-size:7px; }
+.home-page .finance-planning strong {
+  color:var(--preview-ink);
+  font-size:9px;
+  line-height:1.5;
+}
+.home-page .finance-planning p {
+  grid-column:1/-1;
+  margin:0;
+  color:var(--preview-muted);
+  font-size:8px;
+  line-height:1.5;
+}
+
+/* Learning shows a path, current work, saved sessions and the next checkpoint. */
+.home-page .learning-sample {
+  grid-template-columns:minmax(0,1.2fr) minmax(170px,.8fr);
+}
+.home-page .learning-path-main { min-width:0; }
+.home-page .learning-sample-topline,
+.home-page .learning-path-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.home-page .learning-sample-topline { margin-bottom:10px; }
+.home-page .learning-sample-topline .sample-caption { margin:0; }
+.home-page .learning-status { color:var(--home-green); }
+.home-page .learning-path-heading h3 {
+  margin:0;
+  color:var(--preview-ink);
+  font-size:clamp(17px,2vw,21px);
+  font-weight:750;
+  letter-spacing:-.045em;
+  line-height:1.2;
+}
+.home-page .learning-path-heading > strong {
+  flex:0 0 auto;
+  color:var(--home-green);
+  font-size:15px;
+  white-space:nowrap;
+}
+.home-page .learning-path-heading > strong span {
+  color:var(--preview-muted);
+  font-size:8px;
+  font-weight:600;
+}
+.home-page .learning-progress {
+  height:6px;
+  margin-top:12px;
+  overflow:hidden;
+  border-radius:20px;
+  background:var(--preview-line);
+}
+.home-page .learning-progress span {
+  display:block;
+  width:68%;
+  height:100%;
+  border-radius:inherit;
+  background:var(--home-green);
+}
+.home-page .learning-steps {
+  display:grid;
+  margin:13px 0 0;
+  padding:0;
+  list-style:none;
+}
+.home-page .learning-steps li {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:0;
+  padding:9px 0;
+  border-top:1px solid var(--preview-line);
+}
+.home-page .learning-steps li > div {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:2px 8px;
+  align-items:center;
+  min-width:0;
+}
+.home-page .learning-steps li strong {
+  color:var(--preview-ink);
+  font-size:9px;
+  font-weight:700;
+}
+.home-page .learning-steps li > div > span {
+  color:var(--home-green);
+  font-size:8px;
+  white-space:nowrap;
+}
+.home-page .learning-steps li p {
+  grid-column:1/-1;
+  margin:0;
+  color:var(--preview-muted);
+  font-size:8px;
+  line-height:1.45;
+}
+.home-page .learning-records {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  gap:10px;
+  padding-left:17px;
+  border-left:1px solid var(--preview-line);
+}
+.home-page .learning-records > .sample-caption { margin:0; }
+.home-page .learning-record {
+  display:grid;
+  gap:4px;
+  padding-bottom:9px;
+  border-bottom:1px solid var(--preview-line);
+}
+.home-page .learning-record span {
+  color:var(--preview-muted);
+  font-size:8px;
+}
+.home-page .learning-record strong {
+  color:var(--preview-ink);
+  font-size:9px;
+}
+.home-page .learning-checkpoint {
+  display:grid;
+  gap:5px;
+  margin-top:auto;
+  padding:11px;
+  border-radius:7px;
+  background:var(--preview-soft);
+}
+.home-page .learning-checkpoint .sample-caption { margin:0; }
+.home-page .learning-checkpoint strong {
+  color:var(--preview-ink);
+  font-size:9px;
+  line-height:1.5;
+}
+
+/* Games makes the two play styles explicit instead of relying on card art. */
+.home-page .games-sample { grid-template-columns:minmax(0,1fr); }
+.home-page .games-sample-intro {
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:18px;
+}
+.home-page .games-sample-intro .sample-caption { margin-bottom:7px; }
+.home-page .games-sample-intro h3 {
+  margin:0;
+  color:var(--preview-ink);
+  font-size:clamp(19px,2.3vw,24px);
+  font-weight:750;
+  letter-spacing:-.05em;
+  line-height:1.15;
+}
+.home-page .games-sample-intro > p {
+  max-width:230px;
+  margin:0;
+  color:var(--preview-muted);
+  font-size:9px;
+  line-height:1.6;
+}
+.home-page .game-modes {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  border-top:1px solid var(--preview-line);
+  border-bottom:1px solid var(--preview-line);
+}
+.home-page .game-mode {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  align-items:flex-start;
+  padding:13px 16px 13px 0;
+}
+.home-page .game-mode + .game-mode {
+  padding-right:0;
+  padding-left:17px;
+  border-left:1px solid var(--preview-line);
+}
+.home-page .game-mode-label {
+  color:var(--home-green);
+  font-family:var(--mono);
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:.065em;
+}
+.home-page .game-mode h4 {
+  margin:9px 0 6px;
+  color:var(--preview-ink);
+  font-size:15px;
+  font-weight:750;
+  letter-spacing:-.035em;
+  line-height:1.2;
+}
+.home-page .game-mode p {
+  margin:0;
+  color:var(--preview-muted);
+  font-size:9px;
+  line-height:1.6;
+}
+.home-page .game-mode-features {
+  margin-top:11px;
+  color:var(--preview-ink);
+  font-size:8px;
+  font-weight:650;
+  line-height:1.6;
+}
+.home-page .games-history {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 12px;
+  border-radius:7px;
+  background:var(--preview-soft);
+}
+.home-page .games-history .sample-caption { margin:0; }
+.home-page .games-history strong {
+  color:var(--preview-muted);
+  font-size:8px;
+  font-weight:650;
+  text-align:right;
+}
+
+/* The examples remain complete on phones, but their columns become a clear
+   vertical reading order rather than shrinking each section into a tiny strip. */
+@container southstar-preview (max-width:440px) {
+  .dictionary-sample,
+  .learning-sample { grid-template-columns:minmax(0,1fr); }
+  .dictionary-workspace,
+  .learning-records {
+    padding:14px 0 0;
+    border-top:1px solid var(--preview-line);
+    border-left:0;
+  }
+  .dictionary-workspace { gap:10px; }
+  .dictionary-modules { margin-top:0; }
+  .finance-overview { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .finance-account-summary {
+    padding:12px 0 0;
+    border-top:1px solid var(--preview-line);
+    border-left:0;
+  }
+  .finance-planning { grid-template-columns:minmax(0,1fr); }
+  .finance-planning p { grid-column:1; }
+  .learning-path-heading { align-items:flex-start; }
+  .learning-records { gap:8px; }
+  .games-sample-intro { display:block; }
+  .games-sample-intro > p { max-width:none; margin-top:8px; }
+  .game-modes { grid-template-columns:minmax(0,1fr); }
+  .game-mode { padding:12px 0; }
+  .game-mode + .game-mode {
+    padding:12px 0;
+    border-top:1px solid var(--preview-line);
+    border-left:0;
+  }
+  .games-history { align-items:flex-start; flex-direction:column; gap:5px; }
+  .games-history strong { text-align:left; }
+}
+
+

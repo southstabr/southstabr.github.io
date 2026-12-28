@@ -6,7 +6,9 @@ The homepage separates essential structure from optional presentation extensions
 
 - `assets/css/system/foundation.css`: shared site-wide foundations, accessibility defaults, focus states, theme tokens and reduced-motion baseline.
 - `assets/css/system/home-essential.css`: always-loaded homepage layout, navigation, content, actions, product cards and legal footer. It remains usable without JavaScript or optional styles.
-- `assets/css/extensions/home-experience.css`: rich interactive-preview styling, requested only when an extension needs it.
+- `assets/css/extensions/home-experience.css`: rich-preview stylesheet entry point, requested only when the preview is selected. Its smaller modules are imported in cascade order.
+- `assets/css/extensions/home-directory.css`: optional cards-presentation enhancement. It loads only the ambient and shared showcase-composition layers; the directory remains usable without it.
+- Extension style modules: `home-preview-frame.css`, `home-atmosphere.css`, `home-layout.css`, `home-adaptive-states.css`, `home-content-theme.css`, `home-product-samples.css`, `home-device-composition.css` and `home-showcase-composition.css`.
 - `assets/js/system/centralizer.mjs`: generic engine that measures space, scores costs and priorities, enforces groups/dependencies/compatibility and toggles registered targets.
 - `assets/js/system/home-presentation.mjs`: homepage catalogue of alternatives, groups, costs, priorities, minimum dimensions, dependencies and stylesheet requirements.
 - `assets/js/system/home-experience.js`: homepage behaviour only: scroll actions, accessible tabs, pointer enhancement and reversible reveal animation.

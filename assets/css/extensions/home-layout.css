@@ -1,0 +1,283 @@
+/* Fluid canvas: the landing experience should use the available display width
+   without forcing a narrow preview column or leaving oversized desktop gutters. */
+.home-page .home-hero,
+.home-page .home-products {
+  width: min(1680px, calc(100% - clamp(32px, 6vw, 112px)));
+  max-width: none;
+  margin-inline: auto;
+}
+.home-page .home-hero {
+  grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr);
+}
+.home-page .hero-copy { max-width: 640px; }
+.home-page .hero-description { max-width: 560px; }
+.home-page .preview-window {
+  width: 100%;
+  max-width: 760px;
+}
+@media (min-width: 1600px) {
+  .home-page .home-hero {
+    width: min(1680px, calc(100% - 7vw));
+    gap: clamp(64px, 5vw, 100px);
+  }
+  .home-page .home-products {
+    width: min(1560px, calc(100% - 7vw));
+  }
+  .home-page .preview-window { max-width: 760px; }
+  .home-page .product-tile { min-height: 320px; padding: 32px 34px; }
+  .home-page .product-tile h3 { font-size: clamp(23px, 1.45vw, 30px); }
+  .home-page .product-tile > p { font-size: 12px; }
+}
+@media (min-width: 821px) and (max-width: 1080px) {
+  .home-page .home-hero {
+    width: calc(100% - clamp(32px, 6vw, 64px));
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    gap: clamp(22px, 3vw, 32px);
+  }
+  .home-page .preview-wrap { min-width: 0; width: 100%; }
+  .home-page .preview-window { max-width: none; min-height: 460px; }
+  .home-page .home-products {
+    width: calc(100% - clamp(32px, 6vw, 64px));
+  }
+}
+@media (max-width: 820px) {
+  .home-page .home-hero {
+    width: calc(100% - 32px);
+    max-width: none;
+  }
+  .home-page .preview-wrap {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+  .home-page .preview-window {
+    width: 100%;
+    max-width: none;
+  }
+  .home-page .home-products {
+    width: calc(100% - 32px);
+    max-width: none;
+  }
+}
+@media (max-width: 560px) {
+  .home-page .home-hero,
+  .home-page .home-products {
+    width: calc(100% - 32px);
+  }
+  .home-page .preview-wrap { width: 100%; }
+}
+
+/* On phones and compact tablet-sized viewports, let the preview follow the
+   introduction vertically instead of squeezing two unrelated columns together.
+   This also covers phones whose browser is requesting the desktop site. */
+@media (max-width: 1080px) {
+  .home-page .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(34px, 5vw, 54px);
+    min-height: 0;
+    padding-top: clamp(48px, 7vw, 76px);
+    padding-bottom: clamp(38px, 5vw, 58px);
+  }
+  .home-page .hero-copy {
+    width: 100%;
+    max-width: 760px;
+  }
+  .home-page .hero-copy h1 {
+    max-width: 760px;
+  }
+  .home-page .hero-description {
+    max-width: 650px;
+  }
+  .home-page .preview-wrap {
+    width: min(760px, 100%);
+    min-width: 0;
+    justify-self: center;
+  }
+  .home-page .preview-window {
+    width: 100%;
+    max-width: none;
+  }
+}
+@media (min-width: 1081px) {
+  .home-page .home-hero {
+    grid-template-columns: minmax(0, .98fr) minmax(0, 1.02fr);
+    align-items: center;
+  }
+}
+
+/* Keep ambient and orbital decoration inside the page's horizontal canvas.
+   Their visual glow remains; only the invisible overflow area is contained. */
+.home-page main {
+  overflow-x: clip;
+}
+@media (max-width: 1080px) {
+  .home-page .home-hero::before {
+    width: min(680px, 100%);
+    right: 0;
+  }
+  .home-page .preview-wrap {
+    overflow-x: clip;
+  }
+}
+
+
+/* Soft, consistent readability across the landing page. */
+.home-page {
+  font-family:"Manrope","Segoe UI",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.home-page .hero-kicker,
+.home-page .section-kicker,
+.home-page .preview-overline,
+.home-page .preview-window-label,
+.home-page .preview-product-label,
+.home-page .sample-caption,
+.home-page .preview-state,
+.home-page .tile-status,
+.home-page .footer-copy,
+.home-page .footer-links a {
+  font-family:"Manrope","Segoe UI",system-ui,sans-serif;
+  font-size:max(11px,.82em);
+  font-weight:650;
+  letter-spacing:.045em;
+  line-height:1.55;
+}
+.home-page .hero-description,
+.home-page .product-tile>p {font-size:15px;line-height:1.78;font-weight:500}
+.home-page .hero-availability {font-size:12px;font-weight:600}
+.home-page .button-primary,.home-page .button-text {font-size:13px;font-weight:700}
+.home-page .preview-tab {font-size:11px;font-weight:700}
+.home-page .dictionary-word>p,.home-page .dictionary-context p {font-size:11px;line-height:1.7;font-weight:500}
+.home-page .word-type,.home-page .word-chips span {font-size:9px;font-weight:650}
+.home-page .product-tile h3 {font-weight:750;letter-spacing:-.045em}
+@media(max-width:560px) {
+  .home-page .hero-description,.home-page .product-tile>p {font-size:14px}
+  .home-page .button-primary,.home-page .button-text {font-size:12px}
+  .home-page .preview-tab {font-size:10px}
+  .home-page .dictionary-word>p,.home-page .dictionary-context p {font-size:11px}
+}
+
+
+/* Device-based home header sizing also applies when a phone requests desktop mode. */
+html[data-device-class="handheld"] .home-page .site-header {
+  min-height:0;
+  padding:13px 17px;
+  gap:8px;
+}
+html[data-device-class="handheld"] .home-page .brand {
+  flex:0 0 auto;
+  margin-right:auto;
+  font-size:10px;
+}
+html[data-device-class="handheld"] .home-page .brand img {
+  width:24px;
+  height:24px;
+}
+html[data-device-class="handheld"] .home-page .site-header>.language-switcher-host {
+  flex:0 0 auto;
+}
+
+
+/* Account actions share one calm, consistent control system. */
+.home-page .hero-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.home-page .hero-actions .button-primary,
+.home-page .hero-actions .button-text {
+  min-height:48px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:11px;
+  padding:0 17px;
+  border:1px solid color-mix(in srgb,var(--home-ink) 24%,transparent);
+  border-radius:10px;
+  font:700 13px/1.2 "Manrope","Segoe UI",system-ui,sans-serif;
+  text-decoration:none;
+  white-space:nowrap;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease,color .2s ease;
+}
+.home-page .hero-actions .button-primary {
+  min-height:48px;
+  border-color:var(--home-ink);
+  background:var(--home-ink);
+  color:var(--home-bg);
+}
+.home-page .hero-actions .button-text {
+  background:color-mix(in srgb,var(--home-surface) 58%,transparent);
+  color:var(--home-ink);
+}
+.home-page .hero-actions .button-text:hover {
+  border-color:color-mix(in srgb,var(--home-green) 55%,var(--home-line));
+  background:color-mix(in srgb,var(--home-green) 12%,var(--home-surface));
+  transform:translateY(-1px);
+}
+.home-page .hero-actions .button-primary:hover {transform:translateY(-1px)}
+.home-page .hero-actions .button-primary:focus-visible,
+.home-page .hero-actions .button-text:focus-visible {
+  outline:3px solid color-mix(in srgb,var(--home-green) 62%,transparent);
+  outline-offset:3px;
+}
+
+/* The footer separates ownership from legal navigation without adding visual noise. */
+.home-page .site-footer {
+  min-height:78px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px 28px;
+  padding:20px clamp(20px,5.2vw,76px) max(20px,env(safe-area-inset-bottom));
+}
+.home-page .footer-copy,
+.home-page .footer-link {
+  margin:0;
+  color:var(--home-muted);
+  font:600 12px/1.55 "Manrope","Segoe UI",system-ui,sans-serif;
+  text-decoration:none;
+}
+.home-page .footer-links {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:12px clamp(20px,2.8vw,36px);
+}
+.home-page .footer-link:hover {color:var(--home-ink);text-decoration:underline;text-underline-offset:4px}
+@media(max-width:560px) {
+  .home-page .hero-actions {gap:8px;margin-top:25px}
+  .home-page .hero-actions .button-primary,
+  .home-page .hero-actions .button-text {
+    min-height:44px;
+    padding-inline:12px;
+    gap:8px;
+    border-radius:9px;
+    font-size:12px;
+  }
+  .home-page .site-footer {
+    min-height:0;
+    align-items:flex-start;
+    flex-direction:column;
+    gap:10px;
+    padding:20px 18px max(20px,env(safe-area-inset-bottom));
+  }
+  .home-page .footer-links {
+    width:100%;
+    justify-content:flex-start;
+    gap:10px 24px;
+  }
+  .home-page .footer-copy,
+  .home-page .footer-link {font-size:12px}
+}
+@media(max-width:360px) {
+  .home-page .hero-actions {gap:6px}
+  .home-page .hero-actions .button-primary,
+  .home-page .hero-actions .button-text {padding-inline:9px;font-size:11px}
+}
+
+

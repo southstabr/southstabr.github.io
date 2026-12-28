@@ -1,0 +1,150 @@
+/* Some tablet browsers retain a vertical device profile at wide viewport widths.
+   Keep the homepage surfaces broad enough to use the available canvas. */
+@media(min-width:821px) and (max-width:1080px) {
+  html[data-layout-flow="vertical"] .home-page .home-hero,
+  html[data-layout-flow="vertical"] .home-page .home-products {
+    width:min(calc(100% - 32px),max(760px,84vw)) !important;
+  }
+}
+
+
+/* Let the homepage introduction use the full width of its own grid column. */
+.home-page .hero-copy {
+  width:100%;
+  max-width:none;
+}
+.home-page .hero-copy h1,
+.home-page .hero-description {
+  width:100%;
+  max-width:none;
+}
+@media (max-width:1080px) {
+  .home-page .hero-copy,
+  .home-page .hero-copy h1,
+  .home-page .hero-description {
+    width:100%;
+    max-width:none;
+  }
+}
+
+
+/* Handheld viewport parity
+   These rules use the detected physical-device profile, not the browser's
+   requested desktop layout width. A phone receives the same composition in
+   both browser modes; its available physical width still controls line length. */
+html[data-device-class="handheld"] .home-page .hero-copy,
+html[data-device-class="handheld"] .home-page .hero-copy h1,
+html[data-device-class="handheld"] .home-page .hero-description {
+  width:100%;
+  max-width:none;
+}
+html[data-device-class="handheld"] .home-page .hero-copy h1 {
+  font-size:var(--adaptive-handheld-title-size,43px);
+  line-height:1.02;
+}
+html[data-device-class="handheld"] .home-page .hero-description {
+  font-size:14px;
+  line-height:1.85;
+}
+html[data-device-class="handheld"] .home-page .preview-wrap {
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  justify-self:stretch;
+}
+html[data-device-class="handheld"] .home-page .preview-window {
+  width:100%;
+  max-width:none;
+  min-height:0;
+  padding:15px 13px 14px;
+  border-radius:15px;
+}
+html[data-device-class="handheld"] .home-page .preview-intro {
+  margin:22px 0 16px;
+}
+html[data-device-class="handheld"] .home-page .preview-intro h2 {
+  font-size:var(--adaptive-handheld-preview-title-size,20px);
+}
+html[data-device-class="handheld"] .home-page .preview-panel {
+  min-height:0;
+}
+html[data-device-class="handheld"] .home-page .home-products {
+  width:calc(100% - 32px);
+  max-width:none;
+}
+
+/* Compact state also controls inner sample columns. Container queries alone
+   cannot be trusted when a desktop-site browser scales the body with CSS zoom. */
+.home-page .preview-window[data-content-mode="compact"] .dictionary-sample,
+.home-page .preview-window[data-content-mode="compact"] .learning-sample {
+  grid-template-columns:minmax(0,1fr);
+}
+.home-page .preview-window[data-content-mode="compact"] .dictionary-word {
+  grid-row:auto;
+  width:100%;
+}
+.home-page .preview-window[data-content-mode="compact"] .dictionary-definition {
+  width:100%;
+  max-width:none;
+}
+.home-page .preview-window[data-content-mode="compact"] .dictionary-context,
+.home-page .preview-window[data-content-mode="compact"] .dictionary-related,
+.home-page .preview-window[data-content-mode="compact"] .dictionary-workspace,
+.home-page .preview-window[data-content-mode="compact"] .learning-records {
+  grid-column:1;
+  width:100%;
+  min-width:0;
+  padding:12px 0 0;
+  border-top:1px solid var(--preview-line);
+  border-left:0;
+}
+.home-page .preview-window[data-content-mode="compact"] .dictionary-modules {
+  margin-top:0;
+}
+.home-page .preview-window[data-content-mode="compact"] .finance-overview {
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+.home-page .preview-window[data-content-mode="compact"] .finance-account-summary {
+  padding:12px 0 0;
+  border-top:1px solid var(--preview-line);
+  border-left:0;
+}
+.home-page .preview-window[data-content-mode="compact"] .finance-planning {
+  grid-template-columns:minmax(0,1fr);
+}
+.home-page .preview-window[data-content-mode="compact"] .finance-planning p {
+  grid-column:1;
+}
+.home-page .preview-window[data-content-mode="compact"] .games-sample-intro {
+  display:block;
+}
+.home-page .preview-window[data-content-mode="compact"] .games-sample-intro > p {
+  max-width:none;
+  margin-top:8px;
+}
+.home-page .preview-window[data-content-mode="compact"] .game-modes {
+  grid-template-columns:minmax(0,1fr);
+}
+.home-page .preview-window[data-content-mode="compact"] .game-mode {
+  padding:12px 0;
+}
+.home-page .preview-window[data-content-mode="compact"] .game-mode + .game-mode {
+  padding:12px 0;
+  border-top:1px solid var(--preview-line);
+  border-left:0;
+}
+.home-page .preview-window[data-content-mode="compact"] .games-history {
+  align-items:flex-start;
+  flex-direction:column;
+  gap:5px;
+}
+.home-page .preview-window[data-content-mode="compact"] .games-history strong {
+  text-align:left;
+}
+.home-page .dictionary-definition {
+  width:100%;
+  max-width:none;
+}
+
+

@@ -15,7 +15,7 @@ export function registerHomePresentation(centralizer) {
     priority: 96,
     min: { width: 280, height: 420 },
     cost: { width: 690, height: 610, spacing: { inline: 64, block: 44 } },
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v1",
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v2",
     replaces: ["product-directory"]
   });
 
@@ -26,6 +26,7 @@ export function registerHomePresentation(centralizer) {
     priority: 84,
     min: { width: 520, height: 260 },
     cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
+    stylesheet: "/assets/css/extensions/home-directory.css?v=20261227-centralizer-v1",
     essentialFallback: true,
     replaces: ["product-preview"]
   });
@@ -39,7 +40,7 @@ export function registerHomePresentation(centralizer) {
     min: { width: 540, height: 390 },
     cost: { width: 360, height: 48, spacing: { inline: 16, block: 10 } },
     requires: ["product-preview"],
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v1",
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v2",
     focusFallback: "#preview-tab-dictionary"
   });
 
@@ -52,7 +53,7 @@ export function registerHomePresentation(centralizer) {
     min: { width: 940, height: 620 },
     cost: { width: 520, height: 140, spacing: { inline: 64, block: 28 } },
     requires: ["product-preview"],
-    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v1"
+    stylesheet: "/assets/css/extensions/home-experience.css?v=20261227-centralizer-v2"
   });
 
   return centralizer;

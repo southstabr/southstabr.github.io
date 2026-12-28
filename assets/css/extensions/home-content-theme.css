@@ -1,0 +1,233 @@
+/* Compact preview: the two essential tabs remain; secondary labels and
+   illustrations are omitted without removing their product panels or data. */
+.home-page .preview-window[data-content-mode="compact"] .preview-tabs {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.home-page .preview-window[data-content-mode="compact"] [data-content-priority="secondary"] {
+  display:none;
+}
+.home-page .preview-window[data-content-mode="compact"] .preview-tab {
+  min-height:42px;
+  padding-inline:12px;
+  font-size:12px;
+}
+.home-page .preview-window[data-content-mode="compact"] .preview-intro {
+  margin-top:18px;
+  margin-bottom:16px;
+}
+.home-page .preview-window[data-content-mode="compact"] .preview-panel-heading {
+  margin-bottom:12px;
+}
+.home-page .preview-window[data-content-mode="compact"] .dictionary-sample,
+.home-page .preview-window[data-content-mode="compact"] .moneta-sample,
+.home-page .preview-window[data-content-mode="compact"] .learning-sample,
+.home-page .preview-window[data-content-mode="compact"] .games-sample { padding:13px; }
+
+/* Compact directory: only the first two cards are shown. Their heading,
+   status, description and available action remain intact. */
+.home-page .home-products[data-content-mode="compact"] .product-grid {
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  padding:0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.home-page .home-products[data-content-mode="compact"] .product-tile[data-content-priority="secondary"],
+.home-page .home-products[data-content-mode="compact"] .tile-art[data-content-priority="secondary"] { display:none; }
+.home-page .home-products[data-content-mode="compact"] .product-tile[data-content-priority="essential"] {
+  min-height:0;
+  padding:23px 22px 24px;
+  border:1px solid var(--home-line);
+  border-radius:14px;
+  background:var(--home-surface);
+}
+.home-page .home-products[data-content-mode="compact"] .product-tile h3 {
+  margin-top:16px;
+  font-size:clamp(21px,5vw,24px);
+}
+.home-page .home-products[data-content-mode="compact"] .product-tile > p {
+  max-width:none;
+  font-size:14px;
+  line-height:1.72;
+}
+.home-page .home-products[data-content-mode="compact"] .tile-link {
+  margin-top:15px;
+  font-size:12px;
+}
+
+/* Container queries select the visual mode before the observer has completed
+   its first measurement. JavaScript mirrors the decision to hidden and tab
+   state so keyboard and assistive-technology navigation match what is shown. */
+@container southstar-preview (max-width:440px) {
+  .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  [data-content-priority="secondary"] { display:none; }
+  .preview-tab { min-height:42px; padding-inline:12px; font-size:12px; }
+  .preview-intro { margin-top:18px; margin-bottom:16px; }
+  .preview-panel-heading { margin-bottom:12px; }
+  .dictionary-sample,.moneta-sample,.learning-sample,.games-sample { padding:13px; }
+}
+@container southstar-products (max-width:560px) {
+  .product-grid {
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    padding:0;
+    overflow:visible;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+  }
+  .product-tile[data-content-priority="secondary"],
+  .tile-art[data-content-priority="secondary"] { display:none; }
+  .product-tile[data-content-priority="essential"] {
+    min-height:0;
+    padding:23px 22px 24px;
+    border:1px solid var(--home-line);
+    border-radius:14px;
+    background:var(--home-surface);
+  }
+  .product-tile h3 { margin-top:16px; font-size:clamp(21px,5vw,24px); }
+  .product-tile > p { max-width:none; font-size:14px; line-height:1.72; }
+  .tile-link { margin-top:15px; font-size:12px; }
+}
+@supports not (container-type:inline-size) {
+  @media(max-width:560px) {
+    .home-page .preview-tab[data-content-priority="secondary"],
+    .home-page .tile-art[data-content-priority="secondary"],
+    .home-page .product-tile[data-content-priority="secondary"] { display:none; }
+    .home-page .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .home-page .product-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-page .preview-window:before { display:none; }
+  .home-page .preview-window,
+  .home-page .preview-tabs,
+  .home-page .preview-tab { transition:none; }
+}
+
+
+/* Theme-aware preview surfaces: every product sample uses the same live palette. */
+.home-page .dictionary-sample,
+.home-page .moneta-sample,
+.home-page .learning-sample,
+.home-page .games-sample {
+  border-color:var(--preview-line);
+  background:var(--preview-surface);
+  color:var(--preview-ink);
+}
+.home-page .sample-caption { color:var(--preview-muted); }
+.home-page .word-heading h3,
+.home-page .moneta-sample h3,
+.home-page .learning-sample h3,
+.home-page .games-sample h3 { color:var(--preview-ink); }
+.home-page .word-type,
+.home-page .word-chips span,
+.home-page .learning-tags span {
+  border-color:var(--preview-line);
+  background:var(--preview-soft);
+  color:var(--preview-muted);
+}
+.home-page .dictionary-word > p,
+.home-page .dictionary-context p,
+.home-page .moneta-lines strong,
+.home-page .manual-note,
+.home-page .learning-footnote,
+.home-page .games-points span { color:var(--preview-muted); }
+.home-page .dictionary-context,
+.home-page .dictionary-related { border-color:var(--preview-line); }
+.home-page .preview-open-link { color:var(--home-green); }
+.home-page .preview-open-link:hover { color:var(--preview-ink); }
+.home-page .moneta-lines > div {
+  border-color:var(--preview-line);
+  background:var(--preview-bg);
+}
+.home-page .mini-icon-green {
+  background:color-mix(in srgb,var(--home-green) 16%,var(--preview-soft));
+  color:var(--home-green);
+}
+.home-page .mini-icon-blue {
+  background:color-mix(in srgb,var(--home-blue) 16%,var(--preview-soft));
+  color:var(--home-blue);
+}
+.home-page .mini-icon-orange {
+  background:color-mix(in srgb,var(--home-orange) 16%,var(--preview-soft));
+  color:var(--home-orange);
+}
+.home-page .mini-icon-violet {
+  background:color-mix(in srgb,var(--home-violet) 16%,var(--preview-soft));
+  color:var(--home-violet);
+}
+.home-page .learning-sheet {
+  border-color:var(--preview-line);
+  background:var(--preview-bg);
+}
+.home-page .sheet-back { background:var(--preview-soft); }
+.home-page .sheet-front i { background:var(--preview-line); }
+.home-page .sheet-front b { color:var(--home-green); }
+.home-page .playing-card {
+  border-color:var(--preview-line);
+  background:var(--preview-bg);
+  color:var(--preview-ink);
+}
+.home-page .playing-card-back { background:var(--preview-soft); }
+.home-page .playing-card-middle,
+.home-page .playing-card-front { background:var(--preview-bg); }
+
+/* Keep ownership and both legal links on one shared footer baseline. */
+.home-page .site-footer {
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 16px;
+}
+.home-page .footer-copy {
+  flex:0 0 auto;
+  margin:0;
+  white-space:nowrap;
+}
+.home-page .footer-links {
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:nowrap;
+  gap:clamp(8px,2.2vw,24px);
+  width:auto;
+  white-space:nowrap;
+}
+.home-page .footer-link { white-space:nowrap; }
+
+@media(max-width:680px) {
+  .home-page .site-footer {
+    min-height:58px;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    flex-direction:row;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:stretch;
+    gap:8px;
+    padding:14px 12px max(14px,env(safe-area-inset-bottom));
+  }
+  .home-page .footer-copy,
+  .home-page .footer-link {
+    font-size:clamp(8px,2.4vw,11px);
+    line-height:1.4;
+  }
+  .home-page .footer-copy { justify-self:start; }
+  .home-page .footer-links {
+    grid-column:2;
+    width:auto;
+    justify-content:flex-end;
+    flex-wrap:nowrap;
+    gap:clamp(7px,2.1vw,13px);
+  }
+}
+
+
