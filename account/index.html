@@ -81,7 +81,7 @@ if(["pending","return"].includes(paymentParams.get("payment"))){
  document.querySelector("#signin-view").hidden=true;
  document.querySelector("#payment-return").hidden=true;
  document.querySelector("#payment-pending").hidden=false;
- const {coreRequest:api}=await import("../assets/js/shared/core-api.js?v=auth-session-broadcast-v1");
+ const {coreRequest:api}=await import("../assets/js/shared/core-api.js?v=southstabr-core-api-v2");
  const title=document.querySelector("#payment-title"),copy=document.querySelector("#payment-copy"),amount=document.querySelector("#payment-amount");
  const checkoutLink=document.querySelector("#checkout-link"),state=document.querySelector("#payment-state"),stateText=document.querySelector("#payment-state-text");
  const instructions=document.querySelector("#payment-instructions"),retryLink=document.querySelector("#retry-link");
