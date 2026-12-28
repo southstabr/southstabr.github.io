@@ -6,7 +6,7 @@
 .home-page .brand img{width:26px;height:26px}
 .home-page .site-header>.language-switcher-host{margin-left:auto}
 .home-page main{width:100%;min-width:0}
-.home-page .home-hero{position:relative;isolation:isolate;width:min(1680px,calc(100% - clamp(32px,6vw,112px)));min-height:clamp(420px,78vh,760px);display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);align-items:center;gap:clamp(28px,5vw,76px);margin:0 auto;padding:clamp(38px,6vh,76px) 0}
+.home-page .home-hero{position:relative;isolation:isolate;width:min(1680px,calc(100% - clamp(32px,6vw,112px)));min-height:0;display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1.02fr);align-items:center;gap:clamp(28px,5vw,76px);margin:0 auto;padding:clamp(38px,6vh,76px) 0}
 .home-page .hero-copy{min-width:0;max-width:720px}
 .home-page .hero-copy h1{max-width:780px;margin:0;font-size:clamp(40px,5.6vw,76px);font-weight:750;line-height:1.02;letter-spacing:-.065em;overflow-wrap:normal;word-break:normal;hyphens:none}
 .home-page .hero-copy h1 span{color:var(--home-green)}
@@ -119,4 +119,36 @@
   flex:0 0 16px;
   width:16px;
   height:16px;
+}
+
+
+/* Essential handheld composition and graceful extension fallback.
+   A physical phone keeps the directory layout even when its browser requests
+   the desktop site. The page height follows rendered content, never a reserved
+   slot for an unavailable optional presentation. */
+html[data-device-class="handheld"] .home-page .home-hero {
+  min-height:0 !important;
+  height:auto !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  align-items:start !important;
+}
+html[data-device-class="handheld"] .home-page .preview-wrap {
+  display:none !important;
+}
+html[data-device-class="handheld"] .home-page .home-products {
+  display:block !important;
+  grid-column:1 / -1 !important;
+  grid-row:auto !important;
+  align-self:stretch !important;
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  padding:14px 0 30px !important;
+}
+html[data-device-class="handheld"] .home-page .product-grid {
+  grid-template-columns:minmax(0,1fr) !important;
+}
+html[data-device-class="handheld"] .home-page .product-tile {
+  min-height:0 !important;
 }
