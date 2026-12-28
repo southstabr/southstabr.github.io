@@ -2517,6 +2517,7 @@ export const SOUTHSTAR_LANGUAGE_CATALOGS = {
       "e.g. die out; die out of a region; die out completely": "ex.: die out; die out of a region; die out completely",
     },
     "es-AR": {
+      "The shared SOUTHSTAR HUB client is unavailable.":"El cliente compartido de SOUTHSTAR HUB no está disponible.",
       "Opening Personal Dictionary":"Abriendo el diccionario personal",
       "Opening your dictionary…":"Abriendo tu diccionario…",
       "Checking the application…":"Comprobando la aplicación…",
