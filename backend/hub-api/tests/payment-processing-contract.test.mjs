@@ -5,6 +5,8 @@ import { createHmac } from "node:crypto";
 import { verifyStripeWebhookSignature, createPaymentHandlers } from "../modules/payment-flow.mjs";
 const source = await readFile(new URL("../modules/payment-flow.mjs", import.meta.url), "utf8");
 const indexSource = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
+const registrationSource = await readFile(new URL("../modules/registration-flow.mjs", import.meta.url), "utf8");
+const renewalSource = await readFile(new URL("../modules/renewal-flow.mjs", import.meta.url), "utf8");
 test("Stripe webhook signatures verify the exact raw body and timestamp", () => {
   const raw = '{"id":"evt_test","type":"checkout.session.completed"}';
   const secret = "whsec_test_secret";
@@ -26,6 +28,8 @@ test("the signed live Essential Checkout event and exact BRL 15.00 order can act
   assert.match(source, /payment\.currency === "BRL"/);
   assert.doesNotMatch(source, /STRIPE_SECRET_KEY|api\.stripe\.com|verifiedSession|lineItems/);
   assert.doesNotMatch(indexSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
+  assert.doesNotMatch(registrationSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
+  assert.doesNotMatch(renewalSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
 });
 test("webhook events are deduplicated and the payment row is locked before entitlement", () => {
   assert.match(source, /ON CONFLICT\(provider,provider_event_id\)/);

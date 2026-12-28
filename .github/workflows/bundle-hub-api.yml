@@ -200,6 +200,27 @@ jobs:
             throw new Error("Invalid registration input was not rejected before persistence.");
           }
 
+          // A validly shaped request with a deliberately unknown plan must reach the
+          // backend plan gate, proving Stripe checkout configuration is available.
+          // The unknown plan is rejected before any user, subscription or payment is written.
+          const checkoutConfiguration = await fetch(base + "/checkout/create", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              username: "checkout-probe",
+              password: "a-long-enough-password",
+              passwordConfirmation: "a-long-enough-password",
+              termsAccepted: true,
+              privacyAccepted: true,
+              planId: "00000000-0000-4000-8000-000000000000"
+            })
+          });
+          const checkoutConfigurationBody = await checkoutConfiguration.json();
+          if (checkoutConfiguration.status !== 409 || checkoutConfigurationBody.error !== "plan_unavailable") {
+            throw new Error("Stripe checkout configuration did not reach the server-side Essential plan gate: " +
+              checkoutConfiguration.status + " " + JSON.stringify(checkoutConfigurationBody));
+          }
+
           const unknownPayment = await fetch(base + "/payments/current", { headers });
           const unknownPaymentBody = await unknownPayment.json();
           if (unknownPayment.status !== 401 || unknownPaymentBody.error !== "unauthorized") {
