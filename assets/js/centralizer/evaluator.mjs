@@ -256,7 +256,15 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
   previousIds.sort();
   const previousCombination = validCombinations.find(item => sameIds(item.ids, previousIds));
   if (previousCombination && previousCombination !== winner) {
-    const margin = Math.max(0, ...groupList.map(group => finite(group.switchMargin, 5)));
+    const changedGroups = groupList.filter(group => {
+      const previousValue = previousSelections?.[group.id];
+      const previousGroupIds = (Array.isArray(previousValue) ? previousValue : previousValue ? [previousValue] : []).slice().sort();
+      const nextGroupIds = previousCombination.selected.filter(item => item.extension.group === group.id).map(item => item.extension.id).sort();
+      return !sameIds(previousGroupIds, nextGroupIds);
+    });
+    const margin = changedGroups.length
+      ? Math.min(...changedGroups.map(group => Math.max(0, finite(group.switchMargin, 5))))
+      : 0;
     if (previousCombination.score >= winner.score - margin) winner = previousCombination;
   }
 
