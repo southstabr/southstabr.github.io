@@ -1,4 +1,4 @@
-import {hubRequest} from "./hub-api.js";
+import {coreRequest} from "./core-api.js";
 import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,SHARED_PREFERENCE_PULSE_KEY} from "./preferences-cookie.js";
 
 const LOCALES = Object.freeze(["pt-BR", "es-AR", "en-CA"]);
@@ -333,7 +333,7 @@ function persistAccountOwner(userId) {
 async function preference(method, next) {
   if(method==="GET"){
     try{
-      const data=await hubRequest("/auth/me");
+      const data=await coreRequest("/auth/me");
       return {authenticated:true,userId:data.user?.id||null,language:data.user?.preferredLanguage??null,updatedAt:data.user?.preferredLanguageUpdatedAt??null};
     }catch(error){
       if(error.status===401)return {authenticated:false};
@@ -342,7 +342,7 @@ async function preference(method, next) {
   }
   if (!signedInUserId) throw new Error("The signed-in account could not be verified for this preference write.");
   try{
-    const data=await hubRequest("/preferences/language",{
+    const data=await coreRequest("/preferences/language",{
       method:"PUT",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({language:next,expectedUserId:signedInUserId})
     });
@@ -409,7 +409,7 @@ function applyTheme(){
 async function themePreference(method,next){
   if(method==="GET"){
     try{
-      const data=await hubRequest("/auth/me");
+      const data=await coreRequest("/auth/me");
       return {authenticated:true,userId:data.user?.id||null,theme:data.user?.preferredTheme??"light",updatedAt:data.user?.preferredThemeUpdatedAt??null};
     }catch(error){
       if(error.status===401)return {authenticated:false};
@@ -418,7 +418,7 @@ async function themePreference(method,next){
   }
   if(!signedInUserId)throw new Error("The signed-in account could not be verified for this preference write.");
   try{
-    const data=await hubRequest("/preferences/theme",{
+    const data=await coreRequest("/preferences/theme",{
       method:"PUT",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({theme:next,expectedUserId:signedInUserId})
     });
