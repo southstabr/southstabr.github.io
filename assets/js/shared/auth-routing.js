@@ -29,11 +29,19 @@ export function hasAuthenticatedProfile(profile) {
 export async function guardPublicRoute({
   pathname = globalThis.location?.pathname || "/",
   search = globalThis.location?.search || "",
+  hostname = globalThis.location?.hostname || "",
   request,
   replace = (url) => globalThis.location?.replace?.(url),
   documentElement = globalThis.document?.documentElement
 } = {}) {
   if (!isGuardedPublicRoute(pathname, search)) return "not-applicable";
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    if (documentElement) {
+      documentElement.dataset.authRouteStatus = "local-preview";
+      delete documentElement.dataset.authRoutePending;
+    }
+    return "local-preview";
+  }
   if (typeof request !== "function") throw new TypeError("A session request function is required.");
 
   let state = "unavailable";
