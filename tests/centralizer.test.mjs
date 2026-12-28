@@ -340,6 +340,9 @@ test("the Centralizer exposes diagnostics only in an explicit audit mode", async
   assert.ok(engine.includes("__SOUTHSTABR_CENTRALIZER__"));
   assert.ok(engine.includes("getDiagnostics"));
   assert.ok(engine.includes("validateRenderedComposition"));
+  assert.ok(engine.includes("restoreEssentialContent"));
+  assert.ok(engine.includes("evaluate().catch(error => restoreEssentialContent(error))"));
+  assert.ok(engine.includes("retryFailedStylesheets"));
 });
 
 test("the homepage has no copyright group and keeps legal links centred", async () => {
