@@ -17,3 +17,21 @@ html[data-device-class="handheld"] .home-page[data-product-showcase="directory"]
 html[data-device-class="handheld"] .home-page[data-product-showcase="directory"] .home-hero>.home-products .product-tile {
   min-height:0;
 }
+
+
+/* Handheld directory cards size themselves from their actual content.
+   The Centralizer's selected directory must not preserve desktop card height. */
+html[data-device-class="handheld"] .home-page[data-product-showcase="directory"] .home-hero > .home-products {
+  width:100% !important;
+  max-width:100% !important;
+  margin:0 !important;
+  padding:14px 0 30px !important;
+}
+html[data-device-class="handheld"] .home-page[data-product-showcase="directory"] .home-hero > .home-products .product-grid {
+  grid-template-columns:minmax(0,1fr) !important;
+  gap:1px !important;
+}
+html[data-device-class="handheld"] .home-page[data-product-showcase="directory"] .home-hero > .home-products .product-tile {
+  min-height:0 !important;
+  padding:18px 17px !important;
+}
