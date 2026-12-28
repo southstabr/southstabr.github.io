@@ -128,9 +128,41 @@ try {
       fullPage: true
     });
 
+    for (const [width,height] of [[320,720],[390,780],[430,900],[768,1024],[1024,768],[1440,960]]) {
+      const previousRevision=Number(await page.locator("body").getAttribute("data-legal-centralizer-revision")||0);
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(previous=>Number(document.body.dataset.legalCentralizerRevision||0)>previous,previousRevision);
+      const metrics=await page.evaluate(()=>({
+        viewport:document.documentElement.clientWidth,
+        document:document.documentElement.scrollWidth,
+        extensions:(document.body.dataset.legalExtensions||"").split(" ").filter(Boolean),
+        heading:document.querySelector("h1").getBoundingClientRect().width,
+        headerActions:document.querySelector(".legal-header-actions").getBoundingClientRect().width
+      }));
+      assert.equal(metrics.document<=metrics.viewport+1,true,documentSpec.path+" overflows at "+width+"px");
+      assert.ok(metrics.heading<=metrics.viewport,true,documentSpec.path+" heading exceeds the viewport at "+width+"px");
+      assert.ok(metrics.headerActions>0,documentSpec.path+" header actions disappear at "+width+"px");
+      if(width<=430)assert.deepEqual(metrics.extensions,[],documentSpec.path+" should use Essential-only presentation at "+width+"px");
+      if(width===768||width===1024)assert.equal(metrics.extensions.includes("A2"),true,documentSpec.path+" should select the medium extension at "+width+"px");
+      if(width===1440)assert.equal(metrics.extensions.includes("A1"),true,documentSpec.path+" should select the wide extension at "+width+"px");
+    }
+
+    const fallbackContext=await browser.newContext({locale:"en-CA",viewport:{width:1440,height:960}});
+    const fallbackPage=await fallbackContext.newPage();
+    await fallbackPage.route("**/assets/css/extensions/**",route=>route.abort());
+    const fallbackResponse=await fallbackPage.goto(origin+documentSpec.path,{waitUntil:"domcontentloaded"});
+    assert.equal(fallbackResponse?.status(),200);
+    await fallbackPage.waitForFunction(()=>document.body.dataset.legalCentralizerFallback==="essential");
+    assert.equal(await fallbackPage.locator(".legal-content > section").count(),documentSpec.sections,"Essential markup remains available when every extension fails");
+    assert.equal(await fallbackPage.locator(".legal-content").isVisible(),true,"Legal content remains readable without optional CSS");
+    assert.equal(await fallbackPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Essential layout remains overflow-free without optional CSS");
+    const fallbackValidation=await fallbackPage.evaluate(()=>window.__SOUTHSTABR_LEGAL_CENTRALIZER__?.validate());
+    assert.equal(fallbackValidation?.essentialIndependent,true);
+    await fallbackContext.close();
+
     assert.deepEqual(browserErrors, [], documentSpec.path + " produced first-party browser errors: " + browserErrors.join(" | "));
-    assert.deepEqual(failedFirstPartyResponses, [], documentSpec.path + " had failed first-party requests: " + failedFirstPartyResponses.join(" | "));
-    console.log("Live legal page verified: " + documentSpec.path + " revision " + revision + ", editorial structure, Centralizer, themes, locales, mobile layout, and no first-party browser errors.");
+    assert.deepEqual(failedFirstPartyResponses, [], documentSpec.path + " had failed first-party responses: " + failedFirstPartyResponses.join(" | "));
+    console.log("Live legal page verified: " + documentSpec.path + " revision " + revision + ", editorial structure, Centralizer fallback, themes, locales, six viewport sizes, and no first-party browser errors.");
     await context.close();
   }
 } finally {
