@@ -27,7 +27,7 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) verifyPublicRoute();
 });
 
-// One orientation gate is shared by every SOUTHSTABR first-party product.
+// One orientation gate is shared by every Southstabr first-party product.
 // It blocks only physical phones in landscape; tablets and computers remain free.
 const orientationGate = (() => {
   if (!document.body) return null;
