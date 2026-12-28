@@ -166,7 +166,16 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
     let body = {};
     if (url.pathname === "/auth/me") {
       status = session ? 200 : 401;
-      body = session ? profile(accessStatus,sessionUserId) : { error: "unauthorized", message: "Session expired." };
+      if(session){
+        body=profile(accessStatus,sessionUserId);
+        const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
+        body.user.preferredLanguage=state.language;
+        body.user.preferredTheme=state.theme;
+        body.user.preferredLanguageUpdatedAt="2026-12-26T12:00:00.000Z";
+        body.user.preferredThemeUpdatedAt="2026-12-26T12:00:00.000Z";
+      }else{
+        body={error:"unauthorized",message:"Session expired."};
+      }
     } else if (url.pathname === "/auth/login" && request.method() === "POST") {
       const credentials = request.postDataJSON();
       if (credentials.username === "browser-smoke" && credentials.password === "browser-smoke-password") {
