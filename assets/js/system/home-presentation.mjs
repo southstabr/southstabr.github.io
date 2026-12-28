@@ -73,7 +73,7 @@ export function registerHomePresentation(centralizer) {
     priority: 52,
     informationValue: 64,
     legibility: 90,
-    min: { width: 540, height: 390 },
+    min: { width: 280, height: 390 },
     cost: { width: 360, height: 48, spacing: { inline: 16, block: 10 } },
     requires: ["A1"],
     stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v1",
