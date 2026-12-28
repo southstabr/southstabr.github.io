@@ -7,10 +7,15 @@ export function registerHomePresentation(centralizer) {
     exclusive: true,
     maxActive: 1,
     priority: 100,
-    fallbackId: "A2",
     switchMargin: 5,
+    minScore: 42,
     apply: (selected, page) => {
-      page.dataset.productShowcase = selected.includes("A1") ? "preview" : "directory";
+      const directory = page.querySelector(".home-products");
+      const previewSelected = selected.includes("A1");
+      // The product directory is Essential content. A2 enhances its presentation,
+      // but an empty Group A must not remove the four product destinations.
+      if (!previewSelected && directory) directory.hidden = false;
+      page.dataset.productShowcase = previewSelected ? "preview" : "directory";
     }
   });
 
@@ -37,7 +42,6 @@ export function registerHomePresentation(centralizer) {
     min: { width: 280, height: 260 },
     cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
     stylesheet: "/assets/css/extensions/home-directory.css?v=20261228-centralizer-v2",
-    essentialFallback: true,
     replaces: ["A1"]
   });
 
@@ -74,7 +78,7 @@ export function registerHomePresentation(centralizer) {
     informationValue: 64,
     legibility: 90,
     min: { width: 280, height: 390 },
-    cost: { width: 360, height: 48, spacing: { inline: 16, block: 10 } },
+    cost: { width: 360, height: 48, spacing: { inline: 16, block: 10 }, parent: "A1" },
     requires: ["A1"],
     stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v2",
     focusFallback: "#preview-tab-dictionary"
@@ -93,7 +97,7 @@ export function registerHomePresentation(centralizer) {
     informationValue: 8,
     legibility: 100,
     min: { width: 940, height: 620 },
-    cost: { width: 520, height: 140, spacing: { inline: 64, block: 28 } },
+    cost: { width: 520, height: 140, spacing: { inline: 64, block: 28 }, parent: "A1" },
     requires: ["A1"],
     stylesheet: "/assets/css/extensions/home-experience.css?v=20261228-centralizer-v2"
   });
