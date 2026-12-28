@@ -52,7 +52,8 @@
 
 
 /* Essential legal footer: Essential CSS owns every position and spacing rule. */
-.home-page .footer-copy[hidden] { display:none!important; }
+.home-page .site-footer .footer-copy,
+.home-page .site-footer .footer-copy[hidden] { display:none!important; }
 .home-page .site-footer {
   min-height:78px;
   display:flex;
@@ -92,10 +93,15 @@
   white-space:nowrap;
 }
 .home-page .footer-link:hover { color:var(--home-ink); text-decoration:underline; text-underline-offset:4px; }
-.home-page .site-footer[data-copyright-state="hidden"] { justify-content:center; }
-.home-page .site-footer[data-copyright-state="hidden"] .footer-links {
+.home-page .site-footer { justify-content:center; }
+.home-page .site-footer .footer-links {
+  width:auto;
+  max-width:100%;
+  flex:0 1 auto;
+  flex-wrap:nowrap;
   margin-inline:auto;
   justify-content:center;
+  white-space:nowrap;
 }
 .home-page .footer-links a:focus-visible {
   outline:2px solid var(--home-green);
@@ -120,9 +126,13 @@
     margin-left:auto;
     gap:4px 12px;
   }
-  .home-page .site-footer[data-copyright-state="hidden"] .footer-links {
+  .home-page .site-footer .footer-links {
+    width:auto;
+    flex-wrap:nowrap;
     margin-inline:auto;
     justify-content:center;
+    gap:4px 16px;
+    white-space:nowrap;
   }
 }
 
