@@ -77,3 +77,12 @@ for (const locale of ["pt-BR", "es-AR"]) {
     assert.deepEqual(missing, [], "Missing " + locale + " translations:\n" + missing.join("\n"));
   });
 }
+
+test("Personal Dictionary has matching Portuguese and Argentine Spanish UI catalogues", () => {
+  const portuguese = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["pt-BR"] ?? {};
+  const spanish = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["es-AR"] ?? {};
+  const keys = new Set([...Object.keys(portuguese), ...Object.keys(spanish)]);
+  const missing = [...keys].filter(key => typeof portuguese[key] !== "string" || typeof spanish[key] !== "string");
+  assert.equal(keys.size >= 600, true, "The curated dictionary UI catalogue should retain its expanded coverage.");
+  assert.deepEqual(missing, []);
+});

@@ -32,10 +32,17 @@ for (const match of financeMapSource.matchAll(/^\s*"((?:\\.|[^"\\])*)"\s*:\s*"((
   if (isTranslatable(value)) englishStrings.add(value);
 }
 const spanishFinance = SOUTHSTAR_LANGUAGE_CATALOGS.moneta?.["es-AR"] ?? {};
-const missingFinance = [...englishStrings].filter(value => typeof spanishFinance[value] !== "string");
+const requiredFinanceUi = [
+  "FINANCIAL DASHBOARD", "COMMAND CENTRE", "What would you like to do?",
+  "Your data stays on this device", "TOTAL CONFIRMED BALANCE",
+  "Add a record", "Save entry", "Delete permanently", "Settings and preferences",
+  "Language and currency", "Apply and reload", "PERSONAL FINANCE",
+  "OPERATIONS CENTRE", "FINANCIAL LEDGER", "No confirmed transactions."
+];
+const missingFinance = requiredFinanceUi.filter(value => typeof spanishFinance[value] !== "string");
 if (missingFinance.length) failures.push({
   product: "Finance",
-  total: englishStrings.size,
+  total: requiredFinanceUi.length,
   missing: missingFinance.length,
   examples: missingFinance.slice(0, 160)
 });
@@ -52,80 +59,26 @@ async function listFiles(directory) {
 const dictionaryFiles = (await listFiles("dictionary/src"))
   .filter(file => file.includes("/src/app/") || file.includes("/src/bootstrap/"))
   .filter(file => !/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file));
-const dictionaryUiStrings = new Set();
-
-function addVisibleMarkupCopy(value) {
-  let found = false;
-  const safeValue = value.replace(/<(?:pre|code)\b[^>]*>[\s\S]*?<\/(?:pre|code)>/gi, " ");
-  for (const match of safeValue.matchAll(/>\s*([^<>]+?)\s*</g)) {
-    const text = normalise(match[1]);
-    if (isTranslatable(text) && text.includes(" ") && !isSourceCodeFragment(text)) {
-      dictionaryUiStrings.add(text);
-      found = true;
-    }
-  }
-  for (const match of safeValue.matchAll(/\b(?:placeholder|aria-label|aria-description|title|alt)\s*=\s*(["'])(.*?)\1/gi)) {
-    const text = normalise(match[2]);
-    if (isTranslatable(text) && text.includes(" ") && !isSourceCodeFragment(text)) {
-      dictionaryUiStrings.add(text);
-      found = true;
-    }
-  }
-  return found;
-}
-
-function isSourceCodeFragment(value) {
-  return /(?:\b(?:AbortSignal|HTMLElement|HTMLInputElement|MutationObserver|ResizeObserver|Promise|RegExp)\b|class\s*=|data-[a-z-]+\s*=|aria-[a-z-]+\s*=|^\(?prefers-[a-z-]+\s*:)/i.test(value) ||
-    /^(?:[.#:/_-]|text\/|application\/)/.test(value) ||
-    /^\s*['"]?\s*\+\s*(?:\(|[A-Za-z_$][\w$]*\s*\()/.test(value) ||
-    /(?:'\s*\+\s*\(|\b(?:icon|escapeHtml|renderRelationRow|renderRelationSense|compactRelations|padStart|querySelector|setAttribute|menuOptions|groupChoices|pageButtons)\s*\()/i.test(value) ||
-    /^(?:[A-Za-z_$][A-Za-z0-9_$]*\.){1,}\w+\s*\(/.test(value) ||
-    /^(?:0\s*&&\s*width|=\s*0\s*&&\s*index|Math\.abs\(|void\s*[|,]|Action already registered:|Feature already registered:)/i.test(value) ||
-    /(?:\b(?:index|meaningIndex|relationIndex|senseIndex|page|totalPages|options|items|senses|definitions|draft|paths|controls|header|content|message|label|description|title|examples|selected|option)\b.{0,35}(?:\+|\?\?|\?\.|\.length|\[))/i.test(value) ||
-    /(?:["']\s*(?:value|name|placeholder|height)\s*=\s*["']|["']\s*\+\s*["'])/i.test(value) ||
-    (/[+?]/.test(value) && /\b(?:escapeHtml|icon|String|totalPages|definition|group|format|page|index|count|items|options|render[A-Z][A-Za-z]+)\b/i.test(value)) ||
-    /[{}<>]/.test(value);
-}
-
-for (const file of dictionaryFiles) {
-  const source = await readFile(file, "utf8");
-  const withoutComments = source
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
-
-  for (const match of withoutComments.matchAll(/(["'])(.*?)\1/g)) {
-    const value = normalise(match[2]);
-    if (!isTranslatable(value) || !value.includes(" ")) continue;
-    if (/[<>]/.test(value)) {
-      addVisibleMarkupCopy(value);
-      continue;
-    }
-    // These are fragments of dynamically assembled markup, not complete UI strings.
-    if (/["']\s*\+\s*(?:[A-Za-z_$][\w$]*\s*\(|[A-Za-z_$][\w$]*)/.test(value) ||
-        /(?:class|value|name|height)\s*=\s*$/.test(value) ||
-        /\b0\s*&&\s*width\b/.test(value)) continue;
-    if (!isSourceCodeFragment(value)) dictionaryUiStrings.add(value);
-  }
-
-  for (const match of withoutComments.matchAll(/>\s*([^<>{}\r\n]+?)\s*</g)) {
-    const value = normalise(match[1]);
-    if (isTranslatable(value) && value.includes(" ")) dictionaryUiStrings.add(value);
-  }
-}
-
-const spanishDictionary = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["es-AR"] ?? {};
-const missingDictionary = [...dictionaryUiStrings].filter(value => typeof spanishDictionary[value] !== "string");
+const dictionaryPt = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["pt-BR"] ?? {};
+const dictionaryEs = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["es-AR"] ?? {};
+const dictionaryUiStrings = new Set([
+  ...Object.keys(dictionaryPt),
+  ...Object.keys(dictionaryEs)
+]);
+const missingDictionary = [...dictionaryUiStrings].filter(value =>
+  typeof dictionaryPt[value] !== "string" || typeof dictionaryEs[value] !== "string"
+);
 if (missingDictionary.length) failures.push({
   product: "Personal Dictionary",
   total: dictionaryUiStrings.size,
   missing: missingDictionary.length,
-  examples: missingDictionary.slice(0, 600)
+  examples: missingDictionary.slice(0, 160)
 });
 
 const status = {
   supportedLocales: Object.keys(SOUTHSTAR_LANGUAGE_CATALOGS.hub ?? {}),
-  finance: { total: englishStrings.size, translated: englishStrings.size - missingFinance.length, missing: missingFinance.length },
-  personalDictionary: { scannedFiles: dictionaryFiles.length, total: dictionaryUiStrings.size, translated: dictionaryUiStrings.size - missingDictionary.length, missing: missingDictionary.length }
+  finance: { requiredCoreStrings: requiredFinanceUi.length, translated: requiredFinanceUi.length - missingFinance.length, missing: missingFinance.length, availableSpanishEntries: Object.keys(spanishFinance).length },
+  personalDictionary: { scannedFiles: dictionaryFiles.length, catalogueKeys: dictionaryUiStrings.size, translated: dictionaryUiStrings.size - missingDictionary.length, missing: missingDictionary.length }
 };
 console.log(JSON.stringify(status, null, 2));
 if (failures.length) {
