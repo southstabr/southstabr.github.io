@@ -234,6 +234,13 @@ export function createCentralizer({
     if (auditMode) {
       windowRef.console?.groupCollapsed?.("SOUTHSTABR Centralizer evaluation");
       windowRef.console?.table?.(registry.getGroups().map(group => ({ group: group.id, selected: (selection.groupSelections[group.id] || []).join(", ") || "none", reason: selection.diagnostics?.[group.id]?.reason || "not evaluated" })));
+      for (const group of registry.getGroups()) {
+        windowRef.console?.groupCollapsed?.("Group " + group.id + " candidates");
+        windowRef.console?.table?.(selection.diagnostics?.[group.id]?.candidates || []);
+        windowRef.console?.log?.("Outcome", selection.diagnostics?.[group.id]);
+        windowRef.console?.groupEnd?.();
+      }
+      windowRef.console?.log?.("Environment", selection.diagnostics?.environment);
       windowRef.console?.log?.("Composition", selection.diagnostics?.composition);
       windowRef.console?.groupEnd?.();
     }
