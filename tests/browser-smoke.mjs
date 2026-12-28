@@ -40,9 +40,9 @@ const server = createServer(async (request, response) => {
 await new Promise(resolveListen => server.listen(4173, "127.0.0.1", resolveListen));
 const browser = await chromium.launch({ headless: true });
 
-function profile(accessStatus = "active") {
+function profile(accessStatus = "active", userId = "browser-smoke-user") {
   return {
-    user: { id: "browser-smoke-user", username: "browser-smoke", lastLoginAt: "2026-12-26T12:00:00.000Z" },
+    user: { id: userId, username: "browser-smoke", lastLoginAt: "2026-12-26T12:00:00.000Z" },
     access: { status: accessStatus, validUntil: "2027-12-26T12:00:00.000Z" },
     subscription: null,
     systems: [],
@@ -52,6 +52,8 @@ function profile(accessStatus = "active") {
 
 async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
+  let sessionUserId = authenticated ? "browser-smoke-user" : null;
+  const preferenceState = new Map();
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
   await page.addInitScript(() => {
     window.__southstarLanguageToastInsertions = [];
@@ -122,6 +124,7 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
   });
   page.checkoutRequests = [];
   page.preferenceCalls = [];
+  page.preferenceWrites = [];
   await page.route(apiOrigin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -143,22 +146,57 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
     let body = {};
     if (url.pathname === "/auth/me") {
       status = session ? 200 : 401;
-      body = session ? profile(accessStatus) : { error: "unauthorized", message: "Session expired." };
+      body = session ? profile(accessStatus,sessionUserId) : { error: "unauthorized", message: "Session expired." };
     } else if (url.pathname === "/auth/login" && request.method() === "POST") {
       const credentials = request.postDataJSON();
       if (credentials.username === "browser-smoke" && credentials.password === "browser-smoke-password") {
         session = true;
+        sessionUserId = "browser-smoke-user";
         body = { ok: true };
       } else {
         status = 401;
         body = { error: "invalid_credentials", message: "Test credentials were rejected." };
       }
     } else if (url.pathname === "/preferences/language") {
-      status = session ? 200 : 401;
-      body = session ? { language: "en-CA", supportedLanguages: ["pt-BR", "es-AR", "en-CA"] } : { error: "unauthorized" };
+      if(!session || !sessionUserId){
+        status = 401;
+        body = { error: "unauthorized" };
+      }else if(request.method()==="GET"){
+        const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
+        body = { userId:sessionUserId, language:state.language, supportedLanguages:["pt-BR","es-AR","en-CA"] };
+      }else if(request.method()==="PUT"){
+        const payload=request.postDataJSON();
+        page.preferenceWrites.push({path:url.pathname,userId:sessionUserId,...payload});
+        if(payload.expectedUserId!==sessionUserId){
+          status=409;
+          body={error:"account_context_changed"};
+        }else{
+          const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
+          state.language=payload.language;
+          preferenceState.set(sessionUserId,state);
+          body={ok:true,userId:sessionUserId,language:state.language};
+        }
+      }
     } else if (url.pathname === "/preferences/theme") {
-      status = session ? 200 : 401;
-      body = session ? { theme: "dark" } : { error: "unauthorized" };
+      if(!session || !sessionUserId){
+        status=401;
+        body={error:"unauthorized"};
+      }else if(request.method()==="GET"){
+        const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
+        body={userId:sessionUserId,theme:state.theme};
+      }else if(request.method()==="PUT"){
+        const payload=request.postDataJSON();
+        page.preferenceWrites.push({path:url.pathname,userId:sessionUserId,...payload});
+        if(payload.expectedUserId!==sessionUserId){
+          status=409;
+          body={error:"account_context_changed"};
+        }else{
+          const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
+          state.theme=payload.theme;
+          preferenceState.set(sessionUserId,state);
+          body={ok:true,userId:sessionUserId,theme:state.theme};
+        }
+      }
     } else if (url.pathname === "/plans") {
       body = {
         plans: [
@@ -188,7 +226,13 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
     }
     await route.fulfill({ status, headers, body: JSON.stringify(body) });
   });
-  page.setMockSession = value => { session = Boolean(value); };
+  page.setMockSession = value => {
+    session = Boolean(value);
+    if(!session)sessionUserId=null;
+    else if(!sessionUserId)sessionUserId="browser-smoke-user";
+  };
+  page.setMockUserId = value => { session=true; sessionUserId=String(value); };
+  page.setMockPreferences = (userId,value) => preferenceState.set(String(userId),{...value});
   return page;
 }
 
