@@ -1094,10 +1094,19 @@ export default {
     if (req.headers.has("origin") && !origin) return json({error:"origin_not_allowed"},403);
     const path = new URL(req.url).pathname.replace(/\/+$/,"") || "/";
     try {
+      const requestContext=await resolveRequestShard(req,path);
+      return await accountContext.run(requestContext,async()=>{
+      try {
       if (req.method==="GET" && path==="/health") {
-        const [accountsResult,contentResult]=await Promise.all([
-          pool.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists")
+        const [accountsA,accountsB,directory,content]=await Promise.all([
+          accountPools.A.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists")
             .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists}))
+            .catch(()=>({state:"unavailable"})),
+          accountPools.B.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists")
+            .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists,plansTableExists:result.rows[0].plans_table_exists}))
+            .catch(()=>({state:"unavailable"})),
+          directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts")
+            .then(result=>({state:"connected",database:result.rows[0].database_name,activeShards:result.rows[0].active_shards,mappedAccounts:result.rows[0].mapped_accounts}))
             .catch(()=>({state:"unavailable"})),
           contentPool.query("SELECT current_database() AS database_name,to_regclass('public.content_documents') IS NOT NULL AS content_table_exists")
             .then(async result=>{
@@ -1108,15 +1117,18 @@ export default {
             })
             .catch(()=>({state:"unavailable"}))
         ]);
-        const ok=accountsResult.state==="connected"&&contentResult.state==="connected";
+        const ok=accountsA.state==="connected"&&accountsB.state==="connected"&&accountsB.plansTableExists===true&&directory.state==="connected"&&directory.activeShards===2;
         const safeHost=value=>{try{return new URL(value).hostname;}catch{return null;}};
         return json({
           ok,
           service:"SOUTHSTAR HUB API",
           databases:{
-            accounts:{...accountsResult,host:safeHost(process.env.DATABASE_URL)},
-            legacyContent:{...contentResult,host:safeHost(process.env.CONTENT_DATABASE_URL)}
+            accountsA:{...accountsA,host:safeHost(process.env.ACCOUNTS_A_DATABASE_URL||process.env.DATABASE_URL)},
+            accountsB:{...accountsB,host:safeHost(process.env.ACCOUNTS_B_DATABASE_URL)},
+            directory:{...directory,host:safeHost(process.env.DIRECTORY_DATABASE_URL)},
+            legacyContent:{...content,host:safeHost(process.env.CONTENT_DATABASE_URL)}
           },
+          routing:{strategy:"least-loaded-shard",defaultShard:"A",activeShards:directory.activeShards},
           payments:"infinitepay"
         },ok?200:503,origin);
       }
@@ -1151,11 +1163,17 @@ export default {
       if (req.method==="POST" && path==="/activity/access") return await trackAccess(req,origin);
       if (req.method==="POST" && path==="/auth/logout") return await logout(req,origin);
       return json({error:"not_found"},404,origin);
-    } catch (error) {
-      const status = Number.isInteger(error.status)?error.status:500;
-      if (status>=500) console.error("[hub-api] request failed",error.message);
-      return json({error:status>=500?"internal_error":"invalid_request",
-        message:status>=500?"The service could not complete this request.":error.message},status,origin);
+      } catch (error) {
+        const status=Number.isInteger(error.status)?error.status:500;
+        if(status>=500)console.error("[hub-api] request failed",error.message);
+        return json({error:status>=500?"internal_error":"invalid_request",
+          message:status>=500?"The service could not complete this request.":error.message},status,origin);
+      }
+      });
+    } catch(error) {
+      const status=Number.isInteger(error.status)?error.status:503;
+      if(status>=500)console.error("[hub-api] shard resolution failed",error.message);
+      return json({error:"routing_unavailable",message:"The account routing service is temporarily unavailable."},status>=500?503:status,origin);
     }
   }
 };
