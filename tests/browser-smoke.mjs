@@ -1535,6 +1535,12 @@ try {
     }));
     assert.equal(landingLayout.scrollWidth<=landingLayout.viewportWidth+1,true,"Desktop-requested handheld has no horizontal overflow");
     assert.ok(landingLayout.directoryWidth>=landingLayout.viewportWidth*.88,"Desktop-requested handheld uses the available width for the product directory");
+    // The physical handset rotates with the viewport. Keep screen.* in landscape
+    // so the runtime measures the same device orientation as the browser canvas.
+    await page.evaluate(() => {
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>844});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>390});
+    });
     await page.setViewportSize({width:844,height:390});
     const landscape=await page.locator(".home-hero").evaluate(element=>({
       width:element.getBoundingClientRect().width,
