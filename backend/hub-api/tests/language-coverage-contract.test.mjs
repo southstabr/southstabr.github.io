@@ -86,3 +86,16 @@ test("Personal Dictionary has matching Portuguese and Argentine Spanish UI catal
   assert.equal(keys.size >= 600, true, "The curated dictionary UI catalogue should retain its expanded coverage.");
   assert.deepEqual(missing, []);
 });
+
+test("Finance has an expanded Argentine Spanish catalogue for its core interface", () => {
+  const spanish = SOUTHSTAR_LANGUAGE_CATALOGS.moneta?.["es-AR"] ?? {};
+  const required = [
+    "FINANCIAL DASHBOARD", "COMMAND CENTRE", "Your financial snapshot",
+    "Asset inventory", "Annual expense planner", "Household bills",
+    "Subscriptions and services", "Product catalogue", "Stock and restocking",
+    "Debt repayment plan", "Financial integrity centre", "Upcoming payment",
+    "Spending plan", "No results"
+  ];
+  assert.equal(Object.keys(spanish).length >= 2100, true);
+  for (const key of required) assert.equal(typeof spanish[key], "string", "Missing Finance Spanish copy: " + key);
+});
