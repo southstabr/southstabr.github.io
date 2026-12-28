@@ -1,7 +1,7 @@
 /* Optional rich-preview stylesheet entry point. Loaded only when selected. */
-@import url("./home-preview-frame.css?v=20261227-centralizer-v2");
-@import url("./home-atmosphere.css?v=20261227-centralizer-v2");
-@import url("./home-layout.css?v=20261227-centralizer-v2");
+@import url("./home-preview-frame.css?v=20261228-centralizer-v1");
+@import url("./home-atmosphere.css?v=20261228-centralizer-v1");
+@import url("./home-layout.css?v=20261228-centralizer-v1");
 @import url("./home-adaptive-states.css?v=20261227-centralizer-v2");
 @import url("./home-content-theme.css?v=20261228-centralizer-v1");
 @import url("./home-product-samples.css?v=20261227-centralizer-v2");
