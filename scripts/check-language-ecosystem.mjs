@@ -16,7 +16,7 @@ function unquote(value) {
   catch { return normalised.replace(/\\"/g, '"'); }
 }
 function normalise(value) {
-  return value.replace(/\\s+/g, " ").trim();
+  return value.replace(/\s+/g, " ").trim();
 }
 function isTranslatable(value) {
   return value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value);
@@ -24,12 +24,12 @@ function isTranslatable(value) {
 
 const financeSource = await readFile("moneta/src/app/localization.js", "utf8");
 const englishStrings = new Set();
-const declaration = /const ([A-Z0-9_]+_TRANSLATIONS) = Object\\.freeze\\(\\{/g;
-const pair = /(["'])((?:\\\\.|(?!\\1)[^\\\\])*)\\1\\s*:\\s*(["'])((?:\\\\.|(?!\\3)[^\\\\])*)\\3/g;
+const declaration = /const ([A-Z0-9_]+_TRANSLATIONS) = Object\.freeze\(\{/g;
+const pair = /(["'])((?:\\.|(?!\1)[^\\])*)\1\s*:\s*(["'])((?:\\.|(?!\3)[^\\])*)\3/g;
 for (const blockMatch of financeSource.matchAll(declaration)) {
   if (blockMatch[1] === "ALL_UI_TRANSLATIONS") continue;
   const blockStart = blockMatch.index + blockMatch[0].length;
-  const blockEnd = financeSource.indexOf("\\n});", blockStart);
+  const blockEnd = financeSource.indexOf("\n});", blockStart);
   if (blockEnd < 0) throw new Error("Could not find the end of Finance translation map " + blockMatch[1] + ".");
   const block = financeSource.slice(blockStart, blockEnd);
   for (const match of block.matchAll(pair)) {
