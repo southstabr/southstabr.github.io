@@ -404,8 +404,13 @@ async function saveRemoteTheme(){
     signedIn=result.authenticated===true;
     if (signedIn && (!result.userId || (signedInUserId && result.userId!==signedInUserId))) throw new Error("The authenticated account changed during preference synchronisation.");
     if (signedIn) { signedInUserId=result.userId; persistAccountOwner(result.userId); }
+    else {
+      signedInUserId=null;
+      clearAccountMirrors();
+      persistLocalTheme(theme,"manual");
+    }
     themeSyncPending=false;
-    persistLocalTheme(theme,signedIn?"account":"manual");
+    if(signedIn)persistLocalTheme(theme,"account");
     return true;
   }catch{
     themeSyncPending=true;
@@ -601,8 +606,13 @@ async function saveRemote() {
     signedIn = result.authenticated === true;
     if (signedIn && (!result.userId || (signedInUserId && result.userId!==signedInUserId))) throw new Error("The authenticated account changed during preference synchronisation.");
     if (signedIn) { signedInUserId=result.userId; persistAccountOwner(result.userId); }
+    else {
+      signedInUserId=null;
+      clearAccountMirrors();
+      persistLocal(locale,"manual");
+    }
     syncPending = false;
-    persistLocal(locale,signedIn?"account-mirror":"manual");
+    if(signedIn)persistLocal(locale,"account-mirror");
     return true;
   } catch {
     syncPending = true;
@@ -692,13 +702,25 @@ export async function setLanguage(value) {
 }
 async function reconcile(revision) {
   if (!isDashboardPreferenceRoute()) return;
-  const result = await preference("GET");
-  signedIn = result.authenticated === true;
-  if (!signedIn) return;
-  if (revision !== manualVersion) { await saveRemote(); return; }
-  const fromAccount = normaliseLanguage(result.language);
-  if (fromAccount) { locale=fromAccount; persistLocal(locale,"account"); apply(); }
-  else { await saveRemote(); }
+  const result=await preference("GET");
+  signedIn=result.authenticated===true;
+  if(!signedIn||!result.userId)return;
+  const themeState=await themePreference("GET");
+  if(!themeState.authenticated||themeState.userId!==result.userId)return;
+  const local=readLocal();
+  if(!mayReusePreferenceMirrors(result.userId,readAccountOwner(),local?.source||null,readLocalThemeSource())){
+    clearAccountMirrors();
+    locale=normaliseLanguage(result.language)||resolveInitialLanguage(null);
+    theme=normaliseTheme(themeState.theme)||"light";
+    applyTheme();
+    apply();
+  }
+  signedInUserId=result.userId;
+  persistAccountOwner(result.userId);
+  if(revision!==manualVersion){await saveRemote();return;}
+  const fromAccount=normaliseLanguage(result.language);
+  if(fromAccount){locale=fromAccount;persistLocal(locale,"account-mirror");apply();}
+  else await saveRemote();
 }
 async function retrySync() {
   if (!isDashboardPreferenceRoute() || (!syncPending&&!themeSyncPending) || !navigator.onLine) return;
@@ -706,11 +728,42 @@ async function retrySync() {
     const state=await preference("GET");
     signedIn=state.authenticated===true;
     if(signedIn){
+      if(!state.userId)return;
+      const themeState=await themePreference("GET");
+      if(!themeState.authenticated||themeState.userId!==state.userId)return;
+      const local=readLocal();
+      if(!mayReusePreferenceMirrors(state.userId,readAccountOwner(),local?.source||null,readLocalThemeSource())){
+        clearAccountMirrors();
+        signedInUserId=state.userId;
+        persistAccountOwner(state.userId);
+        locale=normaliseLanguage(state.language)||resolveInitialLanguage(null);
+        theme=normaliseTheme(themeState.theme)||"light";
+        persistLocal(locale,"account-mirror");
+        persistLocalTheme(theme,"account");
+        applyTheme();
+        apply();
+        syncPending=false;
+        themeSyncPending=false;
+        return;
+      }
+      signedInUserId=state.userId;
+      persistAccountOwner(state.userId);
       if(syncPending)await saveRemote();
       if(themeSyncPending)await saveRemoteTheme();
     }else{
-      syncPending=false;themeSyncPending=false;
-      persistLocal(locale,"manual");persistLocalTheme(theme);
+      const hadAccountOwner=Boolean(readAccountOwner());
+      if(hadAccountOwner){
+        clearAccountMirrors();
+        locale=resolveInitialLanguage(null);
+        theme="light";
+        applyTheme();
+        apply();
+      }
+      signedInUserId=null;
+      syncPending=false;
+      themeSyncPending=false;
+      persistLocal(locale,"manual");
+      persistLocalTheme(theme,"manual");
     }
   }catch{}
 }
