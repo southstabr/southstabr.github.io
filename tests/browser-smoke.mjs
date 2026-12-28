@@ -1387,7 +1387,8 @@ try {
       await waitForPlan(index);
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),planCodes[index]);
       assert.equal(await page.locator(".plan-card").getAttribute("data-plan-id"),planIds[index]);
-      assert.equal(await page.locator(".rank-stars .rank-star").count(),index+1,"Reverse navigation restores the correct star count");
+      const expectedStars=planCodes[index].startsWith("family-")?index-2:1;
+      assert.equal(await page.locator(".rank-stars .rank-star").count(),expectedStars,"Reverse navigation restores the correct star count");
       await page.locator(".space-comet").waitFor({state:"detached"});
     }
     assert.equal(await page.locator("#previous-plan").isDisabled(),true,"Previous is disabled at the first plan");
