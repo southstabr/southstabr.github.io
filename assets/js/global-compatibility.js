@@ -1,5 +1,5 @@
 import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-language-shift-v15";
-import { hubRequest } from "./shared/hub-api.js";
+import { coreRequest } from "./shared/core-api.js";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
 import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v18";
 
@@ -15,7 +15,7 @@ function verifyPublicRoute() {
   authRouteCheck = guardPublicRoute({
     pathname: window.location.pathname,
     search: window.location.search,
-    request: hubRequest,
+    request: coreRequest,
     replace: (destination) => window.location.replace(destination),
     documentElement: document.documentElement
   }).finally(() => { authRouteCheck = null; });
@@ -43,7 +43,7 @@ const orientationGate = (() => {
   gate.setAttribute("aria-describedby", "southstar-orientation-description");
   gate.innerHTML = `
     <div class="orientation-gate__content">
-      <div class="orientation-gate__brand"><span aria-hidden="true">✳</span><span>SOUTHSTABR</span></div>
+      <div class="orientation-gate__brand"><span aria-hidden="true">✳</span><span>Southstabr</span></div>
       <div class="orientation-gate__panel">
         <div class="orientation-gate__illustration" aria-hidden="true">
           <svg viewBox="0 0 220 176" role="presentation">
@@ -63,7 +63,7 @@ const orientationGate = (() => {
         <p id="southstar-orientation-description" data-orientation-description>This experience is designed for portrait mode. Rotate your phone back to continue.</p>
         <div class="orientation-gate__hint"><span aria-hidden="true">↻</span><span data-orientation-hint>The page will resume automatically when your screen is upright.</span></div>
       </div>
-      <div class="orientation-gate__foot">A CONSISTENT EXPERIENCE ACROSS SOUTHSTABR</div>
+      <div class="orientation-gate__foot">A CONSISTENT EXPERIENCE ACROSS Southstabr</div>
     </div>`;
   document.body.append(gate);
   return gate;
