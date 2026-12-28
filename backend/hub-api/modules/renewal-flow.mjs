@@ -3,7 +3,7 @@ import { buildStripePaymentLink } from "./stripe-checkout.mjs";
 export function createRenewalHandler(dependencies) {
   const {
     pool, bodyOf, json, identity, randomUUID, STRIPE_PAYMENT_LINK,
-    STRIPE_PAYMENT_LINK_ID, STRIPE_PRICE_ID, AUDIT_SQL, commitDirectoryPayment
+    STRIPE_PAYMENT_LINK_ID, AUDIT_SQL, commitDirectoryPayment
   } = dependencies;
 
   return async function createRenewalCheckout(req, origin) {
@@ -14,8 +14,8 @@ export function createRenewalHandler(dependencies) {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId)) {
       return json({ error: "invalid_plan", message: "Choose a membership that is currently available." }, 400, origin);
     }
-    if (!STRIPE_PAYMENT_LINK || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "") ||
-        !/^price_[A-Za-z0-9]+$/.test(STRIPE_PRICE_ID || "")) {
+    if (!STRIPE_PAYMENT_LINK || !/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) ||
+        !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "")) {
       return json({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
 

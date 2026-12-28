@@ -25,6 +25,7 @@ test("the signed live Essential Checkout event and exact BRL 15.00 order can act
   assert.match(source, /payment\.plan_code === "essential-monthly"/);
   assert.match(source, /payment\.currency === "BRL"/);
   assert.doesNotMatch(source, /STRIPE_SECRET_KEY|api\.stripe\.com|verifiedSession|lineItems/);
+  assert.doesNotMatch(indexSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
 });
 test("webhook events are deduplicated and the payment row is locked before entitlement", () => {
   assert.match(source, /ON CONFLICT\(provider,provider_event_id\)/);
