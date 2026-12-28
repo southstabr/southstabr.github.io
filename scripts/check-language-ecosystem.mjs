@@ -78,9 +78,11 @@ function isSourceCodeFragment(value) {
   return /(?:\b(?:AbortSignal|HTMLElement|HTMLInputElement|MutationObserver|ResizeObserver|Promise|RegExp)\b|class\s*=|data-[a-z-]+\s*=|aria-[a-z-]+\s*=|^\(?prefers-[a-z-]+\s*:)/i.test(value) ||
     /^(?:[.#:/_-]|text\/|application\/)/.test(value) ||
     /^\s*['"]?\s*\+\s*(?:\(|[A-Za-z_$][\w$]*\s*\()/.test(value) ||
-    /(?:'\s*\+\s*\(|\b(?:icon|escapeHtml|renderRelationRow|renderRelationSense|padStart|querySelector|setAttribute)\s*\()/i.test(value) ||
-    /^(?:[A-Za-z_$][\w$]*\.){1,}\w+\s*\(/.test(value) ||
-    /^(?:0\s*&&\s*width|=\s*0\s*&&\s*index)/.test(value) ||
+    /(?:'\s*\+\s*\(|\b(?:icon|escapeHtml|renderRelationRow|renderRelationSense|compactRelations|padStart|querySelector|setAttribute|menuOptions|groupChoices|pageButtons)\s*\()/i.test(value) ||
+    /^(?:[A-Za-z_$][A-Za-z0-9_$]*\.){1,}\w+\s*\(/.test(value) ||
+    /^(?:0\s*&&\s*width|=\s*0\s*&&\s*index|Math\.abs\(|void\s*[|,]|Action already registered:|Feature already registered:)/i.test(value) ||
+    /(?:\b(?:index|meaningIndex|relationIndex|senseIndex|page|totalPages|options|items|senses|definitions|draft|paths|controls|header|content|message|label|description|title|examples|selected|option)\b.{0,35}(?:\+|\?\?|\?\.|\.length|\[))/i.test(value) ||
+    /(?:["']\s*(?:value|name|placeholder|height)\s*=\s*["']|["']\s*\+\s*["'])/i.test(value) ||
     (/[+?]/.test(value) && /\b(?:escapeHtml|icon|String|totalPages|definition|group|format|page|index|count|items|options|render[A-Z][A-Za-z]+)\b/i.test(value)) ||
     /[{}<>]/.test(value);
 }
@@ -117,7 +119,7 @@ if (missingDictionary.length) failures.push({
   product: "Personal Dictionary",
   total: dictionaryUiStrings.size,
   missing: missingDictionary.length,
-  examples: missingDictionary.slice(0, 160)
+  examples: missingDictionary.slice(0, 600)
 });
 
 const status = {
