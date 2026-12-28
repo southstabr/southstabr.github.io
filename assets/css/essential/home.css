@@ -158,3 +158,6 @@ html[data-device-class="handheld"] .home-page .product-grid {
 html[data-device-class="handheld"] .home-page .product-tile {
   min-height:0 !important;
 }
+
+/* The homepage owns its dark canvas; shared theme tokens must not tint it. */
+:root[data-theme="dark"] .home-page{background-color:#000000!important}
