@@ -105,7 +105,7 @@ The default score is a weighted mean of six independently reported metrics:
 | Priority | 8% | Local catalogue priority, capped at 100 |
 | Composition integrity | 6% | Penalty for spatial deficits and pressure on the layout |
 
-Weights are configurable per group or extension and normalized before use. A hidden alternative uses its validated catalogue estimate; the footer copyright uses measured footer text width and the observed footer region. The region dimensions come from live DOM geometry, not a viewport breakpoint.
+Weights are configurable per group or extension and normalized before use. Group A uses a local profile of 34% spatial fit, 22% information, 16% legibility, 12% efficiency, 10% priority and 6% composition integrity, with a 2-point switch margin. A hidden alternative uses its validated catalogue estimate; the footer copyright uses measured footer text width and the observed footer region. The region dimensions come from live DOM geometry, not a viewport breakpoint.
 
 After candidate scoring, the evaluator estimates combined area load per region. Nested enhancements may declare `cost.parent` so their footprint is not counted twice when their parent is selected. Such child extensions contribute zero additional parent-selection score by default (`cost.scoreWeight` can explicitly opt into a fractional contribution); this prevents a parent with more decorative or dependent submodules from winning merely by accumulating extra votes. A composition that pushes a candidate below its group's quality floor is rejected.
 
