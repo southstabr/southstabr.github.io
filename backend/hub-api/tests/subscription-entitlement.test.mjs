@@ -41,7 +41,7 @@ test("the account profile identifies an active complimentary grant for its dashb
 
 
 test("a complimentary grant can expose entitled systems without requiring a payment join", () => {
-  const systemsQuery = indexSource.match(/SELECT DISTINCT s\.code,s\.name FROM public\.subscriptions[\s\S]*?ORDER BY s\.name/);
+  const systemsQuery = indexSource.match(/systems AS \([\s\S]*?GROUP BY s\.code,s\.name/);
   assert.ok(systemsQuery);
   assert.doesNotMatch(systemsQuery[0], /JOIN public\.payments/);
   assert.match(systemsQuery[0], /subscription_has_valid_entitlement\(sub\.id\)/);
