@@ -411,3 +411,18 @@ test("compact interactive previews keep all four product tabs available", async 
   assert.ok(css.includes('[data-content-priority="secondary"]:not(.preview-tab)'));
   assert.ok(!css.includes('.preview-tab[data-content-priority="secondary"],'));
 });
+
+
+test("the Centralizer retains Learning and Games tabs in a narrow interactive preview", () => {
+  const groups = [
+    { id: "A", exclusive: true, priority: 100 },
+    { id: "C", exclusive: true, priority: 60 }
+  ];
+  const extensions = [
+    { id: "A1", group: "A", priority: 96, min: { width: 280, height: 420 } },
+    { id: "C1", group: "C", priority: 52, requires: ["A1"], min: { width: 280, height: 390 } }
+  ];
+  const result = selectExtensions(groups, extensions, { width: 288, height: 636 });
+  assert.ok(result.activeIds.includes("A1"));
+  assert.ok(result.activeIds.includes("C1"));
+});
