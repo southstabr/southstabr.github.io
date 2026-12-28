@@ -1487,22 +1487,32 @@ try {
     const snapshotHandheldHomepage = async page => page.evaluate(() => {
       const rect = element => element.getBoundingClientRect();
       const preview = document.querySelector(".preview-window");
+      const previewWrap = document.querySelector(".preview-wrap");
+      const directory = document.querySelector(".home-products");
       const sample = document.querySelector(".dictionary-sample");
       const workspace = document.querySelector(".dictionary-workspace");
       const definition = document.querySelector(".dictionary-definition");
+      const primaryAction = document.querySelector(".hero-actions .button-primary");
+      const primaryLabel = primaryAction?.querySelector("span");
+      const primaryLabelStyle = primaryLabel ? getComputedStyle(primaryLabel) : null;
       const secondaryTabs = Array.from(document.querySelectorAll(".preview-tab[data-content-priority='secondary']"));
       const secondaryCards = Array.from(document.querySelectorAll(".product-tile[data-content-priority='secondary']"));
       return {
         device:document.documentElement.dataset.deviceClass,
         flow:document.documentElement.dataset.layoutFlow,
+        presentation:document.querySelector(".home-page").dataset.productShowcase,
+        activeExtensions:(document.documentElement.dataset.centralizerActive||"").split(" ").filter(Boolean),
         previewMode:preview.dataset.contentMode,
+        previewVisible:!previewWrap.hidden&&getComputedStyle(previewWrap).display!=="none",
+        directoryVisible:!directory.hidden&&getComputedStyle(directory).display!=="none",
         visibleTabs:Array.from(document.querySelectorAll(".preview-tab")).filter(tab=>!tab.hidden&&getComputedStyle(tab).display!=="none").map(tab=>tab.dataset.previewTab),
         secondaryTabsHidden:secondaryTabs.every(tab=>tab.hidden||getComputedStyle(tab).display==="none"),
         secondaryCardsHidden:secondaryCards.every(card=>card.hidden||getComputedStyle(card).display==="none"),
-        dictionaryColumns:getComputedStyle(sample).gridTemplateColumns.trim().split(/\s+/).length,
+        dictionaryColumns:getComputedStyle(sample).gridTemplateColumns.trim().split(/\\s+/).length,
         workspaceWidthRatio:rect(workspace).width/rect(sample).width,
         definitionWidthRatio:rect(definition).width/rect(sample).width,
-        previewWidthRatio:rect(preview).width/document.documentElement.clientWidth,
+        directoryWidthRatio:rect(directory).width/document.documentElement.clientWidth,
+        primaryActionSingleLine:Boolean(primaryLabel&&primaryLabelStyle.whiteSpace==="nowrap"&&rect(primaryLabel).height<=parseFloat(primaryLabelStyle.lineHeight)+1),
         titleFontSize:parseFloat(getComputedStyle(document.querySelector(".hero-copy h1")).fontSize),
         documentWidth:document.documentElement.scrollWidth,
         viewportWidth:document.documentElement.clientWidth,
@@ -1517,8 +1527,12 @@ try {
     const phoneSnapshot = await snapshotHandheldHomepage(phone);
     assert.equal(phoneSnapshot.device,"handheld");
     assert.equal(phoneSnapshot.flow,"vertical");
-    assert.equal(phoneSnapshot.previewMode,"compact");
-    assert.deepEqual(phoneSnapshot.visibleTabs,["dictionary","moneta"]);
+    assert.equal(phoneSnapshot.presentation,"directory");
+    assert.equal(phoneSnapshot.activeExtensions.includes("A2"),true);
+    assert.equal(phoneSnapshot.activeExtensions.includes("A1"),false);
+    assert.equal(phoneSnapshot.previewVisible,false);
+    assert.equal(phoneSnapshot.directoryVisible,true);
+    assert.equal(phoneSnapshot.primaryActionSingleLine,true,"Explore the spaces remains on one line in the phone layout");
     assert.equal(phoneSnapshot.secondaryTabsHidden,true);
     assert.equal(phoneSnapshot.secondaryCardsHidden,true);
     assert.equal(phoneSnapshot.dictionaryColumns,1);
@@ -1538,8 +1552,11 @@ try {
     const desktopRequestSnapshot = await snapshotHandheldHomepage(page);
     assert.equal(desktopRequestSnapshot.device,"handheld");
     assert.equal(desktopRequestSnapshot.flow,"vertical");
-    assert.equal(desktopRequestSnapshot.previewMode,"compact");
-    assert.deepEqual(desktopRequestSnapshot.visibleTabs,phoneSnapshot.visibleTabs);
+    assert.equal(desktopRequestSnapshot.presentation,"directory");
+    assert.deepEqual(desktopRequestSnapshot.activeExtensions.filter(id=>id==="A1"||id==="A2"),phoneSnapshot.activeExtensions.filter(id=>id==="A1"||id==="A2"));
+    assert.equal(desktopRequestSnapshot.previewVisible,false);
+    assert.equal(desktopRequestSnapshot.directoryVisible,true);
+    assert.equal(desktopRequestSnapshot.primaryActionSingleLine,true,"Desktop-site mode must not wrap the primary Explore label");
     assert.equal(desktopRequestSnapshot.secondaryTabsHidden,true);
     assert.equal(desktopRequestSnapshot.secondaryCardsHidden,true);
     assert.equal(desktopRequestSnapshot.dictionaryColumns,1);
@@ -1547,15 +1564,15 @@ try {
     assert.ok(desktopRequestSnapshot.definitionWidthRatio>.88);
     assert.equal(desktopRequestSnapshot.sampleOverflow,false);
     assert.ok(Math.abs(desktopRequestSnapshot.titleFontSize-phoneSnapshot.titleFontSize)<1);
-    assert.ok(Math.abs(desktopRequestSnapshot.previewWidthRatio-phoneSnapshot.previewWidthRatio)<.06);
+    assert.ok(Math.abs(desktopRequestSnapshot.directoryWidthRatio-phoneSnapshot.directoryWidthRatio)<.06);
     const landingLayout=await page.locator(".home-hero").evaluate(element=>({
       width:element.getBoundingClientRect().width,
-      previewWidth:document.querySelector(".preview-window").getBoundingClientRect().width,
+      directoryWidth:document.querySelector(".home-products").getBoundingClientRect().width,
       scrollWidth:document.documentElement.scrollWidth,
       viewportWidth:document.documentElement.clientWidth
     }));
     assert.equal(landingLayout.scrollWidth<=landingLayout.viewportWidth+1,true,"Desktop-requested handheld has no horizontal overflow");
-    assert.equal(landingLayout.previewWidth>=landingLayout.viewportWidth*.88,true,"Desktop-requested handheld uses the available width for the product preview");
+    assert.ok(landingLayout.directoryWidth>=landingLayout.viewportWidth*.88,"Desktop-requested handheld uses the available width for the product directory");
     await page.setViewportSize({width:844,height:390});
     const landscape=await page.locator(".home-hero").evaluate(element=>({
       width:element.getBoundingClientRect().width,
@@ -1564,6 +1581,27 @@ try {
     }));
     assert.equal(landscape.scrollWidth<=landscape.viewportWidth+1,true,"Handheld landscape has no horizontal overflow");
     await page.close();
+
+    // Some Android browsers expose physical device-pixel dimensions in screen.*.
+    // A tall touch screen must still be recognised when the desktop User-Agent hides Android.
+    const highDensityPhone=await openPage({viewport:{width:980,height:844},hasTouch:true,deviceScaleFactor:1.75});
+    await highDensityPhone.addInitScript(()=>{
+      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"});
+      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>691});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>1536});
+    });
+    await highDensityPhone.goto(origin+"/");
+    await waitForLanguage(highDensityPhone);
+    const densitySnapshot=await snapshotHandheldHomepage(highDensityPhone);
+    assert.equal(densitySnapshot.device,"handheld","A tall touch display remains a phone when the browser switches to a desktop User-Agent");
+    assert.equal(densitySnapshot.flow,"vertical");
+    assert.equal(densitySnapshot.presentation,"directory");
+    assert.equal(densitySnapshot.previewVisible,false);
+    assert.equal(densitySnapshot.directoryVisible,true);
+    assert.equal(densitySnapshot.primaryActionSingleLine,true);
+    assert.equal(densitySnapshot.documentWidth<=densitySnapshot.viewportWidth+1,true);
+    await highDensityPhone.close();
 
     const register=await openPage({viewport:{width:980,height:844},hasTouch:true});
     await register.addInitScript(() => {
