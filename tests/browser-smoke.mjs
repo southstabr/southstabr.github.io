@@ -1210,13 +1210,23 @@ try {
     await waitForLanguage(page);
     for (const width of [1440, 1280, 1152, 1024, 960, 768, 691, 430, 390, 360, 320]) {
       await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
-      const dimensions = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        viewportWidth: window.innerWidth,
-        previewWidth: document.querySelector(".preview-window").getBoundingClientRect().width
-      }));
+      const dimensions = await page.evaluate(() => {
+        const preview=document.querySelector(".preview-wrap");
+        const directory=document.querySelector(".home-products");
+        const previewVisible=Boolean(preview&&!preview.hidden&&getComputedStyle(preview).display!=="none");
+        const directoryVisible=Boolean(directory&&!directory.hidden&&getComputedStyle(directory).display!=="none");
+        const selected=previewVisible?"preview":directoryVisible?"directory":"none";
+        const active=selected==="preview"?preview:selected==="directory"?directory:null;
+        return {
+          scrollWidth:document.documentElement.scrollWidth,
+          viewportWidth:window.innerWidth,
+          selected,
+          showcaseWidth:active?.getBoundingClientRect().width||0
+        };
+      });
       assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, "Landing horizontal overflow at " + width + "px");
-      if (width <= 768) assert.equal(dimensions.previewWidth >= dimensions.viewportWidth * .88, true, "Product preview should use the available mobile width at " + width + "px");
+      assert.notEqual(dimensions.selected,"none", "A product showcase remains visible at " + width + "px");
+      if (width <= 768) assert.equal(dimensions.showcaseWidth >= dimensions.viewportWidth * .88, true, "The selected product showcase should use the available mobile width at " + width + "px");
     }
     await page.close();
   }
