@@ -51,14 +51,12 @@
 @media(prefers-reduced-motion:reduce){.home-page[data-motion-ready="true"] [data-reveal],.home-page[data-motion-ready="true"] [data-reveal].is-visible{opacity:1;transform:none;transition:none}}
 
 
-/* Essential legal footer: Essential CSS owns every position and spacing rule. */
-.home-page .site-footer .footer-copy,
-.home-page .site-footer .footer-copy[hidden] { display:none!important; }
+/* Essential legal footer. The Centralizer decides whether optional copyright fits. */
 .home-page .site-footer {
   min-height:78px;
   display:flex;
   flex-direction:row;
-  flex-wrap:wrap;
+  flex-wrap:nowrap;
   align-items:center;
   justify-content:space-between;
   gap:6px clamp(10px,1.5vw,18px);
@@ -81,27 +79,36 @@
   flex:0 1 auto;
   align-items:center;
   justify-content:flex-end;
-  flex-wrap:wrap;
+  flex-wrap:nowrap;
   gap:6px clamp(12px,2vw,22px);
 }
 .home-page .footer-links a {
   display:inline-flex;
   min-height:36px;
-  flex:0 0 auto;
+  flex:0 1 auto;
   align-items:center;
   padding:4px 0;
   white-space:nowrap;
 }
 .home-page .footer-link:hover { color:var(--home-ink); text-decoration:underline; text-underline-offset:4px; }
-.home-page .site-footer { justify-content:center; }
-.home-page .site-footer .footer-links {
-  width:auto;
-  max-width:100%;
-  flex:0 1 auto;
-  flex-wrap:nowrap;
-  margin-inline:auto;
+
+/* When optional copyright yields, legal links take the whole row and centre. */
+.home-page .site-footer[data-copyright-state="hidden"] {
   justify-content:center;
-  white-space:nowrap;
+}
+.home-page .site-footer[data-copyright-state="hidden"] .footer-links {
+  width:100%;
+  margin-inline:auto;
+  justify-content:space-between;
+  gap:4px clamp(12px,4vw,28px);
+}
+.home-page .site-footer[data-copyright-state="visible"] {
+  justify-content:space-between;
+}
+.home-page .site-footer[data-copyright-state="visible"] .footer-links {
+  width:auto;
+  margin-left:auto;
+  justify-content:flex-end;
 }
 .home-page .footer-links a:focus-visible {
   outline:2px solid var(--home-green);
@@ -113,6 +120,7 @@
     min-height:0;
     align-items:center;
     flex-direction:row;
+    flex-wrap:nowrap;
     justify-content:space-between;
     gap:6px 10px;
     padding:16px 16px max(16px,env(safe-area-inset-bottom));
@@ -124,15 +132,13 @@
     flex:0 1 auto;
     justify-content:flex-end;
     margin-left:auto;
-    gap:4px 12px;
+    gap:4px clamp(10px,3vw,16px);
   }
-  .home-page .site-footer .footer-links {
-    width:auto;
-    flex-wrap:nowrap;
+  .home-page .site-footer[data-copyright-state="hidden"] .footer-links {
+    width:100%;
     margin-inline:auto;
-    justify-content:center;
-    gap:4px 16px;
-    white-space:nowrap;
+    justify-content:space-between;
+    gap:4px clamp(12px,4vw,24px);
   }
 }
 
