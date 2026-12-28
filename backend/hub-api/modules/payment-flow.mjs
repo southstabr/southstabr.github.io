@@ -60,6 +60,7 @@ export function createPaymentHandlers(dependencies) {
       if (row.status === "approved") {
         const sameReference = row.provider_transaction_id === transactionNsu && row.provider_invoice_slug === invoiceSlug;
         await client.query("COMMIT");
+        if(sameReference&&typeof onPaymentConfirmed==="function")await onPaymentConfirmed(row.user_id);
         return sameReference ? {ok:true,alreadyConfirmed:true,userId:row.user_id} : {ok:false,reason:"payment_reference_mismatch"};
       }
       if (!["pending_review","expired"].includes(row.status)) {
