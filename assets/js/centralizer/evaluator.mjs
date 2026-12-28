@@ -143,6 +143,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
   }
 
   const validCombinations = [];
+  const compositionRejected = new Set();
   let combinationsEvaluated = 0;
   const chosenByGroup = new Map();
 
@@ -166,6 +167,15 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
       const group = groupList.find(entry => entry.id === item.extension.group);
       const groupFactor = 0.85 + Math.min(100, Math.max(0, finite(group?.priority))) / 100 * 0.15;
       rawScore += item.score * groupFactor;
+      const parentSelected = item.extension.cost?.parent && selectedIds.has(item.extension.cost.parent);
+      const regionLoad = cost.regions[item.explanation.cost.region];
+      const penaltyShare = parentSelected || !regionLoad
+        ? 0
+        : regionLoad.penalty * item.explanation.cost.area / Math.max(1, regionLoad.estimatedArea);
+      if (item.score * groupFactor - penaltyShare < finite(group?.minScore, 42)) {
+        compositionRejected.add(item.extension.id);
+        return;
+      }
     }
     const score = rawScore - cost.penalty;
     validCombinations.push({
