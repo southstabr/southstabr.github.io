@@ -259,7 +259,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
     const changedGroups = groupList.filter(group => {
       const previousValue = previousSelections?.[group.id];
       const previousGroupIds = (Array.isArray(previousValue) ? previousValue : previousValue ? [previousValue] : []).slice().sort();
-      const nextGroupIds = previousCombination.selected.filter(item => item.extension.group === group.id).map(item => item.extension.id).sort();
+      const nextGroupIds = winner.selected.filter(item => item.extension.group === group.id).map(item => item.extension.id).sort();
       return !sameIds(previousGroupIds, nextGroupIds);
     });
     const margin = changedGroups.length
