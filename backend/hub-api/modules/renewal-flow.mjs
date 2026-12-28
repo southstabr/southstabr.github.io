@@ -41,7 +41,7 @@ export function createRenewalHandler(dependencies) {
         return json({ error: "account_unavailable", message: "This account cannot start a renewal checkout." }, 409, origin);
       }
       const active = await client.query(
-        "SELECT id FROM public.subscriptions WHERE user_id=$1 AND status='active' AND current_period_end>NOW() AND public.subscription_has_valid_entitlement(id) LIMIT 1",
+        "SELECT sub.id FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) LIMIT 1",
         [user.id]
       );
       if (active.rowCount) {
