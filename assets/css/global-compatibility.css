@@ -230,7 +230,7 @@ html[data-handheld-landscape="true"] body {
   background:var(--orientation-gate-bg)!important;
 }
 html[data-handheld-landscape="true"] body > :not(#southstar-orientation-gate) {
-  visibility:hidden!important;pointer-events:none!important;
+  display:none!important;pointer-events:none!important;
 }
 #southstar-orientation-gate {
   position:fixed;z-index:2147483647;inset:0;display:grid;
