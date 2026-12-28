@@ -112,10 +112,6 @@
   overflow-x: clip;
 }
 @media (max-width: 1080px) {
-  .home-page .home-hero::before {
-    width: min(680px, 100%);
-    right: 0;
-  }
   .home-page .preview-wrap {
     overflow-x: clip;
   }
