@@ -55,6 +55,18 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
   let sessionUserId = authenticated ? "browser-smoke-user" : null;
   const preferenceState = new Map();
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
+  page.runtimeDiagnostics=[];
+  page.on("pageerror",error=>page.runtimeDiagnostics.push({type:"pageerror",message:error.message}));
+  page.on("requestfailed",request=>{
+    if(request.url().startsWith(apiOrigin))page.runtimeDiagnostics.push({
+      type:"requestfailed",path:new URL(request.url()).pathname,method:request.method(),error:request.failure()?.errorText||"failed"
+    });
+  });
+  page.on("response",response=>{
+    if(response.url().startsWith(apiOrigin))page.runtimeDiagnostics.push({
+      type:"response",path:new URL(response.url()).pathname,method:response.request().method(),status:response.status()
+    });
+  });
   await page.addInitScript(() => {
     window.__southstarLanguageToastInsertions = [];
     window.__southstarLanguageUiTrace = [];
@@ -848,7 +860,18 @@ try {
     await page.locator("#signin-username").fill("browser-smoke");
     await page.locator("#signin-password").fill("browser-smoke-password");
     await page.locator("#signin-form button[type=submit]").click();
-    await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
+    try {
+      await page.waitForURL("**/dashboard/",{waitUntil:"commit"});
+    } catch(error) {
+      const diagnostic={
+        url:page.url(),
+        requests:page.runtimeDiagnostics,
+        message:await page.locator("#signin-message").textContent().catch(()=>null),
+        body:await page.locator("body").innerText().then(value=>value.slice(0,1200)).catch(()=>null)
+      };
+      console.log("SOUTHSTAR_LOGIN_SMOKE_DIAGNOSTIC",JSON.stringify(diagnostic));
+      throw error;
+    }
     await page.locator("#account-state").waitFor();
     assert.equal(new URL(page.url()).pathname, "/dashboard/");
     await page.close();
