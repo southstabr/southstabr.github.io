@@ -45,8 +45,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/renewal.css?v=southstabr-renewal-v2">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v23"></script>
-<script type="module" src="../assets/js/renewal.js?v=stripe-renewal-unavailable-v2"></script>
+<script type="module" src="/assets/js/global-compatibility.js?v=southstar-orientation-gate-v24"></script>
+<script type="module" src="../assets/js/renewal.js?v=stripe-renewal-v3"></script>
 
 <link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-orientation-gate-v17">
 
@@ -64,7 +64,7 @@
 <div class="eyebrow"><span></span> SOUTHSTAR HUB / MEMBERSHIP</div>
 <p class="hero-overline">YOUR ACCESS IS PAUSED</p>
 <h1 id="renewal-title">Your space<br><span>is ready when you are.</span></h1>
-<p class="hero-description" id="renewal-description">Your monthly membership has reached its end date. Complete your next payment to unlock your SOUTHSTAR systems again.</p>
+<p class="hero-description" id="renewal-description">Your 30-day membership has reached its end date. Make a new one-time payment to restore access. Renewals are manual; no automatic charge is made.</p>
 <div class="hero-note"><span class="status-dot"></span> PAYMENT IS VERIFIED BEFORE ACCESS IS RESTORED.</div>
 </div>
 <div class="hero-art" aria-hidden="true">
@@ -80,7 +80,7 @@
 <div class="renewal-context">
 <span class="section-index">01 / YOUR MEMBERSHIP</span>
 <h2>One payment<br><span>opens everything again.</span></h2>
-<p>Your account stays yours. Your saved work is not deleted when the month ends. Only access to the SOUTHSTAR products is paused until the next payment is confirmed.</p>
+<p>Your account stays yours. Your saved work is not deleted when your 30-day period ends. Product access is paused until the next payment is confirmed.</p>
 <div class="membership-summary">
 <div><span>LAST PLAN</span><strong id="previous-plan">—</strong></div>
 <div><span>LAST PERIOD ENDED</span><strong id="previous-end">—</strong></div>
@@ -93,10 +93,10 @@
 </div>
 
 <div class="payment-panel">
-<div class="panel-topline"><span>02 / RESTORE YOUR ACCESS</span><span>MONTHLY MEMBERSHIP</span></div>
+<div class="panel-topline"><span>02 / RESTORE YOUR ACCESS</span><span>30-DAY MEMBERSHIP</span></div>
 <div id="plan-picker">
 <h2>Choose your plan</h2>
-<p class="panel-description">Select one of the available monthly memberships. Your next period begins when Stripe confirms payment.</p>
+<p class="panel-description">Select the Essential membership. It costs R$ 15 for 30 days of access. Stripe confirms the one-time payment before access is restored.</p>
 <div id="plan-grid" class="plan-grid"><div class="loading-card">Loading available plans…</div></div>
 <button id="renew-button" class="pay-button" type="button" disabled>Continue to secure payment <span aria-hidden="true">→</span></button>
 </div>
@@ -107,14 +107,14 @@
 <div class="pending-plan" id="pending-plan"></div>
 <a id="resume-payment" class="pay-button" href="#">Continue to payment <span aria-hidden="true">→</span></a>
 </div>
-<div class="payment-footnote"><span>SECURE CHECKOUT</span><span>PAYMENT VERIFIED BY INFINITEPAY</span></div>
+<div class="payment-footnote"><span>SECURE CHECKOUT</span><span>PAYMENT VERIFIED BY STRIPE</span></div>
 </div>
 </section>
 
 <section class="payment-result" id="payment-result" hidden aria-live="polite">
 <div class="result-symbol" id="result-symbol">◷</div>
-<div class="result-copy"><span class="section-index">PAYMENT VERIFICATION</span><h2 id="result-title">Checking your payment</h2><p id="result-description">Stripe is being asked directly whether this payment was approved.</p></div>
-<button class="retry-button" id="retry-verification" type="button" hidden>Check payment again</button>
+<div class="result-copy"><span class="section-index">PAYMENT VERIFICATION</span><h2 id="result-title">Checking your payment</h2><p id="result-description">The HUB is waiting for Stripe’s signed payment confirmation.</p></div>
+<button class="retry-button" id="retry-verification" type="button" hidden>Check payment status again</button>
 </section>
 
 <footer class="renewal-footer">

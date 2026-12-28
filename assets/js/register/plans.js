@@ -1,5 +1,5 @@
-import { hubRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v6";
-import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v6";
+import { hubRequest, formatPlanPrice } from "./api.js?v=southstar-registration-v7";
+import { elements, setFormMessage, setRegistrationStep } from "./dom.js?v=southstar-registration-v7";
 
 let selectedPlanId = "";
 let selectedPlan = null;
@@ -81,7 +81,7 @@ function renderPreview(plan) {
   const previewNote = elements.preview.querySelector(".preview-note span:last-child");
   if (previewNote) previewNote.textContent = plan.is_purchasable === true
     ? "No payment has been made. Checkout opens after you submit your account details."
-    : "This plan is visible for reference but is locked during the Essential checkout test. Choose Essential to continue.";
+    : "This plan is not available for purchase yet. Essential is currently the only membership available.";
   elements.previewFacts.replaceChildren();
   addFact(elements.previewFacts, "TOTAL AREAS", facts.totalAreas);
   if (facts.guests > 0) {
@@ -220,7 +220,7 @@ function createPlanCard(plan, index) {
   const name = createElement("strong", "plan-card-title");
   const price = createElement("span", "plan-card-price");
   const amount = createElement("strong");
-  const cadence = createElement("small", "", "per month");
+  const cadence = createElement("small", "", "30 days · one-time payment");
   price.append(amount,cadence);
   const description = createElement("span", "plan-card-desc");
   const facts = createElement("span", "plan-card-meta");
@@ -250,8 +250,8 @@ function updatePlanCard(article, plan, index, {
   article.classList.toggle("is-individual-plan",group === "individual");
   const purchasable = plan.is_purchasable === true;
   article.classList.toggle("is-locked", !purchasable);
-  article.setAttribute("aria-label", plan.name + (purchasable ? " — available for purchase" : " — locked during testing"));
-  article.querySelector(".plan-card-state").textContent = !purchasable ? "LOCKED FOR TESTING" : (group === "family" ? "FAMILY MEMBERSHIP" : ({
+  article.setAttribute("aria-label", plan.name + (purchasable ? " — available for purchase" : " — not available for purchase yet"));
+  article.querySelector(".plan-card-state").textContent = !purchasable ? "NOT AVAILABLE YET" : (group === "family" ? "FAMILY MEMBERSHIP" : ({
     essential:"ESSENTIAL MEMBERSHIP",
     plus:"PLUS MEMBERSHIP",
     premium:"PREMIUM MEMBERSHIP",
@@ -292,9 +292,9 @@ function schedule(callback, delay) {
 
 function setSelectedPlan(plan,index) {
   selectedPlan = plan;
-  selectedPlanId = plan.id;
+  selectedPlanId = plan.is_purchasable === true ? plan.id : "";
   selectedIndex = index;
-  elements.planInput.value = plan.id;
+  elements.planInput.value = selectedPlanId;
   renderPreview(plan);
   updateNavigationState();
 }
@@ -335,11 +335,11 @@ function navigateTo(index) {
 
 function continueToAccount() {
   if (!selectedPlan || isTransitioning) {
-    setFormMessage("Choose a monthly plan before continuing.","error");
+    setFormMessage("Choose a plan that is currently available for purchase.","error");
     return;
   }
   if (selectedPlan.is_purchasable !== true) {
-    setFormMessage("This plan is not available for purchase during the current test. Choose Essential to continue.","error");
+    setFormMessage("This plan is not available for purchase yet. Essential is currently the only available plan.","error");
     return;
   }
   setRegistrationStep("account");
@@ -374,7 +374,7 @@ export async function loadPlans() {
     const essential = loadedPlans.find(plan => plan.code === "essential-monthly");
     if (purchasablePlans.length !== 1 || !essential || essential.is_purchasable !== true ||
         loadedPlans.some(plan => plan.code !== "essential-monthly" && plan.is_purchasable !== false)) {
-      throw new Error("Only Essential may be purchased during the current checkout test.");
+      throw new Error("Only Essential is currently available for purchase.");
     }
     const uniqueIds = new Set(loadedPlans.map(plan => plan.id));
     const uniqueCodes = new Set(loadedPlans.map(plan => plan.code));
@@ -404,7 +404,7 @@ export async function loadPlans() {
       "Memberships could not be loaded. Check your connection and try again.");
     elements.planGrid.append(unavailable);
     updateNavigationState();
-    setFormMessage(error.message || "The monthly plans are unavailable.","error");
+    setFormMessage(error.message || "The membership catalogue is unavailable.","error");
     throw error;
   }
 }

@@ -5,7 +5,7 @@ import { SOUTHSTAR_LANGUAGE_CATALOGS } from "../assets/js/shared/language-catalo
 const failures = [];
 const ignored = new Set([
   "Finance", "DICTIONARY", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
-  "R$", "CA$", "Pix", "PIX", "InfinitePay", "ID", "JSON", "CSV",
+  "R$", "CA$", "Pix", "PIX", "Stripe", "ID", "JSON", "CSV",
   "PDF", "HTML", "CSS", "JavaScript", "TypeScript", "UUID", "URL"
 ]);
 function unquote(value) {

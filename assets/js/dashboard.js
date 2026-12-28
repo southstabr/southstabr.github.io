@@ -46,18 +46,19 @@ function renderMembership(subscription){
  familyAreas.textContent=familyExclusive>0?String(familyExclusive):"Not included";
  guests.textContent=guestSeats>0?String(guestSeats)+" additional":"Not included";
  currentPrice.textContent=listedAmount;
- const period=subscription.billing_interval==="yearly"?"per year":"per month";
+ const accessDays=Number(subscription.access_days||0);
+  const period=accessDays>0?"per "+accessDays+" days":"per 30 days";
  const isValid=subscription.status==="active"&&(!subscription.current_period_end||new Date(subscription.current_period_end)>new Date());
  name.textContent=subscription.plan_name||"SOUTHSTAR plan";price.textContent=amount+" "+period;
  status.textContent=isValid?"Active":subscription.status==="active"?"Expired":subscription.status;
- cycle.textContent=subscription.billing_interval==="yearly"?"Yearly":"Monthly";
+ cycle.textContent=accessDays>0?accessDays+" days":"30 days";
  end.textContent=fmtDate(subscription.current_period_end);
  note.classList.toggle("is-complimentary",isValid&&subscription.grant_type==="complimentary");
  note.textContent=isValid
   ?subscription.grant_type==="complimentary"
     ?"Complimentary test access is active until the date shown. No payment has been collected; renew manually after the trial period."
-    :"Your monthly membership stays active until the date shown. To continue after that date, complete the next payment from the renewal page."
-  :"Your membership has ended. Complete the next monthly payment to restore access.";
+    :"Your 30-day membership stays active until the date shown. Renew manually with a new one-time payment after that date. No automatic debit is created."
+   :"Your 30-day membership has ended. Complete a new one-time payment to restore access.";
  if(Number(subscription.current_plan_price_cents??subscription.price_cents)!==Number(subscription.price_cents)){
   note.textContent+=" The amount shown above is the historical price for this subscription period. The current listed price is "+listedAmount+"; it applies to a new checkout.";
  }

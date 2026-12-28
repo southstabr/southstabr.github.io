@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { createHmac } from "node:crypto";
 import { verifyStripeWebhookSignature } from "../modules/payment-flow.mjs";
 const source = await readFile(new URL("../modules/payment-flow.mjs", import.meta.url), "utf8");
+const indexSource = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 test("Stripe webhook signatures verify the exact raw body and timestamp", () => {
   const raw = '{"id":"evt_test","type":"checkout.session.completed"}';
   const secret = "whsec_test_secret";
@@ -29,7 +30,8 @@ test("webhook events are deduplicated and the payment row is locked before entit
   assert.match(source, /current_period_end=NOW\(\)\+INTERVAL '30 days'/);
   assert.match(source, /provider_payment_id === session\.id/);
 });
-test("payment confirmation is driven by Stripe signed webhooks, not browser returns", () => {
+test("payment confirmation is driven by signed Stripe webhooks, not browser return parameters", () => {
   assert.match(source, /stripeWebhook/);
-  assert.doesNotMatch(source, /requestInfinitePayStatus|infinitepay/i);
+  assert.match(indexSource, /path==="\/webhooks\/stripe"/);
+  assert.doesNotMatch(indexSource, /\/payments\/verify/);
 });
