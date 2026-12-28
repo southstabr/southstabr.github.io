@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { Pool } from "@neondatabase/serverless";
 import { AUDIT_SQL } from "./modules/audit-sql.mjs";
@@ -175,7 +175,8 @@ async function refreshUserSession(req, user) {
 
 async function checkSystemAccess(req, origin) {
   const body = await bodyOf(req);
-  const systemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
+  const requestedSystemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
+  const systemCode = requestedSystemCode === "MONETA" ? "FINANCE" : requestedSystemCode;
   if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode)) {
     return json({ authorized: false, reason: "invalid_system", message: "The requested SOUTHSTAR product is invalid." }, 400, origin);
   }
@@ -200,12 +201,52 @@ async function checkSystemAccess(req, origin) {
   }, 200, origin, sessionHeaders);
 }
 
+function canonicalProductCode(value) {
+  const code=String(value||"").trim().toUpperCase();
+  return code==="MONETA"?"FINANCE":code;
+}
 async function userHasProductEntitlement(userId, productCode) {
   const result = await pool.query(
     "SELECT EXISTS (SELECT 1 FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$2 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS allowed",
-    [userId, productCode]
+    [userId, canonicalProductCode(productCode)]
   );
   return result.rows[0]?.allowed === true;
+}
+
+function encodeJwtPart(value) {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+async function createFinanceToken(req,origin) {
+  const user=await identity(req);
+  if(!user)return json({error:"unauthorized",message:"Sign in to SOUTHSTAR HUB before opening Finance."},401,origin);
+  const sessionHeaders=await refreshUserSession(req,user);
+  if(!await userHasProductEntitlement(user.id,"FINANCE")) {
+    return json({error:"product_access_required",message:"Your current membership does not include Finance."},403,origin,sessionHeaders);
+  }
+  const secret=process.env.FINANCE_AUTH_TOKEN_SECRET;
+  if(typeof secret!=="string"||Buffer.byteLength(secret)<32) {
+    return json({error:"finance_auth_unavailable",message:"Finance secure access is temporarily unavailable."},503,origin,sessionHeaders);
+  }
+  const now=Math.floor(Date.now()/1000);
+  const header=encodeJwtPart({alg:"HS256",typ:"JWT"});
+  const claims=encodeJwtPart({
+    iss:"southstabr-hub",
+    aud:"southstabr-finance",
+    sub:user.id,
+    scope:"finance:readwrite",
+    iat:now,
+    exp:now+300,
+    jti:randomUUID()
+  });
+  const input=header+"."+claims;
+  const signature=createHmac("sha256",secret).update(input).digest("base64url");
+  return json({
+    token:input+"."+signature,
+    tokenType:"Bearer",
+    expiresAt:new Date((now+300)*1000).toISOString(),
+    userId:user.id,
+    scope:"finance:readwrite"
+  },200,origin,sessionHeaders);
 }
 
 async function readContentDocument(req, origin, productCode) {
@@ -299,6 +340,51 @@ async function writeContentDocument(req, origin, productCode) {
     if (error.code === "23505") {
       return json({ error: "content_revision_conflict", message: "Another device created this workspace first. Your local copy has been preserved." }, 409, origin, sessionHeaders);
     }
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function deleteContentDocument(req,origin,productCode) {
+  const user=await identity(req);
+  if(!user)return json({error:"unauthorized"},401,origin);
+  const sessionHeaders=await refreshUserSession(req,user);
+  if(!await userHasProductEntitlement(user.id,productCode)) {
+    return json({error:"product_access_required"},403,origin,sessionHeaders);
+  }
+  const requested=new URL(req.url).searchParams.get("expectedRevision");
+  const expectedRevision=Number(requested);
+  if(!Number.isSafeInteger(expectedRevision)||expectedRevision<1) {
+    return json({error:"expected_revision_required"},400,origin,sessionHeaders);
+  }
+  const client=await contentPool.connect();
+  try {
+    await client.query("BEGIN");
+    const current=await client.query(
+      "SELECT revision FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' FOR UPDATE",
+      [user.id,productCode]
+    );
+    if(!current.rowCount) {
+      await client.query("ROLLBACK");
+      return json({ok:true,deleted:false},200,origin,sessionHeaders);
+    }
+    if(Number(current.rows[0].revision)!==expectedRevision) {
+      await client.query("ROLLBACK");
+      return json({error:"content_revision_conflict",currentRevision:Number(current.rows[0].revision)},409,origin,sessionHeaders);
+    }
+    await client.query(
+      "DELETE FROM public.content_document_revisions WHERE user_id=$1 AND product_code=$2 AND document_key='workspace'",
+      [user.id,productCode]
+    );
+    await client.query(
+      "DELETE FROM public.content_documents WHERE user_id=$1 AND product_code=$2 AND document_key='workspace' AND revision=$3",
+      [user.id,productCode,expectedRevision]
+    );
+    await client.query("COMMIT");
+    return json({ok:true,deleted:true,verifiedRevision:expectedRevision},200,origin,sessionHeaders);
+  } catch(error) {
+    await client.query("ROLLBACK").catch(()=>{});
     throw error;
   } finally {
     client.release();
@@ -759,7 +845,7 @@ export default {
     if (req.method==="OPTIONS") {
       if (!origin) return new Response(null,{status:403});
       return new Response(null,{status:204,headers:{
-        "Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, PUT, OPTIONS",
+        "Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, PUT, DELETE, OPTIONS",
         "Access-Control-Allow-Headers":"Content-Type, Authorization","Access-Control-Allow-Credentials":"true","Access-Control-Max-Age":"600","Vary":"Origin"
       }});
     }
@@ -767,18 +853,33 @@ export default {
     const path = new URL(req.url).pathname.replace(/\/+$/,"") || "/";
     try {
       if (req.method==="GET" && path==="/health") {
-        const [accounts,content]=await Promise.all([
-          pool.query("SELECT 1").then(()=> "connected").catch(()=> "unavailable"),
-          contentPool.query("SELECT 1").then(()=> "connected").catch(()=> "unavailable")
+        const [accountsResult,contentResult]=await Promise.all([
+          pool.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists")
+            .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists}))
+            .catch(()=>({state:"unavailable"})),
+          contentPool.query("SELECT current_database() AS database_name,to_regclass('public.content_documents') IS NOT NULL AS content_table_exists")
+            .then(async result=>{
+              const meta=result.rows[0];
+              if(!meta.content_table_exists)return {state:"missing_table",database:meta.database_name,contentTableExists:false,documentCounts:[]};
+              const counts=await contentPool.query("SELECT product_code,count(*)::int AS count FROM public.content_documents GROUP BY product_code ORDER BY product_code");
+              return {state:"connected",database:meta.database_name,contentTableExists:true,documentCounts:counts.rows};
+            })
+            .catch(()=>({state:"unavailable"}))
         ]);
-        const ok=accounts==="connected"&&content==="connected";
+        const ok=accountsResult.state==="connected"&&contentResult.state==="connected";
+        const safeHost=value=>{try{return new URL(value).hostname;}catch{return null;}};
         return json({
           ok,
           service:"SOUTHSTAR HUB API",
-          databases:{accounts,content},
+          databases:{
+            accounts:{...accountsResult,host:safeHost(process.env.DATABASE_URL)},
+            legacyContent:{...contentResult,host:safeHost(process.env.CONTENT_DATABASE_URL)}
+          },
           payments:"infinitepay"
         },ok?200:503,origin);
       }
+      if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
+      if (req.method==="DELETE" && path==="/content/moneta") return await deleteContentDocument(req,origin,"MONETA");
       if (req.method==="GET" && path==="/content/moneta") return await readContentDocument(req,origin,"MONETA");
       if (req.method==="PUT" && path==="/content/moneta") return await writeContentDocument(req,origin,"MONETA");
       if (req.method==="GET" && path==="/content/dictionary") return await readContentDocument(req,origin,"DICTIONARY");
