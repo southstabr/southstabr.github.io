@@ -706,7 +706,10 @@ try {
       documentWidth:document.documentElement.scrollWidth,
       sampleCaptionFont:parseFloat(getComputedStyle(document.querySelector(".sample-caption")).fontSize),
       heroColumns:getComputedStyle(document.querySelector(".home-hero")).gridTemplateColumns,
-      productColumns:getComputedStyle(document.querySelector(".product-grid")).gridTemplateColumns
+      productColumns:getComputedStyle(document.querySelector(".product-grid")).gridTemplateColumns,
+      productShowcase:document.querySelector(".home-page")?.dataset.productShowcase,
+      centralizerActive:document.querySelector(".home-page")?.dataset.centralizerActive,
+      extensionStyles:[...document.querySelectorAll("link[data-centralizer-stylesheet]")].map(link=>link.dataset.centralizerStylesheet)
     }));
     assert.equal(layout.deviceClass, "handheld");
     assert.equal(layout.browserMode, "handheld-stable");
