@@ -303,9 +303,10 @@ test("Essential footer keeps its links in a flexible row and sacrifices copyrigh
   );
   assert.ok(essential.includes(".footer-copy[hidden]"));
   assert.ok(essential.includes(".footer-copy-measure"));
-  assert.ok(essential.includes("flex-direction:row"));
-  assert.ok(!essential.includes("flex-direction:column"));
-  assert.ok(essential.includes("white-space:nowrap"));
+  const footerRules = essential.slice(essential.indexOf("/* Essential legal footer:"));
+  assert.ok(footerRules.includes("flex-direction:row"));
+  assert.ok(!footerRules.includes("flex-direction:column"));
+  assert.ok(footerRules.includes("white-space:nowrap"));
 });
 
 test("the homepage experience imports the separated Centralizer engine", async () => {
