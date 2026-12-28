@@ -6114,7 +6114,7 @@ async function resolveRequestShard(req, path) {
     }
     if (cached) directorySessionCache.delete(tokenHash);
     const result = await directoryPool.query(
-      "SELECT user_id,shard_id,expires_at FROM public.session_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      "SELECT sd.user_id,sd.shard_id,sd.expires_at FROM public.session_directory sd JOIN public.account_directory ad ON ad.user_id=sd.user_id AND ad.account_status='active' WHERE sd.token_hash=$1 AND sd.revoked_at IS NULL AND sd.expires_at>NOW() LIMIT 1",
       [tokenHash]
     );
     if (result.rowCount) {
@@ -6126,6 +6126,11 @@ async function resolveRequestShard(req, path) {
       [digest(token)]
     );
     if (legacy.rowCount) {
+      const legacyAccount = await directoryPool.query(
+        "SELECT account_status FROM public.account_directory WHERE user_id=$1 LIMIT 1",
+        [legacy.rows[0].user_id]
+      );
+      if (legacyAccount.rowCount && legacyAccount.rows[0].account_status !== "active") return { shardId: "A", reservationId: null };
       await directoryPool.query(
         "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at) VALUES($1,$2,'A',$3) ON CONFLICT(token_hash) DO NOTHING",
         [digest(token), legacy.rows[0].user_id, legacy.rows[0].expires_at]
@@ -6214,7 +6219,7 @@ async function identity(req) {
   let userId = context?.userId || null;
   if (!userId) {
     const directory = await directoryPool.query(
-      "SELECT user_id,shard_id,expires_at FROM public.session_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      "SELECT sd.user_id,sd.shard_id,sd.expires_at FROM public.session_directory sd JOIN public.account_directory ad ON ad.user_id=sd.user_id AND ad.account_status='active' WHERE sd.token_hash=$1 AND sd.revoked_at IS NULL AND sd.expires_at>NOW() LIMIT 1",
       [tokenHash]
     );
     if (!directory.rowCount || directory.rows[0].shard_id !== currentShardId()) return null;
@@ -6274,11 +6279,10 @@ function clientAddress(req) {
   return (req.headers.get("cf-connecting-ip") || forwarded.split(",")[0] || "unknown").trim().slice(0, 100) || "unknown";
 }
 async function loginRateLimitState(key) {
-  await pool.query(
-    "INSERT INTO public.auth_login_attempts(attempt_key,failures,window_started_at,updated_at) VALUES($1,0,NOW(),NOW()) ON CONFLICT(attempt_key) DO UPDATE SET failures=CASE WHEN public.auth_login_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN 0 ELSE public.auth_login_attempts.failures END,window_started_at=CASE WHEN public.auth_login_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN NOW() ELSE public.auth_login_attempts.window_started_at END,blocked_until=CASE WHEN public.auth_login_attempts.blocked_until<=NOW() THEN NULL ELSE public.auth_login_attempts.blocked_until END,updated_at=NOW()",
+  const result = await pool.query(
+    "INSERT INTO public.auth_login_attempts(attempt_key,failures,window_started_at,updated_at) VALUES($1,0,NOW(),NOW()) ON CONFLICT(attempt_key) DO UPDATE SET failures=CASE WHEN public.auth_login_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN 0 ELSE public.auth_login_attempts.failures END,window_started_at=CASE WHEN public.auth_login_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN NOW() ELSE public.auth_login_attempts.window_started_at END,blocked_until=CASE WHEN public.auth_login_attempts.blocked_until<=NOW() THEN NULL ELSE public.auth_login_attempts.blocked_until END,updated_at=NOW() RETURNING failures,blocked_until",
     [key]
   );
-  const result = await pool.query("SELECT failures,blocked_until FROM public.auth_login_attempts WHERE attempt_key=$1", [key]);
   return result.rows[0] || { failures: 0, blocked_until: null };
 }
 async function recordLoginFailure(key) {
