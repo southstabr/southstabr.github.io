@@ -70,9 +70,9 @@
   <script type="module" src="/assets/js/main.js?v=southstar-startup-v2"></script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261226-visual-refresh">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261226-contrast-v3">
-  <link rel="stylesheet" href="/assets/css/system/home.css?v=20261227-physical-handheld-v1">
+  <link rel="stylesheet" href="/assets/css/system/home-essential.css?v=20261227-centralizer-v1">
 </head>
-<body class="home-page">
+<body class="home-page" data-centralizer-page="home" data-product-showcase="directory">
 <header class="site-header">
     <a class="brand" href="/" aria-label="SOUTHSTABR home">
       <img src="/assets/brand/star.svg" alt="" width="28" height="28">
@@ -82,13 +82,13 @@
   </header>
 
   <main id="main">
-    <section class="home-hero" aria-labelledby="home-title">
+    <section class="home-hero" id="product-showcase" aria-labelledby="home-title">
       <div class="hero-copy" data-reveal>
         <h1 id="home-title">The tools you keep looking for,<br> <span>all in one place.</span></h1>
         <p class="hero-description">Start with a personal dictionary built around your own way of learning. Explore practical finance, learning and multiplayer game spaces as they take shape. Useful tools, designed to keep you in control.</p>
 
         <div class="hero-actions">
-          <button class="button-primary" type="button" data-scroll-to="product-directory">
+          <button class="button-primary" type="button" data-scroll-to="product-showcase" data-extension-focus-fallback>
             <span>Explore the spaces</span>
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M10 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
@@ -98,9 +98,9 @@
 
       </div>
 
-      <div class="preview-wrap" data-reveal>
-        <div class="preview-orbit orbit-one" aria-hidden="true" data-content-priority="secondary"></div>
-        <div class="preview-orbit orbit-two" aria-hidden="true" data-content-priority="secondary"></div>
+      <div class="preview-wrap" data-reveal data-extension-target="product-preview" hidden>
+        <div class="preview-orbit orbit-one" aria-hidden="true" data-content-priority="secondary" hidden></div>
+        <div class="preview-orbit orbit-two" aria-hidden="true" data-content-priority="secondary" hidden></div>
 
         <div class="preview-window" id="product-preview">
           <div class="preview-window-top">
@@ -116,14 +116,14 @@
               <p class="preview-overline" data-content-priority="secondary">EXPLORE A SPACE</p>
               <h2>One platform.<br><span>Different ways to use it.</span></h2>
             </div>
-            <span class="preview-spark" aria-hidden="true" data-content-priority="secondary">✦</span>
+            <span class="preview-spark" aria-hidden="true" data-content-priority="secondary" hidden>✦</span>
           </div>
 
           <div class="preview-tabs" role="tablist" aria-label="Explore product previews">
             <button class="preview-tab is-active" id="preview-tab-dictionary" type="button" role="tab" aria-selected="true" aria-controls="preview-panel-dictionary" tabindex="0" data-preview-tab="dictionary" data-content-priority="essential">Dictionary</button>
             <button class="preview-tab" id="preview-tab-moneta" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-moneta" tabindex="-1" data-preview-tab="moneta" data-content-priority="essential">Finance</button>
-            <button class="preview-tab" id="preview-tab-learning" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-learning" tabindex="-1" data-preview-tab="learning" data-content-priority="secondary">Learning</button>
-            <button class="preview-tab" id="preview-tab-games" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-games" tabindex="-1" data-preview-tab="games" data-content-priority="secondary">Games</button>
+            <button class="preview-tab" id="preview-tab-learning" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-learning" tabindex="-1" data-preview-tab="learning" data-content-priority="secondary" hidden>Learning</button>
+            <button class="preview-tab" id="preview-tab-games" type="button" role="tab" aria-selected="false" aria-controls="preview-panel-games" tabindex="-1" data-preview-tab="games" data-content-priority="secondary" hidden>Games</button>
           </div>
 
           <div class="preview-panels">
@@ -306,9 +306,7 @@
           </div>
         </div>
       </div>
-    </section>
-
-    <section class="home-products" id="product-directory" aria-label="Product directory">
+    <section class="home-products" id="product-directory" data-extension-target="product-directory" aria-label="Product directory">
       <div class="product-grid">
         <article class="product-tile product-tile-dictionary" data-reveal data-content-priority="essential">
           <div class="tile-topline">
@@ -318,12 +316,6 @@
           <h3>Words worth keeping.</h3>
           <p>Build personal dictionaries and connect meanings, examples, synonyms and related forms in your own structure.</p>
           <a class="tile-link" href="/register/">Explore the dictionary <span aria-hidden="true">↗</span></a>
-          <div class="tile-art dictionary-art" aria-hidden="true" data-content-priority="secondary">
-            <span class="art-word">word.</span>
-            <span class="art-line"></span>
-            <span class="art-line short"></span>
-            <span class="art-tag">meaning</span>
-          </div>
         </article>
 
         <article class="product-tile product-tile-moneta" data-reveal data-content-priority="essential">
@@ -334,7 +326,6 @@
           <h3>Money you can make sense of.</h3>
           <p>Record accounts, income, spending and commitments manually, with confirmed amounts kept separate from plans.</p>
           <span class="tile-link tile-link-muted">Finance</span>
-          <div class="tile-art moneta-art" aria-hidden="true" data-content-priority="secondary"><span></span><span></span><span></span><span></span></div>
         </article>
 
         <article class="product-tile product-tile-learning" data-reveal data-content-priority="secondary">
@@ -345,7 +336,6 @@
           <h3>Learning that stays with you.</h3>
           <p>Bring notes, references and ideas into a place you can revisit and develop at your own pace.</p>
           <span class="tile-link tile-link-muted">Learning</span>
-          <div class="tile-art learning-art-small" aria-hidden="true" data-content-priority="secondary"><span></span><span></span><span></span></div>
         </article>
 
         <article class="product-tile product-tile-games" data-reveal data-content-priority="secondary">
@@ -356,11 +346,13 @@
           <h3>Games made to bring people together.</h3>
           <p>Play original card games with other SOUTHSTABR members. Shared tables and challenges are part of the experience being developed.</p>
           <span class="tile-link tile-link-muted">Games</span>
-          <div class="tile-art games-art-small" aria-hidden="true" data-content-priority="secondary"><span>♠</span><span>♦</span><span>♣</span><span>♥</span></div>
         </article>
       </div>
 
     </section>
+    </section>
+
+
 
   </main>
 
@@ -372,6 +364,6 @@
     </nav>
   </footer>
 
-  <script type="module" src="/assets/js/system/home-experience.js?v=20261227-physical-handheld-v1"></script>
+  <script type="module" src="/assets/js/system/home-experience.js?v=20261227-centralizer-v1"></script>
 </body>
 </html>

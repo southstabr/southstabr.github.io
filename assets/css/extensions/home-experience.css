@@ -1817,3 +1817,14 @@ html[data-device-class="handheld"] .home-page .home-products {
   width:100%;
   max-width:none;
 }
+
+
+/* The cards option shares the same hero slot as the interactive preview. */
+.home-page[data-product-showcase="directory"] .home-hero>.home-products{grid-column:2;grid-row:1;width:100%;max-width:none;min-width:0;margin:0;padding:0;align-self:center}
+.home-page[data-product-showcase="directory"] .home-hero>.home-products .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;padding:1px;border:1px solid var(--home-grid-edge);border-radius:15px;background:linear-gradient(118deg,rgba(112,176,135,.4),rgba(100,143,181,.3) 48%,rgba(176,145,111,.24))}
+.home-page[data-product-showcase="directory"] .home-hero>.home-products .product-tile{min-height:clamp(160px,22vh,215px);padding:17px;border:0;border-radius:0;background:color-mix(in srgb,var(--home-surface) 82%,var(--home-bg))}
+.home-page[data-product-showcase="directory"] .home-hero>.home-products .product-tile h3{margin-top:11px;font-size:clamp(16px,1.35vw,20px)}
+.home-page[data-product-showcase="directory"] .home-hero>.home-products .product-tile>p{font-size:12px;line-height:1.55}
+.home-page[data-product-showcase="directory"] .home-hero>.home-products .tile-link{padding-top:9px;font-size:11px}
+@media(max-width:1080px){.home-page[data-product-showcase="directory"] .home-hero>.home-products{grid-column:1;grid-row:auto;align-self:stretch}}
+@media(max-width:700px){.home-page[data-product-showcase="directory"] .home-hero>.home-products .product-grid{grid-template-columns:minmax(0,1fr)}.home-page[data-product-showcase="directory"] .home-hero>.home-products .product-tile{min-height:0;padding:17px}}
