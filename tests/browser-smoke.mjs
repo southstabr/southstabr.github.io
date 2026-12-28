@@ -256,7 +256,7 @@ try {
     assert.equal(await page.locator(".home-hero").isVisible(), true, "Visitors can return to the top after exploring products");
 
     // The homepage should use the available width at phone, tablet and desktop sizes.
-    for (const width of [320, 360, 375, 390, 430, 768, 1024, 1280]) {
+    for (const width of [320, 360, 375, 390, 430, 560, 768, 1024, 1280]) {
       await resizeAndWaitForHome(page,{width,height:900});
       const dimensions = await page.evaluate(() => {
         const rect = selector => {
@@ -307,6 +307,21 @@ try {
       assert.equal(dimensions.previewVisible !== dimensions.productsVisible, true, `Only one product showcase is visible at ${width}px`);
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
       assert.equal(dimensions.productsVisible, dimensions.presentation === "directory", `The product cards match the selected showcase at ${width}px`);
+      const footerState = await page.evaluate(() => ({
+        copyrightVisible:!document.querySelector(".footer-copy").hidden,
+        legalLinks:[...document.querySelectorAll(".footer-links a")].map(link=>({
+          visible:!!(link.getClientRects().length && getComputedStyle(link).visibility!=="hidden"),
+          left:link.getBoundingClientRect().left,
+          right:link.getBoundingClientRect().right
+        })),
+        scrollWidth:document.documentElement.scrollWidth,
+        viewportWidth:document.documentElement.clientWidth
+      }));
+      assert.equal(footerState.legalLinks.length,2,`Both legal links remain in the DOM at ${width}px`);
+      assert.equal(footerState.legalLinks.every(link=>link.visible && link.left>=-1 && link.right<=footerState.viewportWidth+1),true,`Both legal links remain visible and inside the viewport at ${width}px`);
+      if(width<=430) assert.equal(footerState.copyrightVisible,false,`Copyright yields to legal links at ${width}px`);
+      if(width>=768) assert.equal(footerState.copyrightVisible,true,`Copyright returns when footer space is sufficient at ${width}px`);
+      assert.equal(footerState.scrollWidth<=footerState.viewportWidth+1,true,`Footer never causes horizontal overflow at ${width}px`);
       if (dimensions.presentation === "directory") {
         assert.equal(dimensions.products.width / dimensions.viewport >= .8, true, `The selected directory uses the available width at ${width}px`);
       } else {
@@ -615,6 +630,7 @@ try {
       scale:Number(document.documentElement.style.getPropertyValue("--adaptive-ui-scale")),
       bodyZoom:Number(getComputedStyle(document.body).zoom),
       viewport:document.documentElement.clientWidth,
+      expansion:Number(getComputedStyle(document.querySelector(".home-page")).getPropertyValue("--home-desktop-expansion").trim()||1),
       documentWidth:document.documentElement.scrollWidth
     }));
     assert.equal(geometry.mode,"standard","A regular desktop is not mistaken for a phone requesting desktop mode");
@@ -623,6 +639,8 @@ try {
     assert.equal(geometry.scale,1,"Real computers are never magnified by the phone compensation");
     assert.equal(geometry.bodyZoom,1);
     assert.equal(geometry.documentWidth<=geometry.viewport+2,true,"Desktop layout remains inside its viewport");
+    assert.equal(geometry.expansion,1.05,"A 1440px desktop receives a proportional 5% presentation expansion");
+
     await page.close();
   }
 

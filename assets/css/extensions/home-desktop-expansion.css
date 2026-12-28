@@ -1,0 +1,20 @@
+/* Desktop breathing room: the Centralizer supplies a proportional scale from 1.0 to 1.2. */
+@media (min-width:1081px) {
+  .home-page .home-hero {
+    width:min(calc(1680px * var(--home-desktop-expansion,1)),calc(100% - clamp(32px,6vw,112px)));
+    gap:clamp(28px,calc(5vw * var(--home-desktop-expansion,1)),92px);
+  }
+  .home-page .hero-copy {max-width:calc(720px * var(--home-desktop-expansion,1))}
+  .home-page .hero-copy h1 {
+    font-size:clamp(40px,calc(5.6vw * var(--home-desktop-expansion,1)),92px);
+    max-width:calc(780px * var(--home-desktop-expansion,1));
+  }
+  .home-page .hero-description {
+    max-width:calc(620px * var(--home-desktop-expansion,1));
+    font-size:clamp(14px,calc(1.1vw * var(--home-desktop-expansion,1)),19px);
+  }
+  .home-page .preview-window {padding:clamp(14px,calc(2vw * var(--home-desktop-expansion,1)),30px)}
+  .home-page .product-tile {padding:clamp(16px,calc(1.5vw * var(--home-desktop-expansion,1)),24px)}
+  .home-page .product-tile h3 {font-size:clamp(18px,calc(1.8vw * var(--home-desktop-expansion,1)),28px)}
+  .home-page .product-tile>p {font-size:clamp(13px,calc(.95vw * var(--home-desktop-expansion,1)),17px)}
+}

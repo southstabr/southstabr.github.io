@@ -31,6 +31,21 @@ export function registerHomePresentation(centralizer) {
     replaces: ["product-preview"]
   });
 
+  // Group B is reserved for optional footer details. Legal links remain Essential.
+  centralizer.registerGroup("footer-details", {
+    exclusive: false, maxActive: 1, priority: 20, tier: "B"
+  });
+  centralizer.registerExtension({
+    id: "footer-copyright",
+    group: "footer-details",
+    target: ".footer-copy",
+    measureFrom: "footer",
+    priority: 10,
+    min: { width: 560, height: 24 },
+    cost: { width: 520, height: 24, spacing: { inline: 32, block: 0 } },
+    when: context => context.footerWidth >= context.footerLinksWidth + 182
+  });
+
   centralizer.registerGroup("preview-content", { exclusive: false, maxActive: 1, priority: 60 });
   centralizer.registerExtension({
     id: "preview-secondary-tabs",

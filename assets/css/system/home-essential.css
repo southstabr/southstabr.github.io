@@ -54,3 +54,14 @@
 @media(max-width:380px){.home-page .hero-copy h1{font-size:clamp(37px,11vw,43px)}.home-page .preview-tab{font-size:9px}.home-page .product-tile{padding:15px}}
 @media(prefers-contrast:more){.home-page{--home-muted:#46534a}:root[data-theme="dark"] .home-page{--home-muted:#d7e0d9}.home-page .product-tile,.home-page .preview-window{border-width:2px}}
 @media(prefers-reduced-motion:reduce){.home-page[data-motion-ready="true"] [data-reveal],.home-page[data-motion-ready="true"] [data-reveal].is-visible{opacity:1;transform:none;transition:none}}
+
+
+/* The legal links are Essential; copyright visibility is controlled by Group B. */
+.home-page .footer-copy[hidden] {display:none!important}
+.home-page .footer-links {min-width:0;margin-left:auto;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 22px}
+.home-page .footer-links a {display:inline-flex;min-height:36px;align-items:center;padding:4px 0}
+.home-page .footer-links a:focus-visible {outline:2px solid var(--home-green);outline-offset:4px;border-radius:2px}
+@media(max-width:700px) {
+  .home-page .site-footer {align-items:flex-start;flex-direction:column;justify-content:flex-start;gap:8px}
+  .home-page .footer-links {width:100%;justify-content:flex-start;margin-left:0;gap:6px 20px}
+}

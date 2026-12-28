@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { selectExtensions, scoreExtension } from "../assets/js/system/centralizer.mjs";
+import { calculateDesktopExpansion, selectExtensions, scoreExtension } from "../assets/js/system/centralizer.mjs";
 
 const showcaseGroups = [{
   id: "product-showcase", exclusive: true, maxActive: 1, priority: 100,
@@ -131,9 +131,55 @@ test("preview and directory styles are split into focused, lazy-loaded modules",
     "home-content-theme.css",
     "home-product-samples.css",
     "home-device-composition.css",
-    "home-showcase-composition.css"
+    "home-showcase-composition.css",
+    "home-desktop-expansion.css"
   ];
   const importsFrom = stylesheet => [...stylesheet.matchAll(/@import url\("\.\/([^"?]+)\?v=/g)].map(match => match[1]);
   assert.deepEqual(importsFrom(previewStyles), previewModules);
-  assert.deepEqual(importsFrom(directoryStyles), ["home-atmosphere.css", "home-showcase-composition.css"]);
+  assert.deepEqual(importsFrom(directoryStyles), ["home-atmosphere.css", "home-showcase-composition.css", "home-desktop-expansion.css"]);
+});
+
+
+test("desktop expansion is progressive, capped at 20%, and excluded from handheld/tablet profiles", () => {
+  assert.equal(calculateDesktopExpansion(1280),1);
+  assert.equal(calculateDesktopExpansion(1440),1.05);
+  assert.equal(calculateDesktopExpansion(1600),1.1);
+  assert.equal(calculateDesktopExpansion(1920),1.2);
+  assert.equal(calculateDesktopExpansion(2560),1.2);
+  assert.equal(calculateDesktopExpansion(1920,"tablet"),1);
+  assert.equal(calculateDesktopExpansion(1920,"handheld"),1);
+});
+
+test("footer copyright is an optional Group B extension measured against footer space", () => {
+  const groups = [{id:"footer-details",exclusive:false,maxActive:1,priority:20}];
+  const extensions = [{
+    id:"footer-copyright",group:"footer-details",measureFrom:"footer",priority:10,
+    min:{width:560,height:24},
+    cost:{width:520,height:24,spacing:{inline:32,block:0}}
+  }];
+  const compact = selectExtensions(groups,extensions,{width:390,height:700,footerWidth:394,footerHeight:76});
+  const roomy = selectExtensions(groups,extensions,{width:390,height:700,footerWidth:688,footerHeight:76});
+  assert.deepEqual(compact.groupSelections["footer-details"],[]);
+  assert.deepEqual(roomy.groupSelections["footer-details"],["footer-copyright"]);
+});
+
+test("legal links stay in Essential HTML while copyright is initially hidden", async () => {
+  const html = await readFile(new URL("../index.html",import.meta.url),"utf8");
+  const essential = await readFile(new URL("../assets/css/system/home-essential.css",import.meta.url),"utf8");
+  const catalogue = await readFile(new URL("../assets/js/system/home-presentation.mjs",import.meta.url),"utf8");
+  assert.ok(html.includes('data-extension-target="footer-copyright" hidden'));
+  assert.ok(html.includes('href="/privacy/">Privacy Notice</a>'));
+  assert.ok(html.includes('href="/terms/">Terms of Service</a>'));
+  assert.ok(essential.includes(".footer-copy[hidden]"));
+  assert.ok(catalogue.includes('id: "footer-copyright"'));
+  assert.ok(catalogue.includes('group: "footer-details"'));
+  assert.ok(catalogue.includes('tier: "B"'));
+  assert.ok((await readFile(new URL("../assets/js/system/centralizer.mjs",import.meta.url),"utf8")).includes('tier: options.tier === "B" ? "B" : "A"'));
+  assert.ok(catalogue.includes('measureFrom: "footer"'));
+});
+
+
+test("footer copyright activation also accounts for translated legal-link width", async () => {
+  const catalogue = await readFile(new URL("../assets/js/system/home-presentation.mjs",import.meta.url),"utf8");
+  assert.ok(catalogue.includes("context.footerWidth >= context.footerLinksWidth + 182"));
 });

@@ -7,9 +7,15 @@ const toList = value => Array.isArray(value) ? value : value == null ? [] : [val
 const finite = (value, fallback = 0) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+/** Desktop-only proportional expansion, capped at 20% above the 1280px baseline. */
+export function calculateDesktopExpansion(width, deviceClass = "desktop") {
+  if (deviceClass === "handheld" || deviceClass === "tablet") return 1;
+  return clamp(1 + (Math.max(0, finite(width)) - 1280) / 640 * 0.2, 1, 1.2);
+}
+
 export function scoreExtension(extension, context) {
-  const width = Math.max(0, finite(context?.width));
-  const height = Math.max(0, finite(context?.height));
+  const width = Math.max(0, finite(extension?.measureFrom === "footer" ? context?.footerWidth : context?.width));
+  const height = Math.max(0, finite(extension?.measureFrom === "footer" ? context?.footerHeight : context?.height));
   const minWidth = Math.max(0, finite(extension?.min?.width));
   const minHeight = Math.max(0, finite(extension?.min?.height));
   if (width + 0.5 < minWidth || height + 0.5 < minHeight) return Number.NEGATIVE_INFINITY;
@@ -146,7 +152,8 @@ export function createCentralizer({ page, region, windowRef = globalThis.window,
       maxActive: options.maxActive ?? 1,
       priority: finite(options.priority),
       fallbackId: options.fallbackId || null,
-      switchMargin: options.switchMargin ?? 4
+      switchMargin: options.switchMargin ?? 4,
+      tier: options.tier === "B" ? "B" : "A"
     });
     if (running) schedule();
     return api;
@@ -200,10 +207,24 @@ export function createCentralizer({ page, region, windowRef = globalThis.window,
     const header = page.querySelector(".site-header");
     const headerHeight = header ? finite(header.getBoundingClientRect().height) : 0;
     const height = Math.max(0, availableViewportHeight - headerHeight - 32);
+    const footer = page.querySelector(".site-footer");
+    const footerStyle = footer ? windowRef.getComputedStyle(footer) : null;
+    const footerBounds = footer?.getBoundingClientRect();
+    const footerPadding = footerStyle
+      ? finite(parseFloat(footerStyle.paddingLeft)) + finite(parseFloat(footerStyle.paddingRight))
+      : 0;
+    const footerWidth = Math.max(0, finite(footerBounds?.width) - footerPadding);
+    const footerHeight = Math.max(0, finite(footerBounds?.height));
+    const footerLinksWidth = Math.max(0, finite(page.querySelector(".footer-links")?.getBoundingClientRect().width));
+    const desktopExpansion = calculateDesktopExpansion(finite(root.clientWidth, finite(windowRef.innerWidth)), deviceClass);
 
     return {
       width,
       height,
+      footerWidth,
+      footerHeight,
+      footerLinksWidth,
+      desktopExpansion,
       layoutWidth,
       viewportHeight: availableViewportHeight,
       deviceClass,
@@ -285,6 +306,7 @@ export function createCentralizer({ page, region, windowRef = globalThis.window,
     page.dataset.centralizerReady = "true";
     page.dataset.centralizerState = "ready";
     page.dataset.adaptiveContentReady = "true";
+    page.style.setProperty("--home-desktop-expansion", String(context.desktopExpansion || 1));
     page.dataset.centralizerRevision = String(finite(page.dataset.centralizerRevision) + 1);
     currentSelection = selection;
     currentContext = context;
@@ -348,6 +370,8 @@ export function createCentralizer({ page, region, windowRef = globalThis.window,
     if ("ResizeObserver" in windowRef) {
       resizeObserver = new windowRef.ResizeObserver(schedule);
       resizeObserver.observe(region);
+      const footer = page.querySelector(".site-footer");
+      if (footer && footer !== region) resizeObserver.observe(footer);
     }
     if ("MutationObserver" in windowRef) {
       mutationObserver = new windowRef.MutationObserver(schedule);
