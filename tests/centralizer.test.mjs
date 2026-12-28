@@ -269,6 +269,7 @@ test("homepage catalogue makes the cards baseline Essential instead of a forced 
   assert.ok(catalogue.includes('if (!previewSelected && directory) directory.hidden = false'));
   assert.ok(!catalogue.includes('fallbackId: "A2"'));
   assert.ok(!catalogue.includes("essentialFallback: true"));
+  assert.ok(catalogue.includes("stylesheetRequired: false"));
 });
 
 test("the four product directory entries remain Essential content", async () => {
