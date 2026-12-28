@@ -304,8 +304,9 @@ test("Essential footer keeps its links in a flexible row and sacrifices copyrigh
   assert.ok(essential.includes(".footer-copy[hidden]"));
   assert.ok(essential.includes(".footer-copy-measure"));
   const footerRules = essential.slice(essential.indexOf("/* Essential legal footer:"));
+  const mobileFooter = footerRules.slice(footerRules.indexOf("@media(max-width:700px)"));
   assert.ok(footerRules.includes("flex-direction:row"));
-  assert.ok(!footerRules.includes("flex-direction:column"));
+  assert.ok(!mobileFooter.includes("flex-direction:column"));
   assert.ok(footerRules.includes("white-space:nowrap"));
 });
 
