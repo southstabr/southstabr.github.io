@@ -253,7 +253,7 @@ export function selectExtensions(groups, extensions, context = {}, previousSelec
       candidates: records.map(record => ({
         id: record.extension.id,
         eligible: record.eligible,
-        reason: record.reason,
+        reason: compositionRejected.has(record.extension.id) ? "rejected-by-combined-region-cost" : record.reason,
         score: Number.isFinite(record.score) ? Number(record.score.toFixed(2)) : null,
         metrics: record.explanation.metrics,
         cost: record.explanation.cost
