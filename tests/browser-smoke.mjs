@@ -308,9 +308,13 @@ try {
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
       assert.equal(dimensions.productsVisible, dimensions.presentation === "directory", `The product cards match the selected showcase at ${width}px`);
       const footerState = await page.evaluate(() => {
+        const footerBox = document.querySelector(".site-footer").getBoundingClientRect();
+        const linksBox = document.querySelector(".footer-links").getBoundingClientRect();
         const copyright = document.querySelector(".footer-copy");
         const copyBox = copyright.getBoundingClientRect();
         return {
+          footer:{left:footerBox.left,right:footerBox.right},
+          linksContainer:{left:linksBox.left,right:linksBox.right},
           copyright:{
             visible:!copyright.hidden,
             left:copyBox.left,
@@ -335,6 +339,11 @@ try {
       assert.equal(footerState.legalLinks.length,2,`Both legal links remain in the DOM at ${width}px`);
       assert.equal(footerState.legalLinks.every(link=>link.visible && link.left>=-1 && link.right<=footerState.viewportWidth+1),true,`Both legal links remain visible and inside the viewport at ${width}px`);
       if(width===320) assert.equal(footerState.copyright.visible,false,`Copyright yields when the narrow footer cannot fit it at ${width}px`);
+      if(!footerState.copyright.visible) {
+        const footerCentre=(footerState.footer.left+footerState.footer.right)/2;
+        const linksCentre=(footerState.linksContainer.left+footerState.linksContainer.right)/2;
+        assert.equal(Math.abs(footerCentre-linksCentre)<=2,true,`Legal links centre in the footer when copyright is absent at ${width}px`);
+      }
       if(width>=768) assert.equal(footerState.copyright.visible,true,`Copyright returns when footer space is sufficient at ${width}px`);
       if(footerState.copyright.visible) {
         const linkTops=footerState.legalLinks.map(link=>link.top);
