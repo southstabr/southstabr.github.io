@@ -58,7 +58,7 @@ export function registerHomePresentation(centralizer) {
     cost: { width: 164, height: 24, spacing: { inline: 12, block: 0 } },
     when: context =>
       context.footerWidth >=
-      context.footerLinksWidth + context.footerCopyWidth + context.footerInlineGap
+      context.footerLinksWidth + context.footerCopyWidth + context.footerInlineGap + 20
   });
 
   centralizer.registerGroup("C", {
