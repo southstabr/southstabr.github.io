@@ -1,0 +1,281 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { extname, resolve, sep } from "node:path";
+import { chromium } from "playwright";
+
+const root = resolve(process.cwd());
+const origin = "http://127.0.0.1:4174";
+const apiOrigin = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".webmanifest": "application/manifest+json"
+};
+
+const server = createServer(async (request, response) => {
+  try {
+    const pathname = decodeURIComponent(new URL(request.url, origin).pathname);
+    const relative = pathname.endsWith("/") ? pathname + "index.html" : pathname;
+    const file = resolve(root, "." + relative);
+    if (file !== root && !file.startsWith(root + sep)) throw new Error("Invalid path");
+    const info = await stat(file);
+    if (!info.isFile()) throw new Error("Not a file");
+    response.writeHead(200, {
+      "Content-Type": mime[extname(file)] || "application/octet-stream",
+      "Cache-Control": "no-store"
+    });
+    response.end(await readFile(file));
+  } catch {
+    response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    response.end("Not found");
+  }
+});
+
+await new Promise(resolveListen => server.listen(4174, "127.0.0.1", resolveListen));
+const browser = await chromium.launch({ headless: true });
+
+async function openHome({
+  viewport = { width: 1440, height: 900 },
+  phone = false,
+  desktopRequestedPhone = false,
+  blockedAsset = null,
+  audit = false
+} = {}) {
+  const page = await browser.newPage({
+    viewport,
+    hasTouch: phone || desktopRequestedPhone,
+    deviceScaleFactor: phone || desktopRequestedPhone ? 3 : 1
+  });
+
+  if (phone || desktopRequestedPhone) {
+    await page.addInitScript(({ desktopMode }) => {
+      Object.defineProperty(navigator, "userAgent", {
+        configurable: true,
+        get: () => desktopMode
+          ? "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
+          : "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+      });
+      Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, get: () => 5 });
+      Object.defineProperty(screen, "width", { configurable: true, get: () => 390 });
+      Object.defineProperty(screen, "height", { configurable: true, get: () => 844 });
+    }, { desktopMode: desktopRequestedPhone });
+  }
+
+  await page.route(apiOrigin + "/**", route => route.abort());
+  if (blockedAsset) await page.route(blockedAsset, route => route.abort());
+
+  const pageErrors = [];
+  const assetErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("response", response => {
+    if (response.url().startsWith(origin + "/assets/") && response.status() >= 400) {
+      assetErrors.push({ url: response.url(), status: response.status() });
+    }
+  });
+
+  const suffix = audit ? "?centralizerAudit=1" : "";
+  await page.goto(origin + "/" + suffix, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() =>
+    document.querySelector(".site-footer .footer-links") &&
+    document.querySelectorAll(".product-tile").length === 4
+  );
+  return { page, pageErrors, assetErrors };
+}
+
+async function waitForCentralizer(page) {
+  await page.waitForFunction(() =>
+    document.querySelector(".home-page")?.dataset.centralizerReady === "true"
+  , null, { timeout: 12000 });
+}
+
+async function snapshot(page) {
+  return page.evaluate(() => {
+    const bounds = selector => {
+      const element = document.querySelector(selector);
+      const rect = element?.getBoundingClientRect();
+      return rect ? { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height } : null;
+    };
+    const visible = selector => {
+      const element = document.querySelector(selector);
+      if (!element || element.hidden) return false;
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+    };
+    const directory = document.querySelector(".home-products");
+    const grid = directory?.querySelector(".product-grid");
+    const footer = document.querySelector(".site-footer");
+    const directoryBounds = bounds(".home-products");
+    const footerBounds = bounds(".site-footer");
+    return {
+      device: document.documentElement.dataset.deviceClass || "unclassified",
+      layoutFlow: document.documentElement.dataset.layoutFlow || "unclassified",
+      presentation: document.querySelector(".home-page").dataset.productShowcase || "baseline",
+      activeExtensions: (document.querySelector(".home-page").dataset.centralizerActive || "").split(" ").filter(Boolean),
+      previewVisible: visible(".preview-wrap"),
+      directoryVisible: visible(".home-products"),
+      directoryColumns: grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 0,
+      cardHeights: [...(directory?.querySelectorAll(".product-tile") || [])].map(item => item.getBoundingClientRect().height),
+      directoryBounds,
+      footerBounds,
+      footerGap: directoryBounds && footerBounds ? footerBounds.top - directoryBounds.bottom : null,
+      footerLinks: [...(footer?.querySelectorAll("a") || [])].map(link => link.textContent.trim()),
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+      documentHeight: document.documentElement.scrollHeight
+    };
+  });
+}
+
+try {
+  // Desktop: the rich preview should be selected when its real dimensions fit.
+  {
+    const { page, pageErrors, assetErrors } = await openHome({ viewport: { width: 1440, height: 900 }, audit: true });
+    await waitForCentralizer(page);
+    const view = await snapshot(page);
+    assert.equal(view.device, "computer");
+    assert.equal(view.activeExtensions.includes("A1"), true, "A1 should be selected on a spacious desktop");
+    assert.equal(view.previewVisible, true);
+    assert.equal(view.directoryVisible, false);
+    assert.equal(view.documentWidth <= view.viewportWidth + 1, true, "Desktop layout must not overflow horizontally");
+    assert.deepEqual(view.footerLinks, ["Privacy Notice", "Terms of Service"]);
+    assert.equal(pageErrors.length, 0, "The desktop homepage must not emit uncaught JavaScript errors: " + pageErrors.join(" | "));
+    assert.equal(assetErrors.length, 0, "All local homepage assets must load: " + JSON.stringify(assetErrors));
+
+    const dictionaryTab = page.locator('[data-preview-tab="dictionary"]');
+    await dictionaryTab.focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.locator('[data-preview-tab="moneta"]').getAttribute("aria-selected"), "true");
+    assert.equal(await page.locator('[data-preview-panel="moneta"]').isVisible(), true);
+    await page.close();
+  }
+
+  // Normal phone: a single-column directory, no hidden preview slot, compact cards.
+  {
+    const { page, pageErrors, assetErrors } = await openHome({
+      viewport: { width: 390, height: 844 },
+      phone: true
+    });
+    await waitForCentralizer(page);
+    const view = await snapshot(page);
+    assert.equal(view.device, "handheld");
+    assert.equal(view.layoutFlow, "vertical");
+    assert.equal(view.presentation, "directory");
+    assert.equal(view.activeExtensions.includes("A2"), true);
+    assert.equal(view.activeExtensions.includes("A1"), false);
+    assert.equal(view.previewVisible, false);
+    assert.equal(view.directoryVisible, true);
+    assert.equal(view.directoryColumns, 1);
+    assert.equal(view.cardHeights.length, 4);
+    assert.ok(view.cardHeights.every(height => height < 300), "Handheld cards must not retain oversized desktop minimum heights: " + view.cardHeights.join(", "));
+    assert.ok(view.footerGap >= 0 && view.footerGap < 180, "The legal footer must follow the visible directory without a blank reserved region: " + view.footerGap);
+    assert.equal(view.documentWidth <= view.viewportWidth + 1, true, "The phone layout must not overflow horizontally");
+    assert.deepEqual(view.footerLinks, ["Privacy Notice", "Terms of Service"]);
+    assert.equal(pageErrors.length, 0, "The phone homepage must not emit uncaught JavaScript errors: " + pageErrors.join(" | "));
+    assert.equal(assetErrors.length, 0, "All local phone assets must load: " + JSON.stringify(assetErrors));
+    await page.close();
+  }
+
+  // Chrome's desktop-site mode: the physical phone must retain the same layout choice.
+  {
+    const { page, pageErrors } = await openHome({
+      viewport: { width: 980, height: 844 },
+      desktopRequestedPhone: true
+    });
+    await waitForCentralizer(page);
+    const view = await snapshot(page);
+    assert.equal(view.device, "handheld");
+    assert.equal(documentless(view.layoutFlow), "vertical");
+    assert.equal(view.presentation, "directory");
+    assert.equal(view.activeExtensions.includes("A2"), true);
+    assert.equal(view.activeExtensions.includes("A1"), false);
+    assert.equal(view.previewVisible, false);
+    assert.equal(view.directoryVisible, true);
+    assert.equal(view.directoryColumns, 1);
+    assert.ok(view.footerGap >= 0 && view.footerGap < 180, "Desktop-site mode must not retain a blank region: " + view.footerGap);
+    assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
+    assert.equal(pageErrors.length, 0, "Desktop-site phone mode must not emit uncaught JavaScript errors: " + pageErrors.join(" | "));
+    await page.close();
+  }
+
+  // If the rich extension stylesheet is unavailable, the compact directory takes over.
+  {
+    const { page, pageErrors } = await openHome({
+      viewport: { width: 1440, height: 900 },
+      blockedAsset: /home-experience\.css/
+    });
+    await waitForCentralizer(page);
+    const view = await snapshot(page);
+    assert.equal(view.activeExtensions.includes("A1"), false);
+    assert.equal(view.activeExtensions.includes("A2"), true);
+    assert.equal(view.previewVisible, false);
+    assert.equal(view.directoryVisible, true);
+    assert.equal(view.cardHeights.length, 4);
+    assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
+    assert.equal(pageErrors.length, 0, "A failed optional presentation must not break the page: " + pageErrors.join(" | "));
+    await page.close();
+  }
+
+  // A failed directory stylesheet must not remove its content; an explicit retry can recover.
+  {
+    let failedOnce = false;
+    const { page, pageErrors } = await openHome({
+      viewport: { width: 390, height: 844 },
+      phone: true,
+      audit: true,
+      blockedAsset: /home-directory\.css/
+    });
+    await waitForCentralizer(page);
+    await page.waitForFunction(() =>
+      window.__SOUTHSTABR_CENTRALIZER__?.getState().failedStylesheets.some(path => path.includes("home-directory.css"))
+    , null, { timeout: 8000 });
+    const view = await snapshot(page);
+    assert.equal(view.directoryVisible, true, "Essential markup must remain visible when the directory CSS fails");
+    assert.equal(view.cardHeights.length, 4);
+    assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
+    const retries = await page.evaluate(() => window.__SOUTHSTABR_CENTRALIZER__.retryFailedStylesheets());
+    assert.equal(retries, 1);
+    // The test's first failed request is now unblocked by removing the route.
+    await page.unroute(/home-directory\.css/);
+    await page.evaluate(() => window.__SOUTHSTABR_CENTRALIZER__.schedule());
+    await page.waitForFunction(() => {
+      const state = window.__SOUTHSTABR_CENTRALIZER__?.getState();
+      return state && state.failedStylesheets.length === 0 &&
+        Object.values(state.stylesheets).some(item => item.state === "loaded");
+    }, null, { timeout: 10000 });
+    assert.equal((await snapshot(page)).directoryVisible, true);
+    assert.equal(pageErrors.length, 0, "A failed and recovered stylesheet must not break the page: " + pageErrors.join(" | "));
+    await page.close();
+  }
+
+  // If the page-level Centralizer module is missing, the static Essential page still works.
+  {
+    const { page, pageErrors } = await openHome({
+      viewport: { width: 390, height: 844 },
+      phone: true,
+      blockedAsset: /home-experience\.js/
+    });
+    const view = await snapshot(page);
+    assert.equal(view.previewVisible, false);
+    assert.equal(view.directoryVisible, true);
+    assert.equal(view.cardHeights.length, 4);
+    assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
+    assert.deepEqual(view.footerLinks, ["Privacy Notice", "Terms of Service"]);
+    assert.equal(pageErrors.length, 0);
+    await page.close();
+  }
+
+  console.log("Homepage visual smoke tests passed: desktop preview, handheld parity, desktop-site mode, CSS failure fallback, stylesheet retry, and module-independent Essential content.");
+} finally {
+  await browser.close();
+  await new Promise(resolveClose => server.close(resolveClose));
+}
+
+function documentless(value) {
+  return value;
+}
