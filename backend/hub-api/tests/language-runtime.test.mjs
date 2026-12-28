@@ -4,7 +4,8 @@ import {
   normaliseLanguage,
   resolveLanguageFromSignals,
   resolveInitialLanguage,
-  isLanguageSwitcherRoute
+  isLanguageSwitcherRoute,
+  clearAccountMirrors
 } from "../../../assets/js/shared/language-runtime.js";
 
 test("SOUTHSTAR exposes only its three supported interface locales", () => {
@@ -67,4 +68,35 @@ test("the language switcher is restricted to the four intended SOUTHSTABR pages"
   for (const route of ["/renewal/", "/privacy/", "/terms/", "/moneta/", "/dictionary/"]) {
     assert.equal(isLanguageSwitcherRoute(route), false, route);
   }
+});
+
+
+test("sign-out cleanup removes only account preference mirrors and preserves product data", () => {
+  const values = new Map([
+    ["southstar.language.preference.v1", "en-CA"],
+    ["spantial.interface-language.v1", "en-CA"],
+    ["southstar.theme.preference.v1", "dark"],
+    ["southstar.theme.preference.source.v1", "account"],
+    ["southstar.theme.preference.reconciliation.v1", "{}"],
+    ["personal-dictionary.library.v2", "{\"entries\":[]}"],
+    ["moneta.profile-index.v2", "{\"profiles\":[]}"]
+  ]);
+  const storage = { removeItem: key => values.delete(key) };
+
+  assert.equal(clearAccountMirrors(storage), true);
+  for (const key of [
+    "southstar.language.preference.v1",
+    "spantial.interface-language.v1",
+    "southstar.theme.preference.v1",
+    "southstar.theme.preference.source.v1",
+    "southstar.theme.preference.reconciliation.v1"
+  ]) assert.equal(values.has(key), false, key);
+
+  assert.equal(values.has("personal-dictionary.library.v2"), true);
+  assert.equal(values.has("moneta.profile-index.v2"), true);
+});
+
+test("sign-out preference cleanup safely handles unavailable storage", () => {
+  assert.equal(clearAccountMirrors(null), false);
+  assert.equal(clearAccountMirrors({}), false);
 });
