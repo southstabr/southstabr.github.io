@@ -47,12 +47,17 @@ on:
 
   workflow_dispatch:
 
+concurrency:
+  group: bundle-hub-api-main
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
 jobs:
   bundle:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Check out main
         uses: actions/checkout@v4
