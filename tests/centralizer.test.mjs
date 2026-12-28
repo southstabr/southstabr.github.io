@@ -331,6 +331,12 @@ test("handheld preview captions retain an 11px minimum after sample styles load"
   assert.ok(css.includes("font-size:max(11px,.82em)"));
   assert.ok(css.includes('html[data-device-class="handheld"] .home-page .product-grid'));
   assert.ok(css.includes("grid-template-columns:minmax(0,1fr)"));
+  const directory = await readFile(
+    new URL("../assets/css/extensions/home-showcase-composition.css", import.meta.url),
+    "utf8"
+  );
+  assert.ok(directory.includes('html[data-device-class="handheld"] .home-page[data-product-showcase="directory"]'));
+  assert.ok(directory.includes("grid-template-columns:minmax(0,1fr)"));
 });
 
 test("the preview header overrides both compact and physical-handheld styles at 360px and below", async () => {

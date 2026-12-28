@@ -8,3 +8,12 @@
 @media(max-width:1080px){.home-page[data-product-showcase="directory"] .home-hero>.home-products{grid-column:1;grid-row:auto;align-self:stretch}}
 @media(max-width:700px){.home-page[data-product-showcase="directory"] .home-hero>.home-products .product-grid{grid-template-columns:minmax(0,1fr)}.home-page[data-product-showcase="directory"] .home-hero>.home-products .product-tile{min-height:0;padding:17px}}
 
+
+
+/* The directory's high-specificity card grid must still stack on physical phones. */
+html[data-device-class="handheld"] .home-page[data-product-showcase="directory"] .home-hero>.home-products .product-grid {
+  grid-template-columns:minmax(0,1fr);
+}
+html[data-device-class="handheld"] .home-page[data-product-showcase="directory"] .home-hero>.home-products .product-tile {
+  min-height:0;
+}
