@@ -1,111 +1,263 @@
 /**
  * CENTRALIZER EVALUATOR
- * Pure selection logic. It has no DOM, browser or network dependencies.
+ * Pure global-composition search. Every group may choose one option or none.
  */
-import { finite, scoreExtension, toList } from "./rules.mjs";
+import { finite, explainExtension, toList } from "./rules.mjs";
+
+const MAX_COMBINATIONS = 8192;
 
 function dependenciesSatisfied(extension, selected) {
   const required = toList(extension.requires);
   const requiredAny = toList(extension.requiresAny);
-  if (!required.every(id => selected.has(id))) return false;
-  return requiredAny.length === 0 || requiredAny.some(id => selected.has(id));
+  return required.every(id => selected.has(id)) &&
+    (requiredAny.length === 0 || requiredAny.some(id => selected.has(id)));
 }
 
-function compatibleWithSelection(extension, selected, definitions) {
-  const declared = Array.isArray(extension.compatibleWith)
-    ? new Set(extension.compatibleWith)
-    : null;
-
-  for (const selectedId of selected) {
-    const other = definitions.get(selectedId);
-    if (!other) continue;
-    if (toList(extension.conflictsWith).includes(selectedId)) return false;
-    if (toList(other.conflictsWith).includes(extension.id)) return false;
-    if (toList(extension.replaces).includes(selectedId)) return false;
-    if (toList(other.replaces).includes(extension.id)) return false;
-    if (declared && !declared.has(selectedId)) return false;
-    if (Array.isArray(other.compatibleWith) && !other.compatibleWith.includes(extension.id)) return false;
-  }
+function compatiblePair(left, right) {
+  if (toList(left.conflictsWith).includes(right.id)) return false;
+  if (toList(right.conflictsWith).includes(left.id)) return false;
+  if (toList(left.replaces).includes(right.id)) return false;
+  if (toList(right.replaces).includes(left.id)) return false;
+  if (Array.isArray(left.compatibleWith) && !left.compatibleWith.includes(right.id)) return false;
+  if (Array.isArray(right.compatibleWith) && !right.compatibleWith.includes(left.id)) return false;
   return true;
 }
 
-/**
- * Dependencies should point to groups with equal or higher group priority.
- * A switch margin preserves a valid current choice near layout boundaries.
- */
-export function selectExtensions(groups, extensions, context, previousSelections = {}, disabled = new Set()) {
-  const definitions = new Map(extensions.map(extension => [extension.id, extension]));
-  const selected = new Set();
-  const groupSelections = {};
-  const diagnostics = {};
-  const groupList = [...groups].sort((a, b) => finite(b.priority) - finite(a.priority));
+function combinationsForGroup(group, candidates) {
+  const options = [[]];
+  const limit = group.exclusive !== false
+    ? 1
+    : Math.max(1, Math.floor(finite(group.maxActive, candidates.length || 1)));
 
-  for (const group of groupList) {
-    const candidates = extensions
-      .filter(extension =>
-        extension.group === group.id &&
-        extension.enabled !== false &&
-        !disabled.has(extension.id)
-      )
-      .map(extension => ({ extension, score: scoreExtension(extension, context) }))
-      .filter(item => Number.isFinite(item.score))
-      .filter(item => dependenciesSatisfied(item.extension, selected))
-      .filter(item => compatibleWithSelection(item.extension, selected, definitions))
-      .sort((a, b) =>
-        b.score - a.score ||
-        finite(b.extension.priority) - finite(a.extension.priority)
-      );
-
-    diagnostics[group.id] = candidates.map(item => ({
-      id: item.extension.id,
-      score: item.score,
-      informationValue: item.extension.informationValue,
-      legibility: item.extension.legibility
-    }));
-
-    const chosen = [];
-    const previousValue = previousSelections[group.id];
-    const previousId = Array.isArray(previousValue) ? previousValue[0] : previousValue;
-    const previousCandidate = candidates.find(item => item.extension.id === previousId);
-
-    if (group.exclusive !== false) {
-      let winner = candidates[0] || null;
-      const margin = Math.max(0, finite(group.switchMargin, 4));
-      if (
-        previousCandidate &&
-        winner &&
-        winner.extension.id !== previousCandidate.extension.id &&
-        previousCandidate.score >= winner.score - margin
-      ) {
-        winner = previousCandidate;
-      }
-      if (winner) chosen.push(winner.extension);
-    } else {
-      const maxActive = Math.max(1, Math.floor(finite(group.maxActive, candidates.length || 1)));
-      for (const item of candidates) {
-        if (chosen.length >= maxActive) break;
-        const alreadySelected = new Set([
-          ...selected,
-          ...chosen.map(extension => extension.id)
-        ]);
-        if (compatibleWithSelection(item.extension, alreadySelected, definitions)) {
-          chosen.push(item.extension);
-        }
+  function visit(start, chosen) {
+    if (chosen.length) options.push([...chosen]);
+    if (chosen.length >= limit) return;
+    for (let index = start; index < candidates.length; index++) {
+      const candidate = candidates[index];
+      if (chosen.every(other => compatiblePair(candidate.extension, other.extension))) {
+        chosen.push(candidate);
+        visit(index + 1, chosen);
+        chosen.pop();
       }
     }
+  }
+  visit(0, []);
+  return options;
+}
 
-    if (!chosen.length && group.fallbackId) {
-      const fallback = definitions.get(group.fallbackId);
-      if (fallback?.essentialFallback === true) chosen.push(fallback);
-    }
+function compositionCost(selected, definitions, context) {
+  const selectedIds = new Set(selected.map(item => item.extension.id));
+  const regions = new Map();
+  let totalArea = 0;
+  let totalLegibility = 0;
 
-    groupSelections[group.id] = chosen.map(extension => extension.id);
-    chosen.forEach(extension => selected.add(extension.id));
+  for (const item of selected) {
+    const extension = item.extension;
+    const parent = extension.cost?.parent;
+    if (parent && selectedIds.has(parent)) continue;
+    const cost = item.explanation.cost;
+    const current = regions.get(cost.region) || { area: 0, availableArea: cost.availableArea };
+    current.area += cost.area;
+    current.availableArea = Math.max(current.availableArea, cost.availableArea);
+    regions.set(cost.region, current);
+    totalArea += cost.area;
+    totalLegibility += item.explanation.metrics.legibility;
+  }
+
+  let penalty = 0;
+  const regionDiagnostics = {};
+  for (const [name, region] of regions) {
+    const ratio = region.area / Math.max(1, region.availableArea);
+    const excess = Math.max(0, ratio - 1);
+    const regionPenalty = Math.min(24, excess * 12);
+    penalty += regionPenalty;
+    regionDiagnostics[name] = {
+      estimatedArea: Math.round(region.area),
+      availableArea: Math.round(region.availableArea),
+      loadRatio: Number(ratio.toFixed(3)),
+      penalty: Number(regionPenalty.toFixed(2))
+    };
   }
 
   return {
-    activeIds: [...selected],
-    groupSelections,
-    diagnostics
+    penalty,
+    totalArea,
+    averageLegibility: selected.length ? totalLegibility / selected.length : 100,
+    regions: regionDiagnostics
   };
+}
+
+function canonicalIds(selected) {
+  return selected.map(item => item.extension.id).sort();
+}
+
+function sameIds(left, right) {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
+/**
+ * Enumerates complete cross-group combinations. A group can intentionally be
+ * empty; dependencies, conflicts, regional load and exclusivity are checked
+ * against the whole proposed composition before it can win.
+ */
+export function selectExtensions(groups, extensions, context = {}, previousSelections = {}, disabled = new Set()) {
+  const definitions = new Map(extensions.map(extension => [extension.id, extension]));
+  const groupList = [...groups].sort((a, b) =>
+    finite(b.priority) - finite(a.priority) || String(a.id).localeCompare(String(b.id))
+  );
+  const candidateRecords = new Map();
+  const optionsByGroup = new Map();
+
+  for (const group of groupList) {
+    const records = extensions
+      .filter(extension => extension.group === group.id)
+      .map(extension => {
+        let explanation;
+        if (extension.enabled === false || disabled.has(extension.id)) {
+          explanation = {
+            id: extension.id, feasible: false, score: Number.NEGATIVE_INFINITY,
+            reasons: [disabled.has(extension.id) ? "disabled-by-runtime" : "disabled-by-catalogue"],
+            metrics: {}, cost: {}
+          };
+        } else {
+          explanation = explainExtension(extension, context, group.weights);
+        }
+        const belowThreshold = explanation.feasible && explanation.score < finite(group.minScore, 42);
+        return {
+          extension,
+          explanation,
+          score: explanation.score,
+          eligible: explanation.feasible && !belowThreshold,
+          reason: !explanation.feasible
+            ? explanation.reasons.join(", ")
+            : belowThreshold
+              ? "below-group-quality-threshold"
+              : "eligible"
+        };
+      });
+    candidateRecords.set(group.id, records);
+    optionsByGroup.set(group.id, combinationsForGroup(
+      group,
+      records.filter(record => record.eligible)
+    ));
+  }
+
+  const validCombinations = [];
+  let combinationsEvaluated = 0;
+  const chosenByGroup = new Map();
+
+  function inspectCombination() {
+    combinationsEvaluated++;
+    const selected = [...chosenByGroup.values()].flat();
+    const selectedIds = new Set(selected.map(item => item.extension.id));
+
+    for (const item of selected) {
+      if (!dependenciesSatisfied(item.extension, selectedIds)) return;
+    }
+    for (let index = 0; index < selected.length; index++) {
+      for (let other = index + 1; other < selected.length; other++) {
+        if (!compatiblePair(selected[index].extension, selected[other].extension)) return;
+      }
+    }
+
+    const cost = compositionCost(selected, definitions, context);
+    let rawScore = 0;
+    for (const item of selected) {
+      const group = groupList.find(entry => entry.id === item.extension.group);
+      const groupFactor = 0.85 + Math.min(100, Math.max(0, finite(group?.priority))) / 100 * 0.15;
+      rawScore += item.score * groupFactor;
+    }
+    const score = rawScore - cost.penalty;
+    validCombinations.push({
+      selected,
+      ids: canonicalIds(selected),
+      score,
+      rawScore,
+      cost
+    });
+  }
+
+  function walk(index) {
+    if (combinationsEvaluated >= MAX_COMBINATIONS) return;
+    if (index >= groupList.length) {
+      inspectCombination();
+      return;
+    }
+    const group = groupList[index];
+    const options = optionsByGroup.get(group.id) || [[]];
+    for (const option of options) {
+      chosenByGroup.set(group.id, option);
+      walk(index + 1);
+      if (combinationsEvaluated >= MAX_COMBINATIONS) break;
+    }
+    chosenByGroup.delete(group.id);
+  }
+  walk(0);
+
+  validCombinations.sort((left, right) => {
+    const delta = right.score - left.score;
+    if (Math.abs(delta) > 0.25) return delta;
+    if (Math.abs(left.cost.totalArea - right.cost.totalArea) > 1) {
+      return left.cost.totalArea - right.cost.totalArea;
+    }
+    if (Math.abs(left.cost.averageLegibility - right.cost.averageLegibility) > 0.01) {
+      return right.cost.averageLegibility - left.cost.averageLegibility;
+    }
+    return left.ids.join("|").localeCompare(right.ids.join("|"));
+  });
+
+  let winner = validCombinations[0] || {
+    selected: [], ids: [], score: 0, rawScore: 0,
+    cost: { penalty: 0, totalArea: 0, averageLegibility: 100, regions: {} }
+  };
+
+  const previousIds = [];
+  for (const value of Object.values(previousSelections || {})) {
+    previousIds.push(...(Array.isArray(value) ? value : value ? [value] : []));
+  }
+  previousIds.sort();
+  const previousCombination = validCombinations.find(item => sameIds(item.ids, previousIds));
+  if (previousCombination && previousCombination !== winner) {
+    const margin = Math.max(0, ...groupList.map(group => finite(group.switchMargin, 5)));
+    if (previousCombination.score >= winner.score - margin) winner = previousCombination;
+  }
+
+  const activeIds = winner.ids;
+  const activeSet = new Set(activeIds);
+  const groupSelections = {};
+  const diagnostics = {};
+
+  for (const group of groupList) {
+    const records = candidateRecords.get(group.id) || [];
+    const chosen = records.filter(record => activeSet.has(record.extension.id));
+    groupSelections[group.id] = chosen.map(record => record.extension.id);
+    diagnostics[group.id] = {
+      selected: groupSelections[group.id],
+      reason: chosen.length
+        ? "selected-in-highest-scoring-compatible-composition"
+        : records.length
+          ? "no-candidate-survived-viability-dependencies-and-composition"
+          : "group-has-no-registered-extensions",
+      candidates: records.map(record => ({
+        id: record.extension.id,
+        eligible: record.eligible,
+        reason: record.reason,
+        score: Number.isFinite(record.score) ? Number(record.score.toFixed(2)) : null,
+        metrics: record.explanation.metrics,
+        cost: record.explanation.cost
+      }))
+    };
+  }
+
+  diagnostics.composition = {
+    selectedCombination: activeIds,
+    score: Number(winner.score.toFixed(2)),
+    rawScore: Number(winner.rawScore.toFixed(2)),
+    costPenalty: Number(winner.cost.penalty.toFixed(2)),
+    regions: winner.cost.regions,
+    combinationsEvaluated,
+    searchLimitReached: combinationsEvaluated >= MAX_COMBINATIONS
+  };
+
+  return { activeIds, groupSelections, diagnostics };
 }
