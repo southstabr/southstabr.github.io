@@ -1,4 +1,4 @@
-import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v15";
+import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v16";
 import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-viewport-parity-v21";
 
 const page = document.querySelector(".home-page");
