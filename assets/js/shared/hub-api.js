@@ -9,6 +9,21 @@ export class HubRequestError extends Error {
   }
 }
 
+function publishSessionChange() {
+  const event={type:"session-changed",timestamp:Date.now()};
+  try {
+    localStorage.setItem("southstar.auth-event.v1",String(event.timestamp)+":"+Math.random());
+  } catch {}
+  try {
+    if(typeof BroadcastChannel==="function") {
+      const channel=new BroadcastChannel("southstar-auth");
+      channel.postMessage(event);
+      channel.close();
+    }
+  } catch {}
+  try { window.dispatchEvent(new CustomEvent("southstar:auth-change",{detail:event})); } catch {}
+}
+
 export async function hubRequest(path,options={}) {
   const headers=new Headers(options.headers||{});
   if(options.body!==undefined)headers.set("Content-Type","application/json");
@@ -29,6 +44,9 @@ export async function hubRequest(path,options={}) {
     throw new HubRequestError(data.message||"The request could not be completed.",{
       code:data.error||"request_failed",status:response.status
     });
+  }
+  if(options.method?.toUpperCase()==="POST"&&(path==="/auth/login"||path==="/auth/logout")) {
+    publishSessionChange();
   }
   return data;
 }
