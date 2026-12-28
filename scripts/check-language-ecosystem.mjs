@@ -48,7 +48,7 @@ async function listFiles(directory) {
   return result;
 }
 const dictionaryFiles = (await listFiles("dictionary/src"))
-  .filter(file => /\\src\\(?:app|bootstrap)\\/.test(file))
+  .filter(file => file.includes("/src/app/") || file.includes("/src/bootstrap/"))
   .filter(file => !/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file));
 const dictionaryUiStrings = new Set();
 
