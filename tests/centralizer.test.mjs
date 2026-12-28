@@ -372,3 +372,23 @@ test("the homepage experience imports the separated Centralizer engine", async (
   assert.ok(js.includes('active.has("C1")'));
 });
 
+
+
+test("Essential footer centres both legal links when the optional copyright is absent", async () => {
+  const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
+  const extension = await readFile(new URL("../assets/css/extensions/home-content-theme.css", import.meta.url), "utf8");
+  const engine = await readFile(new URL("../assets/js/centralizer/centralizer.mjs", import.meta.url), "utf8");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(essential.includes('.site-footer[data-copyright-state="hidden"] .footer-links'));
+  assert.ok(essential.includes("justify-content:center"));
+  assert.ok(engine.includes('footer.dataset.copyrightState = active.has("B1") ? "visible" : "hidden"'));
+  assert.ok(html.includes('class="site-footer" data-copyright-state="hidden"'));
+  assert.ok(!extension.includes(".site-footer"));
+});
+
+test("the four product directory entries remain Essential content", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const tiles = [...html.matchAll(/<article class="product-tile[^"]*"[^>]*data-content-priority="essential"/g)];
+  assert.equal(tiles.length, 4);
+  for (const product of ["Dictionary", "Finance", "Learning", "Games"]) assert.ok(html.includes(product));
+});
