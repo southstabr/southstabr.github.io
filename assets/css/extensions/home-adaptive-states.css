@@ -126,7 +126,7 @@ html[data-device-class="handheld"] .home-page .product-grid {
   gap:1px !important;
 }
 html[data-device-class="handheld"] .home-page .product-tile {
-  min-height:220px !important;
+  min-height:0 !important;
   padding:20px !important;
 }
 html[data-device-class="handheld"] .home-page .product-tile h3 {
