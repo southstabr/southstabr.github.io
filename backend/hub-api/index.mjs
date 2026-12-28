@@ -804,11 +804,28 @@ async function registerFamilyInvitation(req, origin) {
     { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) });
 }
 
+let publicPlansCache = null;
+let publicPlansCacheAt = 0;
+let publicPlansPromise = null;
+const PUBLIC_PLANS_CACHE_TTL_MS = 60_000;
 async function plans(origin) {
-  const result = await pool.query(
-    "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE AND p.code IN ('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly') ORDER BY p.sort_order,p.billing_interval"
-  );
-  return json({ plans: result.rows }, 200, origin);
+  const now=Date.now();
+  if(publicPlansCache&&now-publicPlansCacheAt<PUBLIC_PLANS_CACHE_TTL_MS){
+    return json({plans:publicPlansCache},200,origin);
+  }
+  if(!publicPlansPromise){
+    publicPlansPromise=pool.query(
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE AND p.code IN ('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly') ORDER BY p.sort_order,p.billing_interval"
+    ).then(result=>result.rows);
+  }
+  try{
+    const rows=await publicPlansPromise;
+    publicPlansCache=rows;
+    publicPlansCacheAt=Date.now();
+    return json({plans:rows},200,origin);
+  }finally{
+    publicPlansPromise=null;
+  }
 }
 const createCheckout = createRegistrationHandler({
   pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
