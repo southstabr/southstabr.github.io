@@ -16,6 +16,14 @@ const PLAN_ART = Object.freeze({
   "family-premium-monthly": "/assets/plans/family-essential.svg",
   "family-advanced-monthly": "/assets/plans/family-advanced.svg",
 });
+const PLAN_PRICES = Object.freeze({
+  "essential-monthly": 1500,
+  "plus-monthly": 2500,
+  "premium-monthly": 4000,
+  "family-premium-monthly": 5500,
+  "family-advanced-monthly": 7000,
+});
+const PUBLIC_PLAN_CODES = Object.freeze(Object.keys(PLAN_ART));
 
 const SPACE_POINTS = Object.freeze([
   [7,18,1.6,.42],[15,72,1.2,.48],[21,36,2.2,.34],[29,84,1.1,.45],
@@ -365,7 +373,7 @@ export async function loadPlans() {
   try {
     const result = await hubRequest("/plans");
     loadedPlans = (Array.isArray(result.plans) ? result.plans : [])
-      .filter(plan => plan.is_active && plan.billing_interval === "monthly")
+      .filter(plan => plan.is_active === true && plan.billing_interval === "monthly")
       .sort((a,b) => Number(a.price_cents) - Number(b.price_cents));
     if (loadedPlans.length !== 5) {
       throw new Error("The membership catalogue is incomplete. Please try again later.");
@@ -379,17 +387,17 @@ export async function loadPlans() {
     const uniqueIds = new Set(loadedPlans.map(plan => plan.id));
     const uniqueCodes = new Set(loadedPlans.map(plan => plan.code));
     if (uniqueIds.size !== 5 || uniqueCodes.size !== 5 ||
-        loadedPlans.some(plan => typeof plan.id !== "string" || !plan.id || !PLAN_ART[plan.code] || typeof plan.is_purchasable !== "boolean")) {
+        PUBLIC_PLAN_CODES.some(code => !uniqueCodes.has(code)) ||
+        loadedPlans.some(plan => typeof plan.id !== "string" || !plan.id || !PLAN_ART[plan.code] ||
+          typeof plan.is_purchasable !== "boolean" || plan.currency !== "BRL" ||
+          Number(plan.price_cents) !== PLAN_PRICES[plan.code])) {
       throw new Error("The membership catalogue contains an invalid plan record. Please try again later.");
     }
 
-    selectedIndex = 0;
-    const firstPlan = loadedPlans[0];
-    selectedPlan = firstPlan;
-    selectedPlanId = firstPlan.id;
-    elements.planInput.value = firstPlan.id;
-    elements.planGrid.replaceChildren(createPlanCard(firstPlan,0));
-    renderPreview(firstPlan);
+    selectedIndex = loadedPlans.findIndex(plan => plan.code === "essential-monthly");
+    if (selectedIndex < 0) throw new Error("Essential is not available in the current membership catalogue.");
+    setSelectedPlan(essential, selectedIndex);
+    elements.planGrid.replaceChildren(createPlanCard(essential, selectedIndex));
     elements.fields.disabled = false;
     updateNavigationState();
     setFormMessage("");
