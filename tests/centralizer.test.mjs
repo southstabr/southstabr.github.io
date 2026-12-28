@@ -26,6 +26,20 @@ test("compact portrait space selects the interactive preview", () => {
   assert.equal(result.activeIds.includes("directory"), false);
 });
 
+test("the compact showcase remains viable at the requested phone widths", () => {
+  for (const viewportWidth of [320, 360, 375, 390, 430]) {
+    const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: viewportWidth - 32, height: 740 });
+    assert.deepEqual(result.groupSelections["product-showcase"], ["preview"], `Phone width ${viewportWidth}px should select the preview`);
+  }
+});
+
+test("tablet and desktop widths compare available height rather than assuming a device class", () => {
+  const tablet = selectExtensions(showcaseGroups, showcaseExtensions, { width: 736, height: 740 });
+  const desktop = selectExtensions(showcaseGroups, showcaseExtensions, { width: 1200, height: 680 });
+  assert.deepEqual(tablet.groupSelections["product-showcase"], ["preview"]);
+  assert.deepEqual(desktop.groupSelections["product-showcase"], ["preview"]);
+});
+
 test("wide but short space selects the cards presentation", () => {
   const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 960, height: 326 });
   assert.deepEqual(result.groupSelections["product-showcase"], ["directory"]);
@@ -80,6 +94,12 @@ test("hysteresis preserves the current option when scores are close", () => {
 test("a group uses its essential fallback when no alternative fits", () => {
   const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 200, height: 180 });
   assert.deepEqual(result.groupSelections["product-showcase"], ["directory"]);
+});
+
+test("a failed rich extension is excluded while its essential alternative remains available", () => {
+  const result = selectExtensions(showcaseGroups, showcaseExtensions, { width: 358, height: 740 }, {}, new Set(["preview"]));
+  assert.deepEqual(result.groupSelections["product-showcase"], ["directory"]);
+  assert.equal(result.activeIds.includes("preview"), false);
 });
 
 test("space cost includes surrounding spacing and minimum dimensions are enforced", () => {

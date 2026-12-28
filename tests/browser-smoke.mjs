@@ -189,6 +189,19 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
 async function waitForLanguage(page) {
   await page.waitForFunction(() => Boolean(window.SouthstarLanguage?.ready));
   await page.evaluate(() => window.SouthstarLanguage.ready);
+  await page.waitForFunction(() => {
+    const home = document.querySelector(".home-page");
+    return !home || home.dataset.centralizerReady === "true";
+  });
+}
+
+async function resizeAndWaitForHome(page, viewport) {
+  const before = Number(await page.locator(".home-page").getAttribute("data-centralizer-revision") || 0);
+  await page.setViewportSize(viewport);
+  await page.waitForFunction(previous => {
+    const home = document.querySelector(".home-page");
+    return home && Number(home.dataset.centralizerRevision || 0) > previous && home.dataset.centralizerState === "ready";
+  }, before);
 }
 
 try {
@@ -220,7 +233,7 @@ try {
     assert.equal(await page.locator(".product-grid").evaluate(element=>getComputedStyle(element).gap),"1px","The product tiles read as one connected surface");
     assert.equal(await page.locator(".preview-tab").count(), 4, "The landing page exposes four explorable product previews");
     assert.notEqual(await page.locator("body").evaluate(element=>getComputedStyle(element).overflowY),"clip","The page body must remain vertically scrollable");
-    await page.locator("[data-scroll-to=product-directory]").first().click();
+    await page.locator("[data-scroll-to=product-showcase]").first().click();
     await page.waitForFunction(() => window.scrollY > 0, {timeout:3000});
     assert.equal(new URL(page.url()).hash, "", "Product navigation scrolls without creating a fragment route");
     await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
@@ -228,8 +241,8 @@ try {
     assert.equal(await page.locator(".home-hero").isVisible(), true, "Visitors can return to the top after exploring products");
 
     // The homepage should use the available width at phone, tablet and desktop sizes.
-    for (const width of [360, 691, 980, 1280, 1920]) {
-      await page.setViewportSize({width,height:900});
+    for (const width of [320, 360, 375, 390, 430, 768, 1024, 1280]) {
+      await resizeAndWaitForHome(page,{width,height:900});
       const dimensions = await page.evaluate(() => {
         const rect = selector => {
           const element = document.querySelector(selector);
@@ -241,7 +254,10 @@ try {
           documentWidth:document.documentElement.scrollWidth,
           hero:rect(".home-hero"),
           products:rect(".home-products"),
-          preview:rect(".preview-window")
+          preview:rect(".preview-window"),
+          presentation:document.querySelector(".home-page").dataset.productShowcase,
+          previewVisible:!document.querySelector(".preview-wrap").hidden,
+          productsVisible:!document.querySelector(".home-products").hidden
         };
       });
       if (dimensions.documentWidth > dimensions.viewport + 1) {
@@ -273,8 +289,14 @@ try {
       assert.equal(dimensions.hero.left >= -1 && dimensions.hero.right <= dimensions.viewport + 1, true, `Hero stays inside the viewport at ${width}px`);
       assert.equal(dimensions.products.left >= -1 && dimensions.products.right <= dimensions.viewport + 1, true, `Product directory stays inside the viewport at ${width}px`);
       assert.equal(dimensions.hero.width / dimensions.viewport >= .8, true, `Hero uses the available width at ${width}px`);
-      assert.equal(dimensions.products.width / dimensions.viewport >= .8, true, `Product directory uses the available width at ${width}px`);
-      assert.equal(dimensions.preview.width <= dimensions.hero.width + 1, true, `Preview stays inside the hero at ${width}px`);
+      assert.equal(dimensions.previewVisible !== dimensions.productsVisible, true, `Only one product showcase is visible at ${width}px`);
+      assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
+      assert.equal(dimensions.productsVisible, dimensions.presentation === "directory", `The product cards match the selected showcase at ${width}px`);
+      if (dimensions.presentation === "directory") {
+        assert.equal(dimensions.products.width / dimensions.viewport >= .8, true, `The selected directory uses the available width at ${width}px`);
+      } else {
+        assert.equal(dimensions.preview.width <= dimensions.hero.width + 1, true, `Preview stays inside the hero at ${width}px`);
+      }
       const columns = await page.locator(".home-hero").evaluate(element => getComputedStyle(element).gridTemplateColumns);
       if (width <= 1080) {
         assert.equal(columns.trim().split(/\s+/).length, 1, `Preview stacks below the introduction at ${width}px`);
@@ -282,7 +304,20 @@ try {
         assert.equal(columns.trim().split(/\s+/).length, 2, `Hero uses two columns on wide screens at ${width}px`);
       }
     }
-    await page.setViewportSize({width:1280,height:900});
+    // A wide but short viewport should prefer the cards alternative, not a device-class rule.
+    await resizeAndWaitForHome(page,{width:1024,height:430});
+    await page.waitForFunction(() => document.querySelector(".home-page")?.dataset.productShowcase === "directory");
+    const shortWideShowcase = await page.evaluate(() => ({
+      previewHidden:document.querySelector(".preview-wrap").hidden,
+      productsHidden:document.querySelector(".home-products").hidden,
+      documentWidth:document.documentElement.scrollWidth,
+      viewportWidth:document.documentElement.clientWidth
+    }));
+    assert.equal(shortWideShowcase.previewHidden,true);
+    assert.equal(shortWideShowcase.productsHidden,false);
+    assert.equal(shortWideShowcase.documentWidth<=shortWideShowcase.viewportWidth+1,true,"The cards alternative fits a wide, short viewport without horizontal overflow");
+    await resizeAndWaitForHome(page,{width:1280,height:900});
+    await page.waitForFunction(() => document.querySelector(".home-page")?.dataset.productShowcase === "preview");
 
     // A pinch-zoom scale change must not recalculate the adaptive layout profile.
     const pinchResult = await page.evaluate(() => {

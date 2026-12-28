@@ -30,17 +30,6 @@ export function registerHomePresentation(centralizer) {
     replaces: ["product-preview"]
   });
 
-  centralizer.registerGroup("directory-details", { exclusive: false, maxActive: 1, priority: 70 });
-  centralizer.registerExtension({
-    id: "directory-secondary-products",
-    group: "directory-details",
-    target: ".product-tile[data-content-priority='secondary']",
-    priority: 28,
-    min: { width: 760, height: 300 },
-    cost: { width: 420, height: 230, spacing: { inline: 24, block: 18 } },
-    requires: ["product-directory"]
-  });
-
   centralizer.registerGroup("preview-content", { exclusive: false, maxActive: 1, priority: 60 });
   centralizer.registerExtension({
     id: "preview-secondary-tabs",

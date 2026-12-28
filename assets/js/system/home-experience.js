@@ -8,8 +8,11 @@ if (page) {
 
   page.querySelectorAll("[data-scroll-to]").forEach(control => {
     control.addEventListener("click", () => {
-      const target = document.getElementById(control.dataset.scrollTo);
-      if (!target) return;
+      const requestedId = control.dataset.scrollTo;
+      const target = requestedId === "product-showcase"
+        ? page.querySelector(page.dataset.productShowcase === "preview" ? ".preview-wrap" : ".home-products")
+        : document.getElementById(requestedId);
+      if (!target || target.hidden) return;
       target.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
     });
   });

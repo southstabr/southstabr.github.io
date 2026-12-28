@@ -280,8 +280,6 @@
 }
 @media(max-width:560px){
   .home-page .home-hero{width:calc(100% - 32px)}
-  .home-page .home-products,
-  .home-page .home-signals,
 }
 
 
@@ -414,9 +412,6 @@
     transition: none;
   }
 }
-
-.home-page .home-products,
-
 
 /* With the section headings gone, bring the directory closer to the hero. */
 .home-page .home-products {

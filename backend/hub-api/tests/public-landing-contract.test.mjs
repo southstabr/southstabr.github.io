@@ -1,18 +1,19 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-
-const page = await readFile(new URL("../../../index.html", import.meta.url), "utf8");
-const script = await readFile(new URL("../../../assets/js/main.js", import.meta.url), "utf8");
-
-test("the public landing page presents SOUTHSTABR and keeps account access prominent", () => {
+test("the public landing page keeps one exclusive product showcase and essential account access", () => {
   assert.ok(page.includes('class="home-page"'));
-  assert.ok(page.includes('class="hero-layout"'));
-  assert.ok(page.includes("<h1 id=\"hero-title\">Independent software.<br><span>Built for specific work.</span></h1>"));
+  assert.ok(page.includes('id="product-showcase"'));
+  assert.ok(page.includes('data-centralizer-page="home"'));
+  assert.ok(page.includes('data-product-showcase="directory"'));
+  assert.ok(page.includes('data-extension-target="product-preview" hidden'));
+  assert.ok(page.includes('data-extension-target="product-directory"'));
+  assert.ok(page.includes('<h1 id="home-title">The tools you keep looking for,<br> <span>all in one place.</span></h1>'));
   assert.ok(page.includes('href="/account/"'));
   assert.ok(page.includes('href="/register/"'));
   assert.ok(page.includes('href="/privacy/"'));
   assert.ok(page.includes('href="/terms/"'));
+  assert.ok(page.includes('data-preview-tab="learning"'));
+  assert.ok(page.includes('data-preview-tab="games"'));
+  assert.ok(page.includes("home-essential.css"));
+  assert.ok(!page.includes("/assets/css/extensions/home-experience.css"));
   assert.ok(!page.includes('id="about"'));
   assert.ok(!page.includes('id="projects"'));
   for (const legacySection of ["about", "projects"]) {

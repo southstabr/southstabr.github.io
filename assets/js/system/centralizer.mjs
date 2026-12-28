@@ -285,6 +285,7 @@ export function createCentralizer({ page, region, windowRef = globalThis.window,
     page.dataset.centralizerReady = "true";
     page.dataset.centralizerState = "ready";
     page.dataset.adaptiveContentReady = "true";
+    page.dataset.centralizerRevision = String(finite(page.dataset.centralizerRevision) + 1);
     currentSelection = selection;
     currentContext = context;
 
@@ -327,6 +328,7 @@ export function createCentralizer({ page, region, windowRef = globalThis.window,
   function schedule() {
     if (!running || scheduled) return;
     scheduled = true;
+    page.dataset.centralizerState = "evaluating";
     const requestFrame = windowRef.requestAnimationFrame || (callback => windowRef.setTimeout(callback, 16));
     animationFrame = requestFrame(() => {
       scheduled = false;
