@@ -1,10 +1,3 @@
-/* Optional rich-preview stylesheet entry point. Loaded only when selected. */
-@import url("./home-preview-frame.css?v=20261228-centralizer-v3");
-@import url("./home-atmosphere.css?v=20261228-centralizer-v3");
-@import url("./home-layout.css?v=20261228-centralizer-v3");
-@import url("./home-adaptive-states.css?v=20261227-centralizer-v2");
-@import url("./home-content-theme.css?v=20261228-centralizer-v2");
-@import url("./home-product-samples.css?v=20261227-centralizer-v2");
-@import url("./home-device-composition.css?v=20261227-centralizer-v2");
-@import url("./home-showcase-composition.css?v=20261227-centralizer-v2");
-@import url("./home-desktop-expansion.css?v=20261227-centralizer-v1");
+/* Optional preview content. Shared page layout and responsive rules load for both variants. */
+@import url("./home-shared.css?v=20261228-responsive-v1");
+@import url("./home-product-samples.css?v=20261228-responsive-v1");
