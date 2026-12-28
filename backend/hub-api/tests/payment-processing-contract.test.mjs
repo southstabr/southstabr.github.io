@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createHmac } from "node:crypto";
-import { verifyStripeWebhookSignature } from "../modules/payment-flow.mjs";
+import { verifyStripeWebhookSignature, createPaymentHandlers } from "../modules/payment-flow.mjs";
 const source = await readFile(new URL("../modules/payment-flow.mjs", import.meta.url), "utf8");
 const indexSource = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 test("Stripe webhook signatures verify the exact raw body and timestamp", () => {
@@ -37,4 +37,79 @@ test("payment confirmation is driven by signed Stripe webhooks, not browser retu
   assert.match(source, /stripeWebhook/);
   assert.match(indexSource, /path==="\/webhooks\/stripe"/);
   assert.doesNotMatch(indexSource, /\/payments\/verify/);
+});
+
+test("a signed live R$15 Essential event activates the pending order for exactly 30 days", async () => {
+  const secret = "whsec_contract_test";
+  const now = Date.now();
+  const timestamp = String(Math.floor(now / 1000));
+  const orderReference = "order_test_essential";
+  const session = {
+    id: "cs_live_contract_test",
+    livemode: true,
+    client_reference_id: orderReference,
+    mode: "payment",
+    status: "complete",
+    payment_status: "paid",
+    payment_link: "plink_essential_live",
+    currency: "brl",
+    amount_total: 1500,
+    payment_intent: "pi_live_contract_test"
+  };
+  const rawBody = JSON.stringify({
+    id: "evt_live_contract_test",
+    type: "checkout.session.completed",
+    livemode: true,
+    data: { object: session }
+  });
+  const signature = createHmac("sha256", secret).update(timestamp + "." + rawBody).digest("hex");
+  const payment = {
+    id: "payment-row",
+    user_id: "user-row",
+    subscription_id: "subscription-row",
+    status: "pending_review",
+    amount_cents: 1500,
+    currency: "BRL",
+    provider_payment_id: null,
+    provider_order_id: orderReference,
+    plan_code: "essential-monthly"
+  };
+  const calls = [];
+  const client = {
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      if (sql.includes("FOR UPDATE")) return { rows: [{ ...payment }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    },
+    release() {}
+  };
+  const pool = {
+    async query(sql, params = []) {
+      calls.push({ sql, params });
+      if (sql.startsWith("SELECT pay.id")) return { rows: [payment], rowCount: 1 };
+      if (sql.startsWith("INSERT INTO public.payment_events")) return { rows: [{ id: "event-row" }], rowCount: 1 };
+      return { rows: [], rowCount: 1 };
+    },
+    async connect() { return client; }
+  };
+  let activatedUser = null;
+  const handlers = createPaymentHandlers({
+    pool,
+    json: (body, status = 200) => ({ body, status }),
+    STRIPE_WEBHOOK_SECRET: secret,
+    STRIPE_PAYMENT_LINK_ID: "plink_essential_live",
+    AUDIT_SQL: { paymentConfirmed: "AUDIT_PAYMENT_CONFIRMED" },
+    onPaymentConfirmed: async userId => { activatedUser = userId; }
+  });
+  const request = {
+    text: async () => rawBody,
+    headers: { get: name => name.toLowerCase() === "stripe-signature" ? "t=" + timestamp + ",v1=" + signature : null }
+  };
+  const result = await handlers.stripeWebhook(request);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.confirmed, true);
+  assert.equal(result.body.alreadyConfirmed, false);
+  assert.equal(activatedUser, "user-row");
+  assert.ok(calls.some(call => call.sql.includes("current_period_end=NOW()+INTERVAL '30 days'")));
+  assert.ok(calls.some(call => call.sql.startsWith("UPDATE public.payments SET status='approved'")));
 });
