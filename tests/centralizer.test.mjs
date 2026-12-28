@@ -214,6 +214,23 @@ test("hysteresis retains a still-viable current composition near a decision boun
   assert.deepEqual(next.activeIds, first.activeIds);
 });
 
+test("an unrelated group's larger hysteresis margin cannot hold Group A on its old choice", () => {
+  const groups = [
+    { id: "A", exclusive: true, priority: 100, minScore: 42, switchMargin: 2,
+      weights: { space: 0.34, information: 0.22, legibility: 0.16, efficiency: 0.12, priority: 0.10, composition: 0.06 } },
+    { id: "B", exclusive: true, priority: 20, minScore: 0, switchMargin: 12 }
+  ];
+  const extensions = [
+    ...showcaseExtensions,
+    { id: "B1", group: "B", priority: 10, min: { width: 1, height: 1 }, measureFrom: "footer" }
+  ];
+  const result = selectExtensions(groups, extensions, {
+    width: 1203, height: 790, footerWidth: 1100, footerHeight: 80
+  }, { A: ["A2"], B: ["B1"] });
+  assert.deepEqual(result.groupSelections.A, ["A1"]);
+  assert.deepEqual(result.groupSelections.B, ["B1"]);
+});
+
 test("hysteresis never preserves an option after it becomes spatially invalid", () => {
   const groups = [{ id: "A", exclusive: true, priority: 10, minScore: 0, switchMargin: 100 }];
   const extensions = [
