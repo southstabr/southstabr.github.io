@@ -188,6 +188,8 @@
   hyphens:none;
 }
 .legal-page .legal-content h3{margin:22px 0 9px;color:var(--legal-ink);font-size:16px;line-height:1.4;letter-spacing:-.02em}
+.legal-page .legal-content .legal-subheading{margin:22px 0 10px;color:var(--legal-soft);font-size:13px;font-weight:650;line-height:1.5;letter-spacing:.005em}
+.legal-page .legal-content .legal-subsection+.legal-subsection{margin-top:22px}
 .legal-page .legal-content p,.legal-page .legal-content li{
   max-width:78ch;
   color:var(--legal-muted);

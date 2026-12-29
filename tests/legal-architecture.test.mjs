@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("legal documents use one editorial structure without a reading-guide navigation", async () => {
-  for (const [path, expectedSections] of [["terms/index.html",13],["privacy/index.html",11]]) {
+  for (const [path, expectedSections] of [["terms/index.html",5],["privacy/index.html",11]]) {
     const html = await read(path);
     assert.match(html, /class="legal-header-actions"/);
     assert.doesNotMatch(html, /legal-navigation-cta|Create account/);
@@ -18,6 +18,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
     if (path === "terms/index.html") assert.match(html, /<ol type="a">[\s\S]*?<\/ol>/, "Prohibited conduct uses alphabetic list markers");
+    if (path === "terms/index.html") assert.equal([...html.matchAll(/class="legal-subheading"/g)].length, 8, "Terms use lettered subordinate headings");
+    if (path === "terms/index.html") assert.match(html, /<h2>Products, plans and payments<\/h2>[\s\S]*?<h3 class="legal-subheading">A\.[\s\S]*?<h3 class="legal-subheading">B\./, "Related topics share a main section");
     assert.doesNotMatch(html, /legal-index|READING GUIDE|On this page/);
     assert.doesNotMatch(html, /<nav class="legal-navigation"/);
     assert.doesNotMatch(html, /SOUTHSTABR|SOUTHSTAR HUB|\bHUB\b/);
