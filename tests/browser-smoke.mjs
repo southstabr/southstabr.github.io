@@ -900,6 +900,148 @@ try {
     await page.close();
   }
 
+  // The arrow only progresses while the finger keeps moving upward; holding still cannot complete it.
+  {
+    const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+    assert.equal(await page.locator(".public-journey-arrow").count(),1,"The homepage has one silent arrow indicator");
+    assert.equal(await page.locator(".public-journey-arrow").isVisible(),false,"The arrow is hidden until movement begins");
+
+    const held=await page.evaluate(async()=>{
+      const target=document.querySelector(".site-footer .footer-link")||document.querySelector(".site-footer");
+      const bounds=target.getBoundingClientRect();
+      const x=Math.round(bounds.left+bounds.width/2), y=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2));
+      const makeTouch=clientY=>new Touch({identifier:51,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
+      const start=makeTouch(y);
+      target.dispatchEvent(new TouchEvent("touchstart",{touches:[start],changedTouches:[start],bubbles:true,cancelable:true}));
+      const move=makeTouch(y-24);
+      target.dispatchEvent(new TouchEvent("touchmove",{touches:[move],changedTouches:[move],bubbles:true,cancelable:true}));
+      const visibleAfterMovement=!document.querySelector(".public-journey-arrow")?.hidden;
+      await new Promise(resolve=>setTimeout(resolve,2250));
+      const progress=Number(document.querySelector(".public-journey-arrow")?.dataset.progress||0);
+      const end=makeTouch(y-24);
+      target.dispatchEvent(new TouchEvent("touchend",{touches:[],changedTouches:[end],bubbles:true,cancelable:true}));
+      const hiddenAfterRelease=Boolean(document.querySelector(".public-journey-arrow")?.hidden);
+      return {path:location.pathname,progress,visibleAfterMovement,hiddenAfterRelease};
+    });
+    assert.equal(held.path,"/","Holding a finger still never advances to the next page");
+    assert.equal(held.visibleAfterMovement,true,"A small upward movement on a footer link reveals the arrow");
+    assert.equal(held.hiddenAfterRelease,true,"Releasing the finger hides and resets the arrow");
+    assert.ok(held.progress<0.08,"A stationary hold does not accumulate gesture progress: "+held.progress);
+
+    async function swipeUpToNextPage(){
+      await page.evaluate(async()=>{
+        const target=document.querySelector("footer a.footer-link")||document.querySelector("footer")||document.body;
+        const bounds=target.getBoundingClientRect();
+        const x=Math.round(bounds.left+bounds.width/2), startY=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2)), distance=220, steps=52;
+        const makeTouch=clientY=>new Touch({identifier:52,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
+        const send=(type,clientY)=>{
+          const touch=makeTouch(clientY);
+          target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[touch],changedTouches:[touch],bubbles:true,cancelable:true}));
+        };
+        send("touchstart",startY);
+        for(let step=1;step<=steps;step++){
+          send("touchmove",startY-distance*step/steps);
+          await new Promise(resolve=>setTimeout(resolve,50));
+        }
+        send("touchend",startY-distance);
+      });
+    }
+
+    async function reachBottomAndSwipe(expectedPath){
+      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+      await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+      const started=Date.now();
+      await swipeUpToNextPage();
+      await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
+      assert.ok(Date.now()-started>=2400,"A deliberate upward gesture takes about two and a half seconds");
+      await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true");
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="page-journey-enter");
+    }
+
+    await reachBottomAndSwipe("/privacy/");
+    assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"privacy");
+    await reachBottomAndSwipe("/terms/");
+    assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms");
+    await reachBottomAndSwipe("/register/");
+    assert.equal(await page.locator(".access-page").count(),1,"The final gesture opens account creation");
+    assert.equal(await page.locator(".public-journey-arrow").count(),0,"Registration has no arrow");
+    assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0,"Registration does not load the gesture module");
+    assert.equal(await page.locator('[data-journey-continue],.journey-next-link,.journey-actions').count(),0,"Registration has no continuation control");
+
+    // Back/Forward from the final destination must restore each previous page.
+    for (const [direction, expectedPath, selector] of [
+      ["back", "/terms/", "body.legal-page>main"],
+      ["back", "/privacy/", "body.legal-page>main"],
+      ["back", "/", "body.home-page>main"],
+      ["forward", "/privacy/", "body.legal-page>main"],
+      ["forward", "/terms/", "body.legal-page>main"],
+      ["forward", "/register/", "body.access-page>.access-shell"]
+    ]) {
+      if (direction === "back") await page.goBack();
+      else await page.goForward();
+      await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
+      await page.waitForFunction(() => document.documentElement.dataset.pageJourneyArrival === "true",null,{timeout:4000});
+      await page.waitForFunction(target => {
+        const element=document.querySelector(target);
+        return Boolean(element && getComputedStyle(element).opacity === "1");
+      },selector,{timeout:4000});
+    }
+    await page.close();
+  }
+
+  // A missing or unavailable destination restores the current page with its entrance animation.
+  {
+    const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
+    await page.route("**/privacy/",route=>route.fulfill({status:503,contentType:"text/html",body:"Unavailable"}));
+    await page.goto(origin + "/");
+    await waitForLanguage(page);
+    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+    await page.evaluate(async()=>{
+      const target=document.querySelector("footer a.footer-link")||document.querySelector("footer");
+      const bounds=target.getBoundingClientRect();
+      const x=Math.round(bounds.left+bounds.width/2);
+      const y=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2));
+      const touch=clientY=>new Touch({identifier:79,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
+      const send=(type,clientY)=>{
+        const item=touch(clientY);
+        target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[item],changedTouches:[item],bubbles:true,cancelable:true}));
+      };
+      send("touchstart",y);
+      for(let step=1;step<=52;step++){
+        send("touchmove",y-220*step/52);
+        await new Promise(resolve=>setTimeout(resolve,50));
+      }
+      send("touchend",y-220);
+    });
+    await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true",null,{timeout:5000});
+    assert.equal(new URL(page.url()).pathname,"/","A failed preflight leaves the visitor on the current page");
+    await page.waitForFunction(()=>{
+      const main=document.querySelector("body.home-page>main");
+      return main&&getComputedStyle(main).opacity==="1";
+    },null,{timeout:3000});
+    assert.equal(await page.locator("body.home-page>main").isVisible(),true,"Failed navigation restores visible homepage content");
+    assert.equal(await page.locator("body").evaluate(element=>element.hasAttribute("aria-busy")),false,"Failed navigation clears the busy state");
+    assert.equal(await page.locator(".public-journey-arrow").isVisible(),false,"The completed arrow is reset after recovery");
+    await page.close();
+  }
+
+  // Registration is the end of the public reading sequence and never contains the gesture itself.
+  {
+    const page=await openPage({viewport:{width:390,height:844},hasTouch:true});
+    await page.goto(origin + "/register/");
+    await waitForLanguage(page);
+    assert.equal(await page.locator(".public-journey-arrow").count(),0);
+    assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0);
+    assert.equal(await page.locator('link[href*="public-page-journey.css"]').count(),1,"Registration only loads the incoming-page transition stylesheet");
+    await page.close();
+  }
+
+
   // The sign-in form validates credentials and continues into an authenticated session.
   {
     const page = await openPage();
@@ -1425,147 +1567,6 @@ try {
     await page.waitForURL("**/",{waitUntil:"commit"});
     await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     assert.equal(new URL(page.url()).pathname, "/");
-    await page.close();
-  }
-
-  // The arrow only progresses while the finger keeps moving upward; holding still cannot complete it.
-  {
-    const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
-    await page.goto(origin + "/");
-    await waitForLanguage(page);
-    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
-    assert.equal(await page.locator(".public-journey-arrow").count(),1,"The homepage has one silent arrow indicator");
-    assert.equal(await page.locator(".public-journey-arrow").isVisible(),false,"The arrow is hidden until movement begins");
-
-    const held=await page.evaluate(async()=>{
-      const target=document.querySelector(".site-footer .footer-link")||document.querySelector(".site-footer");
-      const bounds=target.getBoundingClientRect();
-      const x=Math.round(bounds.left+bounds.width/2), y=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2));
-      const makeTouch=clientY=>new Touch({identifier:51,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
-      const start=makeTouch(y);
-      target.dispatchEvent(new TouchEvent("touchstart",{touches:[start],changedTouches:[start],bubbles:true,cancelable:true}));
-      const move=makeTouch(y-24);
-      target.dispatchEvent(new TouchEvent("touchmove",{touches:[move],changedTouches:[move],bubbles:true,cancelable:true}));
-      const visibleAfterMovement=!document.querySelector(".public-journey-arrow")?.hidden;
-      await new Promise(resolve=>setTimeout(resolve,2250));
-      const progress=Number(document.querySelector(".public-journey-arrow")?.dataset.progress||0);
-      const end=makeTouch(y-24);
-      target.dispatchEvent(new TouchEvent("touchend",{touches:[],changedTouches:[end],bubbles:true,cancelable:true}));
-      const hiddenAfterRelease=Boolean(document.querySelector(".public-journey-arrow")?.hidden);
-      return {path:location.pathname,progress,visibleAfterMovement,hiddenAfterRelease};
-    });
-    assert.equal(held.path,"/","Holding a finger still never advances to the next page");
-    assert.equal(held.visibleAfterMovement,true,"A small upward movement on a footer link reveals the arrow");
-    assert.equal(held.hiddenAfterRelease,true,"Releasing the finger hides and resets the arrow");
-    assert.ok(held.progress<0.08,"A stationary hold does not accumulate gesture progress: "+held.progress);
-
-    async function swipeUpToNextPage(){
-      await page.evaluate(async()=>{
-        const target=document.querySelector("footer a.footer-link")||document.querySelector("footer")||document.body;
-        const bounds=target.getBoundingClientRect();
-        const x=Math.round(bounds.left+bounds.width/2), startY=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2)), distance=220, steps=52;
-        const makeTouch=clientY=>new Touch({identifier:52,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
-        const send=(type,clientY)=>{
-          const touch=makeTouch(clientY);
-          target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[touch],changedTouches:[touch],bubbles:true,cancelable:true}));
-        };
-        send("touchstart",startY);
-        for(let step=1;step<=steps;step++){
-          send("touchmove",startY-distance*step/steps);
-          await new Promise(resolve=>setTimeout(resolve,50));
-        }
-        send("touchend",startY-distance);
-      });
-    }
-
-    async function reachBottomAndSwipe(expectedPath){
-      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-      await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
-      const started=Date.now();
-      await swipeUpToNextPage();
-      await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
-      assert.ok(Date.now()-started>=2400,"A deliberate upward gesture takes about two and a half seconds");
-      await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true");
-      await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="page-journey-enter");
-    }
-
-    await reachBottomAndSwipe("/privacy/");
-    assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"privacy");
-    await reachBottomAndSwipe("/terms/");
-    assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms");
-    await reachBottomAndSwipe("/register/");
-    assert.equal(await page.locator(".access-page").count(),1,"The final gesture opens account creation");
-    assert.equal(await page.locator(".public-journey-arrow").count(),0,"Registration has no arrow");
-    assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0,"Registration does not load the gesture module");
-    assert.equal(await page.locator('[data-journey-continue],.journey-next-link,.journey-actions').count(),0,"Registration has no continuation control");
-
-    // Back/Forward from the final destination must restore each previous page.
-    for (const [direction, expectedPath, selector] of [
-      ["back", "/terms/", "body.legal-page>main"],
-      ["back", "/privacy/", "body.legal-page>main"],
-      ["back", "/", "body.home-page>main"],
-      ["forward", "/privacy/", "body.legal-page>main"],
-      ["forward", "/terms/", "body.legal-page>main"],
-      ["forward", "/register/", "body.access-page>.access-shell"]
-    ]) {
-      if (direction === "back") await page.goBack();
-      else await page.goForward();
-      await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
-      await page.waitForFunction(() => document.documentElement.dataset.pageJourneyArrival === "true",null,{timeout:4000});
-      await page.waitForFunction(target => {
-        const element=document.querySelector(target);
-        return Boolean(element && getComputedStyle(element).opacity === "1");
-      },selector,{timeout:4000});
-    }
-    await page.close();
-  }
-
-  // A missing or unavailable destination restores the current page with its entrance animation.
-  {
-    const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
-    await page.route("**/privacy/",route=>route.fulfill({status:503,contentType:"text/html",body:"Unavailable"}));
-    await page.goto(origin + "/");
-    await waitForLanguage(page);
-    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
-    await page.evaluate(async()=>{
-      const target=document.querySelector("footer a.footer-link")||document.querySelector("footer");
-      const bounds=target.getBoundingClientRect();
-      const x=Math.round(bounds.left+bounds.width/2);
-      const y=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2));
-      const touch=clientY=>new Touch({identifier:79,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
-      const send=(type,clientY)=>{
-        const item=touch(clientY);
-        target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[item],changedTouches:[item],bubbles:true,cancelable:true}));
-      };
-      send("touchstart",y);
-      for(let step=1;step<=52;step++){
-        send("touchmove",y-220*step/52);
-        await new Promise(resolve=>setTimeout(resolve,50));
-      }
-      send("touchend",y-220);
-    });
-    await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true",null,{timeout:5000});
-    assert.equal(new URL(page.url()).pathname,"/","A failed preflight leaves the visitor on the current page");
-    await page.waitForFunction(()=>{
-      const main=document.querySelector("body.home-page>main");
-      return main&&getComputedStyle(main).opacity==="1";
-    },null,{timeout:3000});
-    assert.equal(await page.locator("body.home-page>main").isVisible(),true,"Failed navigation restores visible homepage content");
-    assert.equal(await page.locator("body").evaluate(element=>element.hasAttribute("aria-busy")),false,"Failed navigation clears the busy state");
-    assert.equal(await page.locator(".public-journey-arrow").isVisible(),false,"The completed arrow is reset after recovery");
-    await page.close();
-  }
-
-  // Registration is the end of the public reading sequence and never contains the gesture itself.
-  {
-    const page=await openPage({viewport:{width:390,height:844},hasTouch:true});
-    await page.goto(origin + "/register/");
-    await waitForLanguage(page);
-    assert.equal(await page.locator(".public-journey-arrow").count(),0);
-    assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0);
-    assert.equal(await page.locator('link[href*="public-page-journey.css"]').count(),1,"Registration only loads the incoming-page transition stylesheet");
     await page.close();
   }
 
