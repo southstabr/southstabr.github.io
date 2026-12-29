@@ -44,7 +44,12 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.match(css, /width:30%/);
   assert.match(css, /float:right/);
   assert.ok(css.includes(".legal-page .legal-intro{\n  display:block;"));
-  assert.ok(css.includes(".legal-page .legal-meta{clear:both}"));
+  assert.match(css, /\.legal-page \.legal-meta\{[\s\S]*?width:40%;[\s\S]*?font-size:\.6em/);
+  assert.match(css, /align-items:flex-end/);
+  assert.match(css, /text-align:right/);
+  assert.match(css, /border:0;/);
+  assert.match(css, /background:transparent;/);
+  assert.doesNotMatch(css, /grid-template-columns:repeat\(3|min-height:76px|border:1px solid var\(--legal-line\)/);
   assert.ok(css.includes("border:0;"));
   assert.ok(css.includes("background:transparent;"));
   assert.doesNotMatch(css, /--legal-note-bg|--legal-note-line|width:40%|border-radius:11px/);

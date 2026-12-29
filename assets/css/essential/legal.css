@@ -82,84 +82,58 @@
 }
 .legal-page .legal-intro-copy{min-width:0}
 .legal-page .legal-intro .legal-note{margin-top:5px}
-.legal-page .legal-meta{clear:both}
-.legal-page .eyebrow{
-  display:flex;
-  align-items:center;
-  gap:10px;
-  margin:0 0 22px;
-  color:var(--legal-accent);
-  font:500 10px/1.6 var(--mono,monospace);
-  letter-spacing:.14em;
-  text-transform:uppercase;
-}
-.legal-page .eyebrow:before{width:24px;height:1px;background:var(--legal-decoration);content:""}
-.legal-page h1{
-  max-width:850px;
-  margin:0 0 20px;
-  color:var(--legal-ink);
-  font-size:clamp(42px,7vw,76px);
-  font-weight:760;
-  line-height:1.02;
-  letter-spacing:-.07em;
-  overflow-wrap:normal;
-  word-break:normal;
-  hyphens:none;
-}
-.legal-page .lede{
-  max-width:720px;
-  margin:0;
-  color:var(--legal-muted);
-  font-size:clamp(15px,1.35vw,17px);
-  line-height:1.85;
-}
 .legal-page .legal-meta{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:8px;
-  width:100%;
-  max-width:100%;
-  margin:18px 0 0;
-  color:var(--legal-muted);
-}
-.legal-page .legal-meta-item{
-  min-width:0;
-  min-height:76px;
   display:flex;
   flex-direction:column;
-  align-items:flex-start;
-  gap:5px;
-  padding:10px 11px;
-  border:1px solid var(--legal-line);
-  border-radius:9px;
-  background:var(--legal-surface);
+  align-items:flex-end;
+  gap:3px;
+  width:40%;
+  max-width:360px;
+  margin:18px 0 0 auto;
+  clear:both;
+  color:var(--legal-muted);
+  text-align:right;
+  font-size:.6em;
+  line-height:1.45;
+}
+.legal-page .legal-meta-item{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:1px;
+  min-width:0;
+  min-height:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
 }
 .legal-page .legal-meta-label{
   display:block;
   color:var(--legal-soft);
-  font:650 8px/1.4 var(--mono,monospace);
+  font:650 .78em/1.35 var(--mono,monospace);
   letter-spacing:.075em;
 }
 .legal-page .legal-meta-item>strong{
   display:block;
   color:var(--legal-ink);
-  font:750 12px/1.35 var(--font,"Manrope",Arial,sans-serif);
+  font:750 1em/1.35 var(--font,"Manrope",Arial,sans-serif);
   letter-spacing:-.01em;
 }
 .legal-page .legal-meta-revision{
-  display:inline-flex;
-  align-items:center;
-  padding:4px 7px;
-  border:1px solid var(--legal-decoration);
-  border-radius:5px;
+  display:inline;
+  align-items:initial;
+  padding:0;
+  border:0;
+  border-radius:0;
   color:var(--legal-muted);
-  font:600 9px/1.25 var(--mono,monospace);
+  font:600 .82em/1.35 var(--mono,monospace);
   letter-spacing:.02em;
 }
 .legal-page .legal-meta-secondary{
   display:block;
   color:var(--legal-muted);
-  font:600 10px/1.4 var(--font,"Manrope",Arial,sans-serif);
+  font:600 .86em/1.35 var(--font,"Manrope",Arial,sans-serif);
 }
 /* Context notes stay in the document flow as plain, compact paragraphs.
    A right float gives them a 30% measure without turning them into cards. */
@@ -264,11 +238,9 @@
   .legal-page .eyebrow{margin-bottom:17px;font-size:9px}
   .legal-page h1{font-size:clamp(39px,10.8vw,58px);letter-spacing:-.06em}
   .legal-page .lede{font-size:14px;line-height:1.82}
-  .legal-page .legal-meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}
-  .legal-page .legal-meta-item{min-height:88px;padding:11px 12px}
-  .legal-page .legal-meta-item:last-child{grid-column:1/-1;min-height:76px}
-  .legal-page .legal-meta-label{font-size:8px}
-  .legal-page .legal-meta-item>strong{font-size:12px}
+  .legal-page .legal-meta{width:52%;max-width:300px;margin-top:16px;font-size:.6em}
+  .legal-page .legal-meta-item{min-height:0;padding:0}
+  .legal-page .legal-meta-item:last-child{grid-column:auto;min-height:0}
   .legal-page .legal-note{
     float:none;
     clear:both;
@@ -294,8 +266,8 @@
   .legal-page .brand{font-size:9px}
   .legal-page main.legal-document{width:calc(100% - 30px)}
   .legal-page .legal-content p,.legal-page .legal-content li{font-size:13px}
-  .legal-page .legal-meta{gap:7px}
-  .legal-page .legal-meta-item{padding:10px}
+  .legal-page .legal-meta{width:58%;gap:3px}
+  .legal-page .legal-meta-item{padding:0}
 }
 @media(prefers-reduced-motion:reduce){.legal-page{scroll-behavior:auto}}
 .legal-page .legal-content .legal-critical{color:var(--legal-critical)!important;font-weight:800}
