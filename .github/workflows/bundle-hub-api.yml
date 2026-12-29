@@ -72,7 +72,7 @@ jobs:
       - name: Test the homepage Centralizer
         run: node --test tests/centralizer.test.mjs
       - name: Test shared preference cookies and Core identity request coalescing
-        run: node --test tests/preferences-cookie.test.mjs tests/hub-api.test.mjs tests/language-runtime.test.mjs
+        run: node --test tests/preferences-cookie.test.mjs tests/hub-api.test.mjs
       - name: Test legal editorial architecture and Core naming
         run: node --test tests/legal-architecture.test.mjs
       - name: Test public-route authentication policy
@@ -460,18 +460,18 @@ jobs:
 
 
   live-language-preference-route:
-    name: Verify deployed language preference route
+    name: Verify retired account preference routes
     runs-on: ubuntu-latest
     steps:
-      - name: Require authenticated language and theme preference routes
+      - name: Confirm display preferences are no longer database API routes
         shell: bash
         run: |
           base='https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech'
           for preference in language theme; do
             status="$(curl --silent --show-error --output "/tmp/$preference-route.json" --write-out '%{http_code}' "$base/preferences/$preference")"
-            if [ "$status" != "401" ]; then
+            if [ "$status" != "404" ]; then
               cat "/tmp/$preference-route.json"
-              echo "Expected HTTP 401 from the deployed authenticated $preference preference route, received $status."
+              echo "Expected HTTP 404 from the retired $preference preference route, received $status."
               exit 1
             fi
           done
