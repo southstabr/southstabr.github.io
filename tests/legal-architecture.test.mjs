@@ -47,8 +47,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.match(css, /--legal-decoration:#aeb6c0/);
   assert.match(css, /--legal-critical:#ef8585/);
   assert.ok(css.includes(".legal-page main.legal-document{width:min(calc(100% - 40px),1120px);margin:0 auto;padding:24px 0 88px}"));
-  const introCss = css.split(".legal-page .legal-intro{")[1]?.split("}")[0] ?? "";
-  assert.ok(introCss.includes("padding:0 0 22px;"));
+  const introSpacingCss = css.split(".legal-page .legal-intro{")[1]?.split("}")[0] ?? "";
+  assert.ok(introSpacingCss.includes("padding:0 0 22px;"));
   const pageTitleCss = css.split(".legal-page .legal-intro h1{")[1]?.split("}")[0] ?? "";
   assert.ok(pageTitleCss.includes("margin:0 0 28px;"));
   assert.ok(pageTitleCss.includes("text-wrap:balance;"));
