@@ -63,14 +63,20 @@ export async function guardPublicRoute({
 } = {}) {
   if (!isGuardedPublicRoute(pathname, search)) return "not-applicable";
   const state = await getSessionState(request);
+  const route = normaliseRoute(pathname);
+
   if (state === "authenticated") {
     if (documentElement) {
       documentElement.dataset.authRouteStatus = state;
       delete documentElement.dataset.authRoutePending;
     }
+    if (route === "/register") {
+      replace("/dashboard/");
+      return "redirected";
+    }
     return "authenticated";
   }
-  const route = normaliseRoute(pathname);
+
   if (state === "expired" && route === "/register") {
     if (documentElement) {
       documentElement.dataset.authRouteStatus = "expired";
@@ -79,6 +85,7 @@ export async function guardPublicRoute({
     replace("/account/");
     return "redirected";
   }
+
   if (documentElement) {
     documentElement.dataset.authRouteStatus = state;
     delete documentElement.dataset.authRoutePending;

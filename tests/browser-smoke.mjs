@@ -727,13 +727,14 @@ try {
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
     await page.locator("#login-form").waitFor();
-    const loginUrl=page.url();
     assert.equal(await page.locator(".language-switcher-host").count(),1);
     assert.equal(await page.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(),1);
     assert.equal(await page.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))),true,"The sign-in header preserves its theme control");
     assert.equal(await page.locator(".auth-experience").count(),1);
     assert.equal(await page.locator("#auth-username").count(),1);
     assert.equal(await page.locator("#auth-password").count(),1);
+    assert.equal(await page.locator("#register-form").count(),0,"Account never renders the registration form");
+    assert.equal(await page.locator('a[href="/register/"]').count(),1,"Create account navigates to the separate registration route");
     assert.deepEqual(page.preferenceCalls,[],"Sign-in does not call retired account preference endpoints");
 
     await page.setViewportSize({width:320,height:780});
@@ -746,6 +747,7 @@ try {
     assert.equal(mobileAuth.overflow,false,"The sign-in layout does not overflow at 320px");
     assert.ok(mobileAuth.storyBottom<=mobileAuth.stageTop+2,"The mobile sign-in layout stacks the story above the form");
     await page.setViewportSize({width:1280,height:800});
+    await page.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="wide");
     await page.waitForTimeout(100);
     const desktopAuth=await page.evaluate(()=>{
       const story=document.querySelector(".auth-story")?.getBoundingClientRect();
@@ -755,11 +757,12 @@ try {
     assert.equal(desktopAuth.overflow,false,"The sign-in layout does not overflow on desktop");
     assert.ok(desktopAuth.storyRight<=desktopAuth.stageLeft+2,"The desktop sign-in layout uses its two-column composition");
 
-    await page.locator('button[data-mode="register"]').click();
+    await page.locator('a[href="/register/"]').click();
+    await page.waitForURL("**/register/");
     await page.locator("#register-form").waitFor();
     await page.waitForFunction(()=>document.querySelector("#auth-plan small")?.textContent.includes("30 days"));
-    assert.equal(page.url(),loginUrl,"Switching to registration keeps the same page and URL");
-    assert.equal(await page.locator("#login-form").count(),0,"The previous login form is replaced");
+    assert.equal(new URL(page.url()).pathname,"/register/","Create account opens the dedicated registration URL");
+    assert.equal(await page.locator("#login-form").count(),0);
     assert.equal(await page.locator("#auth-confirmation").count(),1);
     assert.equal(await page.locator('input[name="termsAccepted"]').count(),1);
     assert.equal(await page.locator('input[name="privacyAccepted"]').count(),1);
@@ -768,9 +771,10 @@ try {
     assert.equal(await page.locator('#register-form a[href="/terms/"]').count(),1);
     assert.equal(await page.locator('#register-form a[href="/privacy/"]').count(),1);
 
-    await page.locator('button[data-mode="login"]').click();
+    await page.locator('#register-form a[href="/account/"]').click();
+    await page.waitForURL("**/account/");
     await page.locator("#login-form").waitFor();
-    assert.equal(page.url(),loginUrl,"Returning to sign-in also keeps the same page and URL");
+    assert.equal(new URL(page.url()).pathname,"/account/","Sign in returns to the dedicated account URL");
     assert.equal(await page.locator("#register-form").count(),0);
     await page.locator("#auth-username").fill("browser-smoke");
     await page.locator("#auth-password").fill("browser-smoke-password");
@@ -787,12 +791,61 @@ try {
     assert.equal(await registerPage.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(),1);
     assert.equal(await registerPage.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))),true,"The registration header preserves its theme control");
     assert.equal(await registerPage.locator(".auth-experience").count(),1);
+    assert.equal(await registerPage.locator("#login-form").count(),0,"Registration never renders the sign-in form");
     await registerPage.setViewportSize({width:320,height:780});
     await registerPage.waitForTimeout(100);
     assert.equal(await registerPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"Registration does not overflow at 320px");
     await registerPage.setViewportSize({width:1280,height:800});
+    await registerPage.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="wide");
     await registerPage.waitForTimeout(100);
     assert.equal(await registerPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"Registration does not overflow on desktop");
+
+    // A physical phone requesting the desktop site must keep the same handset composition.
+    const handset=await openPage({viewport:{width:980,height:850},hasTouch:true,deviceScaleFactor:3});
+    await handset.addInitScript(()=>{
+      Object.defineProperty(screen,"width",{configurable:true,value:393});
+      Object.defineProperty(screen,"height",{configurable:true,value:852});
+      Object.defineProperty(screen,"availWidth",{configurable:true,value:393});
+      Object.defineProperty(screen,"availHeight",{configurable:true,value:852});
+      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,value:5});
+    });
+    await handset.goto(origin+"/register/");
+    await waitForLanguage(handset);
+    await handset.locator("#register-form").waitFor();
+    await handset.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="handheld");
+    const handsetBefore=await handset.evaluate(()=>{
+      const story=document.querySelector(".auth-story").getBoundingClientRect();
+      const stage=document.querySelector(".auth-stage").getBoundingClientRect();
+      return {
+        device:document.documentElement.dataset.deviceClass,
+        desktopRequested:document.documentElement.dataset.desktopLayoutRequested,
+        profile:document.documentElement.dataset.authPresentationProfile,
+        width:document.querySelector(".auth-experience").getBoundingClientRect().width,
+        stacked:story.bottom<=stage.top+2
+      };
+    });
+    assert.equal(handsetBefore.device,"handheld","Physical handset identity overrides the browser layout request");
+    assert.equal(handsetBefore.desktopRequested,"true","The test actually exercises desktop-site mode");
+    assert.equal(handsetBefore.profile,"handheld");
+    assert.equal(handsetBefore.stacked,true);
+    await handset.setViewportSize({width:1280,height:850});
+    await handset.waitForFunction(()=>document.documentElement.dataset.desktopLayoutRequested==="true"&&document.documentElement.dataset.authPresentationProfile==="handheld");
+    const handsetAfter=await handset.evaluate(()=>{
+      const story=document.querySelector(".auth-story").getBoundingClientRect();
+      const stage=document.querySelector(".auth-stage").getBoundingClientRect();
+      return {
+        device:document.documentElement.dataset.deviceClass,
+        profile:document.documentElement.dataset.authPresentationProfile,
+        width:document.querySelector(".auth-experience").getBoundingClientRect().width,
+        stacked:story.bottom<=stage.top+2
+      };
+    });
+    assert.equal(handsetAfter.device,"handheld");
+    assert.equal(handsetAfter.profile,"handheld");
+    assert.equal(handsetAfter.stacked,true);
+    assert.ok(Math.abs(handsetBefore.width-handsetAfter.width)<8,"Changing the phone browser to desktop-site mode preserves the same auth width");
+    await handset.close();
+
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
     assert.match(await registerPage.locator("#auth-plan strong").innerText(),/R\$\s?15/);
 
@@ -1187,10 +1240,9 @@ try {
     const page = await openPage();
     await page.goto(origin + "/account/?payment=pending");
     await waitForLanguage(page);
-    await page.locator("#payment-pending").waitFor();
-    assert.equal(new URL(page.url()).pathname, "/account/");
+    await page.locator("#payment-title").waitFor();
+    assert.equal(new URL(page.url()).pathname, "/register/", "Legacy payment callbacks move to the dedicated registration/check-out route");
     assert.equal(new URL(page.url()).searchParams.get("payment"), "pending");
-    assert.equal(await page.locator(".language-switcher-host").count(), 0, "Payment callback is not the sign-in environment");
     await page.close();
   }
 

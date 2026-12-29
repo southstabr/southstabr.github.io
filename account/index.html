@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f1f2ee">
-<meta name="description" content="Sign in, create an account or recover access to Southstabr Core.">
-<title>Southstabr Core | Account access</title>
+<meta name="description" content="Sign in securely to your Southstabr Core account.">
+<title>Sign in | Southstabr Core</title>
 <script>
 (() => {
   const root = document.documentElement;
@@ -120,12 +120,13 @@
 <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
 <link rel="stylesheet" href="/assets/css/system/access.css?v=20261228-registration-neutral-v11">
 <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
-<link rel="stylesheet" href="/assets/css/system/auth-unified.css?v=20261229-auth-unified-r2">
+<link rel="stylesheet" href="/assets/css/system/auth-unified.css?v=20261229-auth-layout-r3">
 <link rel="stylesheet" href="/assets/css/essential/public-page-journey.css?v=southstabr-upward-arrow-v2">
 <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v10"></script>
-<script type="module" src="/assets/js/auth/auth-app.mjs?v=20261229-auth-unified-r5"></script>
+<script type="module" src="/assets/js/centralizer/auth-centralizer.mjs?v=20261229-auth-centralizer-r1"></script>
+<script type="module" src="/assets/js/auth/auth-app.mjs?v=20261229-auth-routes-r3"></script>
 </head>
-<body class="access-page auth-unified-page">
+<body class="access-page auth-unified-page" data-auth-page="account">
 <main id="main" class="access-shell auth-shell">
 <header class="access-header"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="30" height="30"></a></header>
 <div id="auth-app" class="auth-app" aria-live="polite"><div class="auth-loading" role="status">Preparing secure account access…</div></div>

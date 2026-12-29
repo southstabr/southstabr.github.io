@@ -1,0 +1,32 @@
+/* Tablet composition: balanced single-column form with a restrained brand panel. */
+html[data-auth-presentation-profile="tablet"] .auth-unified-page .auth-shell {
+  width: min(calc(100% - 40px), 760px);
+}
+html[data-auth-presentation-profile="tablet"] .auth-experience {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-height: 0;
+}
+html[data-auth-presentation-profile="tablet"] .auth-story {
+  min-height: 220px;
+  padding: 28px 34px;
+}
+html[data-auth-presentation-profile="tablet"] .auth-story__body {
+  max-width: 620px;
+  margin: 0;
+  padding: 34px 0 8px;
+}
+html[data-auth-presentation-profile="tablet"] .auth-story h2 {
+  max-width: 590px;
+  font-size: clamp(32px, 4.4vw, 42px);
+}
+html[data-auth-presentation-profile="tablet"] .auth-story__footer { margin-top: 22px; }
+html[data-auth-presentation-profile="tablet"] .auth-stage {
+  display: block;
+  padding: 36px clamp(28px, 7vw, 64px);
+}
+html[data-auth-presentation-profile="tablet"] .auth-card {
+  width: min(100%, 520px);
+  margin-inline: auto;
+}

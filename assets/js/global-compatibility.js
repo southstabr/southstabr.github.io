@@ -19,7 +19,7 @@ const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
 let authRouteCheck = null;
 function verifyPublicRoute() {
   const authPath=window.location.pathname.replace(/\/+$/,"")||"/";
-  // The unified account app performs one profile check and owns in-page mode switching.
+  // The route-specific auth app owns one profile check and keeps sign-in and registration on separate URLs.
   if(authPath==="/account"||authPath==="/register"){
     delete document.documentElement.dataset.authRoutePending;
     return;

@@ -1,62 +1,69 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFile} from "node:fs/promises";
-const account=await readFile(new URL("../account/index.html",import.meta.url),"utf8");
-const register=await readFile(new URL("../register/index.html",import.meta.url),"utf8");
-const app=await readFile(new URL("../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
-const css=await readFile(new URL("../assets/css/system/auth-unified.css",import.meta.url),"utf8");
-test("account and register are entry routes to one shared authentication experience",()=>{
- for(const page of [account,register]){
-  assert.match(page,/id="auth-app"/);
-  assert.match(page,/assets\/js\/auth\/auth-app\.mjs/);
-  assert.match(page,/assets\/css\/system\/auth-unified\.css/);
-  assert.match(page,/assets\/brand\/star\.svg/);
-  assert.match(page,/global-compatibility\.js/);
- }
- assert.equal(account,register);
- assert.doesNotMatch(account,/signin-form|register-form/);
-});
-test("authentication modes switch in place and cover login, individual registration, Family guests and recovery",()=>{
- for(const mode of ["login","register","guest","recover"])assert.ok(app.includes('"'+mode+'"')||app.includes('data-mode="'+mode+'"'));
- assert.match(app,/data-mode/);
- assert.match(app,/\/auth\/login/);
- assert.match(app,/\/checkout\/create/);
- assert.match(app,/\/account\/invitations\/register/);
- assert.match(app,/\/auth\/recovery\/reset/);
- assert.match(app,/termsAccepted/);
- assert.match(app,/privacyAccepted/);
-});
-test("Essential registration uses the server catalogue and waits for signed Stripe confirmation",()=>{
- assert.match(app,/essential-monthly/);
- assert.match(app,/is_purchasable===true/);
- assert.match(app,/\/payments\/current/);
- assert.match(app,/safeLink/);
- assert.match(app,/Opening Checkout is not proof of payment|signed payment confirmation/);
-});
-test("the unified auth surface remains responsive and retains only the shared preference header",()=>{
- assert.match(css,/@media\(max-width:600px\)/);
- assert.match(account,/class="access-header"/);
- assert.doesNotMatch(account,/dashboard-nav|header-username|signout-button/);
+import { readFile } from "node:fs/promises";
+import { resolveAuthPresentationProfile } from "../assets/js/centralizer/auth-catalogue.mjs";
+
+const account = await readFile(new URL("../account/index.html", import.meta.url), "utf8");
+const register = await readFile(new URL("../register/index.html", import.meta.url), "utf8");
+const app = await readFile(new URL("../assets/js/auth/auth-app.mjs", import.meta.url), "utf8");
+const css = await readFile(new URL("../assets/css/system/auth-unified.css", import.meta.url), "utf8");
+const centralizer = await readFile(new URL("../assets/js/centralizer/auth-centralizer.mjs", import.meta.url), "utf8");
+
+test("account and registration are separate route-owned experiences", () => {
+  assert.notEqual(account, register);
+  assert.ok(account.includes('data-auth-page="account"'));
+  assert.ok(register.includes('data-auth-page="register"'));
+  for (const page of [account, register]) {
+    assert.ok(page.includes('id="auth-app"'));
+    assert.ok(page.includes("/assets/js/auth/auth-app.mjs"));
+    assert.ok(page.includes("/assets/js/centralizer/auth-centralizer.mjs"));
+    assert.ok(page.includes("/assets/css/system/auth-unified.css"));
+    assert.ok(page.includes("/assets/brand/star.svg"));
+    assert.ok(page.includes("global-compatibility.js"));
+  }
+  assert.ok(account.includes("<title>Sign in | Southstabr Core</title>"));
+  assert.ok(register.includes("<title>Create an account | Southstabr Core</title>"));
+  assert.doesNotMatch(account, /register-form|auth-card--register|Create your account\./);
+  assert.ok(app.includes('href="/register/">Create an account'));
+  assert.ok(app.includes('href="/account/">Sign in'));
 });
 
-test("an existing account can authenticate and accept a Family invitation without creating a second identity",()=>{
- assert.match(app,/\/account\/invitations\/accept/);
- assert.match(app,/pendingInvitationCode/);
- assert.match(app,/Already have an account\? Sign in to accept the invitation/);
+test("the account route cannot render registration in place and legacy links move to register", () => {
+  assert.ok(app.includes('const isAccountRoute = path === "/account";'));
+  assert.ok(app.includes('const isRegisterRoute = path === "/register";'));
+  assert.ok(app.includes('params.get("mode") === "register"'));
+  assert.ok(app.includes('navigate("/register/", true);'));
+  assert.ok(app.includes("function forwardLegacyRoutes()"));
+  assert.doesNotMatch(app, /data-mode="register"|data-mode="login"/);
+  assert.ok(app.includes('/account/invitations/accept'));
+  assert.ok(app.includes('/register/?mode=guest'));
 });
 
-
-test("the redesigned account experience keeps the shared preference header and adds a responsive brand panel",()=>{
- assert.match(app,/auth-experience/);
- assert.match(app,/auth-story__steps/);
- assert.match(css,/auth-story__steps/);
- assert.match(css,/@media\(max-width:600px\)/);
- assert.match(account,/class="access-header"/);
+test("registration remains server-priced and waits for signed Stripe confirmation", () => {
+  assert.ok(app.includes('item.code === "essential-monthly" && item.is_purchasable === true'));
+  assert.ok(app.includes('api("/checkout/create"'));
+  assert.ok(app.includes('api("/payments/current")'));
+  assert.ok(app.includes("safeLink"));
+  assert.ok(app.includes("signed payment confirmation"));
+  assert.ok(app.includes("paymentDone"));
 });
-test("payment status checks back off, pause in hidden tabs and remain manually available",()=>{
- assert.match(app,/pollDelay=5000/);
- assert.match(app,/Math\.min\(Math\.round\(pollDelay\*1\.7\),60000\)/);
- assert.match(app,/document\.visibilityState==="hidden"/);
- assert.match(app,/id="check-payment"/);
- assert.doesNotMatch(app,/setInterval\(\(\)=>void checkPayment\(\),5000\)/);
+
+test("registration requires both current legal acknowledgements and preserves account recovery", () => {
+  assert.ok(app.includes("termsAccepted: true"));
+  assert.ok(app.includes("privacyAccepted: true"));
+  assert.ok(app.includes('api("/auth/recovery/reset"'));
+  assert.ok(app.includes("revealRecoveryCode"));
+  assert.ok(app.includes("/account/?mode=recover"));
+});
+
+test("auth Centralizer retains the physical handset composition in desktop-site mode", () => {
+  assert.equal(resolveAuthPresentationProfile({ deviceClass: "handheld", width: 980, viewportRatio: 1.15 }), "handheld");
+  assert.equal(resolveAuthPresentationProfile({ deviceClass: "tablet", width: 980, viewportRatio: 1.15 }), "tablet");
+  assert.equal(resolveAuthPresentationProfile({ deviceClass: "computer", width: 1280, viewportRatio: 1.6 }), "wide");
+  assert.equal(resolveAuthPresentationProfile({ deviceClass: "computer", width: 760, viewportRatio: 1.1 }), "tablet");
+  assert.ok(centralizer.includes("root.dataset.deviceClass"));
+  assert.ok(centralizer.includes("resolveAuthPresentationProfile"));
+  assert.ok(centralizer.includes("createPresentationObserver"));
+  assert.ok(css.includes('html[data-device-class="handheld"]'));
+  assert.ok(css.includes("@media (max-width: 600px)"));
 });

@@ -86,23 +86,30 @@ test("resolves post-policy destination only after the official session response"
   assert.deepEqual(unavailable, { state: "unavailable", destination: null });
 });
 
-test("keeps the shared auth page in place when a valid session already exists", async () => {
-  let resolveSession;
+test("keeps an authenticated member on sign-in access but redirects account creation to the dashboard", async () => {
   const destinations = [];
   const root = { dataset: { authRoutePending: "true" } };
-  const pending = guardPublicRoute({
+  const accountResult = await guardPublicRoute({
     pathname: "/account/",
-    request: () => new Promise(resolve => { resolveSession = resolve; }),
+    request: async () => ({ user: { id: "u1", username: "person" } }),
     replace: path => destinations.push(path),
     documentElement: root
   });
-  assert.deepEqual(destinations, []);
-  assert.equal(root.dataset.authRoutePending, "true");
-  resolveSession({ user: { id: "u1", username: "person" } });
-  assert.equal(await pending, "authenticated");
+  assert.equal(accountResult, "authenticated");
   assert.deepEqual(destinations, []);
   assert.equal(root.dataset.authRouteStatus, "authenticated");
   assert.equal("authRoutePending" in root.dataset, false);
+
+  const registerRoot = { dataset: { authRoutePending: "true" } };
+  const registerResult = await guardPublicRoute({
+    pathname: "/register/",
+    request: async () => ({ user: { id: "u1", username: "person" } }),
+    replace: path => destinations.push(path),
+    documentElement: registerRoot
+  });
+  assert.equal(registerResult, "redirected");
+  assert.deepEqual(destinations, ["/dashboard/"]);
+  assert.equal(registerRoot.dataset.authRouteStatus, "authenticated");
 });
 
 test("keeps anonymous visitors on registration and routes expired sessions to sign-in", async () => {

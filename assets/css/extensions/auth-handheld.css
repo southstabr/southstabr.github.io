@@ -1,0 +1,103 @@
+/* Selected for a physical handset, including desktop-site browser mode. */
+html[data-auth-presentation-profile="handheld"] .auth-unified-page .auth-shell {
+  width: min(calc(var(--adaptive-effective-width, 390px) - 26px), 520px);
+  max-width: none;
+}
+html[data-auth-presentation-profile="handheld"] .auth-unified-page .access-header {
+  min-height: 62px;
+  padding-inline: 0;
+}
+html[data-auth-presentation-profile="handheld"] .auth-app {
+  display: block;
+  padding: 16px 0 20px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-experience {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-height: 0;
+  border-radius: 20px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-story {
+  min-height: 0;
+  padding: 21px 21px 22px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-story__body {
+  max-width: 100%;
+  margin: 0;
+  padding: 25px 0 0;
+}
+html[data-auth-presentation-profile="handheld"] .auth-story__eyebrow {
+  margin-bottom: 11px;
+  font-size: 8px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-story h2 {
+  max-width: 330px;
+  font-size: clamp(28px, 7.3vw, 34px);
+}
+html[data-auth-presentation-profile="handheld"] .auth-story__description {
+  max-width: 360px;
+  margin-top: 11px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+html[data-auth-presentation-profile="handheld"] .auth-story__footer {
+  margin-top: 24px;
+  font-size: 8px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-stage {
+  display: block;
+  padding: 27px 21px 29px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-card {
+  width: 100%;
+  max-width: none;
+}
+html[data-auth-presentation-profile="handheld"] .auth-card h1 {
+  font-size: clamp(29px, 7.6vw, 34px);
+}
+html[data-auth-presentation-profile="handheld"] .auth-intro {
+  margin: 11px 0 22px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+html[data-auth-presentation-profile="handheld"] .auth-plan {
+  margin: 17px 0 18px;
+  padding: 16px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-plan strong {
+  font-size: 28px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-card form {
+  gap: 8px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-card form > label {
+  margin-top: 8px;
+  font-size: 11px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-card input:not([type="checkbox"]) {
+  min-height: 52px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-primary,
+html[data-auth-presentation-profile="handheld"] .auth-secondary {
+  min-height: 54px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-links {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 18px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-switch-row {
+  justify-content: flex-start;
+  gap: 8px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-footer {
+  min-height: 58px;
+  padding-top: 12px;
+  font-size: 9px;
+}

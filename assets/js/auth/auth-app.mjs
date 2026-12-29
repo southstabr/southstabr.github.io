@@ -1,90 +1,680 @@
-import {coreRequest as api} from "../shared/core-api.js?v=southstabr-core-api-v2";
-const root=document.querySelector("#auth-app"),path=location.pathname.replace(/\/+$/,"")||"/",params=new URLSearchParams(location.search);
-let plan=null,poll=null,polling=false,done=false,pollDelay=5000,pendingInvitationCode=params.get("code")||"";
-const el=(s)=>root.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money=(c,currency="BRL")=>new Intl.NumberFormat(currency==="BRL"?"pt-BR":document.documentElement.lang||"en-CA",{style:"currency",currency}).format(Number(c||0)/100);
-const safeLink=v=>{try{const u=new URL(v);return u.protocol==="https:"&&["buy.stripe.com","checkout.stripe.com"].includes(u.hostname)}catch{return false}};
-const msg=(v="",kind="")=>{const n=el("[data-message]");if(n){n.textContent=v;n.dataset.kind=kind}};
-const loading=(f,on,label)=>{const b=f?.querySelector('button[type="submit"]');if(b){b.disabled=on;if(label)b.textContent=label}};
-const stop=()=>{if(poll){clearTimeout(poll);poll=null}};
-function schedulePaymentCheck(delay=pollDelay){
- stop();
- if(done||!el("#payment-title")||document.visibilityState==="hidden")return;
- poll=setTimeout(()=>{poll=null;void checkPayment()},delay);
-}
-function handlePaymentVisibility(){
- if(done||!el("#payment-title"))return;
- if(document.visibilityState==="hidden")stop();
- else if(!poll&&!polling)schedulePaymentCheck(1000);
-}
-document.addEventListener("visibilitychange",handlePaymentVisibility);
-function shell(html){
- root.innerHTML='<div class="auth-experience"><aside class="auth-story" aria-label="Southstabr account access"><div class="auth-story__brand"><span class="auth-story__mark" aria-hidden="true">✳</span><span>SOUTHSTABR / CORE</span></div><div class="auth-story__body"><p class="auth-story__eyebrow">A CALMER WAY TO ACCESS YOUR SPACE</p><h2>Your Southstabr account, in one place.</h2><p class="auth-story__description">Manage your sign-in, membership and product access through a single account.</p><div class="auth-story__steps"><div class="auth-story__step"><span>01</span><div><strong>YOUR IDENTITY</strong><small>Use your own credentials.</small></div></div><div class="auth-story__step"><span>02</span><div><strong>YOUR MEMBERSHIP</strong><small>Access follows verified payment.</small></div></div><div class="auth-story__step"><span>03</span><div><strong>YOUR WORKSPACE</strong><small>Products keep their own data spaces.</small></div></div></div></div><div class="auth-story__footer"><span>SOUTHSTABR / IDENTITY</span><span>01 — 03</span></div></aside><div class="auth-stage">'+html+'</div></div>';
- root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>void show(b.dataset.mode)))
-}
-function consent(){return '<div class="auth-consents"><label><input name="termsAccepted" type="checkbox" required><span>I agree to the <a href="/terms/" target="_blank" rel="noopener noreferrer">Terms of Service</a>.</span></label><label><input name="privacyAccepted" type="checkbox" required><span>I acknowledge the <a href="/privacy/" target="_blank" rel="noopener noreferrer">Privacy Notice</a>.</span></label></div>'}
-function fields(confirm=true){return '<label for="auth-username">Username</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="50" required placeholder="3–50 letters, numbers, . _ -"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="'+(confirm?"new-password":"current-password")+'" '+(confirm?'minlength="10"':'minlength="1"')+' maxlength="128" required placeholder="'+(confirm?"At least 10 characters":"Enter your password")+'">'+(confirm?'<label for="auth-confirmation">Confirm password</label><input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>':"")}
-async function show(name){stop();if(name==="login")return login();if(name==="register")return register();if(name==="guest")return guest();if(name==="recover")return recover()}
-function login(){
- shell('<section class="auth-card"><div class="auth-kicker">SOUTHSTABR CORE / ACCOUNT</div><h1>Welcome back.</h1><p class="auth-intro">Sign in to continue to your personal Southstabr space.</p><form id="login-form" novalidate>'+fields(false)+'<button class="auth-primary" type="submit">Sign in <span>→</span></button><p class="auth-message" data-message role="status" aria-live="polite"></p></form><div class="auth-links"><button class="auth-text-button" type="button" data-mode="recover">Forgot your password?</button><button class="auth-text-button" type="button" data-mode="guest">Join a Family account</button></div><div class="auth-switch-row"><span>New to Southstabr?</span><button class="auth-text-button" type="button" data-mode="register">Create an account</button></div></section>');
- el("#login-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,u=f.elements.username.value.trim(),p=f.elements.password.value;if(!/^[A-Za-z0-9._-]{3,50}$/.test(u)||p.length<1||p.length>128){msg("Check your username and password.","error");return}loading(f,true,"Signing in…");msg("");try{const r=await api("/auth/login",{method:"POST",body:JSON.stringify({username:u,password:p})});const continueAfterLogin=async()=>{if(pendingInvitationCode){await api("/account/invitations/accept",{method:"POST",body:JSON.stringify({code:pendingInvitationCode})});pendingInvitationCode="";}dashboard()};if(r.recoveryCode){reveal(r.recoveryCode,continueAfterLogin);return}await continueAfterLogin()}catch(x){msg(x.message||"Your username or password is incorrect.","error")}finally{loading(f,false,"Sign in")}});
-}
-async function register(){
- shell('<section class="auth-card"><div class="auth-kicker">SOUTHSTABR CORE / MEMBERSHIP</div><h1>Create your account.</h1><p class="auth-intro">Start with Essential. Your membership begins only after Stripe confirms payment.</p><div class="auth-plan" id="auth-plan"><span>ESSENTIAL / 30 DAYS</span><strong>R$ 15,00</strong><small>One-time payment · manual renewal</small></div><form id="register-form" novalidate>'+fields(true)+consent()+'<button class="auth-primary" type="submit">Continue to secure payment <span>→</span></button><p class="auth-message" data-message role="status" aria-live="polite"></p></form><div class="auth-switch-row"><span>Already registered?</span><button class="auth-text-button" type="button" data-mode="login">Sign in</button></div><div class="auth-secondary-links"><button class="auth-text-button" type="button" data-mode="guest">I have a Family invitation</button></div></section>');
- try{const r=await api("/plans");plan=(r.plans||[]).find(x=>x.code==="essential-monthly"&&x.is_purchasable===true);if(!plan)throw Error("Essential is temporarily unavailable for purchase.");el("#auth-plan strong").textContent=money(plan.price_cents,plan.currency);el("#auth-plan small").textContent=(plan.access_days||30)+" days · one-time payment · manual renewal"}catch(x){msg(x.message||"The membership catalogue could not be loaded.","error")}
- el("#register-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,u=f.elements.username.value.trim(),p=f.elements.password.value,c=f.elements.passwordConfirmation.value;if(!plan){msg("The Essential plan could not be verified. Please try again.","error");return}if(!/^[A-Za-z0-9._-]{3,50}$/.test(u)||p.length<10||p.length>128||p!==c){msg(p!==c?"Your password confirmation does not match.":"Check your username and password requirements.","error");return}if(!f.elements.termsAccepted.checked||!f.elements.privacyAccepted.checked){msg("Accept both legal documents to continue.","error");return}loading(f,true,"Preparing secure checkout…");msg("");try{const r=await api("/checkout/create",{method:"POST",body:JSON.stringify({username:u,password:p,passwordConfirmation:c,planId:plan.id,termsAccepted:true,privacyAccepted:true,termsVersion:"legal-20261229-r3",privacyVersion:"legal-20261229-r3"})});if(r.status!=="awaiting_payment")throw Error("The payment session could not be prepared.");payment()}catch(x){msg(x.message||"Your account request could not be created.","error");loading(f,false,"Continue to secure payment")}});
-}
-function guest(){
- const code=params.get("code")||"";
- shell('<section class="auth-card"><div class="auth-kicker">SOUTHSTABR CORE / FAMILY ACCESS</div><h1>Join a Family account.</h1><p class="auth-intro">A guest account must be linked to an active Family membership. It cannot be created as a separate individual account.</p><form id="guest-form" novalidate><label for="invite-code">Invitation code</label><input id="invite-code" name="code" required minlength="32" maxlength="128" value="'+esc(code)+'" placeholder="Paste your Family invitation code">'+fields(true)+consent()+'<button class="auth-primary" type="submit">Create guest account <span>→</span></button><p class="auth-message" data-message role="status" aria-live="polite"></p></form><div class="auth-switch-row"><span>Not joining a family?</span><button class="auth-text-button" type="button" data-mode="register">Create an individual account</button></div><div class="auth-secondary-links"><button class="auth-text-button" type="button" data-mode="login">Already have an account? Sign in to accept the invitation</button></div><div class="auth-secondary-links"><button class="auth-text-button" type="button" data-mode="login">Back to sign in</button></div></section>');
- el("#guest-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,code=f.elements.code.value.trim(),u=f.elements.username.value.trim(),p=f.elements.password.value,c=f.elements.passwordConfirmation.value;if(code.length<32||code.length>128||!/^[A-Za-z0-9._-]{3,50}$/.test(u)||p.length<10||p.length>128||p!==c){msg("Check the invitation code and account details.","error");return}if(!f.elements.termsAccepted.checked||!f.elements.privacyAccepted.checked){msg("Accept both legal documents before joining.","error");return}pendingInvitationCode=code;loading(f,true,"Creating guest account…");msg("");try{await api("/account/invitations/register",{method:"POST",body:JSON.stringify({code,username:u,password:p,passwordConfirmation:c,termsAccepted:true,privacyAccepted:true})});dashboard()}catch(x){msg(x.message||"The Family invitation could not be accepted.","error");loading(f,false,"Create guest account")}});
-}
-function recover(){
- shell('<section class="auth-card"><div class="auth-kicker">ACCOUNT SECURITY / RECOVERY</div><h1>Recover your account.</h1><p class="auth-intro">Use the one-time recovery code you saved when signing in. A successful reset signs out every active session.</p><form id="recovery-form" novalidate><label for="recovery-username">Username</label><input id="recovery-username" name="username" autocomplete="username" required minlength="3" maxlength="50"><label for="recovery-code">Recovery code</label><input id="recovery-code" name="recoveryCode" autocomplete="off" required maxlength="100" spellcheck="false"><label for="recovery-password">New password</label><input id="recovery-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><label for="recovery-confirmation">Confirm new password</label><input id="recovery-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button class="auth-primary" type="submit">Reset password <span>→</span></button><p class="auth-message" data-message role="status" aria-live="polite"></p></form><div class="auth-switch-row"><span>Remembered your password?</span><button class="auth-text-button" type="button" data-mode="login">Back to sign in</button></div></section>');
- el("#recovery-form").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,u=f.elements.username.value.trim(),code=f.elements.recoveryCode.value.trim(),p=f.elements.password.value,c=f.elements.passwordConfirmation.value;if(!/^[A-Za-z0-9._-]{3,50}$/.test(u)||code.length<40||p.length<10||p.length>128||p!==c){msg("Check the recovery details and password confirmation.","error");return}loading(f,true,"Resetting password…");msg("");try{await api("/auth/recovery/reset",{method:"POST",body:JSON.stringify({username:u,recoveryCode:code,password:p,passwordConfirmation:c})});login();msg("Password reset. Sign in with your new password.","success")}catch(x){msg(x.message||"The recovery code could not be verified.","error");loading(f,false,"Reset password")}});
-}
-function payment(){
- stop();done=false;
- shell('<section class="auth-card"><div class="auth-kicker">SECURE CHECKOUT / ESSENTIAL</div><h1 id="payment-title">Complete your payment.</h1><p class="auth-intro" id="payment-copy">Your one-time R$ 15,00 payment grants 30 days of Essential access.</p><div class="auth-plan"><span>AMOUNT DUE</span><strong id="payment-amount">R$ 15,00</strong><small>30 days · manual renewal</small></div><a id="checkout-link" class="auth-primary auth-checkout" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Stripe checkout <span>↗</span></a><button class="auth-secondary" type="button" id="check-payment">Check payment status</button><p class="auth-message" data-message role="status" aria-live="polite">Waiting for Stripe confirmation…</p><p class="auth-footnote">Southstabr activates access only after its backend verifies Stripe’s signed payment confirmation. Opening Checkout is not proof of payment.</p><button class="auth-text-button" type="button" data-mode="login">Return to sign in</button></section>');
- pollDelay=5000;
- el("#check-payment").addEventListener("click",()=>{stop();pollDelay=5000;void checkPayment()});
- void checkPayment();
-}
-async function checkPayment(){
- if(polling||done||document.visibilityState==="hidden")return;polling=true;
- try{const r=await api("/payments/current");if(el("#payment-amount"))el("#payment-amount").textContent=money(r.amountCents,r.currency);
-  if(r.status==="approved"){done=true;stop();el("#payment-title").textContent="Payment confirmed.";el("#payment-copy").textContent="Your Essential membership is active for 30 days.";try{const x=await api("/auth/recovery/create",{method:"POST",body:"{}"});if(x.recoveryCode){reveal(x.recoveryCode,dashboard);return}}catch{}dashboard();return}
-  if(r.status==="pending"&&safeLink(r.checkoutUrl)){const a=el("#checkout-link");a.href=r.checkoutUrl;a.hidden=false;msg("Stripe checkout is ready. Complete payment in the secure Stripe window.")}
-  else if(r.status==="preparing")msg("Your Stripe checkout is being prepared. This page will keep checking.")
-  else if(r.status==="expired"||r.status==="unavailable"){done=true;stop();msg("This payment is no longer awaiting confirmation. Return to membership registration.","error")}
-  else if(r.status==="pending")msg("The checkout address could not be validated. Do not enter payment details on an unverified page.","error")
- }catch(x){if(x.status===401){done=true;stop();msg("Your payment session expired. Sign in to check your account.","error")}else msg("Connection interrupted. Southstabr will keep checking.","error")}
- finally{
-  polling=false;
-  if(!done&&el("#payment-title")&&document.visibilityState!=="hidden"){
-   pollDelay=Math.min(Math.round(pollDelay*1.7),60000);
-   schedulePaymentCheck(pollDelay);
+import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v3";
+
+const root = document.querySelector("#auth-app");
+const path = location.pathname.replace(/\/+$/, "") || "/";
+const isAccountRoute = path === "/account";
+const isRegisterRoute = path === "/register";
+const params = new URLSearchParams(location.search);
+let plan = null;
+let poll = null;
+let polling = false;
+let paymentDone = false;
+let pollDelay = 5000;
+let pendingInvitationCode = params.get("code") || "";
+
+const el = selector => root.querySelector(selector);
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+}[char]));
+const money = (cents, currency = "BRL") => new Intl.NumberFormat(
+  currency === "BRL" ? "pt-BR" : (document.documentElement.lang || "en-CA"),
+  { style: "currency", currency }
+).format(Number(cents || 0) / 100);
+const safeLink = value => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && ["buy.stripe.com", "checkout.stripe.com"].includes(url.hostname);
+  } catch {
+    return false;
   }
- }
+};
+
+function setMessage(value = "", kind = "") {
+  const node = el("[data-message]");
+  if (!node) return;
+  node.textContent = value;
+  node.dataset.kind = kind;
 }
-function reveal(code,next){
- stop();shell('<section class="auth-card"><div class="auth-kicker">IMPORTANT / ACCOUNT RECOVERY</div><h1>Save your recovery code.</h1><p class="auth-intro">This code is shown only once. Keep it somewhere private and separate from your password. Anyone with the code can reset your password.</p><div class="recovery-code" id="recovery-code-value"></div><button class="auth-secondary" type="button" id="copy-recovery">Copy recovery code</button><p class="auth-message" data-message role="status" aria-live="polite">Your recovery code is ready.</p><button class="auth-primary" type="button" id="recovery-continue">I have saved it <span>→</span></button></section>');
- el("#recovery-code-value").textContent=code;
- el("#copy-recovery").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);msg("Recovery code copied.","success")}catch{msg("Copy is unavailable. Select and copy the code manually.","error")}});
- el("#recovery-continue").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await next()}catch(x){msg(x.message||"The next account step could not be completed.","error");e.currentTarget.disabled=false}});
+
+function setSubmitting(form, active, label) {
+  const button = form?.querySelector('button[type="submit"]');
+  if (!button) return;
+  button.disabled = active;
+  if (label) button.querySelector("[data-button-label]")?.replaceChildren(document.createTextNode(label));
+  if (label && !button.querySelector("[data-button-label]")) {
+    const text = button.childNodes[0];
+    if (text?.nodeType === Node.TEXT_NODE) text.textContent = label + " ";
+  }
 }
-function dashboard(){stop();location.assign("/dashboard/")}
-async function signedIn(profile){
- const a=profile.account||{},type=a.type||profile.user?.accountType||"individual",label=type==="family_owner"?"Family account owner":type==="family_guest"?"Family guest account":"Individual account";
- const relation=type==="family_guest"?(a.owner?.username?"Linked to "+esc(a.owner.username)+"’s Family account.":"Linked to a Family membership."):(type==="family_owner"?(a.guestCount||0)+" of "+(a.guestLimit||0)+" guest places in use.":"No Family relationship is attached to this account.");
- shell('<section class="auth-card"><div class="auth-kicker">ACCOUNT / VERIFIED SESSION</div><h1>Signed in.</h1><p class="auth-intro">Welcome back, <strong>'+esc(profile.user?.username||"member")+'</strong>.</p><div class="auth-account-summary"><span>ACCOUNT TYPE</span><strong>'+label+'</strong><p>'+relation+'</p><span>MEMBERSHIP</span><strong>'+esc(profile.subscription?.plan_name||"No active plan")+'</strong><p>'+esc(profile.access?.status||"Access status unavailable")+'</p></div><button class="auth-primary" type="button" id="open-dashboard">Open dashboard <span>→</span></button><button class="auth-secondary" type="button" id="create-recovery">Generate a new recovery code</button><button class="auth-text-button auth-signout" type="button" id="signout">Sign out and use another account</button><p class="auth-message" data-message role="status" aria-live="polite"></p></section>');
- el("#open-dashboard").addEventListener("click",dashboard);
- el("#create-recovery").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{const r=await api("/auth/recovery/create",{method:"POST",body:"{}"});reveal(r.recoveryCode,()=>void signedIn(profile))}catch(x){msg(x.message||"A recovery code could not be created.","error");e.currentTarget.disabled=false}});
- el("#signout").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await api("/auth/logout",{method:"POST",body:"{}"})}finally{login()}});
+
+function stopPaymentPolling() {
+  if (poll) {
+    clearTimeout(poll);
+    poll = null;
+  }
 }
-async function boot(){
- if(params.get("payment")==="pending"||params.get("payment")==="return"){payment();return}
- try{const profile=await api("/auth/me");if(profile?.user){if(pendingInvitationCode){try{await api("/account/invitations/accept",{method:"POST",body:JSON.stringify({code:pendingInvitationCode})});dashboard();return}catch(x){await signedIn(profile);msg(x.message||"The Family invitation could not be accepted.","error");return}}await signedIn(profile);return}}catch{}
- await show(params.get("mode")==="guest"||params.has("code")?"guest":path==="/register"?"register":"login");
+
+function schedulePaymentCheck(delay = pollDelay) {
+  stopPaymentPolling();
+  if (paymentDone || !el("#payment-title") || document.visibilityState === "hidden") return;
+  poll = setTimeout(() => {
+    poll = null;
+    void checkPayment();
+  }, delay);
 }
+
+function handlePaymentVisibility() {
+  if (paymentDone || !el("#payment-title")) return;
+  if (document.visibilityState === "hidden") stopPaymentPolling();
+  else if (!poll && !polling) schedulePaymentCheck(1000);
+}
+
+document.addEventListener("visibilitychange", handlePaymentVisibility);
+
+function shell(content) {
+  root.innerHTML =
+    '<div class="auth-experience">' +
+      '<aside class="auth-story" aria-label="Southstabr Core">' +
+        '<div class="auth-story__brand">' +
+          '<span class="auth-story__mark" aria-hidden="true">✳</span>' +
+          '<span>SOUTHSTABR / CORE</span>' +
+        '</div>' +
+        '<div class="auth-story__body">' +
+          '<p class="auth-story__eyebrow">YOUR SPACE, SECURELY CONNECTED</p>' +
+          '<h2>Everything starts with your account.</h2>' +
+          '<p class="auth-story__description">One secure identity for your Southstabr membership and connected spaces.</p>' +
+        '</div>' +
+        '<div class="auth-story__footer"><span>IDENTITY · MEMBERSHIP · ACCESS</span></div>' +
+      '</aside>' +
+      '<section class="auth-stage">' + content + '</section>' +
+    '</div>';
+
+  root.querySelectorAll("[data-mode]").forEach(button => {
+    const mode = button.dataset.mode;
+    const allowed = isAccountRoute ? mode === "recover" : mode === "guest";
+    if (!allowed) {
+      button.removeAttribute("data-mode");
+      return;
+    }
+    button.addEventListener("click", () => {
+      if (mode === "recover" && isAccountRoute) recover();
+      else if (mode === "guest" && isRegisterRoute) guest();
+    });
+  });
+}
+
+function consentFields() {
+  return '<div class="auth-consents">' +
+    '<label><input name="termsAccepted" type="checkbox" required><span>I agree to the <a href="/terms/" target="_blank" rel="noopener noreferrer">Terms of Service</a>.</span></label>' +
+    '<label><input name="privacyAccepted" type="checkbox" required><span>I acknowledge the <a href="/privacy/" target="_blank" rel="noopener noreferrer">Privacy Notice</a>.</span></label>' +
+  '</div>';
+}
+
+function credentialFields(confirmPassword) {
+  return '' +
+    '<label for="auth-username">Username</label>' +
+    '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="50" required placeholder="3–50 letters, numbers, . _ -">' +
+    '<label for="auth-password">Password</label>' +
+    '<input id="auth-password" name="password" type="password" autocomplete="' + (confirmPassword ? "new-password" : "current-password") + '" minlength="' + (confirmPassword ? "10" : "1") + '" maxlength="128" required placeholder="' + (confirmPassword ? "At least 10 characters" : "Enter your password") + '">' +
+    (confirmPassword
+      ? '<label for="auth-confirmation">Confirm password</label><input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="Re-enter your password">'
+      : "");
+}
+
+function navigate(destination, replace = false) {
+  if (replace) location.replace(destination);
+  else location.assign(destination);
+}
+
+function login() {
+  shell(
+    '<section class="auth-card auth-card--login">' +
+      '<div class="auth-kicker">SOUTHSTABR CORE / ACCOUNT</div>' +
+      '<h1>Welcome back.</h1>' +
+      '<p class="auth-intro">Sign in to continue to your personal Southstabr space.</p>' +
+      '<form id="login-form" novalidate>' +
+        credentialFields(false) +
+        '<button class="auth-primary" type="submit"><span data-button-label>Sign in</span><span aria-hidden="true">→</span></button>' +
+        '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+      '</form>' +
+      '<div class="auth-links">' +
+        '<a class="auth-text-button" href="/account/?mode=recover">Forgot your password?</a>' +
+        '<a class="auth-text-button" href="/register/?mode=guest">Join a Family account</a>' +
+      '</div>' +
+      '<div class="auth-switch-row"><span>New to Southstabr?</span><a class="auth-create-link" href="/register/">Create an account <span aria-hidden="true">→</span></a></div>' +
+    '</section>'
+  );
+
+  const form = el("#login-form");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const username = form.elements.username.value.trim();
+    const password = form.elements.password.value;
+    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 1 || password.length > 128) {
+      setMessage("Check your username and password.", "error");
+      return;
+    }
+
+    setMessage("");
+    setSubmitting(form, true, "Signing in…");
+    try {
+      const result = await api("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username, password })
+      });
+
+      const continueAfterLogin = async () => {
+        if (pendingInvitationCode) {
+          await api("/account/invitations/accept", {
+            method: "POST",
+            body: JSON.stringify({ code: pendingInvitationCode })
+          });
+          pendingInvitationCode = "";
+        }
+        navigate("/dashboard/", true);
+      };
+
+      if (result.recoveryCode) {
+        revealRecoveryCode(result.recoveryCode, continueAfterLogin);
+        return;
+      }
+      await continueAfterLogin();
+    } catch (error) {
+      setMessage(error.message || "Your username or password is incorrect.", "error");
+    } finally {
+      setSubmitting(form, false, "Sign in");
+    }
+  });
+}
+
+async function register() {
+  shell(
+    '<section class="auth-card auth-card--register">' +
+      '<div class="auth-kicker">SOUTHSTABR CORE / MEMBERSHIP</div>' +
+      '<h1>Create your account.</h1>' +
+      '<p class="auth-intro">Start with Essential. Your membership begins only after Stripe confirms payment.</p>' +
+      '<div class="auth-plan" id="auth-plan">' +
+        '<span>ESSENTIAL / 30 DAYS</span>' +
+        '<strong>R$ 15,00</strong>' +
+        '<small>One-time payment · manual renewal</small>' +
+      '</div>' +
+      '<form id="register-form" novalidate>' +
+        credentialFields(true) +
+        consentFields() +
+        '<button class="auth-primary" type="submit"><span data-button-label>Continue to secure payment</span><span aria-hidden="true">→</span></button>' +
+        '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+      '</form>' +
+      '<div class="auth-switch-row"><span>Already have an account?</span><a class="auth-create-link" href="/account/">Sign in <span aria-hidden="true">→</span></a></div>' +
+      '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">I have a Family invitation</a></div>' +
+    '</section>'
+  );
+
+  try {
+    const result = await api("/plans");
+    plan = (result.plans || []).find(item =>
+      item.code === "essential-monthly" && item.is_purchasable === true
+    );
+    if (!plan) throw new Error("Essential is temporarily unavailable for purchase.");
+    el("#auth-plan strong").textContent = money(plan.price_cents, plan.currency);
+    el("#auth-plan small").textContent =
+      (plan.access_days || 30) + " days · one-time payment · manual renewal";
+  } catch (error) {
+    setMessage(error.message || "The membership catalogue could not be loaded.", "error");
+  }
+
+  const form = el("#register-form");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const username = form.elements.username.value.trim();
+    const password = form.elements.password.value;
+    const confirmation = form.elements.passwordConfirmation.value;
+
+    if (!plan) {
+      setMessage("The Essential plan could not be verified. Please try again.", "error");
+      return;
+    }
+    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
+        password.length < 10 || password.length > 128 || password !== confirmation) {
+      setMessage(
+        password !== confirmation
+          ? "Your password confirmation does not match."
+          : "Check your username and password requirements.",
+        "error"
+      );
+      return;
+    }
+    if (!form.elements.termsAccepted.checked || !form.elements.privacyAccepted.checked) {
+      setMessage("Accept both legal documents to continue.", "error");
+      return;
+    }
+
+    setMessage("");
+    setSubmitting(form, true, "Preparing secure checkout…");
+    try {
+      const result = await api("/checkout/create", {
+        method: "POST",
+        body: JSON.stringify({
+          username,
+          password,
+          passwordConfirmation: confirmation,
+          planId: plan.id,
+          termsAccepted: true,
+          privacyAccepted: true,
+          termsVersion: "legal-20261229-r3",
+          privacyVersion: "legal-20261229-r3"
+        })
+      });
+      if (result.status !== "awaiting_payment") {
+        throw new Error("The payment session could not be prepared.");
+      }
+      payment();
+    } catch (error) {
+      setMessage(error.message || "Your account request could not be created.", "error");
+      setSubmitting(form, false, "Continue to secure payment");
+    }
+  });
+}
+
+function guest() {
+  const code = params.get("code") || "";
+  shell(
+    '<section class="auth-card auth-card--guest">' +
+      '<div class="auth-kicker">SOUTHSTABR CORE / FAMILY ACCESS</div>' +
+      '<h1>Join a Family account.</h1>' +
+      '<p class="auth-intro">A guest account must be linked to an active Family membership. It cannot be created as a separate individual account.</p>' +
+      '<form id="guest-form" novalidate>' +
+        '<label for="invite-code">Invitation code</label>' +
+        '<input id="invite-code" name="code" required minlength="32" maxlength="128" value="' + escapeHTML(code) + '" placeholder="Paste your Family invitation code">' +
+        credentialFields(true) +
+        consentFields() +
+        '<button class="auth-primary" type="submit"><span data-button-label>Create guest account</span><span aria-hidden="true">→</span></button>' +
+        '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+      '</form>' +
+      '<div class="auth-switch-row"><span>Not joining a family?</span><a class="auth-create-link" href="/register/">Create an individual account</a></div>' +
+      '<div class="auth-secondary-links"><a class="auth-text-button" id="guest-signin-link" href="/account/">Already have an account? Sign in to accept the invitation</a></div>' +
+    '</section>'
+  );
+
+  const form = el("#guest-form");
+  const invitationInput = form.elements.code;
+  const signInLink = el("#guest-signin-link");
+  const updateSignInLink = () => {
+    const value = invitationInput.value.trim();
+    signInLink.href = value
+      ? "/account/?code=" + encodeURIComponent(value)
+      : "/account/";
+  };
+  invitationInput.addEventListener("input", updateSignInLink);
+  updateSignInLink();
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const invitation = invitationInput.value.trim();
+    const username = form.elements.username.value.trim();
+    const password = form.elements.password.value;
+    const confirmation = form.elements.passwordConfirmation.value;
+
+    if (invitation.length < 32 || invitation.length > 128 ||
+        !/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
+        password.length < 10 || password.length > 128 || password !== confirmation) {
+      setMessage("Check the invitation code and account details.", "error");
+      return;
+    }
+    if (!form.elements.termsAccepted.checked || !form.elements.privacyAccepted.checked) {
+      setMessage("Accept both legal documents before joining.", "error");
+      return;
+    }
+
+    pendingInvitationCode = invitation;
+    setMessage("");
+    setSubmitting(form, true, "Creating guest account…");
+    try {
+      await api("/account/invitations/register", {
+        method: "POST",
+        body: JSON.stringify({
+          code: invitation,
+          username,
+          password,
+          passwordConfirmation: confirmation,
+          termsAccepted: true,
+          privacyAccepted: true
+        })
+      });
+      navigate("/dashboard/", true);
+    } catch (error) {
+      setMessage(error.message || "The Family invitation could not be accepted.", "error");
+      setSubmitting(form, false, "Create guest account");
+    }
+  });
+}
+
+function recover() {
+  shell(
+    '<section class="auth-card auth-card--recovery">' +
+      '<div class="auth-kicker">ACCOUNT SECURITY / RECOVERY</div>' +
+      '<h1>Recover your account.</h1>' +
+      '<p class="auth-intro">Use the one-time recovery code you saved when signing in. A successful reset signs out every active session.</p>' +
+      '<form id="recovery-form" novalidate>' +
+        '<label for="recovery-username">Username</label>' +
+        '<input id="recovery-username" name="username" autocomplete="username" required minlength="3" maxlength="50" placeholder="Your username">' +
+        '<label for="recovery-code">Recovery code</label>' +
+        '<input id="recovery-code" name="recoveryCode" autocomplete="off" required maxlength="100" spellcheck="false" placeholder="Paste your recovery code">' +
+        '<label for="recovery-password">New password</label>' +
+        '<input id="recovery-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="At least 10 characters">' +
+        '<label for="recovery-confirmation">Confirm new password</label>' +
+        '<input id="recovery-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="Re-enter your password">' +
+        '<button class="auth-primary" type="submit"><span data-button-label>Reset password</span><span aria-hidden="true">→</span></button>' +
+        '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+      '</form>' +
+      '<div class="auth-switch-row"><span>Remembered your password?</span><a class="auth-create-link" href="/account/">Back to sign in</a></div>' +
+    '</section>'
+  );
+
+  const form = el("#recovery-form");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const username = form.elements.username.value.trim();
+    const recoveryCode = form.elements.recoveryCode.value.trim();
+    const password = form.elements.password.value;
+    const confirmation = form.elements.passwordConfirmation.value;
+
+    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
+        recoveryCode.length < 40 || password.length < 10 ||
+        password.length > 128 || password !== confirmation) {
+      setMessage("Check the recovery details and password confirmation.", "error");
+      return;
+    }
+
+    setMessage("");
+    setSubmitting(form, true, "Resetting password…");
+    try {
+      await api("/auth/recovery/reset", {
+        method: "POST",
+        body: JSON.stringify({ username, recoveryCode, password, passwordConfirmation: confirmation })
+      });
+      navigate("/account/?reset=complete", true);
+    } catch (error) {
+      setMessage(error.message || "The recovery code could not be verified.", "error");
+      setSubmitting(form, false, "Reset password");
+    }
+  });
+}
+
+function payment() {
+  stopPaymentPolling();
+  paymentDone = false;
+  shell(
+    '<section class="auth-card auth-card--payment">' +
+      '<div class="auth-kicker">SECURE CHECKOUT / ESSENTIAL</div>' +
+      '<h1 id="payment-title">Complete your payment.</h1>' +
+      '<p class="auth-intro" id="payment-copy">Your one-time R$ 15,00 payment grants 30 days of Essential access.</p>' +
+      '<div class="auth-plan">' +
+        '<span>AMOUNT DUE</span>' +
+        '<strong id="payment-amount">R$ 15,00</strong>' +
+        '<small>30 days · manual renewal</small>' +
+      '</div>' +
+      '<a id="checkout-link" class="auth-primary auth-checkout" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Stripe checkout <span aria-hidden="true">↗</span></a>' +
+      '<button class="auth-secondary" type="button" id="check-payment">Check payment status</button>' +
+      '<p class="auth-message" data-message role="status" aria-live="polite">Waiting for Stripe confirmation…</p>' +
+      '<p class="auth-footnote">Southstabr activates access only after its backend verifies Stripe’s signed payment confirmation. Opening Checkout is not proof of payment.</p>' +
+      '<div class="auth-switch-row"><a class="auth-text-button" href="/account/">Return to sign in</a></div>' +
+    '</section>'
+  );
+
+  pollDelay = 5000;
+  el("#check-payment").addEventListener("click", () => {
+    stopPaymentPolling();
+    pollDelay = 5000;
+    void checkPayment();
+  });
+  void checkPayment();
+}
+
+async function checkPayment() {
+  if (polling || paymentDone || document.visibilityState === "hidden") return;
+  polling = true;
+  try {
+    const result = await api("/payments/current");
+    if (el("#payment-amount")) {
+      el("#payment-amount").textContent = money(result.amountCents, result.currency);
+    }
+
+    if (result.status === "approved") {
+      paymentDone = true;
+      stopPaymentPolling();
+      el("#payment-title").textContent = "Payment confirmed.";
+      el("#payment-copy").textContent = "Your Essential membership is active for 30 days.";
+      try {
+        const recovery = await api("/auth/recovery/create", { method: "POST", body: "{}" });
+        if (recovery.recoveryCode) {
+          revealRecoveryCode(recovery.recoveryCode, () => navigate("/dashboard/", true));
+          return;
+        }
+      } catch {
+        // Recovery codes are optional to successful payment activation.
+      }
+      navigate("/dashboard/", true);
+      return;
+    }
+
+    if (result.status === "pending" && safeLink(result.checkoutUrl)) {
+      const link = el("#checkout-link");
+      link.href = result.checkoutUrl;
+      link.hidden = false;
+      setMessage("Stripe checkout is ready. Complete payment in the secure Stripe window.");
+    } else if (result.status === "preparing") {
+      setMessage("Your Stripe checkout is being prepared. This page will keep checking.");
+    } else if (result.status === "expired" || result.status === "unavailable") {
+      paymentDone = true;
+      stopPaymentPolling();
+      setMessage("This payment is no longer awaiting confirmation. Return to membership registration.", "error");
+    } else if (result.status === "pending") {
+      setMessage("The checkout address could not be validated. Do not enter payment details on an unverified page.", "error");
+    }
+  } catch (error) {
+    if (error.status === 401) {
+      paymentDone = true;
+      stopPaymentPolling();
+      setMessage("Your payment session expired. Sign in to check your account.", "error");
+    } else if (error.status === 404) {
+      paymentDone = true;
+      stopPaymentPolling();
+      setMessage("No pending payment could be found for this registration. Return to account creation.", "error");
+    } else {
+      setMessage("Connection interrupted. Southstabr will keep checking.", "error");
+    }
+  } finally {
+    polling = false;
+    if (!paymentDone && el("#payment-title") && document.visibilityState !== "hidden") {
+      pollDelay = Math.min(Math.round(pollDelay * 1.7), 60000);
+      schedulePaymentCheck(pollDelay);
+    }
+  }
+}
+
+function revealRecoveryCode(code, next) {
+  stopPaymentPolling();
+  shell(
+    '<section class="auth-card auth-card--recovery-code">' +
+      '<div class="auth-kicker">IMPORTANT / ACCOUNT RECOVERY</div>' +
+      '<h1>Save your recovery code.</h1>' +
+      '<p class="auth-intro">This code is shown only once. Keep it somewhere private and separate from your password. Anyone with the code can reset your password.</p>' +
+      '<div class="recovery-code" id="recovery-code-value"></div>' +
+      '<button class="auth-secondary" type="button" id="copy-recovery">Copy recovery code</button>' +
+      '<p class="auth-message" data-message role="status" aria-live="polite">Your recovery code is ready.</p>' +
+      '<button class="auth-primary" type="button" id="recovery-continue"><span data-button-label>I have saved it</span><span aria-hidden="true">→</span></button>' +
+    '</section>'
+  );
+  el("#recovery-code-value").textContent = code;
+  el("#copy-recovery").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setMessage("Recovery code copied.", "success");
+    } catch {
+      setMessage("Copy is unavailable. Select and copy the code manually.", "error");
+    }
+  });
+  el("#recovery-continue").addEventListener("click", async event => {
+    event.currentTarget.disabled = true;
+    try {
+      await next();
+    } catch (error) {
+      setMessage(error.message || "The next account step could not be completed.", "error");
+      event.currentTarget.disabled = false;
+    }
+  });
+}
+
+function dashboard() {
+  stopPaymentPolling();
+  navigate("/dashboard/");
+}
+
+async function signedIn(profile) {
+  const account = profile.account || {};
+  const type = account.type || profile.user?.accountType || "individual";
+  const label = type === "family_owner"
+    ? "Family account owner"
+    : type === "family_guest"
+      ? "Family guest account"
+      : "Individual account";
+  const relation = type === "family_guest"
+    ? (account.owner?.username ? "Linked to " + escapeHTML(account.owner.username) + "’s Family account." : "Linked to a Family membership.")
+    : type === "family_owner"
+      ? (account.guestCount || 0) + " of " + (account.guestLimit || 0) + " guest places in use."
+      : "No Family relationship is attached to this account.";
+
+  shell(
+    '<section class="auth-card auth-card--signed-in">' +
+      '<div class="auth-kicker">ACCOUNT / VERIFIED SESSION</div>' +
+      '<h1>Signed in.</h1>' +
+      '<p class="auth-intro">Welcome back, <strong>' + escapeHTML(profile.user?.username || "member") + '</strong>.</p>' +
+      '<div class="auth-account-summary">' +
+        '<span>ACCOUNT TYPE</span><strong>' + label + '</strong><p>' + relation + '</p>' +
+        '<span>MEMBERSHIP</span><strong>' + escapeHTML(profile.subscription?.plan_name || "No active plan") + '</strong>' +
+        '<p>' + escapeHTML(profile.access?.status || "Access status unavailable") + '</p>' +
+      '</div>' +
+      '<button class="auth-primary" type="button" id="open-dashboard"><span data-button-label>Open dashboard</span><span aria-hidden="true">→</span></button>' +
+      '<button class="auth-secondary" type="button" id="create-recovery">Generate a new recovery code</button>' +
+      '<button class="auth-text-button auth-signout" type="button" id="signout">Sign out and use another account</button>' +
+      '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+    '</section>'
+  );
+
+  el("#open-dashboard").addEventListener("click", dashboard);
+  el("#create-recovery").addEventListener("click", async event => {
+    event.currentTarget.disabled = true;
+    try {
+      const result = await api("/auth/recovery/create", { method: "POST", body: "{}" });
+      revealRecoveryCode(result.recoveryCode, () => signedIn(profile));
+    } catch (error) {
+      setMessage(error.message || "A recovery code could not be created.", "error");
+      event.currentTarget.disabled = false;
+    }
+  });
+  el("#signout").addEventListener("click", async event => {
+    event.currentTarget.disabled = true;
+    try {
+      await api("/auth/logout", { method: "POST", body: "{}" });
+      navigate("/account/", true);
+    } catch (error) {
+      setMessage(error.message || "Your session could not be ended. Try again.", "error");
+      event.currentTarget.disabled = false;
+    }
+  });
+}
+
+function forwardLegacyRoutes() {
+  if (isAccountRoute) {
+    if (["pending", "return"].includes(params.get("payment"))) {
+      navigate("/register/" + location.search, true);
+      return true;
+    }
+    if (params.get("mode") === "register") {
+      navigate("/register/", true);
+      return true;
+    }
+    if (params.get("mode") === "guest") {
+      const query = new URLSearchParams({ mode: "guest" });
+      if (pendingInvitationCode) query.set("code", pendingInvitationCode);
+      navigate("/register/?" + query.toString(), true);
+      return true;
+    }
+    return false;
+  }
+
+  if (isRegisterRoute && ["login", "recover"].includes(params.get("mode"))) {
+    navigate(params.get("mode") === "recover" ? "/account/?mode=recover" : "/account/", true);
+    return true;
+  }
+  return false;
+}
+
+async function boot() {
+  const year = document.querySelector("#year");
+  if (year) year.textContent = String(new Date().getFullYear());
+
+  if (!isAccountRoute && !isRegisterRoute) {
+    navigate("/", true);
+    return;
+  }
+  if (forwardLegacyRoutes()) return;
+
+  if (isRegisterRoute && ["pending", "return"].includes(params.get("payment"))) {
+    payment();
+    return;
+  }
+
+  let profile = null;
+  try {
+    profile = await api("/auth/me");
+  } catch {
+    profile = null;
+  }
+
+  if (profile?.user) {
+    if (pendingInvitationCode) {
+      try {
+        await api("/account/invitations/accept", {
+          method: "POST",
+          body: JSON.stringify({ code: pendingInvitationCode })
+        });
+        dashboard();
+        return;
+      } catch (error) {
+        if (isRegisterRoute) {
+          await signedIn(profile);
+          setMessage(error.message || "The Family invitation could not be accepted.", "error");
+          return;
+        }
+        await signedIn(profile);
+        setMessage(error.message || "The Family invitation could not be accepted.", "error");
+        return;
+      }
+    }
+
+    if (isRegisterRoute || profile.access?.status === "active") {
+      navigate("/dashboard/", true);
+      return;
+    }
+    await signedIn(profile);
+    return;
+  }
+
+  if (isRegisterRoute) {
+    if (params.get("mode") === "guest" || params.has("code")) guest();
+    else register();
+    return;
+  }
+
+  if (params.get("reset") === "complete") {
+    login();
+    setMessage("Password reset. Sign in with your new password.", "success");
+  } else if (params.get("mode") === "recover") {
+    recover();
+  } else {
+    login();
+  }
+}
+
 void boot();
