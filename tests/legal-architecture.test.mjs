@@ -56,7 +56,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.doesNotMatch(css, /legal-index|overflow-x:auto/);
   assert.doesNotMatch(css, /@import/);
   assert.doesNotMatch(foundation, /legal-page\s+\.notice|legal-page\s+\.contents/);
-  assert.match(css, /--legal-note-bg:#111315/);
+  assert.match(css, /--legal-muted:#b5beb7/);
+  assert.doesNotMatch(css, /--legal-note-bg|--legal-note-line/);
 });
 
 test("legal Centralizer measures the environment and selects optional extensions independently", async () => {
