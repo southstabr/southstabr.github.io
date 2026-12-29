@@ -1,10 +1,43 @@
 import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v18";
 import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-neutral-black-v2";
+import { coreRequest } from "../shared/core-api.js";
+import { hasAuthenticatedProfile } from "../shared/auth-routing.js";
 
 const page = document.querySelector(".home-page");
 if (page) {
   const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const reduceMotion = () => reduceMotionQuery.matches;
+
+  // Public home content stays available while identity is checked. Only the
+  // account actions change after Core returns an authoritative session result.
+  const accountActions = page.querySelector(".hero-actions");
+  const registerAction = accountActions?.querySelector('[data-home-auth-action="register"]');
+  const signInAction = accountActions?.querySelector('[data-home-auth-action="signin"]');
+  if (accountActions) accountActions.dataset.authState = "checking";
+
+  coreRequest("/auth/me").then(profile => {
+    if (!accountActions) return;
+    if (hasAuthenticatedProfile(profile)) {
+      registerAction?.remove();
+      signInAction?.remove();
+      let dashboardAction = accountActions.querySelector('[data-home-auth-action="dashboard"]');
+      if (!dashboardAction) {
+        dashboardAction = document.createElement("a");
+        dashboardAction.className = "button-text";
+        dashboardAction.href = "/dashboard/";
+        dashboardAction.dataset.homeAuthAction = "dashboard";
+        dashboardAction.textContent = document.documentElement.lang.startsWith("pt") ? "Abrir painel" :
+          document.documentElement.lang.startsWith("es") ? "Abrir panel" : "Open dashboard";
+        accountActions.append(dashboardAction);
+      }
+      accountActions.dataset.authState = "authenticated";
+      return;
+    }
+    accountActions.dataset.authState = "unauthenticated";
+  }).catch(() => {
+    // An unavailable identity service is not evidence of a guest session.
+    if (accountActions) accountActions.dataset.authState = "unavailable";
+  });
 
   page.querySelectorAll("[data-scroll-to]").forEach(control => {
     control.addEventListener("click", event => {
