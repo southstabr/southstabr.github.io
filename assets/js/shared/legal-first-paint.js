@@ -39,8 +39,6 @@
           v: 2,
           language: normalise(language?.locale) || normalise(localStorage.getItem("spantial.interface-language.v1")),
           theme: localStorage.getItem("southstar.theme.preference.v1"),
-          languageSource: language?.source === "detected" ? "detected" : "manual",
-          themeSource: localStorage.getItem("southstar.theme.preference.source.v1") === "default" ? "default" : "manual"
         };
       } catch {}
     }
@@ -48,8 +46,6 @@
       v: 2,
       language: normalise(saved.language),
       theme: ["light","dark"].includes(saved.theme) ? saved.theme : null,
-      languageSource: saved.languageSource === "detected" ? "detected" : "manual",
-      themeSource: saved.themeSource === "default" ? "default" : "manual"
     } : null;
     if (preferences && (preferences.language || preferences.theme) && (location.protocol === "https:" || ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))) {
       try {
