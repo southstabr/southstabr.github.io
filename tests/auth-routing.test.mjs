@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   normaliseRoute,
   isGuardedPublicRoute,
@@ -119,6 +120,11 @@ test("does not redirect when the session service is unavailable", async () => {
   assert.equal(result, "unavailable");
   assert.deepEqual(destinations, []);
   assert.equal(root.dataset.authRouteStatus, "unavailable");
+});
+
+test("Core distinguishes an absent session from an invalid or expired session cookie", async () => {
+  const source = await readFile(new URL("../backend/hub-api/index.mjs", import.meta.url), "utf8");
+  assert.match(source, /async function me\(req, origin\)[\s\S]*?const token = sessionToken\(req\);[\s\S]*?error:"session_expired"[\s\S]*?error:"unauthorized"/);
 });
 
 test("language selector is authorised on exactly the four Southstabr Core environments", () => {
