@@ -739,23 +739,27 @@ try {
 
     await page.setViewportSize({width:320,height:780});
     await page.waitForTimeout(100);
-    const mobileAuth=await page.evaluate(()=>{
-      const story=document.querySelector(".auth-story")?.getBoundingClientRect();
-      const stage=document.querySelector(".auth-stage")?.getBoundingClientRect();
-      return {overflow:document.documentElement.scrollWidth>window.innerWidth,storyBottom:story?.bottom,stageTop:stage?.top};
-    });
-    assert.equal(mobileAuth.overflow,false,"The sign-in layout does not overflow at 320px");
-    assert.ok(mobileAuth.storyBottom<=mobileAuth.stageTop+2,"The mobile sign-in layout stacks the story above the form");
+    const mobileAuth=await page.evaluate(()=>({
+      overflowX:document.documentElement.scrollWidth>window.innerWidth+2,
+      overflowY:document.documentElement.scrollHeight>window.innerHeight+2,
+      storyCount:document.querySelectorAll(".auth-story").length,
+      columns:getComputedStyle(document.querySelector(".auth-experience")).gridTemplateColumns.trim().split(" ").filter(Boolean).length
+    }));
+    assert.equal(mobileAuth.overflowX,false,"The sign-in layout does not overflow horizontally at 320px");
+    assert.equal(mobileAuth.overflowY,false,"The compact sign-in layout fits a 320×780 phone viewport");
+    assert.equal(mobileAuth.storyCount,0,"The removed black brand panel is not rendered");
+    assert.equal(mobileAuth.columns,1,"The sign-in form uses one column on phones");
     await page.setViewportSize({width:1280,height:800});
     await page.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="wide");
     await page.waitForTimeout(100);
-    const desktopAuth=await page.evaluate(()=>{
-      const story=document.querySelector(".auth-story")?.getBoundingClientRect();
-      const stage=document.querySelector(".auth-stage")?.getBoundingClientRect();
-      return {overflow:document.documentElement.scrollWidth>window.innerWidth,storyRight:story?.right,stageLeft:stage?.left};
-    });
-    assert.equal(desktopAuth.overflow,false,"The sign-in layout does not overflow on desktop");
-    assert.ok(desktopAuth.storyRight<=desktopAuth.stageLeft+2,"The desktop sign-in layout uses its two-column composition");
+    const desktopAuth=await page.evaluate(()=>({
+      overflowX:document.documentElement.scrollWidth>window.innerWidth+2,
+      storyCount:document.querySelectorAll(".auth-story").length,
+      columns:getComputedStyle(document.querySelector(".auth-experience")).gridTemplateColumns.trim().split(" ").filter(Boolean).length
+    }));
+    assert.equal(desktopAuth.overflowX,false,"The sign-in layout does not overflow on desktop");
+    assert.equal(desktopAuth.storyCount,0,"Desktop sign-in also omits the removed brand panel");
+    assert.equal(desktopAuth.columns,1,"Desktop sign-in keeps a centred single-column form");
 
     await page.locator('a[href="/register/"]').click();
     await page.waitForURL("**/register/");
@@ -794,7 +798,14 @@ try {
     assert.equal(await registerPage.locator("#login-form").count(),0,"Registration never renders the sign-in form");
     await registerPage.setViewportSize({width:320,height:780});
     await registerPage.waitForTimeout(100);
-    assert.equal(await registerPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"Registration does not overflow at 320px");
+    const compactRegister=await registerPage.evaluate(()=>({
+      overflowX:document.documentElement.scrollWidth>window.innerWidth+2,
+      overflowY:document.documentElement.scrollHeight>window.innerHeight+2,
+      storyCount:document.querySelectorAll(".auth-story").length
+    }));
+    assert.equal(compactRegister.overflowX,false,"Registration does not overflow horizontally at 320px");
+    assert.equal(compactRegister.overflowY,false,"The compact registration form fits a 320×780 phone viewport");
+    assert.equal(compactRegister.storyCount,0,"Registration does not render the removed black brand panel");
     await registerPage.setViewportSize({width:1280,height:800});
     await registerPage.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="wide");
     await registerPage.waitForTimeout(100);
@@ -1863,7 +1874,7 @@ try {
         activeExtensions:(document.querySelector(".home-page").dataset.centralizerActive||"").split(" ").filter(Boolean),
         previewVisible:!previewWrap.hidden&&getComputedStyle(previewWrap).display!=="none",
         directoryVisible:!directory.hidden&&getComputedStyle(directory).display!=="none",
-        directoryColumns:getComputedStyle(directoryGrid).gridTemplateColumns.trim().split(/\\s+/).length,
+        directoryColumns:getComputedStyle(directoryGrid).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
         directoryWidthRatio:rect(directory).width/document.documentElement.clientWidth,
         primaryActionSingleLine:Boolean(primaryLabel&&primaryLabelStyle.whiteSpace==="nowrap"&&primaryLabelRange.getClientRects().length===1),
         titleFontSize:parseFloat(getComputedStyle(document.querySelector(".hero-copy h1")).fontSize),

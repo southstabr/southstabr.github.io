@@ -74,18 +74,6 @@ document.addEventListener("visibilitychange", handlePaymentVisibility);
 function shell(content) {
   root.innerHTML =
     '<div class="auth-experience">' +
-      '<aside class="auth-story" aria-label="Southstabr Core">' +
-        '<div class="auth-story__brand">' +
-          '<span class="auth-story__mark" aria-hidden="true">✳</span>' +
-          '<span>SOUTHSTABR / CORE</span>' +
-        '</div>' +
-        '<div class="auth-story__body">' +
-          '<p class="auth-story__eyebrow">YOUR SPACE, SECURELY CONNECTED</p>' +
-          '<h2>Everything starts with your account.</h2>' +
-          '<p class="auth-story__description">One secure identity for your Southstabr membership and connected spaces.</p>' +
-        '</div>' +
-        '<div class="auth-story__footer"><span>IDENTITY · MEMBERSHIP · ACCESS</span></div>' +
-      '</aside>' +
       '<section class="auth-stage">' + content + '</section>' +
     '</div>';
 

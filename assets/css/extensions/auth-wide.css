@@ -1,34 +1,23 @@
-/* Wide computers receive the two-column account composition. */
+/* Desktop layouts keep the form centred without a secondary hero panel. */
 html[data-auth-presentation-profile="wide"] .auth-unified-page .auth-shell {
   width: min(calc(100% - 56px), 1220px);
 }
+
 html[data-auth-presentation-profile="wide"] .auth-app {
-  padding: clamp(30px, 5vh, 54px) 0;
+  padding: 18px 0 22px;
 }
+
 html[data-auth-presentation-profile="wide"] .auth-experience {
-  display: grid;
-  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
-  width: min(100%, 1120px);
-  min-height: 620px;
-}
-html[data-auth-presentation-profile="wide"] .auth-story {
+  display: block;
+  width: min(100%, 760px);
   min-height: 0;
-  padding: clamp(34px, 4vw, 58px);
 }
-html[data-auth-presentation-profile="wide"] .auth-story__body {
-  max-width: 460px;
-  margin: auto 0;
-  padding: 56px 0;
-}
-html[data-auth-presentation-profile="wide"] .auth-story h2 {
-  max-width: 430px;
-  font-size: clamp(38px, 4.4vw, 55px);
-}
+
 html[data-auth-presentation-profile="wide"] .auth-stage {
-  display: grid;
-  place-items: center;
-  padding: clamp(34px, 4.4vw, 66px);
+  display: block;
+  padding: clamp(34px, 4vw, 48px);
 }
+
 html[data-auth-presentation-profile="wide"] .auth-card {
-  width: min(100%, 470px);
+  width: min(100%, 480px);
 }

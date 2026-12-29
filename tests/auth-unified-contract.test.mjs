@@ -7,6 +7,9 @@ const account = await readFile(new URL("../account/index.html", import.meta.url)
 const register = await readFile(new URL("../register/index.html", import.meta.url), "utf8");
 const app = await readFile(new URL("../assets/js/auth/auth-app.mjs", import.meta.url), "utf8");
 const css = await readFile(new URL("../assets/css/system/auth-unified.css", import.meta.url), "utf8");
+const handheld = await readFile(new URL("../assets/css/extensions/auth-handheld.css", import.meta.url), "utf8");
+const tablet = await readFile(new URL("../assets/css/extensions/auth-tablet.css", import.meta.url), "utf8");
+const wide = await readFile(new URL("../assets/css/extensions/auth-wide.css", import.meta.url), "utf8");
 const centralizer = await readFile(new URL("../assets/js/centralizer/auth-centralizer.mjs", import.meta.url), "utf8");
 const catalogue = await readFile(new URL("../assets/js/centralizer/auth-catalogue.mjs", import.meta.url), "utf8");
 
@@ -27,6 +30,8 @@ test("account and registration are separate route-owned experiences", () => {
   assert.doesNotMatch(account, /register-form|auth-card--register|Create your account\./);
   assert.ok(app.includes('href="/register/">Create an account'));
   assert.ok(app.includes('href="/account/">Sign in'));
+  assert.doesNotMatch(app, /auth-story|SOUTHSTABR \/ CORE|YOUR SPACE, SECURELY CONNECTED|Everything starts with your account|One secure identity for your Southstabr membership/);
+  assert.doesNotMatch([css, handheld, tablet, wide].join("\n"), /auth-story/);
 });
 
 test("the account route cannot render registration in place and legacy links move to register", () => {
