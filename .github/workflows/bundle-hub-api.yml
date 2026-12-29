@@ -387,7 +387,7 @@ jobs:
             ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v18-core"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
             ["/assets/js/shared/language-catalogs.js", "Privacy Notice."],
-            ["/assets/js/global-compatibility.js", "language-catalogs.js?v=southstar-catalogues-v21-core"],
+            ["/assets/js/global-compatibility.js", "language-catalogs.js?v=southstar-catalogues-v22-core"],
             ["/assets/css/system/access.css", ".registration-grid"],
             ["/assets/css/system/responsive.css", "data-device-class"],
             ["/assets/js/register/main.js", "startRegistrationPage"],
