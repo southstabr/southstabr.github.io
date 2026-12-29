@@ -49,7 +49,8 @@ export async function resolvePostPolicyDestination(request) {
   return {
     state,
     destination: state === "authenticated" ? "/dashboard/" :
-      ["unauthenticated", "expired"].includes(state) ? "/register/" : null
+      state === "expired" ? "/account/" :
+      state === "unauthenticated" ? "/register/" : null
   };
 }
 
