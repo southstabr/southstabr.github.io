@@ -97,27 +97,7 @@ function ensureIndicator() {
   body.append(indicator);
   indicatorCopy = indicator.querySelector(".journey-indicator__copy span");
   indicatorArrow = indicator.querySelector(".journey-indicator__arrow");
-  if(!continueActions){
-    continueActions=document.createElement("div");
-    continueActions.className="journey-actions";
-    continueActions.hidden=true;
-    continueLink=document.createElement("button");
-    continueLink.type="button";
-    continueLink.className="journey-next-link";
-    continueLink.textContent=copy().next;
-    continueLink.addEventListener("click",event=>{
-      event.preventDefault();
-      if(continueLink.getAttribute("aria-disabled")==="true"||navigating)return;
-      void navigate();
-    });
-    statusMessage=document.createElement("p");
-    statusMessage.className="journey-status";
-    statusMessage.id="journey-status";
-    statusMessage.hidden=true;
-    continueLink.setAttribute("aria-describedby",statusMessage.id);
-    continueActions.append(continueLink,statusMessage);
-    body.append(continueActions);
-  }
+  // No sequential CTA is created here. Legal pages use only their footer links.
 }
 
 function showProgress() {
