@@ -567,4 +567,183 @@ INSERT INTO public.schema_migrations ("version","description","applied_at") VALU
 
 INSERT INTO public.schema_migrations ("version","description","applied_at") VALUES ('2026_12_29_005_stripe_customer_payment_mapping','Allow multiple Stripe customer IDs per account and retain provider customer/product/price IDs on each payment','2026-12-29T17:38:53.647Z');
 
+-- Enforce family ownership and prevent cross-account commercial references.
+BEGIN;
+ALTER TABLE public.account_families
+  ADD CONSTRAINT account_families_id_owner_unique UNIQUE (id, owner_user_id);
+ALTER TABLE public.account_memberships
+  DROP CONSTRAINT account_memberships_family_id_fkey;
+ALTER TABLE public.account_memberships
+  ALTER COLUMN family_id SET NOT NULL;
+ALTER TABLE public.account_memberships
+  ADD CONSTRAINT account_memberships_family_owner_fkey
+  FOREIGN KEY (family_id, owner_user_id)
+  REFERENCES public.account_families(id, owner_user_id)
+  ON DELETE CASCADE;
+ALTER TABLE public.account_memberships
+  ADD CONSTRAINT account_memberships_guest_permissions_check
+  CHECK (permissions <@ '["product_access"]'::jsonb);
+ALTER TABLE public.account_invitations
+  ADD CONSTRAINT account_invitations_owner_family_fkey
+  FOREIGN KEY (owner_user_id)
+  REFERENCES public.account_families(owner_user_id)
+  ON DELETE CASCADE;
+ALTER TABLE public.account_occurrences
+  ADD CONSTRAINT account_occurrences_id_owner_unique UNIQUE (id, owner_user_id);
+ALTER TABLE public.account_warnings
+  DROP CONSTRAINT account_warnings_occurrence_id_fkey;
+ALTER TABLE public.account_warnings
+  ADD CONSTRAINT account_warnings_occurrence_owner_fkey
+  FOREIGN KEY (occurrence_id, owner_user_id)
+  REFERENCES public.account_occurrences(id, owner_user_id)
+  ON DELETE RESTRICT;
+ALTER TABLE public.account_charges
+  DROP CONSTRAINT account_charges_related_occurrence_id_fkey;
+ALTER TABLE public.account_charges
+  ADD CONSTRAINT account_charges_occurrence_owner_fkey
+  FOREIGN KEY (related_occurrence_id, owner_user_id)
+  REFERENCES public.account_occurrences(id, owner_user_id)
+  ON DELETE RESTRICT;
+ALTER TABLE public.subscriptions
+  ADD CONSTRAINT subscriptions_id_user_unique UNIQUE (id, user_id);
+ALTER TABLE public.plan_change_requests
+  DROP CONSTRAINT plan_change_requests_current_subscription_id_fkey;
+ALTER TABLE public.plan_change_requests
+  ADD CONSTRAINT plan_change_requests_subscription_owner_fkey
+  FOREIGN KEY (current_subscription_id, user_id)
+  REFERENCES public.subscriptions(id, user_id)
+  ON DELETE RESTRICT;
+ALTER TABLE public.plan_change_requests
+  ADD CONSTRAINT plan_change_requests_fee_currency_fkey
+  FOREIGN KEY (fee_currency)
+  REFERENCES public.billing_currencies(currency);
+INSERT INTO public.schema_migrations(version, description)
+VALUES (
+  '2026_12_29_006_account_relationship_integrity',
+  'Enforce family guest linkage, non-admin permissions and owner-matched commercial records'
+)
+ON CONFLICT (version) DO NOTHING;
+
+-- Preserve relationship history while ensuring it can only reference the matching owner's Family.
+BEGIN;
+ALTER TABLE public.account_relationship_history
+  DROP CONSTRAINT account_relationship_history_family_id_fkey;
+ALTER TABLE public.account_relationship_history
+  ADD CONSTRAINT account_relationship_history_family_owner_fkey
+  FOREIGN KEY (family_id, owner_user_id)
+  REFERENCES public.account_families(id, owner_user_id)
+  ON DELETE SET NULL (family_id);
+INSERT INTO public.schema_migrations(version, description)
+VALUES (
+  '2026_12_29_007_family_history_owner_integrity',
+  'Tie Family relationship history to the matching owner while preserving history on Family deletion'
+)
+ON CONFLICT (version) DO NOTHING;
+
+-- Ensure family_guest users and guest memberships cannot exist independently.
+BEGIN;
+CREATE OR REPLACE FUNCTION public.assert_user_family_guest_membership(p_user_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+  v_account_type text;
+  v_has_membership boolean;
+BEGIN
+  SELECT account_type INTO v_account_type
+  FROM public.users
+  WHERE id = p_user_id;
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.account_memberships
+    WHERE member_user_id = p_user_id
+      AND family_id IS NOT NULL
+  ) INTO v_has_membership;
+
+  IF v_account_type = 'family_guest' AND NOT v_has_membership THEN
+    RAISE EXCEPTION 'family_guest accounts require a Family membership'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF v_account_type <> 'family_guest' AND v_has_membership THEN
+    RAISE EXCEPTION 'only family_guest accounts may have a guest membership'
+      USING ERRCODE = '23514';
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.check_family_guest_membership_invariant()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+BEGIN
+  IF TG_TABLE_NAME = 'users' THEN
+    IF TG_OP = 'DELETE' THEN
+      PERFORM public.assert_user_family_guest_membership(OLD.id);
+    ELSE
+      PERFORM public.assert_user_family_guest_membership(NEW.id);
+    END IF;
+  ELSE
+    IF TG_OP = 'DELETE' THEN
+      PERFORM public.assert_user_family_guest_membership(OLD.member_user_id);
+    ELSIF TG_OP = 'UPDATE' THEN
+      PERFORM public.assert_user_family_guest_membership(OLD.member_user_id);
+      PERFORM public.assert_user_family_guest_membership(NEW.member_user_id);
+    ELSE
+      PERFORM public.assert_user_family_guest_membership(NEW.member_user_id);
+    END IF;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER users_family_guest_membership_guard
+AFTER INSERT OR UPDATE OF account_type OR DELETE ON public.users
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION public.check_family_guest_membership_invariant();
+
+CREATE CONSTRAINT TRIGGER memberships_family_guest_account_type_guard
+AFTER INSERT OR UPDATE OR DELETE ON public.account_memberships
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION public.check_family_guest_membership_invariant();
+
+INSERT INTO public.schema_migrations(version, description)
+VALUES (
+  '2026_12_29_008_family_guest_account_invariant',
+  'Enforce a two-way invariant between family_guest user accounts and Family memberships'
+)
+ON CONFLICT (version) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.account_profiles (
+  user_id uuid PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+  public_profile_id uuid NOT NULL DEFAULT gen_random_uuid(),
+  display_name varchar(80),
+  created_at timestamptz NOT NULL DEFAULT NOW(),
+  updated_at timestamptz NOT NULL DEFAULT NOW(),
+  CONSTRAINT account_profiles_public_profile_id_unique UNIQUE(public_profile_id),
+  CONSTRAINT account_profiles_display_name_length CHECK(display_name IS NULL OR char_length(btrim(display_name)) BETWEEN 1 AND 80)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS account_profiles_public_profile_id_idx ON public.account_profiles(public_profile_id);
+INSERT INTO public.account_profiles(user_id) SELECT id FROM public.users ON CONFLICT(user_id) DO NOTHING;
+CREATE OR REPLACE FUNCTION public.create_account_profile_after_user()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO public.account_profiles(user_id) VALUES(NEW.id) ON CONFLICT(user_id) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS users_create_account_profile ON public.users;
+CREATE TRIGGER users_create_account_profile AFTER INSERT ON public.users
+FOR EACH ROW EXECUTE FUNCTION public.create_account_profile_after_user();
+INSERT INTO public.schema_migrations(version,description)
+VALUES('2026_12_29_009_account_profiles','Separate account credentials from a shareable public profile identifier and optional display name')
+ON CONFLICT(version) DO NOTHING;
 COMMIT;
