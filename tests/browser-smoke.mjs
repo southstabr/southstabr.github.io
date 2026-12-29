@@ -798,13 +798,21 @@ try {
     assert.equal(await registerPage.locator("#login-form").count(),0,"Registration never renders the sign-in form");
     await registerPage.setViewportSize({width:320,height:780});
     await registerPage.waitForTimeout(100);
-    const compactRegister=await registerPage.evaluate(()=>({
-      overflowX:document.documentElement.scrollWidth>window.innerWidth+2,
-      overflowY:document.documentElement.scrollHeight>window.innerHeight+2,
-      storyCount:document.querySelectorAll(".auth-story").length
-    }));
+    const compactRegister=await registerPage.evaluate(()=>{
+      const card=document.querySelector(".auth-experience").getBoundingClientRect();
+      const stage=document.querySelector(".auth-stage").getBoundingClientRect();
+      return {
+        overflowX:document.documentElement.scrollWidth>window.innerWidth+2,
+        overflowY:document.documentElement.scrollHeight>window.innerHeight+2,
+        storyCount:document.querySelectorAll(".auth-story").length,
+        pageHeight:document.documentElement.scrollHeight,
+        viewportHeight:window.innerHeight,
+        cardHeight:Math.round(card.height),
+        stageHeight:Math.round(stage.height)
+      };
+    });
     assert.equal(compactRegister.overflowX,false,"Registration does not overflow horizontally at 320px");
-    assert.equal(compactRegister.overflowY,false,"The compact registration form fits a 320×780 phone viewport");
+    assert.equal(compactRegister.overflowY,false,`The compact registration form fits a 320×780 phone viewport: ${JSON.stringify(compactRegister)}`);
     assert.equal(compactRegister.storyCount,0,"Registration does not render the removed black brand panel");
     await registerPage.setViewportSize({width:1280,height:800});
     await registerPage.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="wide");

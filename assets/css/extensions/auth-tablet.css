@@ -22,15 +22,23 @@ html[data-auth-presentation-profile="tablet"] .auth-card {
 @media (max-width: 600px) {
   html[data-auth-presentation-profile="tablet"] .auth-unified-page .access-header { min-height: 58px; }
   html[data-auth-presentation-profile="tablet"] .auth-app { padding: 9px 0 11px; }
-  html[data-auth-presentation-profile="tablet"] .auth-stage { padding: 19px 18px 18px; }
-  html[data-auth-presentation-profile="tablet"] .auth-card h1 { font-size: 29px; }
-  html[data-auth-presentation-profile="tablet"] .auth-intro { margin: 7px 0 13px; font-size: 12px; }
-  html[data-auth-presentation-profile="tablet"] .auth-card input:not([type="checkbox"]) { min-height: 47px; }
+  html[data-auth-presentation-profile="tablet"] .auth-stage { padding: 15px 16px 14px; }
+  html[data-auth-presentation-profile="tablet"] .auth-kicker { margin-bottom: 7px; font-size: 8px; }
+  html[data-auth-presentation-profile="tablet"] .auth-card h1 { font-size: 28px; }
+  html[data-auth-presentation-profile="tablet"] .auth-intro { margin: 5px 0 9px; font-size: 11px; line-height: 1.45; }
+  html[data-auth-presentation-profile="tablet"] .auth-card--register .auth-intro { margin: 4px 0 7px; }
+  html[data-auth-presentation-profile="tablet"] .auth-card form { gap: 4px; }
+  html[data-auth-presentation-profile="tablet"] .auth-card form > label { margin-top: 2px; font-size: 10px; }
+  html[data-auth-presentation-profile="tablet"] .auth-card input:not([type="checkbox"]) { min-height: 44px; }
   html[data-auth-presentation-profile="tablet"] .auth-primary,
-  html[data-auth-presentation-profile="tablet"] .auth-secondary { min-height: 49px; margin-top: 9px; }
-  html[data-auth-presentation-profile="tablet"] .auth-plan { margin: 9px 0 10px; padding: 10px 12px; }
-  html[data-auth-presentation-profile="tablet"] .auth-consents { gap: 7px; margin: 7px 0 3px; }
-  html[data-auth-presentation-profile="tablet"] .auth-links { margin: 12px 0; }
-  html[data-auth-presentation-profile="tablet"] .auth-switch-row { margin-top: 11px; padding-top: 11px; }
-  html[data-auth-presentation-profile="tablet"] .auth-footer { min-height: 42px; padding: 7px 0; }
+  html[data-auth-presentation-profile="tablet"] .auth-secondary { min-height: 46px; margin-top: 7px; }
+  html[data-auth-presentation-profile="tablet"] .auth-plan { margin: 6px 0 7px; padding: 8px 10px; }
+  html[data-auth-presentation-profile="tablet"] .auth-plan strong { font-size: 24px; }
+  html[data-auth-presentation-profile="tablet"] .auth-plan small { font-size: 9px; line-height: 1.35; }
+  html[data-auth-presentation-profile="tablet"] .auth-consents { gap: 5px; margin: 5px 0 2px; }
+  html[data-auth-presentation-profile="tablet"] .auth-consents label { font-size: 10px; line-height: 1.4; }
+  html[data-auth-presentation-profile="tablet"] .auth-links { margin: 9px 0; }
+  html[data-auth-presentation-profile="tablet"] .auth-switch-row { margin-top: 8px; padding-top: 8px; }
+  html[data-auth-presentation-profile="tablet"] .auth-message { min-height: 14px; }
+  html[data-auth-presentation-profile="tablet"] .auth-footer { min-height: 38px; padding: 5px 0; }
 }
