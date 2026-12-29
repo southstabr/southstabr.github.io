@@ -51,6 +51,7 @@
 .home-page .site-footer {
   min-height:64px;
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
   justify-content:center;
   padding:14px clamp(16px,5vw,72px) max(14px,env(safe-area-inset-bottom));
