@@ -151,8 +151,11 @@ jobs:
               db.accountsB?.familyMembershipRequired!==true ||
               db.accountsC?.familyMembershipRequired!==true ||
               db.accountsA?.guestPermissionsConstrained!==true ||
+              db.accountsA?.profileIdentityReady!==true ||
               db.accountsB?.guestPermissionsConstrained!==true ||
-              db.accountsC?.guestPermissionsConstrained!==true) {
+              db.accountsB?.profileIdentityReady!==true ||
+              db.accountsC?.guestPermissionsConstrained!==true ||
+              db.accountsC?.profileIdentityReady!==true) {
             throw new Error("Core account shards or central directory are not ready: " + JSON.stringify({
               accountsA:db.accountsA?.state,
               accountsB:db.accountsB?.state,

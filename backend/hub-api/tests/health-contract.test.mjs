@@ -9,6 +9,7 @@ test("health checks ACCOUNTS A, B, C and DIRECTORY independently",()=>{
  assert.match(api,/directoryPool\.query\("SELECT current_database\(\) AS database_name/);
  assert.match(api,/activeShards===3/);
  assert.match(api,/accountsA,accountsB,accountsC,directory/);
+ assert.match(api,/profileIdentityReady===true/);
  assert.match(api,/databases:\{accountsA,accountsB,accountsC,directory\}/);
 });
 test("health requires all three account shards and the directory to be ready",()=>{
