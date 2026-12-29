@@ -238,14 +238,6 @@ async function waitForLanguage(page) {
   });
 }
 
-async function continuePastPolicyGate(page) {
-  const gate = page.locator("#register-policy-gate");
-  if (await gate.isVisible()) {
-    await page.waitForFunction(() => document.getElementById("policy-entry-continue")?.dataset.policyGateReady === "true");
-    await page.locator("#policy-entry-continue").click();
-    await page.waitForFunction(() => document.documentElement.dataset.registerPolicyReview === undefined);
-  }
-}
 
 async function resizeAndWaitForHome(page, viewport) {
   const before = Number(await page.locator(".home-page").getAttribute("data-centralizer-revision") || 0);
@@ -734,9 +726,16 @@ try {
     await page.waitForTimeout(80);
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
-    assert.equal(await page.locator(".language-switcher-host").count(), 1);
-    assert.equal(await page.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(), 1);
-    assert.equal(await page.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))), true, "The preserved authentication header retains its theme control");
+    await page.locator("#login-form").waitFor();
+    const loginUrl=page.url();
+    assert.equal(await page.locator(".language-switcher-host").count(),1);
+    assert.equal(await page.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(),1);
+    assert.equal(await page.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))),true,"The sign-in header preserves its theme control");
+    assert.equal(await page.locator(".auth-experience").count(),1);
+    assert.equal(await page.locator("#auth-username").count(),1);
+    assert.equal(await page.locator("#auth-password").count(),1);
+    assert.deepEqual(page.preferenceCalls,[],"Sign-in does not call retired account preference endpoints");
+
     await page.setViewportSize({width:320,height:780});
     await page.waitForTimeout(100);
     const mobileAuth=await page.evaluate(()=>{
@@ -744,8 +743,8 @@ try {
       const stage=document.querySelector(".auth-stage")?.getBoundingClientRect();
       return {overflow:document.documentElement.scrollWidth>window.innerWidth,storyBottom:story?.bottom,stageTop:stage?.top};
     });
-    assert.equal(mobileAuth.overflow,false,"The redesigned sign-in layout does not overflow at 320px");
-    assert.ok(mobileAuth.storyBottom<=mobileAuth.stageTop+2,"The mobile authentication layout stacks its story above the form");
+    assert.equal(mobileAuth.overflow,false,"The sign-in layout does not overflow at 320px");
+    assert.ok(mobileAuth.storyBottom<=mobileAuth.stageTop+2,"The mobile sign-in layout stacks the story above the form");
     await page.setViewportSize({width:1280,height:800});
     await page.waitForTimeout(100);
     const desktopAuth=await page.evaluate(()=>{
@@ -753,37 +752,67 @@ try {
       const stage=document.querySelector(".auth-stage")?.getBoundingClientRect();
       return {overflow:document.documentElement.scrollWidth>window.innerWidth,storyRight:story?.right,stageLeft:stage?.left};
     });
-    assert.equal(desktopAuth.overflow,false,"The redesigned sign-in layout does not overflow on desktop");
-    assert.ok(desktopAuth.storyRight<=desktopAuth.stageLeft+2,"The desktop authentication layout uses its two-column composition");
-    assert.deepEqual(page.preferenceCalls,[],"The account page does not call retired account preference endpoints");
-    assert.equal(await page.locator("#signin-username").count(), 1);
-    assert.equal(await page.locator("#signin-password").count(), 1);
-    assert.equal(await page.locator(".account-create-button[href='/register/']").count(), 1);
-    assert.equal(await page.locator(".auth-experience").count(), 1);
-    const accountCopy = await page.locator("body").innerText();
-    assert.equal(/ACCOUNT ACCESS|SECURE SESSION|PRIVATE ACCOUNT|NO EMAIL REQUIRED|Your account is ready when you are\./.test(accountCopy), false, "Sign-in page omits redundant access labels and slogans");
-    assert.equal(await page.locator("#signin-username").getAttribute("placeholder"), null);
-    assert.equal(await page.locator("#signin-password").getAttribute("placeholder"), null);
-    await page.locator(".account-create-button").click();
-    await page.waitForURL("**/register/",{waitUntil:"commit"});
-    await waitForLanguage(page);
-    assert.equal(await page.locator(".language-switcher-host").count(), 1);
-    assert.equal(await page.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(), 1);
-    assert.equal(await page.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))), true, "The preserved registration header retains its theme control");
-    assert.equal(await page.locator(".auth-experience").count(), 1);
-    await page.setViewportSize({width:320,height:780});
-    await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"The registration layout does not overflow at 320px");
-    await page.setViewportSize({width:1280,height:800});
-    await page.waitForTimeout(100);
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"The registration layout does not overflow on desktop");
-    assert.deepEqual(page.preferenceCalls,[],"Registration does not read or write account preference endpoints");
-    assert.equal(await page.locator("#register-policy-gate").isVisible(),true,"Direct registration opens with the policy review");
-    assert.equal(await page.locator(".policy-entry-links a").count(),2,"The entry gate links to both policy documents");
-    await continuePastPolicyGate(page);
+    assert.equal(desktopAuth.overflow,false,"The sign-in layout does not overflow on desktop");
+    assert.ok(desktopAuth.storyRight<=desktopAuth.stageLeft+2,"The desktop sign-in layout uses its two-column composition");
+
+    await page.locator('button[data-mode="register"]').click();
     await page.locator("#register-form").waitFor();
-    await page.locator(".plan-card").first().waitFor();
+    assert.equal(page.url(),loginUrl,"Switching to registration keeps the same page and URL");
+    assert.equal(await page.locator("#login-form").count(),0,"The previous login form is replaced");
+    assert.equal(await page.locator("#auth-confirmation").count(),1);
+    assert.equal(await page.locator('input[name="termsAccepted"]').count(),1);
+    assert.equal(await page.locator('input[name="privacyAccepted"]').count(),1);
+    assert.equal(await page.locator("#auth-plan").count(),1);
+    assert.match(await page.locator("#auth-plan strong").innerText(),/R\$\s?15/);
+    assert.equal(await page.locator('#register-form a[href="/terms/"]').count(),1);
+    assert.equal(await page.locator('#register-form a[href="/privacy/"]').count(),1);
+
+    await page.locator('button[data-mode="login"]').click();
+    await page.locator("#login-form").waitFor();
+    assert.equal(page.url(),loginUrl,"Returning to sign-in also keeps the same page and URL");
+    assert.equal(await page.locator("#register-form").count(),0);
+    await page.locator("#auth-username").fill("browser-smoke");
+    await page.locator("#auth-password").fill("browser-smoke-password");
+    await page.locator('#login-form button[type="submit"]').click();
+    await page.waitForURL("**/dashboard/");
     await page.close();
+
+    const registerPage=await openPage();
+    await registerPage.goto(origin+"/register/");
+    await waitForLanguage(registerPage);
+    await registerPage.locator("#register-form").waitFor();
+    assert.equal(await registerPage.locator(".language-switcher-host").count(),1);
+    assert.equal(await registerPage.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(),1);
+    assert.equal(await registerPage.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))),true,"The registration header preserves its theme control");
+    assert.equal(await registerPage.locator(".auth-experience").count(),1);
+    await registerPage.setViewportSize({width:320,height:780});
+    await registerPage.waitForTimeout(100);
+    assert.equal(await registerPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"Registration does not overflow at 320px");
+    await registerPage.setViewportSize({width:1280,height:800});
+    await registerPage.waitForTimeout(100);
+    assert.equal(await registerPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"Registration does not overflow on desktop");
+    assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
+    assert.match(await registerPage.locator("#auth-plan strong").innerText(),/R\$\s?15/);
+
+    await registerPage.locator("#auth-username").fill("browser-smoke-new");
+    await registerPage.locator("#auth-password").fill("browser-smoke-password-123");
+    await registerPage.locator("#auth-confirmation").fill("browser-smoke-password-123");
+    await registerPage.locator('input[name="termsAccepted"]').check();
+    await registerPage.locator('input[name="privacyAccepted"]').check();
+    await registerPage.locator('#register-form button[type="submit"]').click();
+    await registerPage.locator("#payment-title").waitFor();
+    await registerPage.locator("#checkout-link").waitFor({state:"visible"});
+    assert.equal(registerPage.url(),origin+"/register/","Checkout preparation keeps the registration page in place");
+    assert.equal(registerPage.checkoutRequests.length,1);
+    const checkoutRequest=registerPage.checkoutRequests[0];
+    assert.equal(checkoutRequest.username,"browser-smoke-new");
+    assert.equal(checkoutRequest.planId,"browser-smoke-essential");
+    assert.equal(checkoutRequest.termsAccepted,true);
+    assert.equal(checkoutRequest.privacyAccepted,true);
+    assert.equal(checkoutRequest.termsVersion,"legal-20261229-r3");
+    assert.equal(checkoutRequest.privacyVersion,"legal-20261229-r3");
+    assert.equal(await registerPage.locator("#checkout-link").getAttribute("href"),"https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02");
+    await registerPage.close();
   }
 
   // Real desktop viewports keep their native scale and balanced layout.
