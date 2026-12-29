@@ -292,10 +292,6 @@ function normaliseTheme(value) {
 function readLocalTheme() {
   return normaliseTheme(readSharedPreferences()?.theme);
 }
-function readLocalThemeSource() {
-  const source = readSharedPreferences()?.themeSource;
-  return ["default","manual"].includes(source) ? source : null;
-}
 function persistLocalTheme(value,source="manual") {
   const safeSource = ["default","manual"].includes(source) ? source : "manual";
   const saved = writeSharedPreferences({theme:value,themeSource:safeSource});
