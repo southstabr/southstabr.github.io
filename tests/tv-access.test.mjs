@@ -268,7 +268,7 @@ test("TV routes skip external font preconnects and stylesheets", async () => {
     const html = await read(path);
     assert.equal(html.includes('<link rel="preconnect" href="https://fonts.'), false, path);
     assert.equal(html.includes('<link href="https://fonts.googleapis.com/css2'), false, path);
-    assert.ok(html.includes("if (window.__SOUTHSTABR_TV_MODE__) return;"), path);
+    assert.ok(html.includes('if (document.documentElement.dataset.tvMode === "true") return;'), path);
   }
 });
 
