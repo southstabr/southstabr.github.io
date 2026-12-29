@@ -28,8 +28,8 @@ export function hasAuthenticatedProfile(profile) {
 
 /**
  * Resolve identity only through the official Core session endpoint.
- * A 401 is an unauthenticated (including expired-session) result.
- * Network, timeout and server failures remain unknown and never become guest.
+ * Core distinguishes anonymous requests from invalid or expired session cookies.
+ * Network, malformed responses, timeouts and server failures remain unknown.
  */
 export async function getSessionState(request) {
   if (typeof request !== "function") throw new TypeError("A session request function is required.");
