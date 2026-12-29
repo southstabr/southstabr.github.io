@@ -81,7 +81,7 @@
   padding:0 0 clamp(34px,5vw,54px);
 }
 .legal-page .legal-intro-copy{min-width:0}
-.legal-page .legal-intro .legal-note{margin-top:5px}
+.legal-page .legal-intro .legal-note{margin:12px 0 0 8%}
 /* Intro copy, secondary note and document details follow one editorial rhythm. */
 .legal-page .legal-intro .lede{
   max-width:820px;
@@ -258,6 +258,7 @@
     font-size:12px;
     line-height:1.65;
   }
+  .legal-page .legal-intro .legal-note{margin:9px 0 0 6%}
   .legal-page .legal-content>section{padding-top:28px}
   .legal-page .legal-content>section+section{margin-top:27px}
   .legal-page .legal-content h2{font-size:22px}
@@ -276,6 +277,7 @@
   .legal-page .legal-content p,.legal-page .legal-content li{font-size:13px}
   .legal-page .legal-meta{width:95%;margin-left:5%;font-size:10px}
   .legal-page .legal-note{width:95%;margin-left:5%;font-size:11px}
+  .legal-page .legal-intro .legal-note{margin-left:5%}
 }
 @media(prefers-reduced-motion:reduce){.legal-page{scroll-behavior:auto}}
 .legal-page .legal-content .legal-critical{color:var(--legal-critical)!important;font-weight:800}
