@@ -219,7 +219,7 @@ async function navigate() {
     } catch {
       resolution = { state: "unavailable", destination: null };
     }
-    if (token !== navigationToken) return;
+    if (token !== navigationToken || left) return;
     if (!resolution?.destination) {
       restoreContent();
       setStatus(copy().unavailable);
@@ -229,7 +229,7 @@ async function navigate() {
     root.dataset.journeyAuthState = resolution.state;
   }
 
-  if (token !== navigationToken) return;
+  if (token !== navigationToken || left) return;
   try {
     sessionStorage.setItem(markerKey, JSON.stringify({ from: current, to: destination, at: Date.now() }));
   } catch {}
@@ -240,7 +240,7 @@ async function navigate() {
     indicator.hidden = true;
   }
   navigationTimer = setTimeout(() => {
-    if (left || normalise(location.pathname) !== current) return;
+    if (token !== navigationToken || left || normalise(location.pathname) !== current) return;
     try { location.assign(destination); }
     catch { restoreContent({ failed: true }); }
   }, reducedMotion() ? 0 : 420);
