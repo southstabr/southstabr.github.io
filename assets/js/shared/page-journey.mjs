@@ -23,18 +23,21 @@ const navigationType = () => performance.getEntriesByType?.("navigation")?.[0]?.
 const copy = () => {
   const language = String(root.lang || "en-CA").toLowerCase();
   if (language.startsWith("pt")) return {
+    navLabel: "Continue pela Southstabr",
     next: current === "/" ? "Continuar para os Termos" : current === "/terms" ? "Continuar para a Privacidade" : "Continuar para sua conta",
     checking: "Verificando sua sessão…",
     unavailable: "Não foi possível verificar sua sessão. A página continua disponível. Verifique sua conexão e tente novamente.",
     failed: "Não foi possível abrir a próxima página. Você continua nesta página; tente novamente."
   };
   if (language.startsWith("es")) return {
+    navLabel: "Continuar por Southstabr",
     next: current === "/" ? "Continuar a los Términos" : current === "/terms" ? "Continuar a la Privacidad" : "Continuar a tu cuenta",
     checking: "Verificando tu sesión…",
     unavailable: "No pudimos verificar tu sesión. Esta página sigue disponible. Comprueba tu conexión e inténtalo de nuevo.",
     failed: "No pudimos abrir la página siguiente. Sigues aquí; inténtalo de nuevo."
   };
   return {
+    navLabel: "Continue through Southstabr",
     next: current === "/" ? "Continue to Terms" : current === "/terms" ? "Continue to Privacy" : "Continue to your account",
     checking: "Checking your session…",
     unavailable: "We couldn't verify your session. This page is still available. Check your connection and try again.",
@@ -100,7 +103,7 @@ function ensureIndicator() {
   if(!continueActions){
     continueActions=document.createElement("nav");
     continueActions.className="journey-actions";
-    continueActions.setAttribute("aria-label","Continue through Southstabr");
+    continueActions.setAttribute("aria-label",copy().navLabel);
     continueActions.hidden=true;
     continueLink=document.createElement("button");
     continueLink.type="button";
@@ -117,7 +120,8 @@ function ensureIndicator() {
     statusMessage.hidden=true;
     continueLink.setAttribute("aria-describedby",statusMessage.id);
     continueActions.append(continueLink,statusMessage);
-    body.append(continueActions);
+    const footer=document.querySelector(".site-footer");
+    (footer||body).append(continueActions);
   }
 }
 
@@ -396,6 +400,7 @@ window.addEventListener("focus", () => {
 if (navigationType() === "back_forward") restoreContent({ forceAnimation: true });
 window.addEventListener("southstar:languagechange", () => {
   if (continueLink && !navigating) continueLink.textContent = copy().next;
+  if (continueActions) continueActions.setAttribute("aria-label",copy().navLabel);
   updateContinueControl();
   if (statusKey) setStatus(statusKey);
 });
