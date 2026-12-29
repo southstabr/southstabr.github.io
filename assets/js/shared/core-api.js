@@ -69,7 +69,7 @@ export async function coreRequest(path, options = {}) {
       meSnapshot=copyJson(data);
       meSnapshotAt=Date.now();
     }
-    if(method!=="GET"||path.startsWith("/preferences/"))clearMeSnapshot();
+    if(method!=="GET")clearMeSnapshot();
     if(method==="POST"&&(path==="/auth/login"||path==="/auth/logout"))publishSessionChange();
     return data;
   };
