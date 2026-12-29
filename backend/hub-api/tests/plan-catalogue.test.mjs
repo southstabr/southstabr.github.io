@@ -19,7 +19,7 @@ test("the five current plans remain in the public catalogue and only Essential i
 test("the dedicated registration route loads the server catalogue and offers only the verified Essential plan",()=>{
  assert.match(authSource,/api\("\/plans"\)/);
  assert.match(authSource,/essential-monthly/);
- assert.match(authSource,/item\\.is_purchasable\\s*===\\s*true/);
+ assert.ok(authSource.includes("item.is_purchasable === true"));
  assert.match(authSource,/Continue to secure payment/);
  assert.match(backendRegistrationSource,/plan\.is_purchasable/);
  assert.match(backendRegistrationSource,/plan\.code !== "essential-monthly"/);
