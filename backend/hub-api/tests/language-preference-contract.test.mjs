@@ -11,6 +11,6 @@ test("language and theme preferences are no longer read from or written to the a
 });
 
 test("the authenticated account response contains identity and access data, not display preferences",()=>{
-  assert.match(api,/user:\{id:user\.id,username:user\.username,role:user\.role,lastLoginAt:user\.last_login_at\}/);
+  assert.match(api,/user:{id:user.id,username:user.username,role:user.role,accountType:accountRow.account_type||user.account_type,lastLoginAt:user.last_login_at}/);
   assert.doesNotMatch(api,/preferredLanguage|preferredTheme/);
 });

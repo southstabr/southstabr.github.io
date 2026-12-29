@@ -18,7 +18,7 @@ const product = pathname.startsWith("/dictionary/") || declaredProduct === "pers
 const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
 let authRouteCheck = null;
 function verifyPublicRoute() {
-  const authPath=window.location.pathname.replace(/\\/+$/,"")||"/";
+  const authPath=window.location.pathname.replace(/\/+$/,"")||"/";
   // The unified account app performs one profile check and owns in-page mode switching.
   if(authPath==="/account"||authPath==="/register"){
     delete document.documentElement.dataset.authRoutePending;

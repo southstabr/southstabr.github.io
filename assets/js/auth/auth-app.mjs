@@ -58,7 +58,7 @@ async function signedIn(profile){
  shell('<section class="auth-card"><div class="auth-kicker">ACCOUNT / VERIFIED SESSION</div><h1>Signed in.</h1><p class="auth-intro">Welcome back, <strong>'+esc(profile.user?.username||"member")+'</strong>.</p><div class="auth-account-summary"><span>ACCOUNT TYPE</span><strong>'+label+'</strong><p>'+relation+'</p><span>MEMBERSHIP</span><strong>'+esc(profile.subscription?.plan_name||"No active plan")+'</strong><p>'+esc(profile.access?.status||"Access status unavailable")+'</p></div><button class="auth-primary" type="button" id="open-dashboard">Open dashboard <span>→</span></button><button class="auth-secondary" type="button" id="create-recovery">Generate a new recovery code</button><button class="auth-text-button auth-signout" type="button" id="signout">Sign out and use another account</button><p class="auth-message" data-message role="status" aria-live="polite"></p></section>');
  el("#open-dashboard").addEventListener("click",dashboard);
  el("#create-recovery").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{const r=await api("/auth/recovery/create",{method:"POST",body:"{}"});reveal(r.recoveryCode,()=>void signedIn(profile))}catch(x){msg(x.message||"A recovery code could not be created.","error");e.currentTarget.disabled=false}});
- el("#signout").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await api("/auth/logout",{method:"POST",body:"{}")}finally{login()}});
+ el("#signout").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await api("/auth/logout",{method:"POST",body:"{}"})}finally{login()}});
 }
 async function boot(){
  if(params.get("payment")==="pending"||params.get("payment")==="return"){payment();return}

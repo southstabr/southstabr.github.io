@@ -5,7 +5,7 @@ const statusSource = await readFile(new URL("../modules/payment-status.mjs", imp
 const registrationSource = await readFile(new URL("../modules/registration-flow.mjs", import.meta.url), "utf8");
 const stripeCheckoutSource = await readFile(new URL("../modules/stripe-checkout.mjs", import.meta.url), "utf8");
 const indexSource = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
-const accountSource = await readFile(new URL("../../../account/index.html", import.meta.url), "utf8");
+const accountSource = await readFile(new URL("../../../assets/js/auth/auth-app.mjs", import.meta.url), "utf8");
 test("payment status is authenticated and scoped to the session owner", () => {
   assert.match(statusSource, /getSessionForRequest\(req\)/);
   assert.match(statusSource, /pay\.user_id=\$1 AND pay\.provider='stripe'/);
