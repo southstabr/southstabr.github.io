@@ -5,11 +5,17 @@ import { readFile } from "node:fs/promises";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("legal documents use one editorial structure without a reading-guide navigation", async () => {
-  for (const [path, expectedSections] of [["terms/index.html",14],["privacy/index.html",12]]) {
+  for (const [path, expectedSections] of [["terms/index.html",13],["privacy/index.html",11]]) {
     const html = await read(path);
     assert.match(html, /class="legal-header-actions"/);
-    assert.match(html, /class="legal-navigation-cta"/);
+    assert.doesNotMatch(html, /legal-navigation-cta|Create account/);
     assert.match(html, /class="legal-meta"/);
+    assert.match(html, /DOCUMENT VERSION/);
+    assert.match(html, /Revision 1/);
+    assert.match(html, /LAST UPDATED/);
+    assert.match(html, /DOCUMENT SCOPE/);
+    assert.doesNotMatch(html, /<section id="contact">/);
+    assert.doesNotMatch(html, /<footer>[\\s\\S]*?<a href="\\/">Home<\\/a>/);
     assert.match(html, /id="policy-content" class="legal-content"/);
     assert.doesNotMatch(html, /legal-index|READING GUIDE|On this page/);
     assert.doesNotMatch(html, /<nav class="legal-navigation"/);
@@ -17,12 +23,17 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal([...html.matchAll(/<section\s+id=/g)].length, expectedSections, path + " preserves its full section structure");
     assert.match(html, /Southstabr Core/);
     assert.match(html, /<span>Southstabr<\/span>/);
+    assert.match(html, /data-publication-revision="legal-20261228-r1"/);
   }
 });
 
 test("Essential legal CSS owns the complete responsive and dark-mode foundation", async () => {
   const css = await read("assets/css/essential/legal.css");
   assert.match(css, /--legal-bg:#000000/);
+  assert.match(css, /--legal-decoration:#aeb6c0/);
+  assert.match(css, /--legal-critical:#ef8585/);
+  assert.match(css, /legal-meta-item/);
+  assert.match(css, /font-family:Georgia/);
   assert.match(css, /@media\(max-width:700px\)/);
   assert.match(css, /overflow-x:clip/);
   assert.doesNotMatch(css, /legal-index|overflow-x:auto/);
