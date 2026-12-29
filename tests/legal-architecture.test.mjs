@@ -46,7 +46,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal([...html.matchAll(/<h2>/g)].length, expectedSections, path + " has one heading per consolidated section");
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
-    assert.match(html, /data-publication-revision="legal-20261228-r1"/);
+    assert.match(html, /data-publication-revision="legal-20261229-r2"/);
     assert.match(html, /legal-first-paint\.js\?v=20261229-legal-first-paint-r2/);
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
@@ -121,12 +121,12 @@ test("registration records the exact revisions published by both legal documents
   const privacy = await read("privacy/index.html");
   const submit = await read("assets/js/register/submit.js");
   const registration = await read("backend/hub-api/modules/registration-flow.mjs");
-  const revision = "legal-20261228-r1";
+  const revision = "legal-20261229-r2";
   assert.match(terms, new RegExp('data-publication-revision="' + revision + '"'));
   assert.match(privacy, new RegExp('data-publication-revision="' + revision + '"'));
-  assert.match(submit, /termsVersion:\s*"legal-20261228-r1"/);
-  assert.match(submit, /privacyVersion:\s*"legal-20261228-r1"/);
-  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261228-r1/);
+  assert.match(submit, /termsVersion:\s*"legal-20261229-r2"/);
+  assert.match(submit, /privacyVersion:\s*"legal-20261229-r2"/);
+  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261229-r2/);
   assert.doesNotMatch(submit + registration, /2026-12-28-r2/);
 });
 
