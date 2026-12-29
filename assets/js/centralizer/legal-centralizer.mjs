@@ -233,7 +233,8 @@ const api = {
     return true;
   },
   validate: () => ({
-    essentialIndependent: document.querySelectorAll(".legal-content > section").length > 0,
+    essentialIndependent: Boolean(document.querySelector('link[rel="stylesheet"][href*="/assets/css/essential/legal.css"]')?.sheet) &&
+      document.querySelectorAll(".legal-content > section").length > 0,
     horizontalOverflow: root.scrollWidth > root.clientWidth + 1,
     missingSelectedStylesheets: currentSelectedStylesheets()
   })
