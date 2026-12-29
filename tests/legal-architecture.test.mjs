@@ -121,13 +121,16 @@ test("registration records the exact revisions published by both legal documents
   const privacy = await read("privacy/index.html");
   const submit = await read("assets/js/register/submit.js");
   const registration = await read("backend/hub-api/modules/registration-flow.mjs");
+  const core = await read("backend/hub-api/index.mjs");
   const revision = "legal-20261229-r2";
   assert.match(terms, new RegExp('data-publication-revision="' + revision + '"'));
   assert.match(privacy, new RegExp('data-publication-revision="' + revision + '"'));
   assert.match(submit, /termsVersion:\s*"legal-20261229-r2"/);
   assert.match(submit, /privacyVersion:\s*"legal-20261229-r2"/);
   assert.match(registration, /terms_acceptances[\s\S]*?legal-20261229-r2/);
-  assert.doesNotMatch(submit + registration, /2026-12-28-r2/);
+  assert.match(core, /terms_acceptances[\s\S]*?legal-20261229-r2[\s\S]*?legal-20261229-r2[\s\S]*?family_invitation/);
+  assert.doesNotMatch(submit + registration + core, /2026-12-26/);
+  assert.doesNotMatch(submit + registration + core, /2026-12-28-r2/);
 });
 
 test("legal light and dark theme text and focus colours meet contrast thresholds", async () => {
