@@ -173,7 +173,7 @@ function restoreContent({ failed = false, forceAnimation = false } = {}) {
     if (indicatorArrow) indicatorArrow.textContent = "↻";
     const heading = indicator.querySelector(".journey-indicator__copy strong");
     if (heading) heading.textContent = "Page not opened";
-    if (indicatorCopy) indicatorCopy.textContent = text;
+    if (indicatorCopy) indicatorCopy.textContent = copy().failed;
     requestAnimationFrame(() => indicator?.classList.add("is-visible"));
     hideIndicator(2600);
   } else if (indicator) {
