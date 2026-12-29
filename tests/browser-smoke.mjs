@@ -5,7 +5,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
 const root = resolve(process.cwd());
-const origin = "http://127.0.0.1:4173";
+const origin = "http://localhost:4173";
 const apiOrigin = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
 const mime = {
   ".html": "text/html; charset=utf-8",
