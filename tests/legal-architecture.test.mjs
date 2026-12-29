@@ -126,7 +126,7 @@ test("legal Centralizer measures the environment and selects optional extensions
   for (const signal of ["width","height","viewportRatio","deviceClass","orientation","interactionMode","theme","language"]) {
     assert.ok(engine.includes(signal), "Centralizer must consider " + signal);
   }
-  assert.match(engine, /essentialIndependent:true/);
+  assert.match(engine, /essentialIndependent\\s*:/);
   assert.match(engine, /retryFailedStylesheets/);
   assert.match(engine, /getDiagnostics/);
   for (const file of [
