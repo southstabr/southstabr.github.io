@@ -30,7 +30,11 @@ function runGuard({
     screen: { width, height, availWidth: width, availHeight: height },
     innerWidth: width, innerHeight: height, devicePixelRatio: 1, location,
     addEventListener(name, callback) { listeners[name] = callback; },
-    visualViewport: { addEventListener(name, callback) { listeners["visualViewport:" + name] = callback; } }
+    visualViewport: {
+      width: visualWidth, height: visualHeight,
+      offsetLeft: visualLeft, offsetTop: visualTop,
+      addEventListener(name, callback) { listeners["visualViewport:" + name] = callback; }
+    }
   };
   const navigator = {
     userAgent, language, languages: [language], maxTouchPoints,
@@ -190,6 +194,22 @@ test("TV scale follows viewport dimensions and browser zoom", () => {
   assert.equal(television4K.styleValues["--tv-scale"], "2.0000");
   const compactTV = runGuard({ userAgent: "Mozilla/5.0 (SMART-TV; Tizen 6.0)", width: 1280, height: 720 });
   assert.equal(compactTV.styleValues["--tv-scale"], "0.6667");
+});
+
+
+test("TV scale follows the actually visible viewport when browser zoom changes it", () => {
+  const zoomed = runGuard({
+    userAgent: "Mozilla/5.0 (SMART-TV; Tizen 6.0)",
+    width: 1920, height: 1080,
+    visualWidth: 960, visualHeight: 540,
+    visualLeft: 24, visualTop: 12
+  });
+  assert.equal(zoomed.styleValues["--tv-scale"], "0.5000");
+  assert.equal(zoomed.styleValues["--tv-viewport-width"], "960.00px");
+  assert.equal(zoomed.styleValues["--tv-viewport-height"], "540.00px");
+  assert.equal(zoomed.styleValues["--tv-viewport-left"], "24.00px");
+  assert.equal(zoomed.styleValues["--tv-viewport-top"], "12.00px");
+  assert.equal(zoomed.root.dataset.tvViewport, "960x540");
 });
 
 test("non-television desktops, phones and multi-touch tablets are not blocked", () => {
