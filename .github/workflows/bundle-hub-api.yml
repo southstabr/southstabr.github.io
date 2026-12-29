@@ -15,10 +15,8 @@ on:
       - 'dashboard/index.html'
       - 'assets/css/system/**'
       - 'assets/js/shared/auth-routing.js'
-      - 'assets/js/shared/page-journey.mjs'
       - 'assets/js/shared/legal-first-paint.js'
       - 'assets/js/shared/language-catalog.*.js'
-      - 'assets/css/essential/page-journey.css'
       - 'backend/hub-api/bootstrap/**'
       - 'assets/css/essential/**'
       - 'assets/css/extensions/**'
@@ -85,7 +83,7 @@ jobs:
       - name: Test public-route authentication and unified account experience
         run: node --test tests/auth-routing.test.mjs tests/auth-unified-contract.test.mjs
       - name: Check new browser modules
-        run: node --check assets/js/auth/auth-app.mjs && node --check assets/js/dashboard.js && node --check assets/js/shared/page-journey.mjs
+        run: node --check assets/js/auth/auth-app.mjs && node --check assets/js/dashboard.js
       - name: Test shared first-paint preference bootstrap across Core pages
         run: node --test tests/shared-preference-bootstrap.test.mjs
       - name: Verify live Core health and public plan catalogue before browser tests
@@ -357,12 +355,11 @@ jobs:
                 const html = await response.text();
                 const markerFound = html.includes(marker);
                 const legalCssFound = /href=["'][^"']*\/assets\/css\/essential\/legal\.css\?v=[^"']+["']/.test(html);
-                const editorialCssFound = /href=["'][^"']*\/assets\/css\/essential\/page-journey\.css\?v=[^"']+["']/.test(html);
                 const legalBootstrapFound = !legalRoute || /<script[^>]+src=["'][^"']*\/assets\/js\/shared\/legal-first-paint\.js\?v=[^"']+["']/.test(html);
                 const globalCssFound = /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=[^"']+["']/.test(html);
                 const globalRuntimeFound = /<script[^>]+src=["'][^"']*\/assets\/js\/global-compatibility\.js\?v=[^"']+["']/.test(html);
                 const sharedAssetsFound = globalCssFound && globalRuntimeFound;
-                const legalAssetsFound = !legalRoute || (legalCssFound && editorialCssFound && legalBootstrapFound);
+                const legalAssetsFound = !legalRoute || (legalCssFound && legalBootstrapFound);
                 const pageAssetsFound = sharedAssetsFound && legalAssetsFound;
                 lastObservation = {
                   status: response.status,
@@ -398,7 +395,6 @@ jobs:
             ["/assets/css/essential/home.css", ".home-page"],
             ["/assets/css/system/dashboard.css", ".workspace-page"],
             ["/assets/css/essential/legal.css", ".legal-page"],
-            ["/assets/css/essential/page-journey.css", ".journey-indicator"],
             ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstabr-cookie-preferences-v3"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
             ["/assets/js/shared/legal-first-paint.js", "Synchronous first-paint language bootstrap"],
