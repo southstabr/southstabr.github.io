@@ -1,6 +1,5 @@
 await window.SouthstarLanguage?.ready;
 import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v2";
-import { clearAccountMirrors } from "./shared/language-runtime.js?v=southstar-language-shift-v18-core";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
  if(!value)return "Not set";
@@ -204,7 +203,6 @@ signOutButton?.addEventListener("click",async()=>{
  signOutButton.textContent="Signing out…";
  try{
   await api("/auth/logout",{method:"POST"});
-  clearAccountMirrors();
   window.location.replace("/");
  }catch(error){
   signOutButton.disabled=false;
