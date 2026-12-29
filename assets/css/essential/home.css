@@ -220,3 +220,5 @@ html[data-device-class="handheld"] .home-page .product-tile {
 :root[data-theme="dark"] .home-page .moneta-lines > div {
   border-color:rgba(255,255,255,.15);
 }
+
+.hero-actions [data-home-auth-action][hidden],.hero-actions [data-home-auth-status][hidden]{display:none!important}
