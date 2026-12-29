@@ -5,7 +5,11 @@ const PAGE_SEQUENCE = new Map([
 ]);
 
 const STORAGE_KEY = "southstabr.public-page-journey.v2";
-const UPWARD_GESTURE_DURATION_MS = 1300;
+const MIN_GESTURE_DURATION_MS = 500;
+const MAX_GESTURE_DURATION_MS = 2000;
+const MIN_MEANINGFUL_UPWARD_DELTA = 1.25;
+const MIN_GESTURE_VELOCITY = 0.05;
+const MAX_GESTURE_VELOCITY = 0.9;
 const MAX_MOVEMENT_GAP_MS = 150;
 const MAX_COUNTED_INTERVAL_MS = MAX_MOVEMENT_GAP_MS;
 const EXIT_DURATION_MS = 480;
@@ -234,17 +238,18 @@ if (nextPath) {
   // Footer links are valid gesture surfaces. A vertical drag cancels their click
   // naturally through preventDefault(), while a tap with no drag remains a link.
   document.addEventListener("touchstart", event => {
-    if (navigating || gesture || event.touches?.length !== 1 || !isAtDocumentEnd()) return;
+    if (navigating || gesture || event.touches?.length !== 1 || isFormControl(event.target)) return;
 
     const touch = event.touches[0];
-    if (touch.clientY < window.innerHeight * 0.42 || isFormControl(event.target)) return;
-
     gesture = {
+      active: false,
       lastX: touch.clientX,
       lastY: touch.clientY,
       lastMovementAt: performance.now(),
       activeMovementMs: 0,
-      upwardDistance: 0
+      upwardDistance: 0,
+      smoothedVelocity: 0,
+      durationMs: MAX_GESTURE_DURATION_MS
     };
   }, { capture: true, passive: true });
 
@@ -271,28 +276,55 @@ if (nextPath) {
     gesture.lastY = touch.clientY;
     gesture.lastMovementAt = now;
 
-    // Only movement intervals accompanied by upward displacement count.
-    // A stationary finger produces no movement time and cannot fill the arrow.
-    if (deltaY < -0.2 && interval <= MAX_MOVEMENT_GAP_MS) {
-      gesture.activeMovementMs += Math.min(interval, MAX_COUNTED_INTERVAL_MS);
-      gesture.upwardDistance += -deltaY;
+    // Track the whole touch sequence, including a fast scroll that reaches
+    // the document end. The journey only activates when the user keeps
+    // moving upward after reaching that boundary.
+    if (!gesture.active) {
+      if (!isAtDocumentEnd() || deltaY > -MIN_MEANINGFUL_UPWARD_DELTA) return;
+      gesture.active = true;
     }
 
     if (event.cancelable) event.preventDefault();
 
-    // Continuous upward movement alone drives the completion clock.
-    // Do not gate 100% behind a second distance threshold: that made users
-    // perform an extra tug after the ring appeared full.
-    const timeProgress = gesture.activeMovementMs / UPWARD_GESTURE_DURATION_MS;
+    // Ignore tiny finger tremors and stale intervals. Only deliberate,
+    // continuous upward movement contributes to progress.
+    if (
+      deltaY <= -MIN_MEANINGFUL_UPWARD_DELTA &&
+      interval > 0 &&
+      interval <= MAX_MOVEMENT_GAP_MS
+    ) {
+      const velocity = Math.abs(deltaY) / Math.max(8, interval);
+      const blend = gesture.smoothedVelocity === 0 ? 1 : 0.32;
+      gesture.smoothedVelocity += (velocity - gesture.smoothedVelocity) * blend;
+
+      const velocityRange = Math.max(
+        0,
+        Math.min(
+          1,
+          (gesture.smoothedVelocity - MIN_GESTURE_VELOCITY) /
+            (MAX_GESTURE_VELOCITY - MIN_GESTURE_VELOCITY)
+        )
+      );
+
+      // Slow, careful movement keeps the full two-second rhythm. A sustained
+      // fast swipe progressively shortens the required active movement time,
+      // down to half a second. The value is smoothed to avoid sudden jumps.
+      const targetDuration =
+        MAX_GESTURE_DURATION_MS -
+        velocityRange * (MAX_GESTURE_DURATION_MS - MIN_GESTURE_DURATION_MS);
+      gesture.durationMs += (targetDuration - gesture.durationMs) * 0.45;
+      gesture.activeMovementMs += Math.min(interval, MAX_COUNTED_INTERVAL_MS);
+      gesture.upwardDistance += -deltaY;
+    }
+
     const progress = gesture.upwardDistance > 0
-      ? Math.max(0.008, Math.min(1, timeProgress))
+      ? Math.max(0.008, Math.min(1, gesture.activeMovementMs / gesture.durationMs))
       : 0;
     renderProgress(progress);
 
-    // Start navigation on the very same touchmove that fills the ring.
+    // Navigation starts on the same movement event that fills the ring.
     if (progress >= 1) navigateForward();
   }, { capture: true, passive: false });
-
   function finishGesture() {
     if (!gesture) return;
     cancelGesture();
