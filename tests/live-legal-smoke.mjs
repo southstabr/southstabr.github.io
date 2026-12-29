@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const origin = "https://southstabr.github.io";
-const revision = "legal-20261228-r1";
+const revision = "legal-20261229-r2";
 const documents = [
   {
     name: "privacy",
