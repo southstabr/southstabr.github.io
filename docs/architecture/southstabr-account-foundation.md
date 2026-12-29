@@ -33,3 +33,21 @@ Independent account_charges distinguish plan_change_fee and penalty. plan_change
 6. Verify health, enable C, then verify three active shards.
 7. Test signup, login, recovery, Stripe confirmation and the Cloudflare D1 boundary.
 8. Keep fee, warning and penalty operations disabled until Part 2 and the published policies are ready.
+
+
+## Persisted data contract
+- DIRECTORY stores shard registration, weights and connection limits, normalized account-to-shard routing, pending registration reservations, and session/invitation/payment routing metadata. It does not store product Finance ledgers.
+- Each ACCOUNTS shard stores the account identity (username and normalized username, password hash, status, role and account type), legal acceptance versions, opaque session-token digests and expiry/revocation metadata, device-signal hashes, recovery-code digests, subscription and plan state, payment provider/order/transaction references, checkout URL and amount/currency/status, and the account audit trail.
+- Family data is separated into owner records, guest memberships, invitations, permissions and relationship history. A guest membership requires a Family ID and the same owner ID as that Family. Guest permissions are restricted to `product_access`.
+- Commercial extensions are separate records: plan-change requests, independent charges, provider events, occurrences, warnings and session events. Owner-matching foreign keys prevent a charge, warning or plan change from being attached to another account's records.
+- Stripe owns card entry and payment processing. Southstabr stores transaction references, status, amount and currency, not full card numbers or card security codes. Legacy InfinitePay records retain their original provider and state.
+- Cloudflare D1 stores Finance workspace records and its own audit, backup, staging and synchronization data. Those records are not copied into Neon.
+
+## Query and load strategy
+- The Core API keeps module-scope pools with a maximum of five connections per account shard and a separate five-connection DIRECTORY pool. Idle connections are released after 10 seconds; connection acquisition times out after 8 seconds.
+- Authenticated session-to-shard resolution uses a per-instance cache with a 10-second TTL and a 5,000-entry ceiling. Logout and password-reset flows invalidate the local entry. Identity, permissions, entitlement and payment decisions remain server-authoritative.
+- The browser coalesces duplicate identity requests and keeps a successful identity snapshot for 5 seconds. The Dashboard refreshes membership state at a 60-second interval while visible, rather than continuously querying the account database.
+- Payment confirmation starts with an immediate status request, then backs off from 5 seconds by a factor of 1.7 up to 60 seconds. Polling pauses while the tab is hidden and the user can request a manual status check.
+- Health checks are diagnostic calls, not a per-keystroke or per-navigation dependency. Finance D1 is accessed by Finance operations through the Cloudflare Worker, not by the Southstabr login and account-registration pages.
+- Current Neon diagnostics found no active locks or long-running queries. The account schemas remain small. Query-level call counts and latency percentiles were not collected because `pg_stat_statements` is not enabled; no extension was installed just to collect those metrics.
+- Per-shard hard caps for total accounts and pending reservations remain unset. The router supports them, but setting arbitrary values without measured workload and compute limits would create an unjustified registration ceiling. The current safeguards are weighted allocation, reservation accounting, per-shard pool limits and server-side validation.
