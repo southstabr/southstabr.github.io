@@ -641,3 +641,30 @@ html[data-theme="light"][data-theme-pending="true"]::after {
 @media(prefers-reduced-motion:reduce) {
   html[data-theme-pending="true"]::after {animation-duration:1.5s}
 }
+
+/* Dark theme: orientation gate follows the neutral black interface palette. */
+:root[data-theme="dark"] {
+  --orientation-gate-bg:#000000;
+  --orientation-gate-panel:#0b0b0b;
+  --orientation-gate-ink:#f0f0f0;
+  --orientation-gate-muted:#bdbdbd;
+  --orientation-gate-line:rgba(255,255,255,.16);
+  --orientation-gate-accent:#aeb8b1;
+}
+@media(prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) {
+    --orientation-gate-bg:#000000;
+    --orientation-gate-panel:#0b0b0b;
+    --orientation-gate-ink:#f0f0f0;
+    --orientation-gate-muted:#bdbdbd;
+    --orientation-gate-line:rgba(255,255,255,.16);
+    --orientation-gate-accent:#aeb8b1;
+  }
+}
+#southstar-orientation-gate {
+  background:#000000 !important;
+}
+.orientation-gate__panel {
+  background:#0b0b0b;
+  box-shadow:0 24px 80px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.025);
+}
