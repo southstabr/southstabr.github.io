@@ -72,7 +72,7 @@ const pageStrings = new Map();
 for (const page of pages) {
   const html = await readFile(new URL("../../../" + page, import.meta.url), "utf8");
   const headStrings = [
-    html.match(/<title>([\\s\\S]*?)<\\/title>/i)?.[1],
+    html.match(/<title>([\s\S]*?)<\/title>/i)?.[1],
     html.match(/<meta name="description" content="([^"]+)"/i)?.[1]
   ].filter(Boolean).map(normalise);
   pageStrings.set(page, [...new Set([...visibleText(html), ...visibleAttributes(html), ...headStrings])]);
