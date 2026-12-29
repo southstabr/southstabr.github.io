@@ -298,7 +298,7 @@ try {
   {
     const page = await openPage();
     await page.goto(origin + "/?centralizerAudit=1");
-    await page.waitForFunction(() => ["unauthenticated","local-preview"].includes(document.documentElement.dataset.authRouteStatus));
+    await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
     assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter.includes("brightness(0)")),true,"The light theme uses a visible dark brand mark");
@@ -924,28 +924,33 @@ try {
     await page.close();
   }
 
-  // Browser back/forward and fragment navigation must re-check the authoritative session.
+  // The homepage stays public on history traversal and refreshes its contextual actions.
   {
     const page = await openPage();
     await page.goto(origin + "/");
-    await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     await page.goto(origin + "/terms/");
     page.setMockSession(true);
     await page.goBack();
-    await page.waitForURL("**/dashboard/",{waitUntil:"domcontentloaded"});
+    await page.waitForURL("**/");
+    await page.evaluate(() => window.dispatchEvent(new Event("southstar:auth-change")));
+    await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "authenticated");
+    assert.equal(new URL(page.url()).pathname,"/","History navigation does not eject an authenticated reader from the public homepage");
     await page.goForward();
-    await page.waitForURL("**/terms/",{waitUntil:"domcontentloaded"});
-    await page.goBack();
-    await page.waitForURL("**/dashboard/",{waitUntil:"domcontentloaded"});
+    await page.waitForURL("**/terms/");
     await page.close();
   }
   {
     const page = await openPage();
     await page.goto(origin + "/");
-    await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     page.setMockSession(true);
-    await page.evaluate(() => { window.location.hash = "removed-section"; });
-    await page.waitForURL("**/dashboard/",{waitUntil:"domcontentloaded"});
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("southstar:auth-change"));
+      window.location.hash = "removed-section";
+    });
+    await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "authenticated");
+    assert.equal(new URL(page.url()).pathname,"/","Changing a fragment never triggers an authentication redirect from the public homepage");
     await page.close();
   }
 
@@ -1202,7 +1207,7 @@ try {
     });
     await page.locator("#signout-button").click();
     await page.waitForURL("**/",{waitUntil:"commit"});
-    await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(new URL(page.url()).pathname, "/");
     const afterSignOut=await page.evaluate(()=>{
