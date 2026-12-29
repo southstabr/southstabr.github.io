@@ -51,7 +51,7 @@
       languageSource: saved.languageSource === "detected" ? "detected" : "manual",
       themeSource: saved.themeSource === "default" ? "default" : "manual"
     } : null;
-    if (preferences && (preferences.language || preferences.theme) && location.protocol === "https:") {
+    if (preferences && (preferences.language || preferences.theme) && (location.protocol === "https:" || ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))) {
       try {
         const value = encodeURIComponent(JSON.stringify(preferences));
         if (value.length <= 512) document.cookie = "__Host-southstar.preferences.v2=" + value + "; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
