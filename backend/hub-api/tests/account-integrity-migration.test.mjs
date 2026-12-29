@@ -6,6 +6,10 @@ const migration = await readFile(
   new URL("../migrations/2026_12_29_006_account_relationship_integrity.sql", import.meta.url),
   "utf8"
 );
+const historyMigration = await readFile(
+  new URL("../migrations/2026_12_29_007_family_history_owner_integrity.sql", import.meta.url),
+  "utf8"
+);
 
 test("guest memberships require a real Family and matching owner", () => {
   assert.match(migration, /ALTER COLUMN family_id SET NOT NULL/);
@@ -21,4 +25,10 @@ test("warnings, penalties and plan changes cannot point across account owners", 
   assert.match(migration, /FOREIGN KEY \(current_subscription_id, user_id\)/);
   assert.match(migration, /plan_change_requests_fee_currency_fkey/);
   assert.match(migration, /2026_12_29_006_account_relationship_integrity/);
+});
+
+test("Family relationship history is tied to its owner without losing history when a Family is removed",()=>{
+ assert.match(historyMigration,/FOREIGN KEY \(family_id, owner_user_id\)/);
+ assert.match(historyMigration,/REFERENCES public\.account_families\(id, owner_user_id\)/);
+ assert.match(historyMigration,/ON DELETE SET NULL \(family_id\)/);
 });
