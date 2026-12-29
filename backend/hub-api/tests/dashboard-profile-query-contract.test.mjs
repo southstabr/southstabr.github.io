@@ -21,3 +21,8 @@ test("dashboard aggregation requires a verified session and keeps private respon
  assert.match(me,/error:"unauthorized"/);
  assert.match(api,/function json\([\s\S]*?"Cache-Control": "no-store"/);
 });
+
+const dashboard=await readFile(new URL("../../../assets/js/dashboard.js",import.meta.url),"utf8");
+test("Dashboard marks account storage complete only when all account integrity constraints are verified",()=>{
+ for(const marker of ["accountIntegrityMigration===true","familyMembershipRequired===true","guestPermissionsConstrained===true"])assert.ok(dashboard.includes(marker),"Missing dashboard health requirement: "+marker);
+});
