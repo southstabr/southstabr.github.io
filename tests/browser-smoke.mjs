@@ -757,6 +757,7 @@ try {
 
     await page.locator('button[data-mode="register"]').click();
     await page.locator("#register-form").waitFor();
+    await page.waitForFunction(()=>document.querySelector("#auth-plan small")?.textContent.includes("30 days"));
     assert.equal(page.url(),loginUrl,"Switching to registration keeps the same page and URL");
     assert.equal(await page.locator("#login-form").count(),0,"The previous login form is replaced");
     assert.equal(await page.locator("#auth-confirmation").count(),1);
@@ -781,6 +782,7 @@ try {
     await registerPage.goto(origin+"/register/");
     await waitForLanguage(registerPage);
     await registerPage.locator("#register-form").waitFor();
+    await registerPage.waitForFunction(()=>document.querySelector("#auth-plan small")?.textContent.includes("30 days"));
     assert.equal(await registerPage.locator(".language-switcher-host").count(),1);
     assert.equal(await registerPage.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(),1);
     assert.equal(await registerPage.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))),true,"The registration header preserves its theme control");
