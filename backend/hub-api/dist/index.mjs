@@ -6657,7 +6657,7 @@ async function registerFamilyInvitation(req, origin) {
     );
     createdUser = created.rows[0];
     await client.query(
-      "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'2026-12-26','2026-12-26','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+      "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261229-r2','legal-20261229-r2','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
       [createdUser.id]
     );
     await acceptFamilyInvitationForUser(client, createdUser.id, code);
