@@ -132,9 +132,16 @@ async function reserveRegistrationShard(username) {
       return {shardId:row.shard_id,reservationId:row.reservation_id};
     }
     if(row?.reservation_status==="pending"){
-      await client.query("UPDATE public.shard_registry SET reserved_count=GREATEST(0,reserved_count-1),updated_at=NOW() WHERE shard_id=$1",[row.shard_id]);
       await client.query("UPDATE public.shard_reservations SET reservation_status='expired' WHERE reservation_id=$1",[row.reservation_id]);
     }
+    // Serialize allocation, expire every stale reservation and rebuild both counters
+    // from authoritative rows before choosing a shard. Cached counters must never
+    // let an abandoned checkout distort future account distribution.
+    await client.query("SELECT shard_id FROM public.shard_registry ORDER BY shard_id FOR UPDATE");
+    await client.query("UPDATE public.shard_reservations SET reservation_status='expired' WHERE reservation_status='pending' AND expires_at<=NOW()");
+    await client.query(
+      "UPDATE public.shard_registry s SET account_count=(SELECT count(*) FROM public.account_directory a WHERE a.shard_id=s.shard_id AND a.account_status<>'deleted'),reserved_count=(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=s.shard_id AND r.reservation_status='pending' AND r.expires_at>NOW()),updated_at=NOW()"
+    );
     const selected=await client.query(
       "SELECT shard_id FROM public.shard_registry WHERE enabled=TRUE ORDER BY (account_count+reserved_count)::numeric/weight ASC,shard_id ASC LIMIT 1 FOR UPDATE"
     );
