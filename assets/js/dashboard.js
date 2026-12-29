@@ -112,7 +112,7 @@ async function renderStorageOverview(profile){
  try{
   const health=await api("/health");
   const db=health.databases||{};
-  const complete=health.ok===true&&db.accountsA?.state==="connected"&&db.accountsB?.state==="connected"&&db.accountsC?.state==="connected"&&db.directory?.state==="connected"&&db.directory?.activeShards===3;
+  const complete=health.ok===true&&db.accountsA?.state==="connected"&&db.accountsB?.state==="connected"&&db.accountsC?.state==="connected"&&db.directory?.state==="connected"&&db.directory?.activeShards===3&&db.accountsA?.accountIntegrityMigration===true&&db.accountsB?.accountIntegrityMigration===true&&db.accountsC?.accountIntegrityMigration===true&&db.accountsA?.familyMembershipRequired===true&&db.accountsB?.familyMembershipRequired===true&&db.accountsC?.familyMembershipRequired===true&&db.accountsA?.guestPermissionsConstrained===true&&db.accountsB?.guestPermissionsConstrained===true&&db.accountsC?.guestPermissionsConstrained===true;
   setState(
    "account",
    complete?"complete":"partial",
