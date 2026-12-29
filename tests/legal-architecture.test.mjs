@@ -305,7 +305,7 @@ test("the public page journey is a silent upward gesture ending at registration"
   assert.ok(journey.includes("gesture.smoothedVelocity"), "Velocity is smoothed to prevent abrupt progress changes");
   assert.ok(journey.includes("window.visualViewport?.height"), "Gesture sensitivity is normalised to the visible screen height");
   assert.ok(journey.includes("gesture.recentDistance / viewportHeight"), "Finger travel is evaluated as a proportion of the screen");
-  assert.ok(journey.includes("const acceleration = instantaneousVelocity - previousVelocity"), "Acceleration during the same swipe updates intent");
+  assert.ok(journey.includes("acceleration = instantaneousVelocity - previousVelocity"), "Acceleration during the same swipe updates intent");
   assert.ok(journey.includes("const durationBlend = targetDuration < gesture.durationMs ? 0.72 : 0.28"), "Increasing speed shortens the duration promptly while deceleration stays smooth");
   assert.ok(journey.includes("INTENT_SAMPLE_WINDOW_MS = 420"), "Recent movement before reaching the page end contributes to intent");
   assert.ok(journey.includes("MIN_MEANINGFUL_UPWARD_DELTA = 1.25"), "Small finger tremors do not count as intentional movement");
