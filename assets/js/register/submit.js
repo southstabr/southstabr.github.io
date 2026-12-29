@@ -58,8 +58,8 @@ async function submitRegistration() {
         planId: getSelectedPlanId(),
         termsAccepted: true,
         privacyAccepted: true,
-        termsVersion: "2026-12-28-r2",
-        privacyVersion: "2026-12-28-r2",
+        termsVersion: "legal-20261228-r1",
+        privacyVersion: "legal-20261228-r1",
       }),
     });
 
