@@ -1819,6 +1819,13 @@ try {
     assert.equal(await guestHome.locator('[data-home-auth-action="signin"]').isVisible(),true);
     await guestHome.close();
 
+    const expiredHome = await openPage({ identityError:"session_expired" });
+    await expiredHome.goto(origin + "/");
+    await waitForLanguage(expiredHome);
+    await expiredHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "expired");
+    assert.equal(await expiredHome.locator('[data-home-auth-action="register"]').isVisible(),true);
+    await expiredHome.close();
+
     const unavailableHome = await openPage({ identityStatus:503 });
     await unavailableHome.goto(origin + "/");
     await waitForLanguage(unavailableHome);
