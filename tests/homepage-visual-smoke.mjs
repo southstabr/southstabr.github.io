@@ -132,7 +132,7 @@ async function snapshot(page) {
       directoryBounds,
       footerBounds,
       footerGap: directoryBounds && footerBounds ? footerBounds.top - directoryBounds.bottom : null,
-      footerLinks: [...(footer?.querySelectorAll("a") || [])].map(link => link.textContent.trim()),
+      footerLinks: [...(footer?.querySelectorAll("a.footer-link") || [])].map(link => link.textContent.trim()),
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
       documentHeight: document.documentElement.scrollHeight
