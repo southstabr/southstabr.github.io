@@ -258,7 +258,7 @@ test("every TV copy key has a translation in Portuguese, Spanish and Canadian En
       assert.ok(value.startsWith('"'), locale + " has no text value for " + key);
     }
   }
-  assert.match(script, /addEventListener\\("click"/);
+  assert.ok(script.includes('addEventListener("click"'));
   assert.match(script, /saveLocale/);
 });
 
