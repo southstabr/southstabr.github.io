@@ -1152,7 +1152,7 @@ try {
     assert.deepEqual(page.preferenceCalls,[],"Legal pages read the shared cookie and never call retired account preference endpoints");
 
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
-    assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
+    assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']:not(.journey-next-link)").count(),1,"The institutional link to the other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
     await page.waitForFunction(() => document.body.dataset.legalExtensions === "");
     const mobileTitleRhythm=await page.evaluate(()=>{
