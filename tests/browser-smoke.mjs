@@ -426,7 +426,7 @@ try {
       assert.equal(footerState.copyrightNodes,0,"Copyright is removed from the homepage markup");
       assert.equal(footerState.legalLinks.length,2,`Both legal links remain in the DOM at ${width}px`);
       assert.equal(footerState.legalLinks.every(link=>link.visible&&link.left>=-1&&link.right<=footerState.viewportWidth+1),true,`Both legal links remain visible and inside the viewport at ${width}px`);
-      assert.deepEqual(footerState.journeyNavigation,{tag:"NAV",label:"Continue through Southstabr",nestedInLegal:false},`Sequential navigation stays in its own accessible landmark at ${width}px`);
+      assert.equal(footerState.journeyNavigation,null,`No floating continuation control remains in the public footer at ${width}px`);
       const footerCentre=(footerState.footer.left+footerState.footer.right)/2;
       const linksCentre=(footerState.links.left+footerState.links.right)/2;
       assert.equal(Math.abs(footerCentre-linksCentre)<=2,true,`Legal links remain centred at ${width}px`);
