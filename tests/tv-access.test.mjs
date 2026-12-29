@@ -42,7 +42,8 @@ function runGuard({
     createElement() { return { textContent: "" }; }
   };
   const IntlMock = { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone }) }) };
-  vm.runInNewContext(guardSource, { document, navigator, window, Intl: IntlMock, Number, Math, String, JSON });
+  const localStorage = { getItem(key) { return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; } };
+  vm.runInNewContext(guardSource, { document, navigator, window, localStorage, Intl: IntlMock, Number, Math, String, JSON });
   return { attributes, styleValues, replacement, root, window, document, listeners };
 }
 function makeCookie(language, theme = "light") {
@@ -102,6 +103,21 @@ test("a saved language preference overrides the regional TV default", () => {
   const result = runGuard({
     userAgent: "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0)",
     language: "pt-BR", timeZone: "America/Fortaleza", cookie: makeCookie("en-CA", "dark")
+  });
+  assert.equal(result.root.lang, "en-CA");
+  assert.equal(result.root.dataset.tvLanguage, "en-CA");
+});
+
+
+test("legacy browser language settings are retained when no preference cookie exists", () => {
+  const result = runGuard({
+    userAgent: "Mozilla/5.0 (SMART-TV; Tizen 6.0)",
+    language: "pt-BR",
+    timeZone: "America/Fortaleza",
+    storage: {
+      "southstar.language.preference.v1": JSON.stringify({ locale: "en-CA" }),
+      "southstar.theme.preference.v1": "dark"
+    }
   });
   assert.equal(result.root.lang, "en-CA");
   assert.equal(result.root.dataset.tvLanguage, "en-CA");
@@ -205,6 +221,16 @@ test("all TV copy blocks have translations and the on-screen selector is wired",
   for (const key of keys) assert.match(script, new RegExp('"' + key + '"\\s*:'));
   assert.match(script, /addEventListener\("click"/);
   assert.match(script, /saveLocale/);
+});
+
+
+test("TV routes skip external font preconnects and stylesheets", async () => {
+  for (const path of ["index.html","account/index.html","dashboard/index.html","privacy/index.html","register/index.html","renewal/index.html","terms/index.html"]) {
+    const html = await read(path);
+    assert.doesNotMatch(html, /<link\\s+rel="preconnect"\\s+href="https:\\/\\/fonts\\./i, path);
+    assert.doesNotMatch(html, /<link\\s+href="https:\\/\\/fonts\\.googleapis\\.com\\/css2/i, path);
+    assert.match(html, /if \\(window\\.__SOUTHSTABR_TV_MODE__\\) return;/, path);
+  }
 });
 
 test("TV mode blocks off-site links and scripted pop-ups from its screen", async () => {
