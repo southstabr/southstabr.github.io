@@ -52,9 +52,9 @@ try {
       });
       if (locale === "pt-BR") {
         await firstPaintContext.addCookies([{
-          name: "southstar.preferences.v1",
-          value: encodeURIComponent(JSON.stringify({ v: 1, language: "pt-BR", languageSource: "manual" })),
-          domain: "southstabr.github.io",
+          name: "__Host-southstar.preferences.v2",
+          value: encodeURIComponent(JSON.stringify({ v: 2, language: "pt-BR", theme: "dark", languageSource: "manual", themeSource: "manual" })),
+          url: origin,
           path: "/",
           expires: 1893456000,
           httpOnly: false,
@@ -64,6 +64,7 @@ try {
       } else {
         await firstPaintContext.addInitScript(() => {
           localStorage.setItem("southstar.language.preference.v1", JSON.stringify({ locale: "es-AR", source: "manual" }));
+          localStorage.setItem("southstar.theme.preference.v1", "dark");
         });
       }
       const firstPaintPage = await firstPaintContext.newPage();
@@ -74,6 +75,7 @@ try {
           if (heading) {
             window.__legalFirstFrame = {
               language: document.documentElement.lang,
+              theme: document.documentElement.dataset.theme,
               heading: heading.textContent.trim(),
               title: document.title
             };
@@ -96,6 +98,7 @@ try {
         ? (locale === "pt-BR" ? "Termos de Serviço da Southstabr." : "Términos del Servicio de Southstabr.")
         : (locale === "pt-BR" ? "Aviso de Privacidade da Southstabr." : "Aviso de Privacidad de Southstabr.");
       assert.equal(firstFrame.language, locale, documentSpec.path + " first frame must use the saved locale");
+      assert.equal(firstFrame.theme, "dark", documentSpec.path + " first frame must use the saved theme");
       assert.equal(firstFrame.heading, expectedHeading, documentSpec.path + " first frame must not expose the English heading");
       assert.equal(firstFrame.title, expectedTitle, documentSpec.path + " first frame must use the translated document title");
       assert.equal(await firstPaintPage.locator(".legal-content > section > h2").first().textContent(), expectedSection);
@@ -104,6 +107,16 @@ try {
       assert.equal(await firstPaintPage.locator(".brand").getAttribute("aria-label"),
         locale === "pt-BR" ? "Início da Southstabr" : "Inicio de Southstabr");
       assert.equal(await firstPaintPage.locator("html").getAttribute("data-legal-first-paint"), "ready");
+      if (locale === "es-AR") {
+        const migration = await firstPaintPage.evaluate(() => ({
+          cookie: document.cookie.includes("__Host-southstar.preferences.v2="),
+          legacyLanguage: localStorage.getItem("southstar.language.preference.v1"),
+          legacyTheme: localStorage.getItem("southstar.theme.preference.v1")
+        }));
+        assert.equal(migration.cookie, true, "Legacy browser preferences must migrate into the new cookie");
+        assert.equal(migration.legacyLanguage, null, "Legacy language storage must be cleared after migration");
+        assert.equal(migration.legacyTheme, null, "Legacy theme storage must be cleared after migration");
+      }
       await firstPaintPage.waitForFunction(() => document.body.dataset.legalCentralizer === "ready");
       const essentialState = await firstPaintPage.evaluate(() => window.__SOUTHSTABR_LEGAL_CENTRALIZER__?.validate());
       const initialSelection = await firstPaintPage.evaluate(() => window.__SOUTHSTABR_LEGAL_CENTRALIZER__?.getDiagnostics());
@@ -112,6 +125,35 @@ try {
       await firstPaintContext.close();
     }
   }
+
+  // A preference chosen on the homepage must be shared by both legal documents.
+  const sharedContext = await browser.newContext({
+    locale: "en-CA",
+    timezoneId: "America/Toronto",
+    viewport: { width: 390, height: 780 }
+  });
+  const sharedPage = await sharedContext.newPage();
+  await sharedPage.goto(origin + "/", { waitUntil: "domcontentloaded" });
+  await sharedPage.waitForFunction(() => Boolean(window.SouthstarLanguage?.ready));
+  await sharedPage.evaluate(async () => {
+    await window.SouthstarLanguage.ready;
+    await window.SouthstarLanguage.setLanguage("pt-BR");
+    await window.SouthstarLanguage.setTheme("dark");
+  });
+  const savedPreferences = await sharedPage.evaluate(() => {
+    const prefix = "__Host-southstar.preferences.v2=";
+    const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
+    return item ? JSON.parse(decodeURIComponent(item.slice(prefix.length))) : null;
+  });
+  assert.equal(savedPreferences?.language, "pt-BR", "The homepage must persist the selected language in the shared cookie");
+  assert.equal(savedPreferences?.theme, "dark", "The homepage must persist the selected theme in the shared cookie");
+  for (const path of ["/terms/", "/privacy/"]) {
+    const response = await sharedPage.goto(origin + path, { waitUntil: "domcontentloaded" });
+    assert.equal(response?.status(), 200, path + " must load with homepage preferences");
+    assert.equal(await sharedPage.locator("html").getAttribute("lang"), "pt-BR", path + " must read the homepage language cookie on first paint");
+    assert.equal(await sharedPage.locator("html").getAttribute("data-theme"), "dark", path + " must read the homepage theme cookie on first paint");
+  }
+  await sharedContext.close();
 
   // Essential legal content must remain usable when every optional integration is unavailable.
   for (const documentSpec of documents) {
@@ -190,8 +232,8 @@ try {
     assert.equal(await page.locator(".legal-intro .legal-note").count(), 0, "The introduction has no detached note");
     assert.equal(await page.locator(".legal-intro .legal-meta").count(), 0, "Revision details are part of the paragraph, not separate metadata");
     const englishIntro = await intro.textContent();
-    assert.match(englishIntro, /first revision/i, "The English introduction includes the revision");
-    assert.match(englishIntro, /28 December 2026/, "The English introduction includes its last-update date");
+    assert.match(englishIntro, /second revision/i, "The English introduction includes the revised publication number");
+    assert.match(englishIntro, /29 December 2026/, "The English introduction includes its last-update date");
     const desktopTitleRhythm=await page.evaluate(()=>{
       const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
       const title=document.querySelector(".legal-intro h1").getBoundingClientRect();
