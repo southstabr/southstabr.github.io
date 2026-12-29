@@ -88,14 +88,22 @@ try {
     assert.equal(await page.locator(".legal-meta").count(), 1, "Document metadata remains compact and available");
     assert.equal(await page.locator(".legal-meta").evaluate(element => getComputedStyle(element).display), "grid");
     assert.equal(await page.locator(".legal-meta-item").count(), 3, "Document metadata is distributed into three readable groups");
-    const noteLayout=await page.locator(".notice, .legal-content .small, .privacy-provider-note").evaluateAll(nodes=>nodes.map(node=>{
-      const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect();
-      return {ratio:rect.width/Math.max(1,parent.width),rightGap:Math.abs(parent.right-rect.right)};
-    }));
-    assert.ok(noteLayout.length>=2, "The document uses contextual note callouts");
+    const noteLayout=await page.locator(".legal-note").evaluateAll(nodes=>{
+      const result=[];
+      for(const node of nodes){
+        const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect(),style=getComputedStyle(node);
+        result.push({ratio:rect.width/Math.max(1,parent.width),rightGap:Math.abs(parent.right-rect.right),leftRatio:(rect.left-parent.left)/Math.max(1,parent.width),background:style.backgroundColor,border:style.borderTopWidth,padding:style.padding});
+      }
+      return result;
+    });
+    assert.ok(noteLayout.length>=3, "The document uses plain contextual note paragraphs");
     for(const note of noteLayout){
-      assert.ok(note.ratio>=.26&&note.ratio<=.34, "Desktop notes use a compact 30% right-hand layout");
-      assert.ok(note.rightGap<=2, "Desktop notes align to the right");
+      assert.ok(note.ratio>=.26&&note.ratio<=.34, "Desktop notes use a 30% text measure");
+      assert.ok(note.rightGap<=2, "Desktop notes end at the right edge");
+      assert.ok(note.leftRatio>=.65, "Desktop notes start around the middle-right");
+      assert.equal(note.background,"rgba(0, 0, 0, 0)", "Notes have no card background");
+      assert.equal(note.border,"0px", "Notes have no box border");
+      assert.equal(note.padding,"0px", "Notes have no inner card padding");
     }
 
     assert.equal(await page.locator(".brand span").count(), 0, "The header keeps only the star mark");
@@ -123,12 +131,12 @@ try {
     const darkText = await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).color);
     const darkBackground = await page.locator("body").evaluate(element => getComputedStyle(element).backgroundColor);
     assert.notEqual(darkText, "rgba(0, 0, 0, 0)", documentSpec.path + " must retain visible dark-theme body text");
-    const darkNotice = await page.locator(".notice").evaluate(element => ({
+    const darkNotice = await page.locator(".legal-intro .legal-note").evaluate(element => ({
       background:getComputedStyle(element).backgroundColor,
-      border:getComputedStyle(element).borderLeftColor
+      borderWidth:getComputedStyle(element).borderLeftWidth
     }));
-    assert.equal(darkNotice.background, "rgb(16, 16, 16)", documentSpec.path + " notice uses a neutral dark surface");
-    assert.equal(darkNotice.border, "rgb(174, 182, 192)", documentSpec.path + " notice border is neutral silver, not green");
+    assert.equal(darkNotice.background, "rgba(0, 0, 0, 0)", documentSpec.path + " notes remain transparent text in dark mode");
+    assert.equal(darkNotice.borderWidth, "0px", documentSpec.path + " notes do not acquire a card border in dark mode");
     assert.equal(darkBackground, "rgb(0, 0, 0)", documentSpec.path + " uses an absolute-black dark canvas");
     await page.screenshot({
       path: "artifacts/legal-pages/" + documentSpec.name + "-dark.png",
@@ -163,7 +171,7 @@ try {
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.esFirstSubheading);
 
     await page.setViewportSize({ width: 390, height: 780 });
-    const mobileNotes=await page.locator(".notice, .legal-content .small, .privacy-provider-note").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width/Math.max(1,node.parentElement.getBoundingClientRect().width)));
+    const mobileNotes=await page.locator(".legal-note").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width/Math.max(1,node.parentElement.getBoundingClientRect().width)));
     assert.ok(mobileNotes.every(ratio=>ratio>=.9), "Mobile notes expand to a comfortable full-width panel");
 
     await page.waitForFunction(() => document.body.dataset.legalExtensions === "");

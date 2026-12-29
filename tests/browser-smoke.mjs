@@ -1152,19 +1152,24 @@ try {
     assert.equal(await page.locator(".legal-index").count(),0,"Legal documents do not render the removed reading guide");
     assert.equal(await page.locator(".legal-content").getAttribute("aria-label"),path==="/terms/"?"Terms of Service":"Privacy notice","The legal content has a valid accessible label");
     assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Legal documents keep a single editorial reading column");
-    assert.equal(await page.locator(".legal-intro").evaluate(element=>getComputedStyle(element).display),"grid","Document introduction uses an editorial split");
-    assert.equal(await page.locator(".legal-intro-copy").evaluate(element=>getComputedStyle(element).gridColumnStart),"1","Title, description and metadata stay in the left column");
-    assert.equal(await page.locator(".legal-intro>.notice").evaluate(element=>getComputedStyle(element).gridColumnStart),"2","The short introduction note occupies the right column");
+    assert.equal(await page.locator(".legal-intro").evaluate(element=>getComputedStyle(element).display),"block","Document introduction stays in the normal reading flow");
+    assert.equal(await page.locator(".legal-intro .legal-note").count(),1,"The introduction note is a paragraph, not a separate side card");
+    assert.equal(await page.locator(".legal-intro .legal-note").evaluate(element=>element.previousElementSibling?.classList.contains("lede")),true,"The introduction note sits immediately below the paragraph it qualifies");
 
-    const calloutLayout=await page.locator(".notice, .legal-content .small, .privacy-provider-note").evaluateAll(nodes=>nodes.map(node=>{
-      const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect();
-      return {ratio:rect.width/Math.max(1,parent.width),rightGap:Math.abs(parent.right-rect.right),radius:parseFloat(getComputedStyle(node).borderTopLeftRadius)};
+    const noteLayout=await page.locator(".legal-note").evaluateAll(nodes=>nodes.map(node=>{
+      const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect(),style=getComputedStyle(node);
+      return {ratio:rect.width/Math.max(1,parent.width),rightGap:Math.abs(parent.right-rect.right),leftRatio:(rect.left-parent.left)/Math.max(1,parent.width),background:style.backgroundColor,border:style.borderTopWidth,radius:parseFloat(style.borderTopLeftRadius),padding:style.padding,shadow:style.boxShadow};
     }));
-    assert.ok(calloutLayout.length>=2,"Legal pages expose contextual notice callouts");
-    for(const note of calloutLayout){
-      assert.ok(note.ratio>=.26&&note.ratio<=.34,"Desktop callouts use roughly 30% of their source text width");
-      assert.ok(note.rightGap<=2,"Callouts align to the right edge of their text area");
-      assert.ok(note.radius>=9,"Callouts use a soft compact panel instead of a vertical rule");
+    assert.ok(noteLayout.length>=3,"Each legal page exposes compact contextual note paragraphs");
+    for(const note of noteLayout){
+      assert.ok(note.ratio>=.26&&note.ratio<=.34,"Desktop note paragraphs use 30% of the text measure");
+      assert.ok(note.rightGap<=2,"Note paragraphs end at the right edge of the text measure");
+      assert.ok(note.leftRatio>=.65,"Note paragraphs begin around the middle-right of the page");
+      assert.equal(note.background,"rgba(0, 0, 0, 0)","Notes have no card background");
+      assert.equal(note.border,"0px","Notes have no box border");
+      assert.equal(note.radius,0,"Notes have no rounded card corners");
+      assert.equal(note.padding,"0px","Notes remain plain text without inner card padding");
+      assert.equal(note.shadow,"none","Notes have no card shadow");
     }
 
     const expectedSections=5,expectedSubheadings=path==="/privacy/"?11:8,expectedLists=path==="/privacy/"?4:1,expectedItems=path==="/privacy/"?21:5;
@@ -1217,7 +1222,7 @@ try {
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
     assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
-    const mobileCallouts=await page.locator(".notice, .legal-content .small, .privacy-provider-note").evaluateAll(nodes=>nodes.map(node=>({width:node.getBoundingClientRect().width,parentWidth:node.parentElement.getBoundingClientRect().width})));
+    const mobileCallouts=await page.locator(".legal-note").evaluateAll(nodes=>nodes.map(node=>({width:node.getBoundingClientRect().width,parentWidth:node.parentElement.getBoundingClientRect().width})));
     for(const note of mobileCallouts)assert.ok(note.width/note.parentWidth>=.9,"Mobile callouts expand to a readable full-width layout");
 
     await page.waitForFunction(() => !document.querySelector('link[data-legal-extension="A1"]'));

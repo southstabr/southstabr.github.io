@@ -79,18 +79,14 @@
 .legal-header-actions .language-switcher-host{margin:0}
 .legal-page main.legal-document{width:min(calc(100% - 40px),1120px);margin:0 auto;padding:clamp(44px,7vw,92px) 0 88px}
 .legal-page .legal-intro{
-  position:relative;
-  isolation:isolate;
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,30%);
-  align-items:start;
-  column-gap:clamp(22px,3vw,30px);
+  display:block;
   width:min(100%,900px);
   margin:0 auto;
   padding:0 0 clamp(34px,5vw,54px);
 }
-.legal-page .legal-intro-copy{grid-column:1;grid-row:1;min-width:0}
-.legal-page .legal-intro>.notice{grid-column:2;grid-row:1;align-self:start;width:100%;min-width:0;max-width:none;float:none;margin:2px 0 0;padding:13px 14px}
+.legal-page .legal-intro-copy{min-width:0}
+.legal-page .legal-intro .legal-note{margin-top:5px}
+.legal-page .legal-meta{clear:both}
 .legal-page .eyebrow{
   display:flex;
   align-items:center;
@@ -169,42 +165,35 @@
   color:var(--legal-muted);
   font:600 10px/1.4 var(--font,"Manrope",Arial,sans-serif);
 }
-/* Brief notes use a compact neutral surface, not a full-width editorial rule. */
-.legal-page .notice,
+/* Context notes stay in the document flow as plain, compact paragraphs.
+   A right float gives them a 30% measure without turning them into cards. */
 .legal-page .legal-note,
-.legal-page .legal-content .small,
-.legal-page .privacy-provider-note{
+.legal-page .legal-content .small{
   box-sizing:border-box;
   display:block;
-  width:30%;
-  min-width:210px;
-  max-width:300px;
-  padding:12px 14px;
-  border:1px solid var(--legal-note-line);
-  border-radius:11px;
-  background:var(--legal-note-bg);
-  color:var(--legal-muted);
-  font-size:10px;
-  line-height:1.68;
-  box-shadow:0 6px 18px rgba(0,0,0,.045);
-  text-wrap:pretty;
-}
-.legal-page .notice strong,
-.legal-page .legal-note strong,
-.legal-page .legal-content .small strong,
-.legal-page .privacy-provider-note strong{
-  display:block;
-  margin:0 0 5px;
-  color:var(--legal-ink);
-  font-size:10px;
-  line-height:1.45;
-}
-.legal-page .legal-content .small,
-.legal-page .legal-content .legal-note,
-.legal-page .privacy-provider-note{
   float:right;
   clear:right;
-  margin:4px 0 15px 22px;
+  width:30%;
+  min-width:0;
+  max-width:none;
+  margin:5px 0 15px 22px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:var(--legal-muted);
+  font-size:11px;
+  line-height:1.55;
+  box-shadow:none;
+  text-wrap:pretty;
+}
+.legal-page .legal-note strong,
+.legal-page .legal-content .small strong{
+  display:inline;
+  margin:0;
+  color:var(--legal-ink);
+  font-size:inherit;
+  line-height:inherit;
 }
 .legal-page .legal-content>section::after,
 .legal-page .legal-content .legal-subsection::after{
@@ -212,7 +201,6 @@
   clear:both;
   content:"";
 }
-.legal-page .privacy-provider-note p{max-width:none;margin:5px 0 0!important;font-size:10px!important;line-height:1.65!important}
 .legal-page .legal-layout{width:min(100%,900px);margin:0 auto}
 .legal-page .legal-content{min-width:0;padding:0}
 .legal-page .legal-content>section{min-width:0;margin:0;padding:34px 0 0;scroll-margin-top:28px}
@@ -278,13 +266,7 @@
   .legal-page .brand img{width:24px;height:24px}
   .legal-header-actions{gap:6px}
   .legal-page main.legal-document{width:calc(100% - 36px);padding:42px 0 64px}
-  .legal-page .legal-intro{
-    grid-template-columns:minmax(0,1fr);
-    row-gap:15px;
-    padding-bottom:30px;
-  }
-  .legal-page .legal-intro-copy{grid-column:1;grid-row:1}
-  .legal-page .legal-intro>.notice{grid-column:1;grid-row:2;width:100%;max-width:none;margin:0}
+  .legal-page .legal-intro{padding-bottom:30px}
   .legal-page .eyebrow{margin-bottom:17px;font-size:9px}
   .legal-page h1{font-size:clamp(39px,10.8vw,58px);letter-spacing:-.06em}
   .legal-page .lede{font-size:14px;line-height:1.82}
@@ -293,16 +275,15 @@
   .legal-page .legal-meta-item:last-child{grid-column:1/-1;min-height:76px}
   .legal-page .legal-meta-label{font-size:8px}
   .legal-page .legal-meta-item>strong{font-size:12px}
-  .legal-page .legal-content .small,
-  .legal-page .legal-content .legal-note,
-  .legal-page .privacy-provider-note{
+  .legal-page .legal-note,
+  .legal-page .legal-content .small{
     float:none;
     clear:both;
     width:100%;
     min-width:0;
     max-width:none;
     margin:12px 0 16px;
-    padding:12px 14px;
+    padding:0;
   }
   .legal-page .legal-content>section{padding-top:28px}
   .legal-page .legal-content>section+section{margin-top:27px}
