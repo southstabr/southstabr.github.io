@@ -37,7 +37,7 @@ export async function getSessionState(request) {
     const profile = await request("/auth/me");
     return hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated";
   } catch (error) {
-    return Number(error?.status) === 401 ? "unauthenticated" : "unavailable";
+    return Number(error?.status) === 401 ? "expired" : "unavailable";
   }
 }
 
@@ -46,7 +46,7 @@ export async function resolvePostPolicyDestination(request) {
   return {
     state,
     destination: state === "authenticated" ? "/dashboard/" :
-      state === "unauthenticated" ? "/register/" : null
+      ["unauthenticated", "expired"].includes(state) ? "/register/" : null
   };
 }
 
@@ -64,9 +64,10 @@ export async function guardPublicRoute({
     replace("/dashboard/");
     return "redirected";
   }
+  const publicState = state === "expired" ? "unauthenticated" : state;
   if (documentElement) {
-    documentElement.dataset.authRouteStatus = state;
+    documentElement.dataset.authRouteStatus = publicState;
     delete documentElement.dataset.authRoutePending;
   }
-  return state;
+  return publicState;
 }
