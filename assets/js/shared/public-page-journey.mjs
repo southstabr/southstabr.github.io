@@ -55,7 +55,7 @@ if (nextPath) {
   let preflightController = null;
   let rapidAttempts = [];
   let inertiaCandidate = null;
-  let lastScrollTop = Math.max(0, window.scrollY || 0);
+  let lastScrollTop = Math.max(0, window.scrollY || 0, document.scrollingElement?.scrollTop || 0);
 
   root.dataset.pageJourneyReady = "true";
 
@@ -159,6 +159,9 @@ if (nextPath) {
     navigating = false;
     pagehideObserved = false;
     gesture = null;
+    rapidAttempts = [];
+    inertiaCandidate = null;
+    window.__southstabrEarlyJourney?.cancel?.();
     delete root.dataset.pageJourneyLeaving;
     body.removeAttribute("aria-busy");
 
@@ -176,6 +179,8 @@ if (nextPath) {
     navigating = true;
     pagehideObserved = false;
     gesture = null;
+    inertiaCandidate = null;
+    window.__southstabrEarlyJourney?.cancel?.();
     renderProgress(1);
     arrow.classList.add("is-complete");
     body.setAttribute("aria-busy", "true");
@@ -197,11 +202,13 @@ if (nextPath) {
       const destinationUrl = new URL(response.url || nextPath, location.href);
       const contentType = response.headers.get("content-type") || "";
 
+      const destinationMarkup = await response.text();
       if (
         response.status !== 200 ||
         destinationUrl.origin !== location.origin ||
         normalisePath(destinationUrl.pathname) !== normalisePath(nextPath) ||
-        (contentType && !/text\/html/i.test(contentType))
+        !/text\/html/i.test(contentType) ||
+        !/<html\b/i.test(destinationMarkup.slice(0, 4096))
       ) {
         throw new Error("The next public page did not return a valid HTML document.");
       }
@@ -250,19 +257,29 @@ if (nextPath) {
   // module was downloaded and executed. Consume that intent once the journey
   // handlers and destination preflight are ready.
   function consumeEarlyJourneyIntent() {
-    if (!window.__southstabrEarlyJourneyReady || navigating || !isAtDocumentEnd()) return;
+    if (!window.__southstabrEarlyJourneyReady || navigating) return;
+    const earlyState = window.__southstabrEarlyJourney;
+    if (earlyState?.expiresAt && performance.now() > earlyState.expiresAt) {
+      window.__southstabrEarlyJourneyReady = false;
+      return;
+    }
+    if (!isAtDocumentEnd()) return;
     window.__southstabrEarlyJourneyReady = false;
     inertiaCandidate = null;
     renderProgress(1);
     navigateForward();
   }
   window.addEventListener("southstabr:early-journey-ready", consumeEarlyJourneyIntent);
+  window.addEventListener("scroll", consumeEarlyJourneyIntent, { capture: true, passive: true });
   consumeEarlyJourneyIntent();
 
   // Footer links are valid gesture surfaces. A vertical drag cancels their click
   // naturally through preventDefault(), while a tap with no drag remains a link.
   document.addEventListener("touchstart", event => {
-    if (navigating || gesture || event.touches?.length !== 1 || isFormControl(event.target)) return;
+    if (navigating) return;
+    inertiaCandidate = null;
+    window.__southstabrEarlyJourney?.cancel?.();
+    if (gesture || event.touches?.length !== 1 || isFormControl(event.target)) return;
 
     const touch = event.touches[0];
     gesture = {
@@ -287,7 +304,9 @@ if (nextPath) {
     if (!gesture || navigating) return;
 
     if (event.touches?.length !== 1) {
+      inertiaCandidate = null;
       cancelGesture();
+      window.__southstabrEarlyJourney?.cancel?.();
       return;
     }
 
@@ -437,10 +456,14 @@ if (nextPath) {
   }
 
   document.addEventListener("touchend", () => finishGesture({ countRapidAttempt: true }), { capture: true, passive: true });
-  document.addEventListener("touchcancel", () => finishGesture(), { capture: true, passive: true });
+  document.addEventListener("touchcancel", () => {
+    inertiaCandidate = null;
+    cancelGesture();
+    window.__southstabrEarlyJourney?.cancel?.();
+  }, { capture: true, passive: true });
 
   document.addEventListener("scroll", () => {
-    const currentScrollTop = Math.max(0, window.scrollY || 0);
+    const currentScrollTop = Math.max(0, window.scrollY || 0, document.scrollingElement?.scrollTop || 0);
     const movedDownward = currentScrollTop > lastScrollTop + 1;
     lastScrollTop = currentScrollTop;
     if (!inertiaCandidate) return;
@@ -454,8 +477,22 @@ if (nextPath) {
     navigateForward();
   }, { capture: true, passive: true });
 
+  function cancelPendingInteraction() {
+    inertiaCandidate = null;
+    rapidAttempts = [];
+    if (gesture) cancelGesture();
+    window.__southstabrEarlyJourney?.cancel?.();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelPendingInteraction();
+  }, { capture: true });
+  window.addEventListener("blur", cancelPendingInteraction, { capture: true });
+
   window.addEventListener("pagehide", () => {
     pagehideObserved = true;
+    inertiaCandidate = null;
+    window.__southstabrEarlyJourney?.cancel?.();
     window.clearTimeout(watchdogTimer);
     watchdogTimer = 0;
     if (preflightController) {
@@ -471,20 +508,30 @@ if (nextPath) {
     }
   }, { capture: true });
 
+  // The regular controller is now installed. The head bootstrap remains
+  // active only for a touch that began before this point.
+  window.__southstabrJourneyModuleReady = true;
+
   // A successful forward transition leaves a short-lived handoff record.
   // The destination consumes it once and animates its entire interface upward
   // from below with a simultaneous fade-in.
   let arrivedFromJourney = false;
   try {
-    const handoff = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
-    if (
-      handoff &&
-      normalisePath(handoff.to) === currentPath &&
-      PAGE_SEQUENCE.get(normalisePath(handoff.from)) === currentPath &&
-      Date.now() - Number(handoff.at) < 15000
-    ) {
+    const handoffRaw = sessionStorage.getItem(STORAGE_KEY);
+    if (handoffRaw) {
       sessionStorage.removeItem(STORAGE_KEY);
-      arrivedFromJourney = true;
+      const handoff = JSON.parse(handoffRaw);
+      const handoffAge = Date.now() - Number(handoff?.at);
+      if (
+        handoff &&
+        normalisePath(handoff.to) === currentPath &&
+        PAGE_SEQUENCE.get(normalisePath(handoff.from)) === currentPath &&
+        Number.isFinite(handoffAge) &&
+        handoffAge >= 0 &&
+        handoffAge < 15000
+      ) {
+        arrivedFromJourney = true;
+      }
     }
   } catch {}
 

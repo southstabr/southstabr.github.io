@@ -5,54 +5,130 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
 (() => {
-  // Capture first-load scrolling before deferred modules finish downloading.
-  const state = { distance: 0, peakVelocity: 0, expiresAt: 0, ready: false, lastY: 0, lastAt: 0 };
+  // Capture a gesture that began before the journey module finished loading.
+  const state = { ready: false, expiresAt: 0, fired: false };
   let touch = null;
+
   const atBottom = () => {
     const scroller = document.scrollingElement || document.documentElement;
-    const height = Math.max(scroller.scrollHeight || 0, document.documentElement.scrollHeight || 0, document.body?.scrollHeight || 0);
-    return height - (Math.max(window.scrollY || 0, scroller.scrollTop || 0) + Math.max(1, window.innerHeight || 1)) <= Math.max(32, window.innerHeight * 0.035);
+    const viewportHeight = Math.max(1, window.innerHeight || 1);
+    const documentHeight = Math.max(
+      scroller.scrollHeight || 0,
+      document.documentElement.scrollHeight || 0,
+      document.body?.scrollHeight || 0
+    );
+    const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
+    return documentHeight - (scrollTop + viewportHeight) <= Math.max(32, viewportHeight * 0.035);
   };
+
+  const reset = () => {
+    touch = null;
+    state.ready = false;
+    state.expiresAt = 0;
+    state.fired = false;
+    window.__southstabrEarlyJourneyReady = false;
+  };
+
   const check = () => {
-    if (!state.ready || performance.now() > state.expiresAt) return;
-    if (atBottom()) {
-      window.__southstabrEarlyJourneyReady = true;
-      window.dispatchEvent(new Event("southstabr:early-journey-ready"));
+    if (state.fired) {
+      if (performance.now() > state.expiresAt) reset();
+      return;
     }
+    if (!state.ready) return;
+    if (performance.now() > state.expiresAt) {
+      reset();
+      return;
+    }
+    if (!atBottom()) return;
+
+    state.ready = false;
+    state.fired = true;
+    window.__southstabrEarlyJourneyReady = true;
+    window.dispatchEvent(new Event("southstabr:early-journey-ready"));
   };
+
+  const isFormControl = target =>
+    typeof Element !== "undefined" &&
+    target instanceof Element &&
+    Boolean(target.closest("input,textarea,select,option,[contenteditable='true'],[role='slider']"));
+
   document.addEventListener("touchstart", event => {
-    if (event.touches?.length !== 1) return;
+    if (window.__southstabrJourneyModuleReady) return;
+    if (event.touches?.length !== 1 || isFormControl(event.target)) {
+      reset();
+      return;
+    }
+
     const item = event.touches[0];
-    touch = { y: item.clientY, at: performance.now(), distance: 0, peak: 0 };
+    touch = {
+      x: item.clientX,
+      y: item.clientY,
+      at: performance.now(),
+      distance: 0,
+      peak: 0
+    };
+    state.ready = false;
+    state.expiresAt = 0;
+    state.fired = false;
+    window.__southstabrEarlyJourneyReady = false;
   }, { capture: true, passive: true });
+
   document.addEventListener("touchmove", event => {
-    if (!touch || event.touches?.length !== 1) return;
+    if (!touch) return;
+    if (event.touches?.length !== 1) {
+      reset();
+      return;
+    }
+
     const item = event.touches[0];
     const now = performance.now();
-    const delta = item.clientY - touch.y;
-    const elapsed = now - touch.at;
-    if (delta < -1.25 && elapsed > 0 && elapsed <= 900) {
-      touch.distance += -delta;
-      touch.peak = Math.max(touch.peak, (-delta / elapsed) * 1000 / Math.max(1, window.innerHeight || 1));
-      if (touch.distance >= Math.max(1, window.innerHeight || 1) * 0.42 && touch.peak >= 0.85) {
+    const deltaX = item.clientX - touch.x;
+    const deltaY = item.clientY - touch.y;
+    const interval = now - touch.at;
+
+    if (Math.abs(deltaX) > Math.abs(deltaY) * 1.45 + 10 || deltaY > 2.5) {
+      reset();
+      return;
+    }
+
+    if (deltaY <= -1.25 && interval > 0 && interval <= 900) {
+      touch.distance += -deltaY;
+      touch.peak = Math.max(
+        touch.peak,
+        (-deltaY / interval) * 1000 / Math.max(1, window.innerHeight || 1)
+      );
+      if (
+        touch.distance >= Math.max(1, window.innerHeight || 1) * 0.42 &&
+        touch.peak >= 0.85
+      ) {
         state.ready = true;
         state.expiresAt = now + 1700;
-        check();
       }
     }
+
+    touch.x = item.clientX;
     touch.y = item.clientY;
     touch.at = now;
+    check();
   }, { capture: true, passive: true });
+
   document.addEventListener("touchend", () => {
-    if (touch && touch.distance >= Math.max(1, window.innerHeight || 1) * 0.42 && touch.peak >= 0.85) {
+    if (!touch) return;
+    if (
+      touch.distance >= Math.max(1, window.innerHeight || 1) * 0.42 &&
+      touch.peak >= 0.85
+    ) {
       state.ready = true;
       state.expiresAt = performance.now() + 1700;
       check();
     }
     touch = null;
   }, { capture: true, passive: true });
-  document.addEventListener("touchcancel", () => { touch = null; }, { capture: true, passive: true });
+
+  document.addEventListener("touchcancel", reset, { capture: true, passive: true });
   window.addEventListener("scroll", check, { capture: true, passive: true });
+
+  state.cancel = reset;
   window.__southstabrEarlyJourney = state;
 })();
 </script>
