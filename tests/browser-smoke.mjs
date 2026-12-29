@@ -692,10 +692,15 @@ try {
       });
       return layer && getComputedStyle(layer).opacity==="1";
     });
-    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined && localStorage.getItem("southstar.theme.preference.v1") === "dark");
+    await page.waitForFunction(() => {
+      const prefix="__Host-southstar.preferences.v2=";
+      const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith(prefix));
+      const preferences=item?JSON.parse(decodeURIComponent(item.slice(prefix.length))):null;
+      return document.documentElement.dataset.themeTransition===undefined&&preferences?.theme==="dark";
+    });
     assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
-    assert.deepEqual(page.preferenceCalls,[],"The landing page stores language and theme locally without reading or writing account preferences");
-    assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.theme.preference.source.v1")),"manual","A user-selected landing-page theme is marked as a local choice");
+    assert.deepEqual(page.preferenceCalls,[],"The landing page stores language and theme in the shared cookie without calling account preference endpoints");
+    assert.equal(await page.evaluate(()=>{const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith("__Host-southstar.preferences.v2="));return item?JSON.parse(decodeURIComponent(item.slice(item.indexOf("=")+1))).themeSource:null;}),"manual","A user-selected landing-page theme is marked as a manual cookie preference");
 
 
     assert.equal(await page.locator(".home-page").getAttribute("data-motion-ready"),null,"The landing page does not activate a scroll reveal system");
@@ -712,7 +717,7 @@ try {
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
-    assert.deepEqual(page.preferenceCalls,[],"The account page keeps preferences local instead of querying the profile database");
+    assert.deepEqual(page.preferenceCalls,[],"The account page does not call retired account preference endpoints");
     assert.equal(await page.locator("#signin-username").count(), 1);
     assert.equal(await page.locator("#signin-password").count(), 1);
     assert.equal(await page.locator(".account-create-button[href='/register/']").count(), 1);
@@ -725,7 +730,7 @@ try {
     await page.waitForURL("**/register/",{waitUntil:"commit"});
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
-    assert.deepEqual(page.preferenceCalls,[],"Registration stores its theme and language locally");
+    assert.deepEqual(page.preferenceCalls,[],"Registration does not read or write account preference endpoints");
     assert.equal(await page.locator("#register-policy-gate").isVisible(),true,"Direct registration opens with the policy review");
     assert.equal(await page.locator(".policy-entry-links a").count(),2,"The entry gate links to both policy documents");
     await continuePastPolicyGate(page);
