@@ -833,21 +833,20 @@ try {
     await handset.locator("#register-form").waitFor();
     await handset.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="handheld");
     const handsetBefore=await handset.evaluate(()=>{
-      const story=document.querySelector(".auth-story").getBoundingClientRect();
-      const stage=document.querySelector(".auth-stage").getBoundingClientRect();
+      const experience=document.querySelector(".auth-experience");
       return {
         device:document.documentElement.dataset.deviceClass,
         desktopRequested:document.documentElement.dataset.desktopLayoutRequested,
         profile:document.documentElement.dataset.authPresentationProfile,
-        columns:getComputedStyle(document.querySelector(".auth-experience")).gridTemplateColumns.trim().split(/\s+/).length,
+        columns:getComputedStyle(experience).display==="block"?1:2,
         overflow:document.documentElement.scrollWidth>innerWidth+2,
-        stacked:story.bottom<=stage.top+2
+        storyCount:document.querySelectorAll(".auth-story").length,
+        stagePresent:Boolean(document.querySelector(".auth-stage"))
       };
     });
     assert.equal(handsetBefore.device,"handheld","Physical handset identity overrides the browser layout request");
     assert.equal(handsetBefore.desktopRequested,"false","The initial state is the normal mobile-site mode");
     assert.equal(handsetBefore.profile,"handheld");
-    assert.equal(handsetBefore.stacked,true);
     await handset.setViewportSize({width:1280,height:850});
     // Playwright updates emulated screen metrics along with the layout viewport.
     // Restore the physical handset metrics to model a real browser's desktop-site
@@ -861,14 +860,14 @@ try {
     });
     await handset.waitForFunction(()=>document.documentElement.dataset.desktopLayoutRequested==="true"&&document.documentElement.dataset.authPresentationProfile==="handheld");
     const handsetAfter=await handset.evaluate(()=>{
-      const story=document.querySelector(".auth-story").getBoundingClientRect();
-      const stage=document.querySelector(".auth-stage").getBoundingClientRect();
+      const experience=document.querySelector(".auth-experience");
       return {
         device:document.documentElement.dataset.deviceClass,
         profile:document.documentElement.dataset.authPresentationProfile,
-        columns:getComputedStyle(document.querySelector(".auth-experience")).gridTemplateColumns.trim().split(/\s+/).length,
+        columns:getComputedStyle(experience).display==="block"?1:2,
         overflow:document.documentElement.scrollWidth>innerWidth+2,
-        stacked:story.bottom<=stage.top+2
+        storyCount:document.querySelectorAll(".auth-story").length,
+        stagePresent:Boolean(document.querySelector(".auth-stage"))
       };
     });
     assert.equal(handsetAfter.device,"handheld");
@@ -877,7 +876,10 @@ try {
     assert.equal(handsetAfter.columns,1,"Desktop-site mode still uses one auth column on a physical phone");
     assert.equal(handsetBefore.overflow,false,"Normal phone mode has no horizontal auth overflow");
     assert.equal(handsetAfter.overflow,false,"Desktop-site mode has no horizontal auth overflow");
-    assert.equal(handsetAfter.stacked,true);
+    assert.equal(handsetBefore.storyCount,0,"Normal phone mode does not render the removed black panel");
+    assert.equal(handsetAfter.storyCount,0,"Desktop-site mode does not render the removed black panel");
+    assert.equal(handsetBefore.stagePresent,true);
+    assert.equal(handsetAfter.stagePresent,true);
     await handset.close();
 
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
