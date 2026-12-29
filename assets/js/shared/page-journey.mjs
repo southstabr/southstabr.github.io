@@ -275,7 +275,9 @@ function updateProgress(now) {
 }
 
 function installContinueControl() {
-  if (!next || !body) return;
+  // The homepage already exposes both legal documents in its footer.
+  // Sequential continuation belongs only to the legal review flow.
+  if (!next || !body || current === "/") return;
   const existingNavigation = body.querySelector(".site-footer .footer-links");
   const footer = existingNavigation?.parentElement || body.querySelector(".site-footer") || body.querySelector("footer");
   if (!footer) return;
