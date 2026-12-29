@@ -59,7 +59,7 @@ test("resolves post-policy destination only after the official session response"
     error.status = 401;
     throw error;
   });
-  assert.deepEqual(guest, { state: "unauthenticated", destination: "/register/" });
+  assert.deepEqual(guest, { state: "expired", destination: "/register/" });
 
   const unavailable = await resolvePostPolicyDestination(async () => {
     const error = new Error("network unavailable");
