@@ -73,7 +73,7 @@ test("resolves post-policy destination only after the official session response"
     error.data = { error: "session_expired" };
     throw error;
   });
-  assert.deepEqual(expired, { state: "expired", destination: "/register/" });
+  assert.deepEqual(expired, { state: "expired", destination: "/account/" });
 
   const malformed = await resolvePostPolicyDestination(async () => ({ user: null }));
   assert.deepEqual(malformed, { state: "unavailable", destination: null });
