@@ -125,12 +125,3 @@ button:disabled, .submit-button:disabled { cursor: not-allowed; opacity: .55; }
 .site-header,.sitebar,.access-header,.dashboard-header{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:clamp(14px,2.2vw,30px)}
 .header-tools{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
 
-:root[data-theme="dark"] .legal-page .notice {
-  border-color:rgba(255,255,255,.16);
-  background:#151515;
-}
-:root[data-theme="dark"] .legal-page .contents,
-:root[data-theme="dark"] .legal-page .meta,
-:root[data-theme="dark"] .legal-page section {
-  border-color:rgba(255,255,255,.16);
-}
