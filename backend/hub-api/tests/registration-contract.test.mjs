@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
+import {createRegistrationHandler} from "../modules/registration-flow.mjs";
 const source=await readFile(new URL("../modules/registration-flow.mjs",import.meta.url),"utf8");
 const index=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
 test("registration persists user, subscription and Stripe payment in one transaction",()=>{
@@ -51,4 +52,75 @@ test("shard allocation is per-username and per-shard, with configurable capacity
  assert.match(allocator,/max_pending_reservations IS NULL OR live_reservations<max_pending_reservations/);
  assert.match(index,/account_count=account_count\+1/);
  assert.match(index,/max:5,idleTimeoutMillis:10000,connectionTimeoutMillis:8000/);
+});
+
+
+test("a valid Essential registration creates a pending account and a correctly scoped BRL 15 Stripe checkout",async()=>{
+ const userId="11111111-1111-4111-8111-111111111111";
+ const subscriptionId="22222222-2222-4222-8222-222222222222";
+ const paymentId="33333333-3333-4333-8333-333333333333";
+ const planId="44444444-4444-4444-8444-444444444444";
+ const orderId="55555555-5555-4555-8555-555555555555";
+ const calls=[];
+ let directoryCommit=null,sessionUser=null;
+ const client={
+  async query(sql,params=[]){
+   calls.push({sql,params});
+   if(sql.startsWith("SELECT id,username,password_hash,status FROM public.users"))return {rows:[],rowCount:0};
+   if(sql.startsWith("INSERT INTO public.users"))return {rows:[{id:userId,username:"newuser",password_hash:"digest",status:"pending"}],rowCount:1};
+   if(sql.startsWith("SELECT pay.id"))return {rows:[],rowCount:0};
+   if(sql.startsWith("INSERT INTO public.subscriptions"))return {rows:[{id:subscriptionId}],rowCount:1};
+   if(sql.startsWith("INSERT INTO public.payments"))return {rows:[{id:paymentId,provider_order_id:orderId,checkout_url:"https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02?client_reference_id="+orderId,amount_cents:1500}],rowCount:1};
+   return {rows:[],rowCount:1};
+  },
+  release(){}
+ };
+ const pool={
+  async query(sql,params=[]){
+   calls.push({sql,params});
+   if(sql.startsWith("SELECT id,code,name,price_cents,currency,billing_interval"))return {rows:[{id:planId,code:"essential-monthly",name:"Essential",price_cents:1500,currency:"BRL",billing_interval:"monthly",is_active:true,is_purchasable:true}],rowCount:1};
+   return {rows:[],rowCount:1};
+  },
+  async connect(){return client;}
+ };
+ const handler=createRegistrationHandler({
+  pool,
+  bodyOf:async req=>req.body,
+  json:(body,status=200,origin,headers={})=>({body,status,origin,headers}),
+  usernameOf:value=>String(value||"").trim(),
+  passwordHash:async()=> "digest",
+  passwordMatches:async()=>false,
+  randomUUID:()=>orderId,
+  STRIPE_PAYMENT_LINK:"https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02",
+  STRIPE_PAYMENT_LINK_ID:"plink_1UriWmRjnjJqSnyYj55GiR0a",
+  AUDIT_SQL:{registrationCreated:"AUDIT_REGISTRATION_CREATED"},
+  createPendingRegistrationSession:async id=>{sessionUser=id;return "pending-session-token";},
+  buildSessionCookie:token=>"southstabr.session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax",
+  PENDING_SESSION_MAX_AGE:900,
+  commitDirectoryRegistration:async(...args)=>{directoryCommit=args;}
+ });
+ const response=await handler({body:{
+  username:"newuser",password:"a-long-enough-password",passwordConfirmation:"a-long-enough-password",
+  planId,termsAccepted:true,privacyAccepted:true
+ }},"https://southstabr.github.io");
+ assert.equal(response.status,201);
+ assert.equal(response.body.status,"awaiting_payment");
+ assert.equal(response.body.amountCents,1500);
+ assert.equal(response.body.currency,"BRL");
+ assert.equal(response.body.accessDays,30);
+ assert.equal(response.body.renewal,"manual");
+ assert.equal(response.body.orderReference,orderId);
+ assert.ok(response.body.checkoutUrl.startsWith("https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02"));
+ assert.ok(response.body.checkoutUrl.includes("client_reference_id="+orderId));
+ assert.ok(response.headers["Set-Cookie"].includes("HttpOnly"));
+ assert.ok(response.headers["Set-Cookie"].includes("Secure"));
+ assert.equal(sessionUser,userId);
+ assert.equal(directoryCommit[0],userId);
+ assert.equal(directoryCommit[1],"newuser");
+ assert.equal(directoryCommit[3],"pending");
+ assert.ok(calls.some(x=>x.sql.includes("INSERT INTO public.users")));
+ assert.ok(calls.some(x=>x.sql.includes("INSERT INTO public.subscriptions")&&x.sql.includes("'pending_review'")));
+ assert.ok(calls.some(x=>x.sql.includes("INSERT INTO public.payments")&&x.sql.includes("'pending_review'")));
+ assert.ok(calls.some(x=>x.sql==="AUDIT_REGISTRATION_CREATED"));
+ assert.ok(calls.some(x=>x.sql==="COMMIT"));
 });
