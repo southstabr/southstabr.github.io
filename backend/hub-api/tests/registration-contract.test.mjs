@@ -30,3 +30,16 @@ test("the public plan endpoint exposes the database purchase gate and Stripe web
   assert.match(index, /path==="\/webhooks\/stripe"/);
   assert.doesNotMatch(index, /infinitepay/i);
 });
+
+test("shard allocation expires stale reservations and rebuilds authoritative counters before balancing", () => {
+  const start = index.indexOf("async function reserveRegistrationShard");
+  const end = index.indexOf("const directorySessionCache", start);
+  assert.ok(start >= 0 && end > start, "The account shard allocator is present");
+  const allocator = index.slice(start, end);
+  const lock = allocator.indexOf("SELECT shard_id FROM public.shard_registry ORDER BY shard_id FOR UPDATE");
+  const expire = allocator.indexOf("UPDATE public.shard_reservations SET reservation_status='expired' WHERE reservation_status='pending' AND expires_at<=NOW()");
+  const recount = allocator.indexOf("UPDATE public.shard_registry s SET account_count=(SELECT count(*)");
+  const choose = allocator.indexOf("ORDER BY (account_count+reserved_count)::numeric/weight ASC");
+  assert.ok(lock >= 0 && expire > lock && recount > expire && choose > recount,
+    "Expired reservations and both shard counters are reconciled before allocation");
+});
