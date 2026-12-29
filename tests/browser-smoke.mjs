@@ -1152,7 +1152,18 @@ try {
     assert.equal(await page.locator(".legal-index").count(),0,"Legal documents do not render the removed reading guide");
     assert.equal(await page.locator(".legal-content").getAttribute("aria-label"),path==="/terms/"?"Terms of Service":"Privacy notice","The legal content has a valid accessible label");
     assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Legal documents keep a single editorial reading column");
-    assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?11:13),true,"Legal sections are grouped as a structured document");
+    const expectedSections=5,expectedSubheadings=path==="/privacy/"?11:8,expectedLists=path==="/privacy/"?4:1,expectedItems=path==="/privacy/"?21:5;
+    assert.equal(await page.locator(".legal-content > section").count(),expectedSections,"Legal documents use five main chapters");
+    assert.equal(await page.locator(".legal-content .legal-subheading").count(),expectedSubheadings,"Legal chapters expose their lettered subtopics");
+    assert.equal(await page.locator(".legal-content ul").count(),0,"Legal lists never use bullet markers");
+    assert.equal(await page.locator('.legal-content ol[type="a"]').count(),expectedLists,"Legal lists use alphabetic markers");
+    assert.equal(await page.locator('.legal-content ol[type="a"] > li').count(),expectedItems,"Every list item remains present");
+    const hierarchy=await page.locator(".legal-content").evaluate(root=>({main:parseFloat(getComputedStyle(root.querySelector(":scope > section > h2")).fontSize),sub:parseFloat(getComputedStyle(root.querySelector(".legal-subheading")).fontSize)}));
+    assert.ok(hierarchy.sub<hierarchy.main,"Subtopics are visually quieter than main chapters");
+    const ptFirstSection=path==="/privacy/"?"Informações e utilização":"Contas e utilização dos serviços";
+    const esFirstSection=path==="/privacy/"?"Información y uso":"Cuentas y uso de los servicios";
+    const ptFirstSubheading=path==="/privacy/"?"A. Quem opera o serviço":"A. Acordo e contas";
+    const esFirstSubheading=path==="/privacy/"?"A. Quién opera el servicio":"A. Acuerdo y cuentas";
     
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && document.documentElement.dataset.themeTransition === undefined);
@@ -1171,6 +1182,8 @@ try {
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, expectedHeading);
     await page.waitForFunction(expected => document.title === expected, expectedTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
+    await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, ptFirstSection);
+    await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, ptFirstSubheading);
     const sourceLead = path === "/terms/"
       ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Review the agreement before creating an account or purchasing a plan."
       : "A practical account of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law.";
@@ -1179,6 +1192,9 @@ try {
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
+    await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, path==="/privacy/"?"Aviso de Privacidad.":"Términos del Servicio.");
+    await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, esFirstSection);
+    await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, esFirstSubheading);
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
     assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy updates when the locale changes again");
     assert.deepEqual(page.preferenceCalls,[],"Legal pages use local preferences and never call the account preference endpoints");
