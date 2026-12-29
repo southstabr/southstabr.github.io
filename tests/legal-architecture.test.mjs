@@ -119,6 +119,22 @@ test("registration records the exact revisions published by both legal documents
   assert.doesNotMatch(submit + registration, /2026-12-28-r2/);
 });
 
+test("legal light and dark theme text and focus colours meet contrast thresholds", async () => {
+  const css = await read("assets/css/essential/legal.css");
+  const light = css.match(/\\.legal-page\\s*\\{([\\s\\S]*?)\\n\\}/)?.[1] || "";
+  const dark = css.match(/:root\\[data-theme="dark"\\] \\.legal-page\\s*\\{([\\s\\S]*?)\\n\\}/)?.[1] || "";
+  const value = (block, name) => block.match(new RegExp(name + ":\\s*(#[0-9a-f]{6})", "i"))?.[1];
+  const lightBackground = value(light, "--legal-bg");
+  const darkBackground = value(dark, "--legal-bg");
+  assert.ok(lightBackground && darkBackground, "Both theme backgrounds must be defined");
+  assert.ok(contrastRatio(value(light, "--legal-soft"), lightBackground) >= 4.5, "Small legal subheadings must meet WCAG AA text contrast");
+  assert.ok(contrastRatio(value(light, "--legal-muted"), lightBackground) >= 4.5, "Muted legal text must meet WCAG AA text contrast");
+  assert.ok(contrastRatio(value(light, "--legal-decoration"), lightBackground) >= 3, "Light-theme focus indicators must meet non-text contrast");
+  assert.ok(contrastRatio(value(dark, "--legal-soft"), darkBackground) >= 4.5, "Dark-theme legal subheadings must meet WCAG AA text contrast");
+  assert.ok(contrastRatio(value(dark, "--legal-muted"), darkBackground) >= 4.5, "Dark-theme muted legal text must meet WCAG AA text contrast");
+  assert.ok(contrastRatio(value(dark, "--legal-decoration"), darkBackground) >= 3, "Dark-theme focus indicators must meet non-text contrast");
+});
+
 test("first-paint dictionaries cover every published legal text and accessible label", async () => {
   const bootstrap = await read("assets/js/shared/legal-first-paint.js");
   const keysLine = bootstrap.match(/const translationKeys = (.+);/);
