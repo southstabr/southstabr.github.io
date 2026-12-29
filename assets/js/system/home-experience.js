@@ -44,17 +44,20 @@ if (page) {
       status.setAttribute("aria-live", "polite");
       accountActions.append(status);
     }
-    status.hidden = state !== "unavailable";
-    status.textContent = state === "unavailable"
-      ? (document.documentElement.lang.startsWith("pt") ? "Não foi possível verificar sua sessão." :
-        document.documentElement.lang.startsWith("es") ? "No pudimos verificar tu sesión." : "Your account status could not be checked.")
-      : "";
+    status.hidden = !["checking", "unavailable"].includes(state);
+    status.textContent = state === "checking"
+      ? (document.documentElement.lang.startsWith("pt") ? "Verificando sua sessão…" :
+        document.documentElement.lang.startsWith("es") ? "Verificando tu sesión…" : "Checking your session…")
+      : state === "unavailable"
+        ? (document.documentElement.lang.startsWith("pt") ? "Não foi possível verificar sua sessão." :
+          document.documentElement.lang.startsWith("es") ? "No pudimos verificar tu sesión." : "Your account status could not be checked.")
+        : "";
   }
 
   function refreshHomeAuth(force = false) {
     if (authRefresh) return authRefresh;
     if (force) clearCoreIdentitySnapshot();
-    accountActions && (accountActions.dataset.authState = "checking");
+    setHomeAuthState("checking");
     authRefresh = coreRequest("/auth/me").then(profile => {
       setHomeAuthState(hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated");
     }).catch(error => {
