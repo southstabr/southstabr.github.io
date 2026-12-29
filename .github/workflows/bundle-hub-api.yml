@@ -420,7 +420,7 @@ jobs:
           if-no-files-found: ignore
       - name: Install dependencies
         working-directory: backend/hub-api
-        run: npm install --no-package-lock --no-audit --no-fund
+        run: npm install --no-package-lock --no-fund
       - name: Test Core backend modules and typed audit statements
         working-directory: backend/hub-api
         run: npm test
