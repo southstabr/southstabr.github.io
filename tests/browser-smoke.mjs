@@ -829,6 +829,16 @@ try {
     assert.equal(handsetBefore.profile,"handheld");
     assert.equal(handsetBefore.stacked,true);
     await handset.setViewportSize({width:1280,height:850});
+    // Playwright updates emulated screen metrics along with the layout viewport.
+    // Restore the physical handset metrics to model a real browser's desktop-site
+    // request, where only the page viewport changes.
+    await handset.evaluate(()=>{
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>393});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>852});
+      Object.defineProperty(screen,"availWidth",{configurable:true,get:()=>393});
+      Object.defineProperty(screen,"availHeight",{configurable:true,get:()=>852});
+      window.dispatchEvent(new Event("resize"));
+    });
     await handset.waitForFunction(()=>document.documentElement.dataset.desktopLayoutRequested==="true"&&document.documentElement.dataset.authPresentationProfile==="handheld");
     const handsetAfter=await handset.evaluate(()=>{
       const story=document.querySelector(".auth-story").getBoundingClientRect();
