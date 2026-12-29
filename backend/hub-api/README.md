@@ -113,3 +113,8 @@ Southstabr Core can grant time-bounded access without inventing a provider payme
 
 
 The persisted product feature discriminator is `CORE`. During the compatibility rollout, the API accepts both `CORE` and legacy `HUB`; the reversible transactional ACCOUNTS A/B migration is tracked in `migrations/2026_12_28_010_core_product_code_accounts.sql`.
+
+
+## Historical payment rows
+
+Confirmed payment and order records are retained as historical account records. A later catalogue price or plan change must not rewrite the amount, currency, plan, provider references or confirmation timestamps recorded for an earlier payment. Refunds, reversals and entitlement changes are represented through their own status and audit history; they do not justify deleting the original payment evidence.
