@@ -20,27 +20,57 @@
     return ({ pt: "pt-BR", es: "es-AR", en: "en-CA" })[raw.split("-")[0]] || null;
   }
 
-  function cookieLanguage() {
+  function readPreferences() {
+    const cookie = name => {
+      try {
+        const prefix = name + "=";
+        const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
+        if (!item) return null;
+        const value = JSON.parse(decodeURIComponent(item.slice(prefix.length)));
+        return value && [1,2].includes(value.v) ? value : null;
+      } catch { return null; }
+    };
+    let saved = cookie("__Host-southstar.preferences.v2") || cookie("southstar.preferences.v1");
+    if (!saved) {
+      try {
+        const languageValue = localStorage.getItem("southstar.language.preference.v1");
+        const language = languageValue ? JSON.parse(languageValue) : null;
+        saved = {
+          v: 2,
+          language: normalise(language?.locale) || normalise(localStorage.getItem("spantial.interface-language.v1")),
+          theme: localStorage.getItem("southstar.theme.preference.v1"),
+          languageSource: language?.source === "detected" ? "detected" : "manual",
+          themeSource: localStorage.getItem("southstar.theme.preference.source.v1") === "default" ? "default" : "manual"
+        };
+      } catch {}
+    }
+    const preferences = saved ? {
+      v: 2,
+      language: normalise(saved.language),
+      theme: ["light","dark"].includes(saved.theme) ? saved.theme : null,
+      languageSource: saved.languageSource === "detected" ? "detected" : "manual",
+      themeSource: saved.themeSource === "default" ? "default" : "manual"
+    } : null;
+    if (preferences && (preferences.language || preferences.theme) && location.protocol === "https:") {
+      try {
+        const value = encodeURIComponent(JSON.stringify(preferences));
+        if (value.length <= 512) document.cookie = "__Host-southstar.preferences.v2=" + value + "; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
+      } catch {}
+    }
     try {
-      const prefix = "southstar.preferences.v1=";
-      const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
-      if (!item) return null;
-      const value = JSON.parse(decodeURIComponent(item.slice(prefix.length)));
-      return value?.v === 1 ? normalise(value.language) : null;
-    } catch { return null; }
-  }
-
-  function localLanguage() {
-    try {
-      const value = localStorage.getItem("southstar.language.preference.v1");
-      if (value) {
-        const saved = normalise(JSON.parse(value)?.locale);
-        if (saved) return { locale: saved, source: "local-storage" };
-      }
-      const legacy = normalise(localStorage.getItem("spantial.interface-language.v1"));
-      if (legacy) return { locale: legacy, source: "legacy-storage" };
+      document.cookie = "southstar.preferences.v1=; Domain=southstabr.github.io; Path=/; Max-Age=0; Secure; SameSite=Lax";
+      document.cookie = "southstar.preferences.v1=; Path=/; Max-Age=0; Secure; SameSite=Lax";
+      for (const key of [
+        "southstar.language.preference.v1",
+        "spantial.interface-language.v1",
+        "southstar.theme.preference.v1",
+        "southstar.theme.preference.source.v1",
+        "southstar.theme.preference.reconciliation.v1",
+        "southstar.account.preference-owner.v1",
+        "southstar.preferences.pulse.v1"
+      ]) localStorage.removeItem(key);
     } catch {}
-    return null;
+    return preferences;
   }
 
   function timezoneSignal(zone) {
@@ -68,13 +98,12 @@
     return ranked[0].score > 0 ? ranked[0].key : "pt-BR";
   }
 
-  const shared = cookieLanguage();
-  const local = shared ? null : localLanguage();
-  const locale = shared || local?.locale || detectLanguage();
+  const preferences = readPreferences();
+  const locale = preferences?.language || detectLanguage();
   root.lang = locale;
   root.dataset.interfaceLanguage = locale;
   root.dataset.legalFirstPaintLocale = locale;
-  root.dataset.legalFirstPaintSource = shared ? "shared-cookie" : local?.source || "browser-signals";
+  root.dataset.legalFirstPaintSource = preferences?.language ? "shared-cookie" : "browser-signals";
 
   function translated(source) {
     if (locale === "en-CA") return source;
