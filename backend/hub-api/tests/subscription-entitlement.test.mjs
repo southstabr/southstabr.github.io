@@ -20,7 +20,7 @@ test("complimentary grants never masquerade as provider payments", () => {
   assert.doesNotMatch(migrationSource, /INSERT INTO public\.payments/);
 });
 
-test("all HUB product access and profile queries use the shared entitlement rule", () => {
+test("all Core product access and profile queries use the shared entitlement rule", () => {
   const calls = [...indexSource.matchAll(/subscription_has_valid_entitlement\(sub\.id\)/g)].length;
   assert.ok(calls >= 4, "all protected product and profile queries must use the shared entitlement rule");
   const featureQueries = [...indexSource.matchAll(/jsonb_object_agg\(f\.feature_code,f\.feature_value\)/g)].length;
