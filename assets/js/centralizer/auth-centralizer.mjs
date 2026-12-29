@@ -33,9 +33,11 @@ let generation = 0;
 
 function measure() {
   const style = window.getComputedStyle(root);
-  const bounds = region?.getBoundingClientRect();
   const deviceClass = root.dataset.deviceClass || "unknown";
-  const layoutWidth = Math.max(1, Number(bounds?.width) || root.clientWidth || window.innerWidth || 1);
+  // Layout selection uses the viewport, not the form card's max-width.
+  // A physical handset still uses its detected screen width when desktop-site
+  // mode exposes a much wider layout viewport.
+  const layoutWidth = Math.max(1, Number(window.visualViewport?.width) || window.innerWidth || root.clientWidth || 1);
   const physicalWidth = Number.parseFloat(style.getPropertyValue("--adaptive-effective-width"));
   const width = deviceClass === "handheld" && Number.isFinite(physicalWidth) && physicalWidth > 0
     ? Math.min(layoutWidth, physicalWidth)
