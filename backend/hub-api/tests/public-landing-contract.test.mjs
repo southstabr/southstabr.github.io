@@ -19,7 +19,7 @@ test("the public landing page keeps one exclusive product showcase and essential
   assert.ok(page.includes('href="/terms/"'));
   assert.ok(page.includes('data-preview-tab="learning"'));
   assert.ok(page.includes('data-preview-tab="games"'));
-  assert.ok(page.includes("home-essential.css"));
+  assert.ok(page.includes("/assets/css/essential/home.css"));
   assert.ok(!page.includes("/assets/css/extensions/home-experience.css"));
   assert.ok(!page.includes('id="about"'));
   assert.ok(!page.includes('id="projects"'));
