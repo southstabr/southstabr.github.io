@@ -128,6 +128,8 @@ test("registration records the exact revisions published by both legal documents
   assert.match(submit, /termsVersion:\s*"legal-20261229-r2"/);
   assert.match(submit, /privacyVersion:\s*"legal-20261229-r2"/);
   assert.match(registration, /terms_acceptances[\s\S]*?legal-20261229-r2/);
+  assert.match(registration, /accepted_at,acceptance_source/);
+  assert.match(registration, /NOW\(\),'registration'/);
   assert.match(core, /terms_acceptances[\s\S]*?legal-20261229-r2[\s\S]*?legal-20261229-r2[\s\S]*?family_invitation/);
   assert.doesNotMatch(submit + registration + core, /2026-12-26/);
   assert.doesNotMatch(submit + registration + core, /2026-12-28-r2/);
