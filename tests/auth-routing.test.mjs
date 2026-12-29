@@ -4,6 +4,8 @@ import {
   normaliseRoute,
   isGuardedPublicRoute,
   hasAuthenticatedProfile,
+  getSessionState,
+  resolvePostPolicyDestination,
   guardPublicRoute
 } from "../assets/js/shared/auth-routing.js";
 import { isLanguageSwitcherRoute } from "../assets/js/shared/language-runtime.js";
@@ -13,13 +15,19 @@ test("normalises public paths and keeps hash fragments outside route matching", 
   assert.equal(normaliseRoute("/index.html"), "/");
   assert.equal(normaliseRoute("/account/"), "/account");
   assert.equal(normaliseRoute("/register/index.html"), "/register");
-  assert.equal(isGuardedPublicRoute("/", ""), true);
+  assert.equal(isGuardedPublicRoute("/", ""), false);
   assert.equal(isGuardedPublicRoute("/account/", "?next=%2Fdashboard"), true);
   assert.equal(isGuardedPublicRoute("/register/", ""), true);
 });
 
-test("does not guard legal, renewal, product, or technical routes", () => {
-  for (const path of ["/terms/", "/privacy/", "/renewal/", "/dictionary/", "/moneta/", "/recover/", "/auth/callback/"]) {
+test("keeps the homepage and both legal documents public", () => {
+  for (const path of ["/", "/terms/", "/privacy/", "/terms/#accounts", "/privacy/#privacy-rights"]) {
+    assert.equal(isGuardedPublicRoute(path, ""), false, path);
+  }
+});
+
+test("does not guard renewal, product, or technical routes", () => {
+  for (const path of ["/renewal/", "/dictionary/", "/moneta/", "/recover/", "/auth/callback/"]) {
     assert.equal(isGuardedPublicRoute(path, ""), false, path);
   }
 });
@@ -37,38 +45,28 @@ test("recognises only a real profile response as an authenticated session", () =
   assert.equal(hasAuthenticatedProfile({}), false);
 });
 
-test("local browser previews use the injected session checker like the published routes", async () => {
-  const destinations=[];
-  const root={dataset:{authRoutePending:"true"}};
-  const result=await guardPublicRoute({
-    pathname:"/",hostname:"127.0.0.1",
-    request:async()=>({user:{id:"preview-user"}}),
-    replace:path=>destinations.push(path),
-    documentElement:root
+test("resolves post-policy destination only after the official session response", async () => {
+  const calls = [];
+  const authenticated = await resolvePostPolicyDestination(async path => {
+    calls.push(path);
+    return { user: { id: "u1" } };
   });
-  assert.equal(result,"redirected");
-  assert.deepEqual(destinations,["/dashboard/"]);
-  assert.equal(root.dataset.authRouteStatus,"authenticated");
-  assert.equal("authRoutePending" in root.dataset,false);
-});
+  assert.deepEqual(calls, ["/auth/me"]);
+  assert.deepEqual(authenticated, { state: "authenticated", destination: "/dashboard/" });
 
-test("redirects authenticated visitors only after the session endpoint confirms them", async () => {
-  const root = { dataset: { authRoutePending: "true" } };
-  const destinations = [];
-  const result = await guardPublicRoute({
-    pathname: "/",
-    search: "",
-    request: async path => {
-      assert.equal(path, "/auth/me");
-      return { user: { id: "u1", username: "person" }, access: { status: "renewal_due" } };
-    },
-    replace: path => destinations.push(path),
-    documentElement: root
+  const guest = await resolvePostPolicyDestination(async () => {
+    const error = new Error("expired");
+    error.status = 401;
+    throw error;
   });
-  assert.equal(result, "redirected");
-  assert.deepEqual(destinations, ["/dashboard/"]);
-  assert.equal(root.dataset.authRouteStatus, "authenticated");
-  assert.equal("authRoutePending" in root.dataset, false);
+  assert.deepEqual(guest, { state: "unauthenticated", destination: "/register/" });
+
+  const unavailable = await resolvePostPolicyDestination(async () => {
+    const error = new Error("network unavailable");
+    error.status = 503;
+    throw error;
+  });
+  assert.deepEqual(unavailable, { state: "unavailable", destination: null });
 });
 
 test("does not redirect while session initialisation is still pending", async () => {
@@ -83,7 +81,7 @@ test("does not redirect while session initialisation is still pending", async ()
   });
   assert.deepEqual(destinations, []);
   assert.equal(root.dataset.authRoutePending, "true");
-  resolveSession({ user: { id: "u1", username: "person" }, access: { status: "renewal_due" } });
+  resolveSession({ user: { id: "u1", username: "person" } });
   assert.equal(await pending, "redirected");
   assert.deepEqual(destinations, ["/dashboard/"]);
 });
