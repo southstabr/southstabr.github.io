@@ -49,7 +49,7 @@ function reveal(code,next){
  stop();shell('<section class="auth-card"><div class="auth-kicker">IMPORTANT / ACCOUNT RECOVERY</div><h1>Save your recovery code.</h1><p class="auth-intro">This code is shown only once. Keep it somewhere private and separate from your password. Anyone with the code can reset your password.</p><div class="recovery-code" id="recovery-code-value"></div><button class="auth-secondary" type="button" id="copy-recovery">Copy recovery code</button><p class="auth-message" data-message role="status" aria-live="polite">Your recovery code is ready.</p><button class="auth-primary" type="button" id="recovery-continue">I have saved it <span>→</span></button></section>');
  el("#recovery-code-value").textContent=code;
  el("#copy-recovery").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(code);msg("Recovery code copied.","success")}catch{msg("Copy is unavailable. Select and copy the code manually.","error")}});
- el("#recovery-continue").addEventListener("click",next);
+ el("#recovery-continue").addEventListener("click",async e=>{e.currentTarget.disabled=true;try{await next()}catch(x){msg(x.message||"The next account step could not be completed.","error");e.currentTarget.disabled=false}});
 }
 function dashboard(){stop();location.assign("/dashboard/")}
 async function signedIn(profile){
