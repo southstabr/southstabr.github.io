@@ -19,6 +19,10 @@ users.account_type distinguishes individual, family_owner and family_guest. Fami
 ## Sessions and recovery
 Cookies carry opaque random tokens with Secure, HttpOnly and SameSite attributes. The database stores token digests, expiry, revocation, last-seen and hashed device signals. These signals do not establish identity or precise location. One-time recovery codes are random, shown once and stored only as SHA-256 digests. Recovery changes the password and revokes sessions and related Finance tokens.
 
+## Account and profile identity
+
+The account identifier is internal to the account service. Each account also receives a separate random public profile identifier, stored in `account_profiles`; it can be shared for future profile lookup but is never used as a password, session token or proof of authentication. An optional display name is stored separately from the login username. Profile discovery and friend requests are not currently operational.
+
 ## Commercial model
 New Essential registrations use a one-time BRL 15.00 Stripe Payment Link for 30 days, manually renewed. Stripe webhook signatures, event deduplication and server-side activation remain authoritative. Stripe customer/product/price identifiers are retained on payment records. billing_currencies enables BRL; CAD and USD remain disabled until configured.
 
