@@ -1340,7 +1340,7 @@ try {
     await page.locator("#renewal-username").filter({ hasText: "BROWSER-SMOKE" }).waitFor();
     await page.locator("#signout-button").click();
     await page.waitForURL("**/",{waitUntil:"commit"});
-    await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
+    await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     assert.equal(new URL(page.url()).pathname, "/");
     await page.close();
   }
