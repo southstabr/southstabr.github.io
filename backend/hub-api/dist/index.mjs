@@ -5456,7 +5456,7 @@ function createRegistrationHandler(dependencies) {
         createdUser = inserted.rows[0];
       }
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at) VALUES($1,'2026-12-28-r2','2026-12-28-r2',NOW()) ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at) VALUES($1,'legal-20261228-r1','legal-20261228-r1',NOW()) ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
       const pendingResult = await client.query(
