@@ -7047,6 +7047,9 @@ async function me(req, origin) {
        FROM public.audit_log WHERE actor_user_id=$1
        ORDER BY created_at DESC LIMIT 8
      ),
+     profile_row AS (
+       SELECT public_profile_id,display_name FROM public.account_profiles WHERE user_id=$1
+     ),
      account_row AS (
        SELECT u.account_type,
          COALESCE(m.family_id,f.id) AS family_id,
@@ -7071,16 +7074,19 @@ async function me(req, origin) {
        (SELECT to_jsonb(p) FROM pending_row p) AS pending_checkout,
        COALESCE((SELECT jsonb_agg(jsonb_build_object('code',code,'name',name) ORDER BY name) FROM systems),'[]'::jsonb) AS systems,
        COALESCE((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.created_at DESC) FROM activity_rows a),'[]'::jsonb) AS recent_activity,
-       (SELECT to_jsonb(a) FROM account_row a) AS account`,
+       (SELECT to_jsonb(a) FROM account_row a) AS account,
+       (SELECT to_jsonb(p) FROM profile_row p) AS profile`,
     [user.id]
   );
   const row = profile.rows[0] || {};
   const accountRow = row.account || {};
+  const profileRow = row.profile || {};
   const hasAccess = row.has_access === true;
   const pendingCheckout = row.pending_checkout || null;
   const accessStatus = hasAccess ? "active" : pendingCheckout ? "payment_pending" : "renewal_due";
   return json({
     user: { id: user.id, username: user.username, role: user.role, accountType: accountRow.account_type || user.account_type, lastLoginAt: user.last_login_at },
+    profile: { publicId: profileRow.public_profile_id || null, displayName: profileRow.display_name || user.username },
     account: {
       type: accountRow.account_type || user.account_type || "individual",
       familyId: accountRow.family_id || null,
