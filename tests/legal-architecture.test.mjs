@@ -139,17 +139,17 @@ test("first-paint dictionaries cover every published legal text and accessible l
       .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
     for (const raw of clean.split(/<[^>]+>/g)) {
-      const value = decode(raw).replace(/\\s+/g, " ").trim();
+      const value = decode(raw).replace(/\s+/g, " ").trim();
       if (value.length >= 2 && /[A-Za-z]/.test(value)) strings.add(value);
     }
     for (const attribute of ["placeholder", "aria-label", "aria-description", "title", "alt"]) {
       for (const match of clean.matchAll(new RegExp(attribute + '="([^"]+)"', "gi"))) {
-        const value = decode(match[1]).replace(/\\s+/g, " ").trim();
+        const value = decode(match[1]).replace(/\s+/g, " ").trim();
         if (/[A-Za-z]/.test(value)) strings.add(value);
       }
     }
     const description = clean.match(/<meta name="description" content="([^"]+)"/i)?.[1];
-    if (description) strings.add(decode(description).replace(/\\s+/g, " ").trim());
+    if (description) strings.add(decode(description).replace(/\s+/g, " ").trim());
     for (const value of strings) {
       if (untranslated.has(value)) continue;
       const position = index.get(value);
