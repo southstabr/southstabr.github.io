@@ -820,7 +820,8 @@ try {
         device:document.documentElement.dataset.deviceClass,
         desktopRequested:document.documentElement.dataset.desktopLayoutRequested,
         profile:document.documentElement.dataset.authPresentationProfile,
-        physicalWidth:parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--adaptive-effective-width")),
+        columns:getComputedStyle(document.querySelector(".auth-experience")).gridTemplateColumns.trim().split(/\s+/).length,
+        overflow:document.documentElement.scrollWidth>innerWidth+2,
         stacked:story.bottom<=stage.top+2
       };
     });
@@ -846,14 +847,18 @@ try {
       return {
         device:document.documentElement.dataset.deviceClass,
         profile:document.documentElement.dataset.authPresentationProfile,
-        width:document.querySelector(".auth-experience").getBoundingClientRect().width,
+        columns:getComputedStyle(document.querySelector(".auth-experience")).gridTemplateColumns.trim().split(/\s+/).length,
+        overflow:document.documentElement.scrollWidth>innerWidth+2,
         stacked:story.bottom<=stage.top+2
       };
     });
     assert.equal(handsetAfter.device,"handheld");
     assert.equal(handsetAfter.profile,"handheld");
+    assert.equal(handsetBefore.columns,1,"Normal phone mode uses one auth column");
+    assert.equal(handsetAfter.columns,1,"Desktop-site mode still uses one auth column on a physical phone");
+    assert.equal(handsetBefore.overflow,false,"Normal phone mode has no horizontal auth overflow");
+    assert.equal(handsetAfter.overflow,false,"Desktop-site mode has no horizontal auth overflow");
     assert.equal(handsetAfter.stacked,true);
-    assert.ok(Math.abs(handsetBefore.physicalWidth-handsetAfter.physicalWidth)<1,"The auth layout keeps the same physical screen width in both browser modes");
     await handset.close();
 
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
