@@ -21,8 +21,8 @@ export function isGuardedPublicRoute(pathname = "/", search = "") {
 export function hasAuthenticatedProfile(profile) {
   return Boolean(
     profile?.user &&
-    (typeof profile.user.id === "string" ||
-      typeof profile.user.username === "string" && profile.user.username.trim())
+    ((typeof profile.user.id === "string" && profile.user.id.trim().length > 0) ||
+      (typeof profile.user.username === "string" && profile.user.username.trim().length > 0))
   );
 }
 
