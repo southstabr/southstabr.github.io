@@ -26,7 +26,7 @@ function decode(value) {
 function visibleText(html) {
   const body = (html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i) || [null, html])[1];
   const clean = body.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
-  return [...new Set([...clean.matchAll(/>([^<>]+)</g)].map(match => decode(match[1]).replace(/\s+/g, " ").trim()).filter(value => value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value) && !/^(?:\d+[\d\s.,:/-]*)+$/.test(value))];
+  return [...new Set([...clean.matchAll(/>([^<>]+)</g)].map(match => decode(match[1]).replace(/\s+/g, " ").trim()).filter(value => value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value) && !/^(?:\d+[\d\s.,:/-]*)+$/.test(value)))];
 }
 const brandPages = ["index.html", "terms/index.html", "privacy/index.html", "account/index.html", "dashboard/index.html", "register/index.html", "renewal/index.html"];
 for (const file of brandPages) {
@@ -39,10 +39,10 @@ for (const [file, expectedSections, expectedSubheadings, expectedLists] of [
   ["privacy/index.html", 5, 11, 4]
 ]) {
   const legalHtml = await readFile(file, "utf8");
-  const sections = [...legalHtml.matchAll(/<section\\s+id=/g)].length;
+  const sections = [...legalHtml.matchAll(/<section\s+id=/g)].length;
   const headings = [...legalHtml.matchAll(/<h2>/g)].length;
   const subheadings = [...legalHtml.matchAll(/class="legal-subheading"/g)].length;
-  const lists = [...legalHtml.matchAll(/<ol\\s+type="a">/g)].length;
+  const lists = [...legalHtml.matchAll(/<ol\s+type="a">/g)].length;
   if (sections !== expectedSections || headings !== expectedSections) failures.push(file + ": expected " + expectedSections + " main sections and headings.");
   if (subheadings !== expectedSubheadings) failures.push(file + ": expected " + expectedSubheadings + " lettered subsections.");
   if (/<ul\b/.test(legalHtml) || lists !== expectedLists) failures.push(file + ": bullet lists remain or alphabetic lists are incomplete.");
