@@ -110,9 +110,9 @@ test("registration records the exact revisions published by both legal documents
   const revision = "legal-20261228-r1";
   assert.match(terms, new RegExp('data-publication-revision="' + revision + '"'));
   assert.match(privacy, new RegExp('data-publication-revision="' + revision + '"'));
-  assert.match(submit, /termsVersion:\\s*"legal-20261228-r1"/);
-  assert.match(submit, /privacyVersion:\\s*"legal-20261228-r1"/);
-  assert.match(registration, /terms_acceptances[\\s\\S]*?legal-20261228-r1/);
+  assert.match(submit, /termsVersion:\s*"legal-20261228-r1"/);
+  assert.match(submit, /privacyVersion:\s*"legal-20261228-r1"/);
+  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261228-r1/);
   assert.doesNotMatch(submit + registration, /2026-12-28-r2/);
 });
 
