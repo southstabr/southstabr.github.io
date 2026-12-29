@@ -42,6 +42,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.doesNotMatch(css, /@import/);
   assert.doesNotMatch(foundation, /legal-page\s+\.notice|legal-page\s+\.contents/);
   assert.match(responsive, /:root\[data-theme="dark"\]\s+\.legal-page\s+\.notice\{background:#101010/);
+  const darkNoticeRules = [...responsive.matchAll(/:root\[data-theme="dark"\]\s+\.legal-page\s+\.notice\s*\{[^}]*background:#(?:101010|151515)/g)];
+  assert.equal(darkNoticeRules.length, 1, "The legal notice has one authoritative dark surface rule");
 });
 
 test("legal Centralizer measures the environment and selects optional extensions independently", async () => {
