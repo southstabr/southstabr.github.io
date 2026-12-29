@@ -151,7 +151,7 @@
       if (Object.prototype.hasOwnProperty.call(strings, key)) element.textContent = strings[key];
     });
 
-    document.querySelectorAll("[data-tv-language]").forEach(function (button) {
+    document.querySelectorAll("#tv-experience button[data-tv-language]").forEach(function (button) {
       var selected = button.getAttribute("data-tv-language") === locale;
       button.setAttribute("aria-pressed", String(selected));
       button.setAttribute("title", names[button.getAttribute("data-tv-language")] || "");
