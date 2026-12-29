@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="/assets/js/shared/tv-access-guard.js?v=tv-access-20261229-r1"></script>
 <script>
+(function () {
+  if (window.__SOUTHSTABR_TV_MODE__) return;
+  var resources = [
+    { rel: "preconnect", href: "https://fonts.googleapis.com" },
+    { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+    { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" }
+  ];
+  resources.forEach(function (resource) {
+    var link = document.createElement("link");
+    link.rel = resource.rel;
+    link.href = resource.href;
+    if (resource.crossOrigin) link.crossOrigin = resource.crossOrigin;
+    document.head.appendChild(link);
+  });
+})();
+</script>
+<script>
 (() => {
   // Capture a gesture that began before the journey module finished loading.
   const state = { ready: false, expiresAt: 0, fired: false };
@@ -241,9 +258,7 @@
 <title>Terms of Service | Southstabr</title>
 <script src="/assets/js/shared/legal-first-paint.js?v=southstabr-cookie-preferences-v11"></script>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
 <link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
 <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v10"></script>
  <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v10">
