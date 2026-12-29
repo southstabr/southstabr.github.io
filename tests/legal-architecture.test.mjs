@@ -39,10 +39,26 @@ test("legal documents use one editorial structure without a reading-guide naviga
 test("Essential legal CSS owns the complete responsive and dark-mode foundation", async () => {
   const css = await read("assets/css/essential/legal.css");
   const foundation = await read("assets/css/system/foundation.css");
+  const medium = await read("assets/css/extensions/legal-medium-reading.css");
+  const wide = await read("assets/css/extensions/legal-wide-reading.css");
+  const adaptive = await read("assets/css/adaptive-layout.css");
+  const responsive = await read("assets/css/system/responsive.css");
   assert.match(css, /--legal-bg:#000000/);
   assert.match(css, /--legal-decoration:#aeb6c0/);
   assert.match(css, /--legal-critical:#ef8585/);
-  assert.ok(css.includes(".legal-page .legal-intro{\n  display:block;"));
+  assert.ok(css.includes(".legal-page main.legal-document{width:min(calc(100% - 40px),1120px);margin:0 auto;padding:24px 0 88px}"));
+  const introCss = css.split(".legal-page .legal-intro{")[1]?.split("}")[0] ?? "";
+  assert.ok(introCss.includes("padding:0 0 22px;"));
+  const pageTitleCss = css.split(".legal-page .legal-intro h1{")[1]?.split("}")[0] ?? "";
+  assert.ok(pageTitleCss.includes("margin:0 0 28px;"));
+  assert.ok(pageTitleCss.includes("text-wrap:balance;"));
+  const firstChapterCss = css.split(".legal-page .legal-content>section{")[1]?.split("}")[0] ?? "";
+  assert.ok(firstChapterCss.includes("padding:12px 0 0;"));
+  assert.ok(css.includes(".legal-page .legal-content>section+section{margin-top:14px}"));
+  const chapterTitleCss = css.split(".legal-page .legal-content h2{")[1]?.split("}")[0] ?? "";
+  assert.ok(chapterTitleCss.includes("margin:0 0 15px;"), "Space below chapter titles stays unchanged");
+  assert.ok(chapterTitleCss.includes("letter-spacing:-.035em;"));
+  assert.ok(chapterTitleCss.includes("line-height:1.18;"));
   const introCss = css.split(".legal-page .legal-intro .lede{")[1]?.split("}")[0] ?? "";
   assert.ok(introCss.includes("max-width:820px;"));
   assert.ok(introCss.includes("margin:0;"));
@@ -65,6 +81,17 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
 
   assert.match(css, /font-family:Georgia/);
   assert.match(css, /@media\(max-width:700px\)/);
+  assert.match(css, /legal-document\{width:calc\(100% - 36px\);padding:18px 0 64px/);
+  assert.match(css, /legal-intro\{padding-bottom:18px/);
+  assert.match(css, /legal-content>section\{padding-top:10px/);
+  assert.match(css, /legal-content>section\+section\{margin-top:10px/);
+  assert.match(medium, /padding-top:24px/);
+  assert.match(medium, /margin-top:14px/);
+  assert.match(wide, /padding-top:28px/);
+  assert.match(wide, /padding-bottom:24px/);
+  assert.match(wide, /margin-top:14px/);
+  assert.match(adaptive, /html\[data-device-class="handheld"\] \.legal-page main \{ width: calc\(100% - 32px\); padding-top: 18px; \}/);
+  assert.match(responsive, /\.legal-page main \{ width: calc\(100% - 36px\); padding-top: 18px; \}/);
   assert.match(css, /overflow-x:clip/);
   assert.doesNotMatch(css, /legal-index|overflow-x:auto/);
   assert.doesNotMatch(css, /@import/);
