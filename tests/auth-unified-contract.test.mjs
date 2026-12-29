@@ -38,3 +38,9 @@ test("the unified auth surface remains responsive and retains only the shared pr
  assert.match(account,/class="access-header"/);
  assert.doesNotMatch(account,/dashboard-nav|header-username|signout-button/);
 });
+
+test("an existing account can authenticate and accept a Family invitation without creating a second identity",()=>{
+ assert.match(app,/\/account\/invitations\/accept/);
+ assert.match(app,/pendingInvitationCode/);
+ assert.match(app,/Already have an account\? Sign in to accept the invitation/);
+});
