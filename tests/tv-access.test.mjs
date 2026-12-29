@@ -70,7 +70,9 @@ test("the TV guide is an isolated, full-screen view with zoom-aware sizing", asy
   assert.ok(html.includes('id="tv-experience"'));
   assert.ok(html.includes("tv-experience.js"));
   assert.ok(html.includes("southstabr-tv-qr.svg"));
-  assert.match(css, /height:\s*100dvh/);
+  assert.match(css, /height:\s*var\(--tv-viewport-height, 100dvh\)/);
+  assert.match(css, /position:\s*fixed/);
+  assert.match(css, /left:\s*var\(--tv-viewport-left/);
   assert.match(css, /grid-template-columns:\s*minmax\(0, 1\.08fr\) minmax\(0, \.82fr\)/);
   assert.doesNotMatch(css, /@media\s*\(max-width/);
   assert.match(css, /--tv-scale/);
