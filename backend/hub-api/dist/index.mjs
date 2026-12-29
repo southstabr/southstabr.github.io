@@ -5411,10 +5411,11 @@ function createRegistrationHandler(dependencies) {
     const body = await bodyOf2(req);
     const username = usernameOf2(body.username);
     const password = typeof body.password === "string" ? body.password : "";
+    const passwordConfirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
     const planId = typeof body.planId === "string" ? body.planId : "";
     const termsAccepted = body.termsAccepted === true;
     const privacyAccepted = body.privacyAccepted === true;
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 || !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
+    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 || password !== passwordConfirmation || !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json2({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
     if (!STRIPE_PAYMENT_LINK2 || !/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK2) || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "")) {
@@ -5450,13 +5451,13 @@ function createRegistrationHandler(dependencies) {
         createdUser = row;
       } else {
         const inserted = await client.query(
-          "INSERT INTO public.users(username,username_normalized,password_hash,status,role) VALUES($1,$2,$3,'pending','user') RETURNING id,username,password_hash,status",
+          "INSERT INTO public.users(username,username_normalized,password_hash,status,role) VALUES($1,$2,$3,'pending','customer') RETURNING id,username,password_hash,status",
           [username, normalized, passwordDigest]
         );
         createdUser = inserted.rows[0];
       }
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261229-r2','legal-20261229-r2',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261229-r3','legal-20261229-r3',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
       const pendingResult = await client.query(
@@ -5527,7 +5528,7 @@ function createRegistrationHandler(dependencies) {
       console.error("[hub-api] Stripe registration routing failed", error.message);
       return json2({ error: "account_routing_unavailable", message: "Your pending account was saved, but account routing could not be completed. Retry this registration before paying." }, 503, origin);
     }
-    const token = await createPendingRegistrationSession2(createdUser.id);
+    const token = await createPendingRegistrationSession2(createdUser.id, req);
     return json2({
       ok: true,
       status: "awaiting_payment",
@@ -5599,7 +5600,7 @@ function createPaymentHandlers(dependencies) {
     const session = event.data?.object || {};
     const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
     const paymentResult = orderReference ? await pool2.query(
-      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
+      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.stripe_product_id,p.stripe_price_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
       [orderReference]
     ) : { rows: [] };
     const payment = paymentResult.rows[0] || null;
@@ -5624,6 +5625,7 @@ function createPaymentHandlers(dependencies) {
     }
     const sessionId = typeof session.id === "string" ? session.id : "";
     const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
+    const customerId = typeof session.customer === "string" ? session.customer : typeof session.customer?.id === "string" ? session.customer.id : "";
     const validSession = sessionId.startsWith("cs_") && session.livemode === true && session.client_reference_id === orderReference && session.mode === "payment" && session.status === "complete" && session.payment_status === "paid" && session.payment_link === STRIPE_PAYMENT_LINK_ID2 && session.currency === "brl" && Number(session.amount_total) === 1500 && paymentIntentId.startsWith("pi_") && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
     if (!validSession) {
       await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
@@ -5648,9 +5650,13 @@ function createPaymentHandlers(dependencies) {
         if (current.provider_payment_id === session.id) {
           alreadyConfirmed = true;
           confirmedUserId = current.user_id;
+          if (customerId) {
+            await client.query("UPDATE public.payments SET provider_customer_id=COALESCE(provider_customer_id,$2),provider_product_id=COALESCE(provider_product_id,$3),provider_price_id=COALESCE(provider_price_id,$4) WHERE id=$1", [current.id, customerId, payment.stripe_product_id, payment.stripe_price_id]);
+            await client.query("INSERT INTO public.billing_customers(user_id,provider,provider_customer_id,currency) VALUES($1,'stripe',$2,'BRL') ON CONFLICT(provider,provider_customer_id) DO NOTHING", [current.user_id, customerId]);
+          }
           await client.query(
             "UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-            [eventRowId, JSON.stringify({ alreadyConfirmed: true, checkoutSessionId: session.id })]
+            [eventRowId, JSON.stringify({ alreadyConfirmed: true, checkoutSessionId: session.id, customerId: customerId || null })]
           );
           await client.query("COMMIT");
         } else {
@@ -5670,9 +5676,12 @@ function createPaymentHandlers(dependencies) {
         return json2({ ok: true, manualReview: true }, 200);
       } else {
         await client.query(
-          "UPDATE public.payments SET status='approved',provider_payment_id=$2,provider_transaction_id=$3,provider_invoice_slug=$4,provider_capture_method='stripe_checkout',provider_paid_amount_cents=$5,paid_at=NOW(),payment_confirmed_at=NOW() WHERE id=$1",
-          [current.id, session.id, paymentIntentId, session.payment_link, Number(session.amount_total)]
+          "UPDATE public.payments SET status='approved',provider_payment_id=$2,provider_transaction_id=$3,provider_invoice_slug=$4,provider_capture_method='stripe_checkout',provider_paid_amount_cents=$5,provider_customer_id=$6,provider_product_id=$7,provider_price_id=$8,paid_at=NOW(),payment_confirmed_at=NOW() WHERE id=$1",
+          [current.id, session.id, paymentIntentId, session.payment_link, Number(session.amount_total), customerId || null, payment.stripe_product_id, payment.stripe_price_id]
         );
+        if (customerId) {
+          await client.query("INSERT INTO public.billing_customers(user_id,provider,provider_customer_id,currency) VALUES($1,'stripe',$2,'BRL') ON CONFLICT(provider,provider_customer_id) DO NOTHING", [current.user_id, customerId]);
+        }
         await client.query(
           "UPDATE public.subscriptions SET status='active',current_period_start=NOW(),current_period_end=NOW()+INTERVAL '30 days',cancel_at_period_end=FALSE,updated_at=NOW() WHERE id=$1",
           [current.subscription_id]
@@ -5681,7 +5690,7 @@ function createPaymentHandlers(dependencies) {
         await client.query(AUDIT_SQL2.paymentConfirmed, [current.id, current.provider_order_id, session.id, session.payment_link, Number(session.amount_total)]);
         await client.query(
           "UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-          [eventRowId, JSON.stringify({ checkoutSessionId: session.id, paymentIntentId, amountCents: Number(session.amount_total), accessDays: 30 })]
+          [eventRowId, JSON.stringify({ checkoutSessionId: session.id, paymentIntentId, customerId: customerId || null, amountCents: Number(session.amount_total), accessDays: 30 })]
         );
         confirmedUserId = current.user_id;
         await client.query("COMMIT");
@@ -5893,7 +5902,8 @@ function createDatabasePool(connectionString, label) {
 }
 var accountPools = Object.freeze({
   A: createDatabasePool(process.env.ACCOUNTS_A_DATABASE_URL || process.env.DATABASE_URL, "ACCOUNTS A"),
-  B: createDatabasePool(process.env.ACCOUNTS_B_DATABASE_URL, "ACCOUNTS B")
+  B: createDatabasePool(process.env.ACCOUNTS_B_DATABASE_URL, "ACCOUNTS B"),
+  C: createDatabasePool(process.env.ACCOUNTS_C_DATABASE_URL, "ACCOUNTS C")
 });
 var directoryPool = createDatabasePool(process.env.DIRECTORY_DATABASE_URL, "DIRECTORY");
 var pool = new Proxy(/* @__PURE__ */ Object.create(null), {
@@ -5987,17 +5997,30 @@ function sessionToken(req) {
 function currentShardId() {
   return accountContext.getStore()?.shardId || "A";
 }
+function sessionDeviceContext(req) {
+  const userAgent = String(req?.headers?.get("user-agent") || "").slice(0, 512);
+  const address = clientAddress(req);
+  return {
+    deviceKeyHash: digest("device:" + userAgent + "|" + address),
+    userAgentHash: digest(userAgent || "unknown"),
+    clientIpHash: digest(address)
+  };
+}
 async function reserveRegistrationShard(username) {
   const normalized = String(username || "").trim().toLowerCase();
   if (!/^[a-z0-9._-]{3,50}$/.test(normalized)) return { shardId: "A", reservationId: null };
-  const existingAccount = await directoryPool.query(
-    "SELECT shard_id FROM public.account_directory WHERE username_normalized=$1 AND account_status<>'deleted' LIMIT 1",
-    [normalized]
-  );
-  if (existingAccount.rowCount) return { shardId: existingAccount.rows[0].shard_id, reservationId: null };
   const client = await directoryPool.connect();
   try {
     await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('account-reservation'))", [normalized]);
+    const existingAccount = await client.query(
+      "SELECT shard_id FROM public.account_directory WHERE username_normalized=$1 AND account_status<>'deleted' LIMIT 1",
+      [normalized]
+    );
+    if (existingAccount.rowCount) {
+      await client.query("COMMIT");
+      return { shardId: existingAccount.rows[0].shard_id, reservationId: null };
+    }
     const existing = await client.query(
       "SELECT reservation_id,shard_id,reservation_status,expires_at FROM public.shard_reservations WHERE username_normalized=$1 FOR UPDATE",
       [normalized]
@@ -6010,16 +6033,14 @@ async function reserveRegistrationShard(username) {
     if (row?.reservation_status === "pending") {
       await client.query("UPDATE public.shard_reservations SET reservation_status='expired' WHERE reservation_id=$1", [row.reservation_id]);
     }
-    await client.query("SELECT shard_id FROM public.shard_registry ORDER BY shard_id FOR UPDATE");
-    await client.query("UPDATE public.shard_reservations SET reservation_status='expired' WHERE reservation_status='pending' AND expires_at<=NOW()");
-    await client.query(
-      "UPDATE public.shard_registry s SET account_count=(SELECT count(*) FROM public.account_directory a WHERE a.shard_id=s.shard_id AND a.account_status<>'deleted'),reserved_count=(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=s.shard_id AND r.reservation_status='pending' AND r.expires_at>NOW()),updated_at=NOW()"
+    const candidate = await client.query(
+      "SELECT shard_id FROM (SELECT s.shard_id,s.account_count,s.weight,s.max_accounts,s.max_pending_reservations,(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=s.shard_id AND r.reservation_status='pending' AND r.expires_at>NOW()) AS live_reservations FROM public.shard_registry s WHERE s.enabled=TRUE) load WHERE (max_accounts IS NULL OR account_count+live_reservations<max_accounts) AND (max_pending_reservations IS NULL OR live_reservations<max_pending_reservations) ORDER BY (account_count+live_reservations)::numeric/weight ASC,shard_id ASC LIMIT 1"
     );
-    const selected = await client.query(
-      "SELECT shard_id FROM public.shard_registry WHERE enabled=TRUE ORDER BY (account_count+reserved_count)::numeric/weight ASC,shard_id ASC LIMIT 1 FOR UPDATE"
-    );
-    if (!selected.rowCount) throw new Error("No account shard is currently enabled.");
-    const shardId = selected.rows[0].shard_id;
+    if (!candidate.rowCount) throw new Error("No account shard is currently enabled.");
+    const shardId = candidate.rows[0].shard_id;
+    const lockedShard = await client.query("SELECT shard_id FROM public.shard_registry WHERE shard_id=$1 AND enabled=TRUE FOR UPDATE", [shardId]);
+    if (!lockedShard.rowCount) throw new Error("The selected account shard was disabled during allocation.");
+    await client.query("UPDATE public.shard_reservations SET reservation_status='expired' WHERE shard_id=$1 AND reservation_status='pending' AND expires_at<=NOW()", [shardId]);
     let reservation;
     if (row) {
       reservation = await client.query(
@@ -6032,7 +6053,16 @@ async function reserveRegistrationShard(username) {
         [normalized, shardId]
       );
     }
-    await client.query("UPDATE public.shard_registry SET reserved_count=reserved_count+1,updated_at=NOW() WHERE shard_id=$1", [shardId]);
+    await client.query(
+      "UPDATE public.shard_registry SET reserved_count=(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=$1 AND r.reservation_status='pending' AND r.expires_at>NOW()),updated_at=NOW() WHERE shard_id=$1",
+      [shardId]
+    );
+    if (row && row.shard_id !== shardId) {
+      await client.query(
+        "UPDATE public.shard_registry SET reserved_count=(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=$1 AND r.reservation_status='pending' AND r.expires_at>NOW()),updated_at=NOW() WHERE shard_id=$1",
+        [row.shard_id]
+      );
+    }
     await client.query("COMMIT");
     return { shardId, reservationId: reservation.rows[0].reservation_id };
   } catch (error) {
@@ -6082,7 +6112,7 @@ async function resolveRequestShard(req, path) {
     }
     return { shardId: "A", reservationId: null };
   }
-  if (path === "/auth/login" && req.method === "POST") {
+  if ((path === "/auth/login" || path === "/auth/recovery/reset") && req.method === "POST") {
     const body = await req.clone().json().catch(() => ({}));
     const normalized = usernameOf(body.username).toLowerCase();
     const result = await directoryPool.query("SELECT shard_id FROM public.account_directory WHERE username_normalized=$1 AND account_status<>'deleted' LIMIT 1", [normalized]);
@@ -6159,17 +6189,22 @@ async function commitDirectoryRegistration(userId, username, payment, accountSta
   const client = await directoryPool.connect();
   try {
     await client.query("BEGIN");
-    await client.query(
-      "INSERT INTO public.account_directory(user_id,username_normalized,shard_id,account_status) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET username_normalized=EXCLUDED.username_normalized,shard_id=EXCLUDED.shard_id,account_status=EXCLUDED.account_status,updated_at=NOW()",
+    const insertedMapping = await client.query(
+      "INSERT INTO public.account_directory(user_id,username_normalized,shard_id,account_status) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO NOTHING RETURNING user_id",
       [userId, normalized, shardId, accountStatus]
     );
+    if (insertedMapping.rowCount) {
+      await client.query("UPDATE public.shard_registry SET account_count=account_count+1,updated_at=NOW() WHERE shard_id=$1", [shardId]);
+    } else {
+      await client.query("UPDATE public.account_directory SET username_normalized=$2,shard_id=$3,account_status=$4,updated_at=NOW() WHERE user_id=$1", [userId, normalized, shardId, accountStatus]);
+    }
     const contextReservation = accountContext.getStore()?.reservationId;
     if (contextReservation) {
       await client.query("UPDATE public.shard_reservations SET reservation_status='committed',committed_user_id=$2,committed_at=NOW() WHERE reservation_id=$1", [contextReservation, userId]);
     } else {
       await client.query("UPDATE public.shard_reservations SET reservation_status='committed',committed_user_id=$2,committed_at=NOW() WHERE username_normalized=$1 AND reservation_status='pending'", [normalized, userId]);
     }
-    await client.query("UPDATE public.shard_registry SET account_count=(SELECT count(*) FROM public.account_directory a WHERE a.shard_id=$1 AND a.account_status<>'deleted'),reserved_count=(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=$1 AND r.reservation_status='pending' AND r.expires_at>NOW()),updated_at=NOW() WHERE shard_id=$1", [shardId]);
+    await client.query("UPDATE public.shard_registry SET reserved_count=(SELECT count(*) FROM public.shard_reservations r WHERE r.shard_id=$1 AND r.reservation_status='pending' AND r.expires_at>NOW()),updated_at=NOW() WHERE shard_id=$1", [shardId]);
     if (payment?.subscription_id) {
       await client.query(
         "INSERT INTO public.subscription_directory(subscription_id,user_id,shard_id) VALUES($1,$2,$3) ON CONFLICT(subscription_id) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id",
@@ -6231,16 +6266,17 @@ async function identity(req) {
     rememberDirectorySession(token, userId, directory.rows[0].shard_id, directory.rows[0].expires_at);
   }
   const result = await pool.query(
-    "SELECT u.id,u.username,u.role,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
+    "SELECT u.id,u.username,u.role,u.account_type,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
     [tokenHash, userId, SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0] || null;
 }
-async function createPersistentSession(userId) {
+async function createPersistentSession(userId, req) {
   const token = randomBytes(32).toString("base64url");
+  const device = sessionDeviceContext(req);
   const saved = await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day')) RETURNING id,expires_at",
-    [userId, digest(token), SESSION_DAYS]
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at,device_key_hash,user_agent_hash,client_ip_hash,last_seen_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day'),$4,$5,$6,NOW()) RETURNING id,expires_at",
+    [userId, digest(token), SESSION_DAYS, device.deviceKeyHash, device.userAgentHash, device.clientIpHash]
   );
   try {
     await mapDirectorySession(token, userId, saved.rows[0].expires_at, saved.rows[0].id);
@@ -6251,13 +6287,14 @@ async function createPersistentSession(userId) {
   }
   return token;
 }
-async function createPendingRegistrationSession(userId) {
+async function createPendingRegistrationSession(userId, req) {
   const token = randomBytes(32).toString("base64url");
+  const device = sessionDeviceContext(req);
   await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [userId]);
   await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [userId]);
   const saved = await pool.query(
-    "INSERT INTO public.sessions(user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '48 hours') RETURNING id,expires_at",
-    [userId, digest(token)]
+    "INSERT INTO public.sessions(user_id,token_hash,expires_at,device_key_hash,user_agent_hash,client_ip_hash,last_seen_at) VALUES($1,$2,NOW()+INTERVAL '48 hours',$3,$4,$5,NOW()) RETURNING id,expires_at",
+    [userId, digest(token), device.deviceKeyHash, device.userAgentHash, device.clientIpHash]
   );
   await mapDirectorySession(token, userId, saved.rows[0].expires_at, saved.rows[0].id);
   return token;
@@ -6302,8 +6339,9 @@ async function clearLoginFailures(key) {
 var CORE_LOGIN_URL = "https://southstabr.github.io/account/";
 var CORE_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 async function refreshUserSession(req, user) {
+  await pool.query("UPDATE public.sessions SET last_seen_at=NOW() WHERE id=$1 AND revoked_at IS NULL AND last_seen_at<NOW()-INTERVAL '5 minutes'", [user.session_id]);
   const saved = await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') AND expires_at<NOW()+INTERVAL '7 days' RETURNING expires_at",
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day'),last_seen_at=NOW() WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') AND expires_at<NOW()+INTERVAL '7 days' RETURNING expires_at",
     [user.session_id, SESSION_DAYS, SESSION_ABSOLUTE_DAYS]
   );
   if (saved.rowCount) {
@@ -6429,7 +6467,8 @@ async function getFamilyOverview(req, origin) {
     }, 200, origin, sessionHeaders);
   }
   const plan = await activeFamilyPlan(pool, user.id);
-  if (!plan) return json({ role: "owner", enabled: false, guestSeats: 0, guests: [], invitations: [] }, 200, origin, sessionHeaders);
+  if (!plan) return json({ role: user.account_type === "family_guest" ? "guest" : "owner", accountType: user.account_type, enabled: false, guestSeats: 0, guests: [], invitations: [] }, 200, origin, sessionHeaders);
+  await pool.query("UPDATE public.users SET account_type='family_owner' WHERE id=$1 AND account_type='individual'", [user.id]);
   const [guests, invitations] = await Promise.all([
     pool.query(
       "SELECT m.id,m.status,m.joined_at,u.username FROM public.account_memberships m JOIN public.users u ON u.id=m.member_user_id WHERE m.owner_user_id=$1 AND m.status='active' ORDER BY m.joined_at DESC NULLS LAST",
@@ -6464,6 +6503,8 @@ async function createFamilyInvitation(req, origin) {
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('family-seats'))", [user.id]);
+    const familyResult = await client.query("INSERT INTO public.account_families(owner_user_id) VALUES($1) ON CONFLICT(owner_user_id) DO UPDATE SET updated_at=NOW() RETURNING id", [user.id]);
+    await client.query("UPDATE public.users SET account_type='family_owner',updated_at=NOW() WHERE id=$1", [user.id]);
     const plan = await activeFamilyPlan(client, user.id);
     if (!plan) {
       await client.query("ROLLBACK");
@@ -6482,6 +6523,7 @@ async function createFamilyInvitation(req, origin) {
       "INSERT INTO public.account_invitations(owner_user_id,token_hash,expires_at) VALUES($1,$2,NOW()+INTERVAL '7 days') RETURNING id,expires_at",
       [user.id, digest(token)]
     );
+    await client.query("INSERT INTO public.account_relationship_history(family_id,owner_user_id,actor_user_id,action,details) VALUES($1,$2,$2,'guest_invited',jsonb_build_object('invitationId',$3::text))", [familyResult.rows[0].id, user.id, inserted.rows[0].id]);
     await client.query("COMMIT");
     await commitDirectoryInvitation(digest(token), user.id, inserted.rows[0].expires_at);
     return json({
@@ -6505,10 +6547,11 @@ async function revokeFamilyGuest(req, origin) {
   const membershipId = typeof body.membershipId === "string" ? body.membershipId : "";
   if (!membershipId) return json({ error: "invalid_membership" }, 400, origin, sessionHeaders);
   const result = await pool.query(
-    "UPDATE public.account_memberships SET status='removed',removed_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='active' RETURNING id",
+    "UPDATE public.account_memberships SET status='removed',removed_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='active' RETURNING id,family_id,member_user_id",
     [membershipId, user.id]
   );
   if (!result.rowCount) return json({ error: "guest_not_found", message: "This guest is no longer linked to your account." }, 404, origin, sessionHeaders);
+  await pool.query("INSERT INTO public.account_relationship_history(family_id,owner_user_id,member_user_id,actor_user_id,action,details) VALUES($1,$2,$3,$2,'guest_removed',jsonb_build_object('membershipId',$4::text))", [result.rows[0].family_id, user.id, result.rows[0].member_user_id, result.rows[0].id]);
   return json({ ok: true }, 200, origin, sessionHeaders);
 }
 async function revokeFamilyInvitation(req, origin) {
@@ -6559,6 +6602,12 @@ async function acceptFamilyInvitationForUser(client, userId, code) {
     throw Object.assign(new Error("You cannot accept your own invitation."), { status: 409 });
   }
   await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('family-seats'))", [invite.owner_user_id]);
+  const familyResult = await client.query(
+    "INSERT INTO public.account_families(owner_user_id) VALUES($1) ON CONFLICT(owner_user_id) DO UPDATE SET updated_at=NOW() RETURNING id",
+    [invite.owner_user_id]
+  );
+  const familyId = familyResult.rows[0].id;
+  await client.query("UPDATE public.users SET account_type='family_owner',updated_at=NOW() WHERE id=$1", [invite.owner_user_id]);
   const plan = await activeFamilyPlan(client, invite.owner_user_id);
   if (!plan) throw Object.assign(new Error("The owner's Family membership is no longer active."), { status: 409 });
   const count = await client.query(
@@ -6584,15 +6633,20 @@ async function acceptFamilyInvitationForUser(client, userId, code) {
   }
   if (existing.rowCount) {
     await client.query(
-      "UPDATE public.account_memberships SET owner_user_id=$1,role='guest',status='active',invited_at=NOW(),joined_at=NOW(),removed_at=NULL WHERE id=$2",
-      [invite.owner_user_id, existing.rows[0].id]
+      `UPDATE public.account_memberships SET owner_user_id=$1,family_id=$2,role='guest',permissions='["product_access"]'::jsonb,status='active',invited_at=NOW(),joined_at=NOW(),removed_at=NULL WHERE id=$3`,
+      [invite.owner_user_id, familyId, existing.rows[0].id]
     );
   } else {
     await client.query(
-      "INSERT INTO public.account_memberships(owner_user_id,member_user_id,role,status,joined_at) VALUES($1,$2,'guest','active',NOW())",
-      [invite.owner_user_id, userId]
+      `INSERT INTO public.account_memberships(owner_user_id,member_user_id,family_id,role,permissions,status,joined_at) VALUES($1,$2,$3,'guest','["product_access"]'::jsonb,'active',NOW())`,
+      [invite.owner_user_id, userId, familyId]
     );
   }
+  await client.query("UPDATE public.users SET account_type='family_guest',updated_at=NOW() WHERE id=$1", [userId]);
+  await client.query(
+    "INSERT INTO public.account_relationship_history(family_id,owner_user_id,member_user_id,actor_user_id,action,details) VALUES($1,$2,$3,$2,'guest_joined','{}'::jsonb)",
+    [familyId, invite.owner_user_id, userId]
+  );
   await client.query(
     "UPDATE public.account_invitations SET status='accepted',accepted_by_user_id=$2,accepted_at=NOW() WHERE id=$1",
     [invite.id, userId]
@@ -6607,6 +6661,9 @@ async function acceptFamilyInvitation(req, origin) {
   if (code.length < 32 || code.length > 128) {
     return json({ error: "invalid_invitation_code", message: "The invitation code is invalid." }, 400, origin, sessionHeaders);
   }
+  if (body.termsAccepted !== true || body.privacyAccepted !== true) {
+    return json({ error: "legal_acceptance_required", message: "Accept the current Terms of Service and Privacy Notice before joining a Family account." }, 400, origin, sessionHeaders);
+  }
   const invitationRoute = await directoryPool.query(
     "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
     [digest(code)]
@@ -6619,6 +6676,7 @@ async function acceptFamilyInvitation(req, origin) {
   try {
     await client.query("BEGIN");
     await acceptFamilyInvitationForUser(client, user.id, code);
+    await client.query("INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261229-r3','legal-20261229-r3','family_invitation_acceptance') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING", [user.id]);
     await client.query("COMMIT");
     return json({ ok: true, message: "Your account has joined the Family membership." }, 200, origin, sessionHeaders);
   } catch (error) {
@@ -6639,7 +6697,7 @@ async function registerFamilyInvitation(req, origin) {
   if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) return json({ error: "invalid_username" }, 400, origin);
   if (password.length < 10 || password.length > 128) return json({ error: "invalid_password" }, 400, origin);
   if (password !== confirmation) return json({ error: "password_confirmation_mismatch" }, 400, origin);
-  if (body.termsAccepted !== true) return json({ error: "terms_acceptance_required" }, 400, origin);
+  if (body.termsAccepted !== true || body.privacyAccepted !== true) return json({ error: "terms_acceptance_required", message: "Accept the current Terms of Service and Privacy Notice before creating a guest account." }, 400, origin);
   const passwordHashValue = await passwordHash(password);
   const client = await pool.connect();
   let createdUser;
@@ -6652,12 +6710,12 @@ async function registerFamilyInvitation(req, origin) {
       return json({ error: "username_unavailable", message: "That username is already registered. Sign in to the existing account, then reopen the invitation." }, 409, origin);
     }
     const created = await client.query(
-      "INSERT INTO public.users(username,password_hash,status) VALUES($1,$2,'active') RETURNING id,username,role",
-      [username, passwordHashValue]
+      "INSERT INTO public.users(username,username_normalized,password_hash,status,account_type) VALUES($1,$2,$3,'active','family_guest') RETURNING id,username,role",
+      [username, username.toLowerCase(), passwordHashValue]
     );
     createdUser = created.rows[0];
     await client.query(
-      "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261229-r2','legal-20261229-r2','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+      "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261229-r3','legal-20261229-r3','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
       [createdUser.id]
     );
     await acceptFamilyInvitationForUser(client, createdUser.id, code);
@@ -6675,7 +6733,7 @@ async function registerFamilyInvitation(req, origin) {
     console.error("[southstabr-core-api] Family invite account routing failed", error.message);
     return json({ error: "account_routing_unavailable", message: "The invited account was created, but central account routing could not be completed. Retry the invitation link." }, 503, origin);
   }
-  const token = await createPersistentSession(createdUser.id);
+  const token = await createPersistentSession(createdUser.id, req);
   await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [createdUser.id]);
   return json(
     { ok: true, user: { id: createdUser.id, username: createdUser.username }, status: "active" },
@@ -6774,18 +6832,110 @@ async function login(req, origin) {
     return json({ error: "invalid_credentials", message: "Your username or password is incorrect." }, 401, origin);
   }
   await clearLoginFailures(attemptKey);
-  const token = await createPersistentSession(user.id);
+  const token = await createPersistentSession(user.id, req);
   await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [user.id]);
+  let recoveryCode = null;
+  const recoveryClient = await pool.connect();
+  try {
+    await recoveryClient.query("BEGIN");
+    await recoveryClient.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('account-recovery-code'))", [user.id]);
+    const activeRecovery = await recoveryClient.query("SELECT id FROM public.account_recovery_codes WHERE user_id=$1 AND used_at IS NULL AND revoked_at IS NULL LIMIT 1", [user.id]);
+    if (!activeRecovery.rowCount) {
+      recoveryCode = randomBytes(32).toString("base64url");
+      await recoveryClient.query("INSERT INTO public.account_recovery_codes(user_id,code_hash) VALUES($1,$2)", [user.id, digest(recoveryCode)]);
+      await recoveryClient.query("INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'account_recovery_code_created','user',$1,'{}'::jsonb)", [user.id]);
+    }
+    await recoveryClient.query("COMMIT");
+  } catch (error) {
+    await recoveryClient.query("ROLLBACK").catch(() => {
+    });
+    throw error;
+  } finally {
+    recoveryClient.release();
+  }
   await pool.query(
     "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id) VALUES($1,'user_signed_in','user',$1)",
     [user.id]
   );
   return json(
-    { ok: true, user: { id: user.id, username: user.username, role: user.role }, expiresIn: SESSION_MAX_AGE },
+    { ok: true, user: { id: user.id, username: user.username, role: user.role, accountType: user.account_type }, expiresIn: SESSION_MAX_AGE, recoveryCode },
     200,
     origin,
     { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) }
   );
+}
+async function createRecoveryCode(req, origin) {
+  const user = await identity(req);
+  if (!user) return json({ error: "unauthorized" }, 401, origin);
+  const sessionHeaders = await refreshUserSession(req, user);
+  const code = randomBytes(32).toString("base64url");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("UPDATE public.account_recovery_codes SET revoked_at=NOW() WHERE user_id=$1 AND used_at IS NULL AND revoked_at IS NULL", [user.id]);
+    await client.query("INSERT INTO public.account_recovery_codes(user_id,code_hash) VALUES($1,$2)", [user.id, digest(code)]);
+    await client.query("INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'account_recovery_code_created','user',$1,'{}'::jsonb)", [user.id]);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {
+    });
+    throw error;
+  } finally {
+    client.release();
+  }
+  return json({ ok: true, recoveryCode: code, message: "Save this code somewhere private. It is shown only once and replaces any previous recovery code." }, 201, origin, sessionHeaders);
+}
+async function resetPasswordWithRecoveryCode(req, origin) {
+  const body = await bodyOf(req);
+  const username = usernameOf(body.username);
+  const code = typeof body.recoveryCode === "string" ? body.recoveryCode.trim() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  const confirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
+  if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || !/^[A-Za-z0-9_-]{40,100}$/.test(code) || password.length < 10 || password.length > 128 || password !== confirmation) {
+    return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
+  }
+  const attemptKey = loginAttemptKey(username, clientAddress(req));
+  const limitState = await loginRateLimitState(attemptKey);
+  if (limitState.blocked_until && new Date(limitState.blocked_until).getTime() > Date.now())
+    return json({ error: "too_many_attempts", message: "Too many recovery attempts. Please wait 15 minutes before trying again." }, 429, origin);
+  const userResult = await pool.query("SELECT id,username FROM public.users WHERE username_normalized=$1 LIMIT 1", [username.toLowerCase()]);
+  const target = userResult.rows[0];
+  if (!target) {
+    await recordLoginFailure(attemptKey);
+    return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
+  }
+  const client = await pool.connect();
+  let sessionIds = [];
+  try {
+    await client.query("BEGIN");
+    const saved = await client.query("SELECT id FROM public.account_recovery_codes WHERE user_id=$1 AND code_hash=$2 AND used_at IS NULL AND revoked_at IS NULL FOR UPDATE", [target.id, digest(code)]);
+    if (!saved.rowCount) {
+      await client.query("ROLLBACK");
+      await recordLoginFailure(attemptKey);
+      return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
+    }
+    const passwordDigest = await passwordHash(password);
+    const sessions = await client.query("SELECT id FROM public.sessions WHERE user_id=$1 AND revoked_at IS NULL", [target.id]);
+    sessionIds = sessions.rows.map((row) => row.id);
+    await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [target.id]);
+    await client.query("UPDATE public.users SET password_hash=$2,updated_at=NOW() WHERE id=$1", [target.id, passwordDigest]);
+    await client.query("UPDATE public.account_recovery_codes SET used_at=NOW() WHERE id=$1", [saved.rows[0].id]);
+    await client.query("INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'password_recovered','user',$1,'{}'::jsonb)", [target.id]);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {
+    });
+    throw error;
+  } finally {
+    client.release();
+  }
+  await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [target.id]);
+  for (const sessionId of sessionIds) {
+    const removed = await pool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash", [sessionId]);
+    for (const item of removed.rows) await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1", [item.token_hash]);
+  }
+  await clearLoginFailures(attemptKey);
+  return json({ ok: true, message: "Your password has been reset. Sign in again with your new password." }, 200, origin, { "Set-Cookie": clearSessionCookie() });
 }
 async function me(req, origin) {
   const token = sessionToken(req);
@@ -6854,6 +7004,23 @@ async function me(req, origin) {
        SELECT event_type,entity_type,details,created_at
        FROM public.audit_log WHERE actor_user_id=$1
        ORDER BY created_at DESC LIMIT 8
+     ),
+     account_row AS (
+       SELECT u.account_type,
+         COALESCE(m.family_id,f.id) AS family_id,
+         COALESCE(m.owner_user_id,u.id) AS owner_user_id,
+         family_owner.username AS owner_username,
+         m.role AS membership_role,m.status AS membership_status,
+         COALESCE(m.permissions,'[]'::jsonb) AS permissions,
+         (SELECT count(*)::int FROM public.account_memberships gm WHERE gm.owner_user_id=COALESCE(m.owner_user_id,u.id) AND gm.status='active') AS guest_count,
+         (SELECT p.family_seats FROM public.subscriptions sub JOIN public.plans p ON p.id=sub.plan_id WHERE sub.user_id=COALESCE(m.owner_user_id,u.id) AND sub.status='active' AND sub.current_period_end>NOW() AND p.family_seats>0 ORDER BY sub.current_period_end DESC LIMIT 1) AS guest_limit,
+         (SELECT count(*)::int FROM public.account_warnings w WHERE w.owner_user_id=COALESCE(m.owner_user_id,u.id) AND w.state='issued') AS warnings_count,
+         (SELECT count(*)::int FROM public.account_charges ch WHERE ch.owner_user_id=COALESCE(m.owner_user_id,u.id) AND ch.status IN ('awaiting_payment','overdue','manual_review')) AS pending_charge_count
+       FROM public.users u
+       LEFT JOIN LATERAL (SELECT family_id,owner_user_id,role,status,permissions FROM public.account_memberships WHERE member_user_id=u.id ORDER BY created_at DESC LIMIT 1) m ON TRUE
+       LEFT JOIN public.account_families f ON f.owner_user_id=u.id
+       LEFT JOIN public.users family_owner ON family_owner.id=m.owner_user_id
+       WHERE u.id=$1
      )
      SELECT
        (SELECT active FROM active_access) AS has_access,
@@ -6861,15 +7028,29 @@ async function me(req, origin) {
        (SELECT to_jsonb(s) FROM subscription_row s) AS subscription,
        (SELECT to_jsonb(p) FROM pending_row p) AS pending_checkout,
        COALESCE((SELECT jsonb_agg(jsonb_build_object('code',code,'name',name) ORDER BY name) FROM systems),'[]'::jsonb) AS systems,
-       COALESCE((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.created_at DESC) FROM activity_rows a),'[]'::jsonb) AS recent_activity`,
+       COALESCE((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.created_at DESC) FROM activity_rows a),'[]'::jsonb) AS recent_activity,
+       (SELECT to_jsonb(a) FROM account_row a) AS account`,
     [user.id]
   );
   const row = profile.rows[0] || {};
+  const accountRow = row.account || {};
   const hasAccess = row.has_access === true;
   const pendingCheckout = row.pending_checkout || null;
   const accessStatus = hasAccess ? "active" : pendingCheckout ? "payment_pending" : "renewal_due";
   return json({
-    user: { id: user.id, username: user.username, role: user.role, lastLoginAt: user.last_login_at },
+    user: { id: user.id, username: user.username, role: user.role, accountType: accountRow.account_type || user.account_type, lastLoginAt: user.last_login_at },
+    account: {
+      type: accountRow.account_type || user.account_type || "individual",
+      familyId: accountRow.family_id || null,
+      relationshipStatus: accountRow.membership_status || null,
+      role: accountRow.membership_role || (accountRow.account_type === "family_owner" ? "owner" : "individual"),
+      owner: accountRow.owner_user_id ? { id: accountRow.owner_user_id, username: accountRow.owner_username || user.username } : null,
+      permissions: Array.isArray(accountRow.permissions) ? accountRow.permissions : [],
+      guestCount: Number(accountRow.guest_count || 0),
+      guestLimit: accountRow.guest_limit === null || accountRow.guest_limit === void 0 ? 0 : Number(accountRow.guest_limit),
+      warningsCount: Number(accountRow.warnings_count || 0),
+      pendingChargeCount: Number(accountRow.pending_charge_count || 0)
+    },
     access: { status: accessStatus, validUntil: hasAccess ? row.valid_until ?? null : null },
     subscription: row.subscription || null,
     pendingCheckout,
@@ -6934,11 +7115,12 @@ var index_default = {
               accountPools.B.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists })).catch(() => ({ state: "unavailable" })),
               directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts").then((result) => ({ state: "connected", database: result.rows[0].database_name, activeShards: result.rows[0].active_shards, mappedAccounts: result.rows[0].mapped_accounts })).catch(() => ({ state: "unavailable" }))
             ]);
-            const ok = accountsA.state === "connected" && accountsA.accountTableExists === true && accountsA.plansTableExists === true && accountsA.entitlementFunctionExists === true && accountsB.state === "connected" && accountsB.accountTableExists === true && accountsB.plansTableExists === true && accountsB.entitlementFunctionExists === true && directory.state === "connected" && directory.activeShards === 2;
+            const accountsC = await accountPools.C.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists })).catch(() => ({ state: "unavailable" }));
+            const ok = accountsA.state === "connected" && accountsA.accountTableExists === true && accountsA.plansTableExists === true && accountsA.entitlementFunctionExists === true && accountsB.state === "connected" && accountsB.accountTableExists === true && accountsB.plansTableExists === true && accountsB.entitlementFunctionExists === true && accountsC.state === "connected" && accountsC.accountTableExists === true && accountsC.plansTableExists === true && accountsC.entitlementFunctionExists === true && directory.state === "connected" && directory.activeShards === 3;
             return json({
               ok,
               service: "Southstabr Core API",
-              databases: { accountsA, accountsB, directory },
+              databases: { accountsA, accountsB, accountsC, directory },
               routing: { strategy: "least-loaded-shard", defaultShard: "A", activeShards: directory.activeShards },
               payments: "stripe"
             }, ok ? 200 : 503, origin);
@@ -6959,6 +7141,8 @@ var index_default = {
           if (req.method === "GET" && path === "/payments/current") return await currentPayment(req, origin);
           if (req.method === "POST" && path === "/webhooks/stripe") return await stripeWebhook(req);
           if (req.method === "POST" && path === "/auth/login") return await login(req, origin);
+          if (req.method === "POST" && path === "/auth/recovery/create") return await createRecoveryCode(req, origin);
+          if (req.method === "POST" && path === "/auth/recovery/reset") return await resetPasswordWithRecoveryCode(req, origin);
           if (req.method === "GET" && path === "/auth/me") return await me(req, origin);
           if (req.method === "POST" && path === "/activity/access") return await trackAccess(req, origin);
           if (req.method === "POST" && path === "/auth/logout") return await logout(req, origin);
