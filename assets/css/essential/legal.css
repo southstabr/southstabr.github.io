@@ -97,26 +97,52 @@
   margin:0;
   text-wrap:pretty;
 }
-.legal-page .legal-note{
+.legal-page .legal-sources{
   box-sizing:border-box;
-  display:block;
-  float:none;
-  clear:none;
+  display:grid;
+  gap:11px;
   width:100%;
-  min-width:0;
   max-width:78ch;
-  margin:12px 0 0;
+  margin:22px 0 2px;
+  padding:15px 17px 16px;
+  border:1px solid var(--legal-line);
+  border-left:3px solid var(--legal-accent);
+  border-radius:9px;
+  background:var(--legal-surface);
+}
+.legal-page .legal-sources-label{
+  color:var(--legal-soft);
+  font:600 10px/1.4 var(--mono,monospace);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+.legal-page .legal-sources ul{
+  display:grid;
+  gap:8px;
+  margin:0;
   padding:0;
-  border:0;
-  border-radius:0;
-  background:transparent;
+  list-style:none;
+}
+.legal-page .legal-sources li{
+  max-width:none;
+  margin:0;
+  padding:0;
   color:var(--legal-muted);
-  font:italic 400 .88em/1.7 Georgia,"Times New Roman",serif;
-  letter-spacing:.005em;
-  text-align:left;
-  box-shadow:none;
-  text-wrap:pretty;
+  font-size:13px;
+  line-height:1.55;
+}
+.legal-page .legal-sources li::marker{content:""}
+.legal-page .legal-sources a{
+  display:inline;
+  font-weight:650;
+  text-decoration-thickness:1px;
+  text-underline-offset:3px;
   overflow-wrap:anywhere;
+}
+.legal-page .legal-sources a:focus-visible{
+  outline:2px solid var(--legal-accent);
+  outline-offset:3px;
+  border-radius:2px;
 }
 .legal-page .legal-content>section::after,
 .legal-page .legal-content .legal-subsection::after{
@@ -193,13 +219,13 @@
   .legal-page .eyebrow{margin-bottom:17px;font-size:9px}
   .legal-page .legal-intro h1{font-size:clamp(39px,10.2vw,52px);margin-bottom:24px;letter-spacing:-.06em}
   .legal-page .lede{font-size:14px;line-height:1.82}
-  .legal-page .legal-note{
-    width:100%;
+  .legal-page .legal-sources{
     max-width:100%;
-    margin:9px 0 0;
-    font-size:12px;
-    line-height:1.65;
+    gap:10px;
+    margin-top:18px;
+    padding:13px 14px 14px;
   }
+  .legal-page .legal-sources li{font-size:12px;line-height:1.6}
   .legal-page .legal-content>section{padding-top:10px}
   .legal-page .legal-content>section+section{margin-top:10px}
   .legal-page .legal-content h2{font-size:22px;line-height:1.18}
@@ -216,7 +242,8 @@
   .legal-page .brand{font-size:9px}
   .legal-page main.legal-document{width:calc(100% - 30px)}
   .legal-page .legal-content p,.legal-page .legal-content li{font-size:13px}
-  .legal-page .legal-note{width:100%;margin:9px 0 0;font-size:11px}
+  .legal-page .legal-sources{padding:12px}
+  .legal-page .legal-sources li{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.legal-page{scroll-behavior:auto}}
 .legal-page .legal-content .legal-critical{color:var(--legal-critical)!important;font-weight:800}
