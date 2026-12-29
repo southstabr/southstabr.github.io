@@ -37,7 +37,10 @@ export async function getSessionState(request) {
     const profile = await request("/auth/me");
     return hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated";
   } catch (error) {
-    return Number(error?.status) === 401 ? "expired" : "unavailable";
+    if (Number(error?.status) !== 401) return "unavailable";
+    return error?.data?.error === "session_expired" || error?.code === "session_expired"
+      ? "expired"
+      : "unauthenticated";
   }
 }
 
