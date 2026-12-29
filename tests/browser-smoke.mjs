@@ -1173,41 +1173,54 @@ try {
   }
 
 
-  // Sign-out only navigates away after the server confirms that the session was ended.
+  // Display preferences belong to the browser and survive sign-out without affecting product-local data.
   {
     const page = await openPage({ authenticated: true });
+    await page.context().addCookies([{
+      name:"__Host-southstar.preferences.v2",
+      value:encodeURIComponent(JSON.stringify({v:2,language:"es-AR",theme:"dark",languageSource:"manual",themeSource:"manual"})),
+      url:origin,
+      path:"/",
+      expires:1893456000,
+      httpOnly:false,
+      secure:true,
+      sameSite:"Lax"
+    }]);
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
     await page.evaluate(() => {
       localStorage.setItem("personal-dictionary.library.v2","preserve-dictionary");
       localStorage.setItem("moneta.profile-index.v2","preserve-finance");
     });
-    assert.equal(await page.evaluate(()=>localStorage.getItem("southstar.account.preference-owner.v1")),"browser-smoke-user","The dashboard binds preference mirrors to the signed-in account");
     await page.locator("#signout-button").click();
     await page.waitForURL("**/",{waitUntil:"commit"});
     await page.waitForFunction(() => document.documentElement.dataset.authRouteStatus === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(new URL(page.url()).pathname, "/");
-    const cleared=await page.evaluate(()=>({
-      locale:document.documentElement.lang,
-      language:JSON.parse(localStorage.getItem("southstar.language.preference.v1")||"null"),
-      legacyLanguage:localStorage.getItem("spantial.interface-language.v1"),
-      theme:localStorage.getItem("southstar.theme.preference.v1"),
-      themeSource:localStorage.getItem("southstar.theme.preference.source.v1"),
-      owner:localStorage.getItem("southstar.account.preference-owner.v1"),
-      reconciliation:localStorage.getItem("southstar.theme.preference.reconciliation.v1"),
-      dictionary:localStorage.getItem("personal-dictionary.library.v2"),
-      finance:localStorage.getItem("moneta.profile-index.v2")
-    }));
-    assert.equal(cleared.language?.source,"detected","After sign-out only a fresh anonymous language preference remains");
-    assert.equal(cleared.language?.locale,cleared.locale,"The anonymous language mirror matches the current page");
-    assert.equal(cleared.legacyLanguage,cleared.locale,"The legacy compatibility mirror contains only the anonymous language");
-    assert.equal(cleared.theme,"light","The anonymous page returns to its default light theme");
-    assert.equal(cleared.themeSource,"default","The theme is not attributed to the previous account");
-    assert.equal(cleared.owner,null,"Sign-out clears the previous account ownership marker");
-    assert.equal(cleared.reconciliation,null,"Sign-out clears the previous account theme reconciliation marker");
-    assert.equal(cleared.dictionary,"preserve-dictionary","Sign-out does not destroy local dictionary content");
-    assert.equal(cleared.finance,"preserve-finance","Sign-out does not destroy local financial content");
+    const afterSignOut=await page.evaluate(()=>{
+      const prefix="__Host-southstar.preferences.v2=";
+      const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith(prefix));
+      return {
+        preferences:item?JSON.parse(decodeURIComponent(item.slice(prefix.length))):null,
+        locale:document.documentElement.lang,
+        theme:document.documentElement.dataset.theme,
+        oldLanguage:localStorage.getItem("southstar.language.preference.v1"),
+        oldTheme:localStorage.getItem("southstar.theme.preference.v1"),
+        oldOwner:localStorage.getItem("southstar.account.preference-owner.v1"),
+        dictionary:localStorage.getItem("personal-dictionary.library.v2"),
+        finance:localStorage.getItem("moneta.profile-index.v2")
+      };
+    });
+    assert.equal(afterSignOut.preferences?.language,"es-AR","Sign-out does not clear the browser language cookie");
+    assert.equal(afterSignOut.preferences?.theme,"dark","Sign-out does not clear the browser theme cookie");
+    assert.equal(afterSignOut.locale,"es-AR","The homepage retains the selected language after sign-out");
+    assert.equal(afterSignOut.theme,"dark","The homepage retains the selected theme after sign-out");
+    assert.equal(afterSignOut.oldLanguage,null,"Legacy language storage is not retained");
+    assert.equal(afterSignOut.oldTheme,null,"Legacy theme storage is not retained");
+    assert.equal(afterSignOut.oldOwner,null,"Account-specific preference ownership markers are removed");
+    assert.equal(afterSignOut.dictionary,"preserve-dictionary","Sign-out does not destroy local dictionary content");
+    assert.equal(afterSignOut.finance,"preserve-finance","Sign-out does not destroy local financial content");
+    assert.equal(page.preferenceCalls.length,0,"Sign-out does not read or write account preference endpoints");
     await page.close();
   }
   {
