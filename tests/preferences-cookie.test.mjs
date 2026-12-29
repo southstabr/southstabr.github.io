@@ -34,6 +34,8 @@ test("display preferences use one host-only, versioned, secure cookie",()=>{
   });
   const written = document.setCookies.find(value => value.startsWith("__Host-southstar.preferences.v2="));
   assert.ok(written,"The new preference cookie must be written");
+  const payload=JSON.parse(decodeURIComponent(written.split(";")[0].slice(written.indexOf("=")+1)));
+  assert.deepEqual(Object.keys(payload).sort(),["language","theme","v"],"The cookie stores no account or source metadata");
   assert.ok(written.includes("Path=/"));
   assert.ok(written.includes("Max-Age=31536000"));
   assert.ok(written.includes("Secure"));
