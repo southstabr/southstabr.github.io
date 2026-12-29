@@ -49,8 +49,10 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.equal(css.includes(".legal-page .legal-meta{"), false);
   assert.equal(css.includes(".legal-intro .legal-note"), false);
   const noteCss = css.match(/\.legal-page \.legal-note\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(noteCss, /width:min\(88%,760px\)/);
-  assert.match(noteCss, /margin:12px 0 0 8%/);
+  assert.match(noteCss, /width:100%/);
+  assert.match(noteCss, /max-width:78ch/);
+  assert.match(noteCss, /margin:12px 0 0/);
+  assert.doesNotMatch(noteCss, /margin-left:[1-9]|margin:[^;]*\s[1-9]%/);
   assert.match(noteCss, /float:none/);
   assert.match(noteCss, /font:italic 400 \.88em/);
   assert.match(noteCss, /Georgia/);
@@ -58,7 +60,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.doesNotMatch(noteCss, /border:1px|border-radius:[^;]+px|background:var\(--legal-surface\)/);
   assert.doesNotMatch(css, /--legal-note-bg|--legal-note-line/);
   assert.ok(!css.includes("border-left:2px solid var(--legal-decoration)"));
-  assert.match(css, /\.legal-page \.legal-note\{[\s\S]*?width:94%;[\s\S]*?font-size:12px/);
+  assert.match(css, /\.legal-page \.legal-note\{[\s\S]*?width:100%;[\s\S]*?margin:9px 0 0;[\s\S]*?font-size:12px/);
+  assert.match(css, /\.legal-page \.legal-note\{width:100%;margin:9px 0 0;font-size:11px\}/);
 
   assert.match(css, /font-family:Georgia/);
   assert.match(css, /@media\(max-width:700px\)/);
