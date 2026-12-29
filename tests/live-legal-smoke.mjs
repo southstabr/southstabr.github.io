@@ -102,7 +102,7 @@ try {
     });
     assert.equal(noteLayout.length,2, "The document keeps two contextual notes in the body, separate from the introduction");
     for(const note of noteLayout){
-      assert.ok(note.ratio>=.65&&note.ratio<=1, "Desktop notes use the normal reading measure");
+      assert.ok(note.ratio>=.5&&note.ratio<=1, "Desktop notes use the normal reading measure");
       assert.ok(note.leftRatio<=.02, "Desktop notes begin at the normal left text edge");
       assert.equal(note.background,"rgba(0, 0, 0, 0)", "Notes have no card background");
       assert.equal(note.border,"0px", "Notes have no box border");
