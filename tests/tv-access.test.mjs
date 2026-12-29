@@ -251,8 +251,11 @@ test("every TV copy key has a translation in Portuguese, Spanish and Canadian En
     const localeEnd = nextLocale ? localeMap.indexOf('"' + nextLocale + '":', localeIndex + 1) : localeMap.length;
     const localeCopy = localeMap.slice(localeIndex, localeEnd);
     for (const key of keys) {
-      assert.ok(localeCopy.includes('"' + key + '":'), locale + " is missing key " + key);
-      assert.match(localeCopy, new RegExp('"' + key + '":\\\\s*"[^"]*'));
+      const keyMarker = '"' + key + '":';
+      const keyIndex = localeCopy.indexOf(keyMarker);
+      assert.ok(keyIndex >= 0, locale + " is missing key " + key);
+      const value = localeCopy.slice(keyIndex + keyMarker.length).trimStart();
+      assert.ok(value.startsWith('"'), locale + " has no text value for " + key);
     }
   }
   assert.match(script, /addEventListener\\("click"/);
