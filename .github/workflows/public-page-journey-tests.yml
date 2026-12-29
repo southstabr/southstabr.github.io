@@ -1,0 +1,31 @@
+name: Public page journey regression
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "privacy/index.html"
+      - "terms/index.html"
+      - "assets/js/shared/public-page-journey.mjs"
+      - "tests/legal-architecture.test.mjs"
+      - "tests/public-page-journey.test.mjs"
+      - ".github/workflows/public-page-journey-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  journey-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run journey and legal architecture tests
+        run: node --test tests/public-page-journey.test.mjs tests/legal-architecture.test.mjs
