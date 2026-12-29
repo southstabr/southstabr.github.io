@@ -276,25 +276,35 @@ test("the Core naming migration records persisted identifiers that must not be r
   assert.match(plan, /dual-read/i);
 });
 
-test("no public page loads or injects a continuation button", async () => {
-  const terms = await read("terms/index.html");
-  const privacy = await read("privacy/index.html");
+test("the public page journey is a silent upward gesture ending at registration", async () => {
   const home = await read("index.html");
-  const legalStyles = await read("assets/css/essential/legal.css");
+  const privacy = await read("privacy/index.html");
+  const terms = await read("terms/index.html");
+  const register = await read("register/index.html");
+  const journey = await read("assets/js/shared/public-page-journey.mjs");
+  const styles = await read("assets/css/essential/public-page-journey.css");
 
-  for (const [path, html] of [["index.html", home], ["terms/index.html", terms], ["privacy/index.html", privacy]]) {
-    assert.equal(html.includes("page-journey.mjs"), false, path + " must not load a continuation module");
-    assert.equal(html.includes("page-journey.css"), false, path + " must not load continuation styles");
-    assert.equal(html.includes("journey-actions"), false, path + " must not contain continuation markup");
-    assert.equal(html.includes("journey-next-link"), false, path + " must not contain continuation controls");
-    assert.equal(html.includes("southstabr.page-journey.v1"), false, path + " must not contain continuation state");
-    assert.equal(html.includes("Continue to Terms"), false, path + " must not contain the removed homepage continuation label");
-    assert.equal(html.includes("Continue to Privacy"), false, path + " must not contain the removed continuation label");
-    assert.equal(html.includes("Continue to your account"), false, path + " must not contain the removed continuation label");
+  for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
+    assert.ok(html.includes("public-page-journey.css?v=southstabr-upward-arrow-v1"), path + " loads the arrow and transition styles");
+    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-upward-arrow-v1"), path + " loads the gesture module");
+    assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
+    assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
 
-  assert.ok(terms.includes("legal.css?v=20261229-legal-footer-tight-r11"), "Terms requests the cache-busted legal stylesheet");
-  assert.ok(privacy.includes("legal.css?v=20261229-legal-footer-tight-r11"), "Privacy requests the cache-busted legal stylesheet");
-  assert.ok(legalStyles.includes("padding:24px 0 32px"), "Desktop legal pages no longer reserve space for the removed fixed control");
-  assert.ok(legalStyles.includes("padding:18px 0 28px"), "Mobile legal pages no longer reserve space for the removed fixed control");
+  assert.ok(register.includes("public-page-journey.css?v=southstabr-upward-arrow-v1"), "Registration receives the incoming-page animation");
+  assert.equal(register.includes("public-page-journey.mjs"), false, "Registration does not load the gesture module");
+
+  assert.ok(journey.includes('["/", "/privacy/"]'), "The homepage continues to Privacy first");
+  assert.ok(journey.includes('["/privacy", "/terms/"]'), "Privacy continues to Terms");
+  assert.ok(journey.includes('["/terms", "/register/"]'), "Terms continues to registration");
+  assert.ok(journey.includes("UPWARD_GESTURE_DURATION_MS = 2000"), "The gesture requires two seconds of movement");
+  assert.ok(journey.includes("MIN_UPWARD_DISTANCE_PX = 170"), "The gesture requires an actual upward drag");
+  assert.ok(journey.includes("touchmove"), "Progress is driven by moving touch input");
+  assert.ok(journey.includes("touchend"), "Releasing early cancels rather than completes the gesture");
+  for (const label of ["Continue to Terms", "Continue to Privacy", "Continue to your account", "journey-status", "journey-actions", "journey-next-link"]) {
+    assert.equal(journey.includes(label), false, "No textual continuation control remains: " + label);
+  }
+  assert.ok(journey.includes('arrow.setAttribute("aria-hidden", "true")'), "The arrow is decorative and contains no instructional text");
+  assert.ok(styles.includes("@keyframes page-journey-enter"), "Incoming pages rise from below");
+  assert.ok(styles.includes("translate3d(0,-105vh,0)"), "Outgoing pages move up and out of view");
 });

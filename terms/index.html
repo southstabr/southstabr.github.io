@@ -64,6 +64,32 @@
   if (themeMeta) themeMeta.content = theme === "dark" ? "#000000" : "#f1f2ee";
 })();
 </script>
+<script>
+(() => {
+  const root=document.documentElement;
+  const key="southstabr.public-page-journey.v1";
+  const normalise=value=>{
+    let path=String(value||"/").split(/[?#]/,1)[0];
+    if(path.endsWith("/index.html"))path=path.slice(0,-10);
+    while(path.length>1&&path.endsWith("/"))path=path.slice(0,-1);
+    return path||"/";
+  };
+  try{
+    const marker=JSON.parse(sessionStorage.getItem(key)||"null");
+    if(marker&&normalise(marker.to)===normalise(location.pathname)&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){
+      root.dataset.pageJourneyArrival="true";
+      sessionStorage.removeItem(key);
+    }
+  }catch{}
+  window.addEventListener("pageshow",event=>{
+    if(!event.persisted)return;
+    delete root.dataset.pageJourneyLeaving;
+    document.body?.removeAttribute("aria-busy");
+    root.dataset.pageJourneyArrival="true";
+    window.setTimeout(()=>delete root.dataset.pageJourneyArrival,760);
+  });
+})();
+</script>
 <meta name="description" content="Southstabr Terms of Service.">
 <title>Terms of Service | Southstabr</title>
 <script src="/assets/js/shared/legal-first-paint.js?v=southstabr-cookie-preferences-v6"></script>
@@ -76,6 +102,7 @@
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v10">
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
   <link rel="stylesheet" href="/assets/css/essential/legal.css?v=20261229-legal-footer-tight-r11">
+  <link rel="stylesheet" href="/assets/css/essential/public-page-journey.css?v=southstabr-upward-arrow-v1">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-legal-header-alignment-r1">
 <script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261229-legal-centralizer-r6"></script>
 </head>
@@ -216,5 +243,7 @@
 </div>
 </main>
 <footer><span>© 2026 Southstabr</span><span><a href="/privacy/">Privacy Notice</a> · <a href="/account/">Account access</a></span></footer>
+<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-upward-arrow-v1"></script>
+
 </body>
 </html>

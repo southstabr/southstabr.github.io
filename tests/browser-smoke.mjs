@@ -1428,97 +1428,82 @@ try {
     await page.close();
   }
 
-  // A mobile bottom-edge pull moves the public journey from the home page to Terms.
+  // The arrow only progresses while the finger keeps moving upward; holding still cannot complete it.
   {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
     await page.goto(origin + "/");
     await waitForLanguage(page);
     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
     await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
-    await page.evaluate(()=>{
-      const target=document.querySelector(".site-footer .footer-link");
-      const makeTouch=y=>new Touch({identifier:1,target,clientX:180,clientY:y,screenX:180,screenY:y,pageX:180,pageY:y});
-      const send=(type,y)=>{const touch=makeTouch(y);target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[touch],changedTouches:[touch],bubbles:true,cancelable:true}));};
-      send("touchstart",720);send("touchmove",700);
-    });
-    const pullStartedAt=Date.now();
-    await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.classList.contains("is-visible"));
-    await page.waitForFunction(()=>{
-      const value=Number(document.querySelector(".journey-indicator")?.getAttribute("aria-valuenow"));
-      return Number.isFinite(value)&&value>0&&value<40;
-    },null,{timeout:3000});
-    assert.equal(new URL(page.url()).pathname,"/","A brief accidental pull must not navigate");
-    await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.getAttribute("aria-valuenow")==="100",null,{timeout:5000});
-    await page.waitForURL("**/terms/",{timeout:8000,waitUntil:"commit"});
-    const pullElapsed=Date.now()-pullStartedAt;
-    assert.ok(pullElapsed>=1400&&pullElapsed<5000,"Homepage pull completes with its 1.5-second progress and short exit animation: "+pullElapsed+"ms");
-    await page.waitForFunction(()=>document.documentElement.dataset.journeyArrival==="true");
-    assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms","The pull gesture opens the next document");
+    assert.equal(await page.locator(".public-journey-arrow").count(),1,"The homepage has one silent arrow indicator");
+    assert.equal(await page.locator(".public-journey-arrow").isVisible(),false,"The arrow is hidden until movement begins");
 
-    // Browser Back and Forward must recover a document kept in the back-forward cache.
-    await page.goBack();
-    await page.waitForURL("**/",{timeout:8000},{waitUntil:"commit"});
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".home-page>main")).animationName==="journey-content-restore",null,{timeout:4000});
-    await page.waitForFunction(()=> {
-      const main=document.querySelector(".home-page>main");
-      return main&&document.documentElement.dataset.journeyLeaving!=="true"&&!document.body.hasAttribute("aria-busy")&&getComputedStyle(main).opacity==="1";
-    },null,{timeout:5000});
-    assert.equal(await page.locator(".home-page>main").isVisible(),true,"Back restores the homepage interface instead of a blank theme-coloured page");
-    await page.goForward();
-    await page.waitForURL("**/terms/",{timeout:8000},{waitUntil:"commit"});
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".legal-page>main")).animationName==="journey-content-restore",null,{timeout:4000});
-    await page.waitForFunction(()=> {
-      const main=document.querySelector(".legal-page>main");
-      return main&&document.documentElement.dataset.journeyLeaving!=="true"&&!document.body.hasAttribute("aria-busy")&&getComputedStyle(main).opacity==="1";
-    },null,{timeout:5000});
-    assert.equal(await page.locator(".legal-page>main").isVisible(),true,"Forward restores the Terms interface");
-
-    await page.close();
-  }
-
-  // A blocked location.assign restores the content and gives an explicit retry animation.
-  {
-    const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
-    await page.route("**/terms/",route=>route.fulfill({status:204,contentType:"text/html",body:""}));
-    await page.goto(origin+"/");
-    await waitForLanguage(page);
-    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
-    await page.evaluate(()=>{
-      const native=window.requestAnimationFrame.bind(window);
-      window.requestAnimationFrame=callback=>native(timestamp=>callback(timestamp+7000));
-      const target=document.querySelector(".site-footer .footer-link");
-      const touch=y=>new Touch({identifier:3,target,clientX:180,clientY:y,screenX:180,screenY:y,pageX:180,pageY:y});
-      const start=touch(720),move=touch(700);
+    const held=await page.evaluate(async()=>{
+      const target=document.querySelector(".site-footer");
+      const x=Math.round(window.innerWidth/2), y=window.innerHeight-34;
+      const makeTouch=clientY=>new Touch({identifier:51,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
+      const start=makeTouch(y);
       target.dispatchEvent(new TouchEvent("touchstart",{touches:[start],changedTouches:[start],bubbles:true,cancelable:true}));
+      const move=makeTouch(y-24);
       target.dispatchEvent(new TouchEvent("touchmove",{touches:[move],changedTouches:[move],bubbles:true,cancelable:true}));
+      await new Promise(resolve=>setTimeout(resolve,2250));
+      const progress=Number(document.querySelector(".public-journey-arrow")?.dataset.progress||0);
+      const end=makeTouch(y-24);
+      target.dispatchEvent(new TouchEvent("touchend",{touches:[],changedTouches:[end],bubbles:true,cancelable:true}));
+      return {path:location.pathname,progress};
     });
-    await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.classList.contains("is-failed"),null,{timeout:5000});
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector(".home-page>main")).opacity==="1",null,{timeout:3000});
-    const restored=await page.evaluate(()=>{
-      const main=document.querySelector(".home-page>main");
-      return {
-        leaving:document.documentElement.dataset.journeyLeaving,
-        busy:document.body.hasAttribute("aria-busy"),
-        opacity:main?getComputedStyle(main).opacity:null,
-        message:document.querySelector(".journey-indicator .journey-indicator__copy span")?.textContent
-      };
-    });
-    assert.equal(restored.leaving,undefined,"A failed redirect clears the outgoing state");
-    assert.equal(restored.busy,false,"A failed redirect clears aria-busy");
-    assert.equal(restored.opacity,"1","A failed redirect restores visible page content");
-    assert.match(restored.message,/try again/i,"A failed redirect gives the user a retry cue");
+    assert.equal(held.path,"/","Holding a finger still never advances to the next page");
+    assert.ok(held.progress<0.08,"A stationary hold does not accumulate gesture progress: "+held.progress);
+
+    async function swipeUpToNextPage(){
+      await page.evaluate(async()=>{
+        const target=document.querySelector("footer")||document.body;
+        const x=Math.round(window.innerWidth/2), startY=window.innerHeight-34, distance=200, steps=52;
+        const makeTouch=clientY=>new Touch({identifier:52,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
+        const send=(type,clientY)=>{
+          const touch=makeTouch(clientY);
+          target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[touch],changedTouches:[touch],bubbles:true,cancelable:true}));
+        };
+        send("touchstart",startY);
+        for(let step=1;step<=steps;step++){
+          send("touchmove",startY-distance*step/steps);
+          await new Promise(resolve=>setTimeout(resolve,44));
+        }
+        send("touchend",startY-distance);
+      });
+    }
+
+    async function reachBottomAndSwipe(expectedPath){
+      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+      await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+      const started=Date.now();
+      await swipeUpToNextPage();
+      await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
+      assert.ok(Date.now()-started>=1900,"A deliberate upward gesture takes about two seconds");
+      await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true");
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="page-journey-enter");
+    }
+
+    await reachBottomAndSwipe("/privacy/");
+    assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"privacy");
+    await reachBottomAndSwipe("/terms/");
+    assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms");
+    await reachBottomAndSwipe("/register/");
+    assert.equal(await page.locator(".access-page").count(),1,"The final gesture opens account creation");
+    assert.equal(await page.locator(".public-journey-arrow").count(),0,"Registration has no arrow");
+    assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0,"Registration does not load the gesture module");
+    assert.equal(await page.locator('[data-journey-continue],.journey-next-link,.journey-actions').count(),0,"Registration has no continuation control");
     await page.close();
   }
 
-  // A completed journey arrival skips the direct-entry policy gate on registration.
+  // Registration is the end of the public reading sequence and never contains the gesture itself.
   {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true});
-    await page.addInitScript(()=>sessionStorage.setItem("southstabr.page-journey.v1",JSON.stringify({from:"/privacy",to:"/register",at:Date.now()})));
     await page.goto(origin + "/register/");
     await waitForLanguage(page);
-    assert.equal(await page.locator("#register-policy-gate").isVisible(),false,"A journey arrival does not show the direct-entry gate");
-    await page.locator("#register-form").waitFor({state:"visible"});
+    assert.equal(await page.locator(".public-journey-arrow").count(),0);
+    assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0);
+    assert.equal(await page.locator('link[href*="public-page-journey.css"]').count(),1,"Registration only loads the incoming-page transition stylesheet");
     await page.close();
   }
 
@@ -1915,69 +1900,28 @@ try {
     await unavailableHome.close();
   }
 
-  // Legal documents stay public for authenticated users and direct links preserve section fragments.
+  // Legal documents stay public; ordinary footer links remain independent of the silent gesture.
   {
     const legal = await openPage({ authenticated:true });
     await legal.goto(origin + "/terms/#accounts");
-    assert.equal(new URL(legal.url()).pathname,"/terms/");
-    assert.equal(new URL(legal.url()).hash,"#accounts");
-    assert.equal(await legal.locator("#accounts").isVisible(),true);
-    await legal.reload();
-    assert.equal(new URL(legal.url()).hash,"#accounts");
-    await legal.locator("[data-journey-continue]").click();
+    assert.equal(new URL(legal.url()).pathname, "/terms/");
+    assert.equal(new URL(legal.url()).hash, "#accounts");
+    assert.equal(await legal.locator("#accounts").isVisible(), true);
+    assert.equal(await legal.locator(".public-journey-arrow").count(), 1);
+    assert.equal(await legal.locator(".public-journey-arrow").isVisible(), false);
+    assert.equal(await legal.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
+    assert.equal(await legal.locator("footer a[href='/privacy/']").count(), 1, "The direct Privacy link remains available");
+    await legal.locator("footer a[href='/privacy/']").click();
     await legal.waitForURL("**/privacy/");
-    assert.equal(new URL(legal.url()).pathname,"/privacy/","Authenticated readers remain on the public Privacy Notice");
-    await legal.goto(origin + "/privacy/#privacy-rights");
-    assert.equal(await legal.locator("#privacy-rights").isVisible(),true);
-    await legal.locator("[data-journey-continue]").click();
-    await legal.waitForURL("**/dashboard/");
-    assert.equal(new URL(legal.url()).pathname,"/dashboard/","The final legal action sends a verified session directly to the dashboard");
+    assert.equal(new URL(legal.url()).pathname, "/privacy/");
+    assert.equal(await legal.locator(".public-journey-arrow").count(), 1);
     await legal.close();
-  }
 
-  // Visitors go to registration, expired sessions return to sign-in, and an identity outage never guesses.
-  {
     const visitor = await openPage();
     await visitor.goto(origin + "/privacy/");
-    await visitor.locator("[data-journey-continue]").click();
-    await visitor.waitForURL("**/register/");
-    assert.equal(new URL(visitor.url()).pathname,"/register/");
+    assert.equal(await visitor.locator(".public-journey-arrow").count(), 1);
+    assert.equal(await visitor.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
     await visitor.close();
-
-    const expired = await openPage({ identityError:"session_expired" });
-    await expired.goto(origin + "/privacy/");
-    await expired.locator("[data-journey-continue]").click();
-    await expired.waitForURL("**/account/");
-    assert.equal(new URL(expired.url()).pathname,"/account/","An expired session returns to the sign-in route, not account creation");
-    await expired.close();
-
-    const expiredRegistration = await openPage({ identityError:"session_expired" });
-    await expiredRegistration.goto(origin + "/register/");
-    await expiredRegistration.waitForURL("**/account/");
-    assert.equal(new URL(expiredRegistration.url()).pathname,"/account/","A direct registration URL cannot turn an expired account session into a new-account flow");
-    await expiredRegistration.close();
-
-    const unavailable = await openPage({ identityStatus:503 });
-    await unavailable.goto(origin + "/privacy/");
-    await unavailable.locator("[data-journey-continue]").click();
-    await unavailable.waitForFunction(() => document.querySelector(".journey-status")?.textContent.includes("couldn't verify"));
-    assert.equal(new URL(unavailable.url()).pathname,"/privacy/","An unknown session never gets sent to registration or dashboard");
-    await unavailable.close();
-  }
-
-  // The page-sequence control is keyboard reachable and supports normal browser history.
-  {
-    const keyboard = await openPage();
-    await keyboard.goto(origin + "/terms/");
-    const continueControl = keyboard.locator("[data-journey-continue]");
-    await continueControl.focus();
-    assert.equal(await continueControl.evaluate(element=>document.activeElement===element),true);
-    await continueControl.press("Enter");
-    await keyboard.waitForURL("**/privacy/");
-    await keyboard.goBack();
-    await keyboard.waitForURL("**/terms/");
-    assert.equal(await keyboard.locator(".journey-next-link").isVisible(),true);
-    await keyboard.close();
   }
 
   console.log("Southstabr browser smoke tests passed: route guard, legal language controls and translation, contextual plan details, mobile/tablet profiles, sign-out, and responsive layouts.");

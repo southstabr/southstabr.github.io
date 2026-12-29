@@ -66,6 +66,32 @@
   if (themeMeta) themeMeta.content = theme === "dark" ? "#000000" : "#f1f2ee";
 })();
 </script>
+<script>
+(() => {
+  const root=document.documentElement;
+  const key="southstabr.public-page-journey.v1";
+  const normalise=value=>{
+    let path=String(value||"/").split(/[?#]/,1)[0];
+    if(path.endsWith("/index.html"))path=path.slice(0,-10);
+    while(path.length>1&&path.endsWith("/"))path=path.slice(0,-1);
+    return path||"/";
+  };
+  try{
+    const marker=JSON.parse(sessionStorage.getItem(key)||"null");
+    if(marker&&normalise(marker.to)===normalise(location.pathname)&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){
+      root.dataset.pageJourneyArrival="true";
+      sessionStorage.removeItem(key);
+    }
+  }catch{}
+  window.addEventListener("pageshow",event=>{
+    if(!event.persisted)return;
+    delete root.dataset.pageJourneyLeaving;
+    document.body?.removeAttribute("aria-busy");
+    root.dataset.pageJourneyArrival="true";
+    window.setTimeout(()=>delete root.dataset.pageJourneyArrival,760);
+  });
+})();
+</script>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
@@ -78,6 +104,7 @@
 <link rel="stylesheet" href="/assets/css/system/access.css?v=20261228-registration-neutral-v11">
 <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
 <link rel="stylesheet" href="/assets/css/system/auth-unified.css?v=20261229-auth-unified-r2">
+<link rel="stylesheet" href="/assets/css/essential/public-page-journey.css?v=southstabr-upward-arrow-v1">
 <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v9"></script>
 <script type="module" src="/assets/js/auth/auth-app.mjs?v=20261229-auth-unified-r5"></script>
 </head>
