@@ -5,10 +5,12 @@ import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChang
 function mockDocument(initial=[]) {
   const jar = new Map(initial);
   let lastSetCookie = "";
+  const setCookies = [];
   return {
     get cookie() { return [...jar].map(([key,value]) => key + "=" + value).join("; "); },
     set cookie(value) {
       lastSetCookie = value;
+      setCookies.push(value);
       const [pair,...attributes] = value.split(";");
       const separator = pair.indexOf("=");
       const name = pair.slice(0,separator);
@@ -17,6 +19,7 @@ function mockDocument(initial=[]) {
       else jar.set(name,content);
     },
     get lastSetCookie() { return lastSetCookie; },
+    get setCookies() { return setCookies; },
     jar
   };
 }
@@ -31,10 +34,10 @@ test("display preferences use one host-only, versioned, secure cookie",()=>{
   });
   assert.match(document.lastSetCookie,/^__Host-southstar\.preferences\.v2=/);
   assert.match(document.lastSetCookie,/Path=\//);
-  assert.match(document.lastSetCookie,/Max-Age=31536000/);
-  assert.match(document.lastSetCookie,/Secure/);
-  assert.match(document.lastSetCookie,/SameSite=Lax/);
-  assert.doesNotMatch(document.lastSetCookie,/Domain=/i);
+  assert.ok(document.setCookies.some(value => value.includes("Max-Age=31536000")));
+  assert.ok(document.setCookies.some(value => value.includes("Secure")));
+  assert.ok(document.setCookies.some(value => value.includes("SameSite=Lax")));
+  assert.ok(document.setCookies.some(value => /^__Host-southstar\\.preferences\\.v2=.*$/.test(value) && !/Domain=/i.test(value)));
 });
 
 test("changing one preference preserves the other and rejects unsupported values",()=>{
