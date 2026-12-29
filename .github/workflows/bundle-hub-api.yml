@@ -326,8 +326,8 @@ jobs:
             ["/dashboard/", "finance-card"],
             ["/moneta/", "Finance · Personal finance", "product"],
             ["/dictionary/", "Personal Dictionary", "product"],
-            ["/privacy/", 'data-publication-revision="legal-20261228-r1"'],
-            ["/terms/", 'data-publication-revision="legal-20261228-r1"']
+            ["/privacy/", 'data-publication-revision="legal-20261229-r2"'],
+            ["/terms/", 'data-publication-revision="legal-20261229-r2"']
             // DICTIONARY and MONETA are separately deployed product apps, not files in this Core repository.
           ];
           for (const [path, marker, pageType = "site"] of routes) {
@@ -383,15 +383,15 @@ jobs:
             ["/assets/css/system/dashboard.css", ".workspace-page"],
             ["/assets/css/essential/legal.css", ".legal-page"],
             ["/assets/css/essential/page-journey.css", ".journey-indicator"],
-            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v21-core"],
+            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstabr-cookie-preferences-v3"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
             ["/assets/js/shared/legal-first-paint.js", "Synchronous first-paint language bootstrap"],
             ["/assets/js/centralizer/legal-centralizer.mjs", "restoreEssentialContent"],
             ["/assets/js/centralizer/legal-catalogue.mjs", "isRecognisedDevice"],
             ["/assets/js/shared/language-catalog.pt-BR.js", "This document is in its first revision and was last updated on 28 December 2026."],
             ["/assets/js/shared/language-catalog.es-AR.js", "This document is in its first revision and was last updated on 28 December 2026."],
-            ["/assets/js/global-compatibility.js", "language-catalog.pt-BR.js?v=southstar-language-ptbr-v7"],
-            ["/assets/js/global-compatibility.js", "language-catalog.es-AR.js?v=southstar-language-esar-v7"],
+            ["/assets/js/global-compatibility.js", "language-catalog.pt-BR.js?v=southstabr-cookie-preferences-v3"],
+            ["/assets/js/global-compatibility.js", "language-catalog.es-AR.js?v=southstabr-cookie-preferences-v3"],
             ["/assets/js/global-compatibility.js", "language-catalog.en-CA.js?v=southstar-language-enca-v3"],
             ["/assets/css/system/access.css", ".registration-grid"],
             ["/assets/css/system/responsive.css", "data-device-class"],
