@@ -22,6 +22,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /<nav class="legal-navigation"/);
     assert.doesNotMatch(html, /SOUTHSTABR|SOUTHSTAR HUB|\bHUB\b/);
     assert.equal([...html.matchAll(/<section\s+id=/g)].length, expectedSections, path + " preserves its full section structure");
+    assert.equal([...html.matchAll(/<h2>/g)].length, expectedSections, path + " has one heading per consolidated section");
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261228-r1"/);
