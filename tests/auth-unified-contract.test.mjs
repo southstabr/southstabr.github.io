@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-const account=await readFile(new URL("../../../account/index.html",import.meta.url),"utf8");
-const register=await readFile(new URL("../../../register/index.html",import.meta.url),"utf8");
-const app=await readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
-const css=await readFile(new URL("../../../assets/css/system/auth-unified.css",import.meta.url),"utf8");
+const account=await readFile(new URL("../account/index.html",import.meta.url),"utf8");
+const register=await readFile(new URL("../register/index.html",import.meta.url),"utf8");
+const app=await readFile(new URL("../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
+const css=await readFile(new URL("../assets/css/system/auth-unified.css",import.meta.url),"utf8");
 test("account and register are entry routes to one shared authentication experience",()=>{
  for(const page of [account,register]){
   assert.match(page,/id="auth-app"/);
