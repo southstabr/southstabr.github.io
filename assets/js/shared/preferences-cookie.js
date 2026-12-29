@@ -12,8 +12,6 @@ const LEGACY_STORAGE_KEYS = Object.freeze([
 ]);
 const LANGUAGES = new Set(["pt-BR","es-AR","en-CA"]);
 const THEMES = new Set(["light","dark"]);
-const LANGUAGE_SOURCES = new Set(["manual","detected","legacy"]);
-const THEME_SOURCES = new Set(["default","manual"]);
 let preferenceChannel = null;
 let legacyCleanupDone = false;
 
@@ -21,9 +19,6 @@ function secureOrigin(locationRef) {
   const host = String(locationRef?.hostname || "").toLowerCase();
   const loopback = ["localhost","127.0.0.1","::1","[::1]"].includes(host);
   return Boolean(host) && (locationRef.protocol === "https:" || loopback);
-}
-function normaliseSource(value,allowed,fallback) {
-  return typeof value === "string" && allowed.has(value) ? value : fallback;
 }
 function parseCookie(documentRef,name) {
   try {
@@ -35,8 +30,6 @@ function parseCookie(documentRef,name) {
     return {
       language: LANGUAGES.has(parsed.language) ? parsed.language : null,
       theme: THEMES.has(parsed.theme) ? parsed.theme : null,
-      languageSource: normaliseSource(parsed.languageSource,LANGUAGE_SOURCES,"manual"),
-      themeSource: normaliseSource(parsed.themeSource,THEME_SOURCES,"manual")
     };
   } catch {
     return null;
@@ -81,8 +74,6 @@ export function writeSharedPreferences(patch={},documentRef=globalThis.document,
     v: 2,
     language: LANGUAGES.has(patch.language) ? patch.language : current.language || null,
     theme: clearTheme ? null : (THEMES.has(patch.theme) ? patch.theme : current.theme || null),
-    languageSource: normaliseSource(patch.languageSource,LANGUAGE_SOURCES,current.languageSource || "detected"),
-    themeSource: clearTheme ? "default" : normaliseSource(patch.themeSource,THEME_SOURCES,current.themeSource || "default")
   };
   try {
     const value = encodeURIComponent(JSON.stringify(next));
