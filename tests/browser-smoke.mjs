@@ -1087,7 +1087,7 @@ try {
       const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect(),style=getComputedStyle(node);
       return {ratio:rect.width/Math.max(1,parent.width),rightGap:Math.abs(parent.right-rect.right),leftRatio:(rect.left-parent.left)/Math.max(1,parent.width),background:style.backgroundColor,border:style.borderTopWidth,radius:parseFloat(style.borderTopLeftRadius),padding:style.padding,shadow:style.boxShadow};
     }));
-    assert.equal(noteLayout.length,2,"Each legal page keeps its two contextual note paragraphs in the document body, not the introduction");
+    assert.equal(noteLayout.length,1,"Each legal page keeps its single contextual note paragraph in the document body, not the introduction");
     for(const note of noteLayout){
       assert.ok(note.ratio>=.5&&note.ratio<=1,"Desktop note paragraphs use the normal reading measure");
       assert.ok(note.leftRatio<=.02,"Note paragraphs begin at the normal left text edge");
@@ -1104,6 +1104,8 @@ try {
     assert.equal(await page.locator(".legal-content ul").count(),0,"Legal lists never use bullet markers");
     assert.equal(await page.locator('.legal-content ol[type="a"]').count(),expectedLists,"Legal lists use alphabetic markers");
     assert.equal(await page.locator('.legal-content ol[type="a"] > li').count(),expectedItems,"Every list item remains present");
+    assert.equal(await page.locator('.legal-content ol[type="I"]').count(),1,"Official legal references use a Roman-numeral list");
+    assert.equal(await page.locator('.legal-content ol[type="I"] > li').count(),3,"Every official legal source remains directly linked");
     const hierarchy=await page.locator(".legal-content").evaluate(root=>({main:parseFloat(getComputedStyle(root.querySelector(":scope > section > h2")).fontSize),sub:parseFloat(getComputedStyle(root.querySelector(".legal-subheading")).fontSize)}));
     assert.ok(hierarchy.sub<hierarchy.main,"Subtopics are visually quieter than main chapters");
     const ptFirstSection=path==="/privacy/"?"Informações e utilização":"Contas e utilização dos serviços";
