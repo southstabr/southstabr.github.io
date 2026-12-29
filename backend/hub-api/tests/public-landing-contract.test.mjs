@@ -10,8 +10,8 @@ test("the public landing page keeps one exclusive product showcase and essential
   assert.ok(page.includes('id="product-showcase"'));
   assert.ok(page.includes('data-centralizer-page="home"'));
   assert.ok(page.includes('data-product-showcase="directory"'));
-  assert.ok(page.includes('data-extension-target="product-preview" hidden'));
-  assert.ok(page.includes('data-extension-target="product-directory"'));
+  assert.ok(page.includes('data-extension-target="A1" hidden'));
+  assert.ok(page.includes('data-extension-target="A2"'));
   assert.ok(page.includes('<h1 id="home-title">The tools you keep looking for,<br> <span>all in one place.</span></h1>'));
   assert.ok(page.includes('href="/account/"'));
   assert.ok(page.includes('href="/register/"'));
