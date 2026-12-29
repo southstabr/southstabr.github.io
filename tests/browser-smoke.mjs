@@ -1110,8 +1110,8 @@ try {
       : "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its second revision and was last updated on 29 December 2026.";
     const portugueseIntro = await page.locator(".lede").textContent();
     assert.notEqual(portugueseIntro,sourceLead,"Legal body copy follows the selected locale");
-    assert.match(portugueseIntro,/primeira revisão/i,"The full Portuguese introduction retains the revision detail");
-    assert.match(portugueseIntro,/28 de dezembro de 2026/,"The full Portuguese introduction retains the update date");
+    assert.match(portugueseIntro,/segunda revisão/i,"The full Portuguese introduction retains the revision detail");
+    assert.match(portugueseIntro,/29 de dezembro de 2026/,"The full Portuguese introduction retains the update date");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
