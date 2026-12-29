@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "404.html"
       - "account/index.html"
       - "dashboard/index.html"
       - "privacy/index.html"
@@ -13,6 +14,7 @@ on:
       - "terms/index.html"
       - "assets/js/shared/public-page-journey.mjs"
       - "assets/js/shared/tv-access-guard.js"
+      - "assets/js/shared/tv-experience.js"
       - "assets/css/tv-experience.css"
       - "assets/brand/southstabr-tv-qr.svg"
       - "tests/public-page-journey.test.mjs"
