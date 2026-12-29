@@ -227,9 +227,9 @@ test("all TV copy blocks have translations and the on-screen selector is wired",
 test("TV routes skip external font preconnects and stylesheets", async () => {
   for (const path of ["index.html","account/index.html","dashboard/index.html","privacy/index.html","register/index.html","renewal/index.html","terms/index.html"]) {
     const html = await read(path);
-    assert.doesNotMatch(html, /<link\\s+rel="preconnect"\\s+href="https:\\/\\/fonts\\./i, path);
-    assert.doesNotMatch(html, /<link\\s+href="https:\\/\\/fonts\\.googleapis\\.com\\/css2/i, path);
-    assert.match(html, /if \\(window\\.__SOUTHSTABR_TV_MODE__\\) return;/, path);
+    assert.equal(html.includes('<link rel="preconnect" href="https://fonts.'), false, path);
+    assert.equal(html.includes('<link href="https://fonts.googleapis.com/css2'), false, path);
+    assert.ok(html.includes("if (window.__SOUTHSTABR_TV_MODE__) return;"), path);
   }
 });
 
