@@ -19,7 +19,7 @@ function contrastRatio(foreground, background) {
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("legal documents use one editorial structure without a reading-guide navigation", async () => {
-  for (const [path, expectedSections, expectedSubheadings, expectedLists, expectedItems] of [["terms/index.html",5,8,1,8],["privacy/index.html",5,11,4,24]]) {
+  for (const [path, expectedSections, expectedSubheadings, expectedLists, expectedItems] of [["terms/index.html",5,8,1,8],["privacy/index.html",5,11,4,25]]) {
     const html = await read(path);
     assert.match(html, /class="legal-header-actions"/);
     assert.doesNotMatch(html, /legal-navigation-cta|Create account/);
@@ -309,7 +309,7 @@ test("the public page journey is a silent upward gesture ending at registration"
   assert.ok(journey.includes("const durationBlend = targetDuration < gesture.durationMs ? 0.72 : 0.28"), "Increasing speed shortens the duration promptly while deceleration stays smooth");
   assert.ok(journey.includes("INTENT_SAMPLE_WINDOW_MS = 420"), "Recent movement before reaching the page end contributes to intent");
   assert.ok(journey.includes("MIN_MEANINGFUL_UPWARD_DELTA = 1.25"), "Small finger tremors do not count as intentional movement");
-  assert.ok(journey.includes("if (!isAtDocumentEnd() || deltaY > -MIN_MEANINGFUL_UPWARD_DELTA) return;"), "A fast scroll can reach the document end before the upward journey activates");
+  assert.ok(journey.includes("if (!isAtDocumentEnd() || !meaningfulUpwardMove) return;"), "A fast scroll can reach the document end before the upward journey activates");
   assert.ok(journey.includes("if (progress >= 1) navigateForward();"), "Navigation starts on the same movement event that fills the ring, without another pull");
   assert.ok(journey.includes("arrivedFromJourney"), "The destination consumes the forward-navigation handoff");
   assert.ok(journey.includes("sessionStorage.removeItem(STORAGE_KEY)"), "The destination consumes the handoff only once");
