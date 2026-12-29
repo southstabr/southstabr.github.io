@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="/assets/js/shared/tv-access-guard.js?v=tv-access-20261229-r1"></script>
-  <link rel="stylesheet" href="/assets/css/tv-experience.css?v=tv-experience-20261229-r1">
+  <link rel="stylesheet" href="/assets/css/tv-experience.css?v=tv-experience-20261229-r2">
+  <script src="/assets/js/shared/tv-experience.js?v=tv-experience-20261229-r2" defer></script>
   <script>
 (() => {
   // Capture a gesture that began before the journey module finished loading.
@@ -277,100 +278,98 @@
 
 </head>
 <body class="home-page" data-centralizer-page="home" data-product-showcase="directory">
-<section id="tv-experience" aria-labelledby="tv-title">
+<section id="tv-experience" aria-labelledby="tv-title" data-no-translate>
   <div class="tv-shell">
     <header class="tv-topbar">
-      <div class="tv-brand">
+      <a class="tv-brand" href="https://southstabr.github.io/" aria-label="Southstabr home">
         <img src="/assets/brand/star.svg" alt="" width="48" height="48">
-        <div>
+        <span class="tv-brand-copy">
           <span class="tv-brand-name">SOUTHSTABR</span>
-          <span class="tv-brand-caption">DIGITAL SPACES, THOUGHTFULLY MADE</span>
-        </div>
-      </div>
+          <span class="tv-brand-caption" data-tv-copy="brand-caption">ESPAÇOS DIGITAIS, FEITOS COM CUIDADO</span>
+        </span>
+      </a>
       <div class="tv-topbar-meta">
-        <span class="tv-live-dot" aria-hidden="true"></span>
-        <span class="tv-status">TELEVISION ACCESS GUIDE</span>
+        <div class="tv-language-switcher" role="group" aria-label="Idioma da tela" data-tv-language-switcher>
+          <button type="button" data-tv-language="pt-BR" aria-pressed="true" title="Português (Brasil)">PT</button>
+          <button type="button" data-tv-language="es-AR" aria-pressed="false" title="Español (Argentina)">ES</button>
+          <button type="button" data-tv-language="en-CA" aria-pressed="false" title="English (Canada)">EN</button>
+        </div>
+        <span class="tv-status"><i aria-hidden="true"></i><span data-tv-copy="status">GUIA DE ACESSO PARA TV</span></span>
       </div>
     </header>
 
-    <main class="tv-main">
-      <section class="tv-copy">
-        <p class="tv-kicker"><span class="tv-kicker-mark" aria-hidden="true">✦</span> A QUICK NOTE ABOUT THIS SCREEN</p>
-        <h1 id="tv-title">A better Southstabr experience starts on a <span>different screen.</span></h1>
-        <p class="tv-description">Southstabr does not support TV browsers. The platform's interactive areas are designed for mobile phones, tablets and computers, where navigation, sign-in and account controls can work reliably.</p>
+    <div class="tv-main">
+      <section class="tv-copy" aria-labelledby="tv-title">
+        <p class="tv-kicker"><span class="tv-kicker-mark" aria-hidden="true">✦</span><span data-tv-copy="eyebrow">UM AVISO SOBRE ESTA TELA</span></p>
+        <h1 id="tv-title"><span data-tv-copy="heading-main">Uma experiência melhor da Southstabr começa em uma</span> <span class="tv-heading-highlight" data-tv-copy="heading-highlight">tela diferente.</span></h1>
+        <p class="tv-description" data-tv-copy="description">A Southstabr não oferece suporte a navegadores de televisão. As áreas interativas da plataforma foram desenvolvidas para celulares, tablets e computadores, onde a navegação, a entrada na conta e os controles funcionam de maneira mais confiável.</p>
 
-        <p class="tv-device-heading">Open Southstabr on one of these devices</p>
-        <div class="tv-devices" aria-label="Supported devices">
+        <p class="tv-device-heading" data-tv-copy="device-heading">Abra a Southstabr em um destes dispositivos</p>
+        <div class="tv-devices" aria-label="Dispositivos compatíveis">
           <div class="tv-device">
             <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="9" y="3.5" width="14" height="25" rx="2.5"/><path d="M14 24.5h4"/></svg>
-            <span>Phone</span>
+            <span data-tv-copy="phone">Celular</span>
           </div>
           <div class="tv-device">
             <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5.5" y="3.5" width="21" height="25" rx="2.5"/><path d="M14 24.5h4"/></svg>
-            <span>Tablet</span>
+            <span data-tv-copy="tablet">Tablet</span>
           </div>
           <div class="tv-device">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 7h22l2 15H3L5 7Z"/><path d="M1.8 26h28.4M12 22l-.7 4m8.4-4 .7 4"/></svg>
-            <span>Laptop</span>
+            <span data-tv-copy="laptop">Notebook</span>
           </div>
           <div class="tv-device">
             <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="4.5" width="25" height="18" rx="2"/><path d="M16 22.5v5m-6 0h12"/></svg>
-            <span>Desktop</span>
+            <span data-tv-copy="desktop">Computador</span>
           </div>
         </div>
 
         <div class="tv-account-note">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7"/><path d="M12 2.8 20 6v5.4c0 4.8-3.2 8-8 9.8-4.8-1.8-8-5-8-9.8V6l8-3.2Z"/></svg>
-          <div><strong>This screen is only a guide.</strong> You cannot sign in, register or change account details on this TV. Continue on a supported device instead.</div>
+          <p><strong data-tv-copy="account-title">Esta tela serve apenas como orientação.</strong> <span data-tv-copy="account-description">Não é possível entrar, criar uma conta ou alterar os dados da conta pela TV. Continue em um dispositivo compatível.</span></p>
         </div>
       </section>
 
       <aside class="tv-qr-card" aria-labelledby="tv-qr-title">
         <div class="tv-qr-heading">
           <div>
-            <small>CONTINUE ON YOUR DEVICE</small>
-            <strong id="tv-qr-title">Scan to open Southstabr</strong>
+            <small data-tv-copy="qr-kicker">CONTINUE EM OUTRO DISPOSITIVO</small>
+            <strong id="tv-qr-title" data-tv-copy="qr-title">Escaneie para abrir a Southstabr</strong>
           </div>
-          <span class="tv-official-tag">OFFICIAL SITE</span>
+          <span class="tv-official-tag" data-tv-copy="official">SITE OFICIAL</span>
         </div>
         <div class="tv-qr-frame">
-          <img src="/assets/brand/southstabr-tv-qr.svg" alt="QR code linking to https://southstabr.github.io/" width="360" height="360">
+          <img src="/assets/brand/southstabr-tv-qr.svg" alt="Código QR para abrir https://southstabr.github.io/" width="410" height="410">
         </div>
-        <p class="tv-scan-instruction">Open your phone's camera and point it at the QR code. Tap the link that appears.</p>
-        <a class="tv-url-line" href="https://southstabr.github.io/" aria-label="Southstabr official website">
+        <p class="tv-scan-instruction" data-tv-copy="scan-instruction">Abra a câmera do celular e aponte para o QR code. Depois, toque no link exibido.</p>
+        <a class="tv-url-line" href="https://southstabr.github.io/" aria-label="Abrir o site oficial Southstabr">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14 21 3M14 3h7v7"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
           https://southstabr.github.io/
         </a>
-        <p class="tv-manual-note">Can't scan? Type the address above on your phone, tablet or computer.</p>
+        <p class="tv-manual-note" data-tv-copy="manual-note">Não conseguiu escanear? Digite o endereço acima no celular, tablet ou computador.</p>
       </aside>
-    </main>
+    </div>
 
-    <footer class="tv-footer" aria-label="More information">
+    <footer class="tv-footer" aria-label="Mais informações">
       <section class="tv-footer-card">
-        <div class="tv-footer-label"><i aria-hidden="true"></i> WHY THIS PAGE APPEARS</div>
-        <p>TV browsers vary widely and cannot provide a dependable experience for every Southstabr tool.</p>
+        <div class="tv-footer-label"><i aria-hidden="true"></i><span data-tv-copy="why-label">POR QUE ESTA PÁGINA APARECE</span></div>
+        <p data-tv-copy="why-copy">Os navegadores de TV variam bastante e não conseguem oferecer uma experiência confiável para todas as ferramentas da Southstabr.</p>
       </section>
       <section class="tv-footer-card">
-        <div class="tv-footer-label"><i aria-hidden="true"></i> WHAT TO DO NEXT</div>
-        <p>Scan the code, open the homepage and continue from a phone, tablet, laptop or desktop computer.</p>
+        <div class="tv-footer-label"><i aria-hidden="true"></i><span data-tv-copy="next-label">O QUE FAZER AGORA</span></div>
+        <p data-tv-copy="next-copy">Escaneie o código, abra a página inicial e continue pelo celular, tablet, notebook ou computador.</p>
       </section>
       <section class="tv-footer-card">
-        <div class="tv-footer-label"><i aria-hidden="true"></i> YOUR PRIVACY</div>
-        <p>This guide never asks for your password or payment details. Use the official address shown above.</p>
+        <div class="tv-footer-label"><i aria-hidden="true"></i><span data-tv-copy="privacy-label">SUA PRIVACIDADE</span></div>
+        <p data-tv-copy="privacy-copy">Este guia nunca solicita sua senha ou dados de pagamento. Use o endereço oficial exibido acima.</p>
       </section>
       <div class="tv-footer-base">
-        <span>ONE PLATFORM. THE RIGHT SCREEN FOR EVERY TASK.</span>
-        <span>© Southstabr · TV access guide</span>
+        <span data-tv-copy="footer-line">UMA PLATAFORMA. A TELA CERTA PARA CADA TAREFA.</span>
+        <span>© Southstabr · <span data-tv-copy="footer-label">Guia de acesso para TV</span></span>
       </div>
     </footer>
   </div>
 </section>
-
-<header class="site-header">
-    <a class="brand" href="/" aria-label="Southstabr home">
-      <img src="/assets/brand/star.svg" alt="" width="28" height="28"></a>
-
-  </header>
 
   <main id="main">
     <section class="home-hero" id="product-showcase" aria-labelledby="home-title">
