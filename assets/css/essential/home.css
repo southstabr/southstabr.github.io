@@ -1,6 +1,6 @@
 /* ESSENTIAL CSS: the homepage stays readable and useful without any extension. */
 .home-page{--home-bg:#f6f7f3;--home-surface:#fff;--home-ink:#17221c;--home-muted:#5e6d63;--home-line:rgba(28,49,37,.16);--home-green:#27845f;--home-green-soft:#e5f3eb;--preview-bg:#fff;--preview-ink:#17221c;min-height:100vh;overflow-x:clip;background:var(--home-bg);color:var(--home-ink);font-family:var(--font,"Manrope","Segoe UI",system-ui,sans-serif)}
-:root[data-theme="dark"] .home-page{--home-bg:#000000;--home-surface:#101010;--home-ink:#edf3ed;--home-muted:#bac6bd;--home-line:rgba(222,238,225,.2);--home-green:#82c8a0;--home-green-soft:#202a23;--preview-bg:#101010;--preview-ink:#edf3ed}
+:root[data-theme="dark"] .home-page{--home-bg:#000000;--home-surface:#090909;--home-ink:#f0f0f0;--home-muted:#bdbdbd;--home-line:rgba(255,255,255,.18);--home-green:#9bc9aa;--home-green-soft:#191919;--preview-bg:#080808;--preview-surface:#101010;--preview-soft:#181818;--preview-ink:#f0f0f0;--preview-muted:#b8b8b8;--preview-line:rgba(255,255,255,.16)}
 .home-page .site-header{position:sticky;z-index:50;top:0;min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px clamp(16px,5vw,72px);border-bottom:1px solid var(--home-line);background:var(--home-bg)}
 .home-page .brand{display:inline-flex;flex:0 0 auto;align-items:center;gap:9px;color:var(--home-ink);font-size:12px;font-weight:800;letter-spacing:.13em;text-decoration:none;white-space:nowrap}
 .home-page .brand img{width:26px;height:26px}
@@ -164,4 +164,59 @@ html[data-device-class="handheld"] .home-page .product-tile {
 
 :root[data-theme="dark"] body{
   background:#000000!important;
+}
+
+
+/* Dark-mode Essential surfaces stay monochrome even when optional showcase
+   extensions are not selected or have not finished loading. */
+:root[data-theme="dark"] .home-page .site-header {
+  background:rgba(0,0,0,.96);
+}
+:root[data-theme="dark"] .home-page .product-grid {
+  border-color:#383838;
+  background:#222222;
+  box-shadow:0 22px 55px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.035) inset;
+}
+:root[data-theme="dark"] .home-page .product-tile,
+:root[data-theme="dark"] .home-page .product-tile:hover {
+  border-color:#303030;
+  background:#090909;
+  box-shadow:none;
+}
+:root[data-theme="dark"] .home-page .product-tile:hover {
+  background:#121212;
+}
+:root[data-theme="dark"] .home-page .preview-window,
+:root[data-theme="dark"] .home-page .dictionary-sample,
+:root[data-theme="dark"] .home-page .moneta-sample,
+:root[data-theme="dark"] .home-page .learning-sample,
+:root[data-theme="dark"] .home-page .games-sample {
+  border-color:#303030;
+  background:#090909;
+}
+:root[data-theme="dark"] .home-page .preview-tabs,
+:root[data-theme="dark"] .home-page .preview-tab[aria-selected="true"] {
+  border-color:#383838;
+  background:#121212;
+}
+:root[data-theme="dark"] .home-page .moneta-lines > div,
+:root[data-theme="dark"] .home-page .word-type,
+:root[data-theme="dark"] .home-page .word-chips span,
+:root[data-theme="dark"] .home-page .learning-tags span,
+:root[data-theme="dark"] .home-page .mini-icon-green,
+:root[data-theme="dark"] .home-page .mini-icon-blue,
+:root[data-theme="dark"] .home-page .mini-icon-orange,
+:root[data-theme="dark"] .home-page .mini-icon-violet,
+:root[data-theme="dark"] .home-page .playing-card-back,
+:root[data-theme="dark"] .home-page .playing-card-middle,
+:root[data-theme="dark"] .home-page .playing-card-front {
+  border-color:#303030;
+  background:#171717;
+}
+:root[data-theme="dark"] .home-page .dictionary-context,
+:root[data-theme="dark"] .home-page .dictionary-related,
+:root[data-theme="dark"] .home-page .learning-records,
+:root[data-theme="dark"] .home-page .game-mode + .game-mode,
+:root[data-theme="dark"] .home-page .moneta-lines > div {
+  border-color:rgba(255,255,255,.15);
 }
