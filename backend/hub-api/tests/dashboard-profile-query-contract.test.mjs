@@ -27,5 +27,5 @@ test("dashboard profile aggregates subscription, access, systems, pending checko
 test("dashboard aggregation still requires a verified session and does not cache account-private data",()=>{
   assert.match(me,/const user = await identity\(req\)/);
   assert.match(me,/if \(!user\) return json\(\{error:"unauthorized"/);
-  assert.match(api,/async function json\([\s\S]*?"Cache-Control": "no-store"/);
+  assert.match(api,/function json\([\s\S]*?"Cache-Control": "no-store"/);
 });
