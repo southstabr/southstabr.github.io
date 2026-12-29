@@ -70,6 +70,15 @@ test("preference cookies are not written on insecure origins or without a host",
   assert.equal(readSharedPreferences(document,{hostname:"southstabr.github.io",protocol:"http:"}),null);
 });
 
+test("Secure preference cookies also work on the localhost development origin",()=>{
+  const document = mockDocument();
+  const local = {hostname:"localhost",protocol:"http:"};
+  assert.equal(writeSharedPreferences({language:"pt-BR",theme:"dark"},document,local),true);
+  assert.equal(readSharedPreferences(document,local).language,"pt-BR");
+  const written=document.setCookies.find(value=>value.startsWith("__Host-southstar.preferences.v2="));
+  assert.ok(written?.includes("Secure"),"The development exception does not remove the Secure attribute");
+});
+
 test("malformed and unknown-version cookies fail closed",()=>{
   assert.equal(readSharedPreferences(mockDocument([["__Host-southstar.preferences.v2","%7Bbad"]]),secureLocation),null);
   const unknown = encodeURIComponent(JSON.stringify({v:9,language:"pt-BR",theme:"dark"}));
