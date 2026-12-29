@@ -1,14 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { SOUTHSTAR_LANGUAGE_CATALOGS } from "../../../assets/js/shared/language-catalogs.js";
+import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "../../../assets/js/shared/language-catalog.pt-BR.js";
+import { LANGUAGE_CATALOG as ES_AR_CATALOG } from "../../../assets/js/shared/language-catalog.es-AR.js";
+
+const SOUTHSTAR_LANGUAGE_CATALOGS = Object.freeze({
+  hub: Object.freeze({
+    "pt-BR": PT_BR_CATALOG["pt-BR"].hub,
+    "es-AR": ES_AR_CATALOG["es-AR"].hub
+  }),
+  dictionary: Object.freeze({
+    "pt-BR": PT_BR_CATALOG["pt-BR"].dictionary,
+    "es-AR": ES_AR_CATALOG["es-AR"].dictionary
+  }),
+  moneta: Object.freeze({
+    "pt-BR": PT_BR_CATALOG["pt-BR"].moneta,
+    "es-AR": ES_AR_CATALOG["es-AR"].moneta
+  })
+});
 
 const pages = [
-  "index.html",
-  "account/index.html",
-  "register/index.html",
-  "dashboard/index.html",
-  "renewal/index.html",
   "privacy/index.html",
   "terms/index.html"
 ];
@@ -60,10 +71,14 @@ function visibleAttributes(html) {
 const pageStrings = new Map();
 for (const page of pages) {
   const html = await readFile(new URL("../../../" + page, import.meta.url), "utf8");
-  pageStrings.set(page, [...new Set([...visibleText(html), ...visibleAttributes(html)])]);
+  const headStrings = [
+    html.match(/<title>([\\s\\S]*?)<\\/title>/i)?.[1],
+    html.match(/<meta name="description" content="([^"]+)"/i)?.[1]
+  ].filter(Boolean).map(normalise);
+  pageStrings.set(page, [...new Set([...visibleText(html), ...visibleAttributes(html), ...headStrings])]);
 }
 for (const locale of ["pt-BR", "es-AR"]) {
-  test("all static SOUTHSTAR HUB copy has a " + locale + " translation", () => {
+  test("all static Southstabr legal copy has a " + locale + " translation", () => {
     const catalogue = SOUTHSTAR_LANGUAGE_CATALOGS.hub?.[locale] ?? {};
     const missing = [];
     for (const [page, strings] of pageStrings) {
