@@ -1,8 +1,8 @@
 import { initialiseLanguage } from "./shared/language-runtime.js?v=southstabr-cookie-preferences-v3";
 import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v2";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js?v=southstabr-context-routing-v8";
-import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "./shared/language-catalog.pt-BR.js?v=southstabr-cookie-preferences-v3";
-import { LANGUAGE_CATALOG as ES_AR_CATALOG } from "./shared/language-catalog.es-AR.js?v=southstabr-cookie-preferences-v3";
+import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "./shared/language-catalog.pt-BR.js?v=southstabr-cookie-preferences-v4";
+import { LANGUAGE_CATALOG as ES_AR_CATALOG } from "./shared/language-catalog.es-AR.js?v=southstabr-cookie-preferences-v4";
 import { LANGUAGE_CATALOG as EN_CA_CATALOG } from "./shared/language-catalog.en-CA.js?v=southstar-language-enca-v3";
 
 const SOUTHSTAR_LANGUAGE_CATALOGS = Object.freeze({
