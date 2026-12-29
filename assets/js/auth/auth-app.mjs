@@ -1,13 +1,27 @@
 import {coreRequest as api} from "../shared/core-api.js?v=southstabr-core-api-v2";
 const root=document.querySelector("#auth-app"),path=location.pathname.replace(/\/+$/,"")||"/",params=new URLSearchParams(location.search);
-let plan=null,poll=null,polling=false,done=false,pendingInvitationCode=params.get("code")||"";
+let plan=null,poll=null,polling=false,done=false,pollDelay=5000,pendingInvitationCode=params.get("code")||"";
 const el=(s)=>root.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=(c,currency="BRL")=>new Intl.NumberFormat(document.documentElement.lang||"en-CA",{style:"currency",currency}).format(Number(c||0)/100);
 const safeLink=v=>{try{const u=new URL(v);return u.protocol==="https:"&&["buy.stripe.com","checkout.stripe.com"].includes(u.hostname)}catch{return false}};
 const msg=(v="",kind="")=>{const n=el("[data-message]");if(n){n.textContent=v;n.dataset.kind=kind}};
 const loading=(f,on,label)=>{const b=f?.querySelector('button[type="submit"]');if(b){b.disabled=on;if(label)b.textContent=label}};
-const stop=()=>{if(poll){clearInterval(poll);poll=null}};
-function shell(html){root.innerHTML=html;root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>void show(b.dataset.mode)))}
+const stop=()=>{if(poll){clearTimeout(poll);poll=null}};
+function schedulePaymentCheck(delay=pollDelay){
+ stop();
+ if(done||!el("#payment-title")||document.visibilityState==="hidden")return;
+ poll=setTimeout(()=>{poll=null;void checkPayment()},delay);
+}
+function handlePaymentVisibility(){
+ if(done||!el("#payment-title"))return;
+ if(document.visibilityState==="hidden")stop();
+ else if(!poll&&!polling)schedulePaymentCheck(1000);
+}
+document.addEventListener("visibilitychange",handlePaymentVisibility);
+function shell(html){
+ root.innerHTML='<div class="auth-experience"><aside class="auth-story" aria-label="Southstabr account access"><div class="auth-story__brand"><span class="auth-story__mark" aria-hidden="true">✳</span><span>SOUTHSTABR / CORE</span></div><div class="auth-story__body"><p class="auth-story__eyebrow">A CALMER WAY TO ACCESS YOUR SPACE</p><h2>Your Southstabr account, in one place.</h2><p class="auth-story__description">Manage your sign-in, membership and product access through a single account.</p><div class="auth-story__steps"><div class="auth-story__step"><span>01</span><div><strong>YOUR IDENTITY</strong><small>Use your own credentials.</small></div></div><div class="auth-story__step"><span>02</span><div><strong>YOUR MEMBERSHIP</strong><small>Access follows verified payment.</small></div></div><div class="auth-story__step"><span>03</span><div><strong>YOUR WORKSPACE</strong><small>Products keep their own data spaces.</small></div></div></div></div><div class="auth-story__footer"><span>ACCOUNT ACCESS / SOUTHSTABR CORE</span><span>01 — 03</span></div></aside><div class="auth-stage">'+html+'</div></div>';
+ root.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>void show(b.dataset.mode)))
+}
 function consent(){return '<div class="auth-consents"><label><input name="termsAccepted" type="checkbox" required><span>I agree to the <a href="/terms/" target="_blank" rel="noopener noreferrer">Terms of Service</a>.</span></label><label><input name="privacyAccepted" type="checkbox" required><span>I acknowledge the <a href="/privacy/" target="_blank" rel="noopener noreferrer">Privacy Notice</a>.</span></label></div>'}
 function fields(confirm=true){return '<label for="auth-username">Username</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="50" required placeholder="3–50 letters, numbers, . _ -"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="'+(confirm?"new-password":"current-password")+'" '+(confirm?'minlength="10"':'minlength="1"')+' maxlength="128" required placeholder="'+(confirm?"At least 10 characters":"Enter your password")+'">'+(confirm?'<label for="auth-confirmation">Confirm password</label><input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>':"")}
 async function show(name){stop();if(name==="login")return login();if(name==="register")return register();if(name==="guest")return guest();if(name==="recover")return recover()}
@@ -31,11 +45,13 @@ function recover(){
 }
 function payment(){
  stop();done=false;
- shell('<section class="auth-card"><div class="auth-kicker">SECURE CHECKOUT / ESSENTIAL</div><h1 id="payment-title">Complete your payment.</h1><p class="auth-intro" id="payment-copy">Your one-time R$ 15,00 payment grants 30 days of Essential access.</p><div class="auth-plan"><span>AMOUNT DUE</span><strong id="payment-amount">R$ 15,00</strong><small>30 days · manual renewal</small></div><a id="checkout-link" class="auth-primary auth-checkout" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Stripe checkout <span>↗</span></a><p class="auth-message" data-message role="status" aria-live="polite">Waiting for Stripe confirmation…</p><p class="auth-footnote">Southstabr activates access only after its backend verifies Stripe’s signed payment confirmation. Opening Checkout is not proof of payment.</p><button class="auth-text-button" type="button" data-mode="login">Return to sign in</button></section>');
- poll=setInterval(()=>void checkPayment(),5000);void checkPayment();
+ shell('<section class="auth-card"><div class="auth-kicker">SECURE CHECKOUT / ESSENTIAL</div><h1 id="payment-title">Complete your payment.</h1><p class="auth-intro" id="payment-copy">Your one-time R$ 15,00 payment grants 30 days of Essential access.</p><div class="auth-plan"><span>AMOUNT DUE</span><strong id="payment-amount">R$ 15,00</strong><small>30 days · manual renewal</small></div><a id="checkout-link" class="auth-primary auth-checkout" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Stripe checkout <span>↗</span></a><button class="auth-secondary" type="button" id="check-payment">Check payment status</button><p class="auth-message" data-message role="status" aria-live="polite">Waiting for Stripe confirmation…</p><p class="auth-footnote">Southstabr activates access only after its backend verifies Stripe’s signed payment confirmation. Opening Checkout is not proof of payment.</p><button class="auth-text-button" type="button" data-mode="login">Return to sign in</button></section>');
+ pollDelay=5000;
+ el("#check-payment").addEventListener("click",()=>{stop();pollDelay=5000;void checkPayment()});
+ void checkPayment();
 }
 async function checkPayment(){
- if(polling||done)return;polling=true;
+ if(polling||done||document.visibilityState==="hidden")return;polling=true;
  try{const r=await api("/payments/current");if(el("#payment-amount"))el("#payment-amount").textContent=money(r.amountCents,r.currency);
   if(r.status==="approved"){done=true;stop();el("#payment-title").textContent="Payment confirmed.";el("#payment-copy").textContent="Your Essential membership is active for 30 days.";try{const x=await api("/auth/recovery/create",{method:"POST",body:"{}"});if(x.recoveryCode){reveal(x.recoveryCode,dashboard);return}}catch{}dashboard();return}
   if(r.status==="pending"&&safeLink(r.checkoutUrl)){const a=el("#checkout-link");a.href=r.checkoutUrl;a.hidden=false;msg("Stripe checkout is ready. Complete payment in the secure Stripe window.")}
@@ -43,7 +59,13 @@ async function checkPayment(){
   else if(r.status==="expired"||r.status==="unavailable"){done=true;stop();msg("This payment is no longer awaiting confirmation. Return to membership registration.","error")}
   else if(r.status==="pending")msg("The checkout address could not be validated. Do not enter payment details on an unverified page.","error")
  }catch(x){if(x.status===401){done=true;stop();msg("Your payment session expired. Sign in to check your account.","error")}else msg("Connection interrupted. Southstabr will keep checking.","error")}
- finally{polling=false}
+ finally{
+  polling=false;
+  if(!done&&el("#payment-title")&&document.visibilityState!=="hidden"){
+   pollDelay=Math.min(Math.round(pollDelay*1.7),60000);
+   schedulePaymentCheck(pollDelay);
+  }
+ }
 }
 function reveal(code,next){
  stop();shell('<section class="auth-card"><div class="auth-kicker">IMPORTANT / ACCOUNT RECOVERY</div><h1>Save your recovery code.</h1><p class="auth-intro">This code is shown only once. Keep it somewhere private and separate from your password. Anyone with the code can reset your password.</p><div class="recovery-code" id="recovery-code-value"></div><button class="auth-secondary" type="button" id="copy-recovery">Copy recovery code</button><p class="auth-message" data-message role="status" aria-live="polite">Your recovery code is ready.</p><button class="auth-primary" type="button" id="recovery-continue">I have saved it <span>→</span></button></section>');
