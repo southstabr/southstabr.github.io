@@ -1161,7 +1161,7 @@ try {
       const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect(),style=getComputedStyle(node);
       return {ratio:rect.width/Math.max(1,parent.width),rightGap:Math.abs(parent.right-rect.right),leftRatio:(rect.left-parent.left)/Math.max(1,parent.width),background:style.backgroundColor,border:style.borderTopWidth,radius:parseFloat(style.borderTopLeftRadius),padding:style.padding,shadow:style.boxShadow};
     }));
-    assert.ok(noteLayout.length>=3,"Each legal page exposes compact contextual note paragraphs");
+    assert.equal(noteLayout.length,2,"Each legal page keeps its two contextual note paragraphs in the document body, not the introduction");
     for(const note of noteLayout){
       assert.ok(note.ratio>=.26&&note.ratio<=.34,"Desktop note paragraphs use 30% of the text measure");
       assert.ok(note.rightGap<=2,"Note paragraphs end at the right edge of the text measure");
