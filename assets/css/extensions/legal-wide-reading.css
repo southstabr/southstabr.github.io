@@ -1,9 +1,9 @@
 /* Optional wide-screen editorial refinement. The document remains one readable column. */
 @media(min-width:1120px){
-  .legal-page main.legal-document{padding-top:clamp(72px,8vw,112px)}
-  .legal-page .legal-intro{padding-bottom:62px}
+  .legal-page main.legal-document{padding-top:28px}
+  .legal-page .legal-intro{padding-bottom:24px}
   .legal-page .legal-layout{width:min(100%,940px)}
-  .legal-page .legal-content>section+section{margin-top:44px}
+  .legal-page .legal-content>section+section{margin-top:14px}
   .legal-page .legal-content p,.legal-page .legal-content li{font-size:15.5px;line-height:1.95}
-  .legal-page .legal-content h2{font-size:30px}
+  .legal-page .legal-content h2{font-size:30px;line-height:1.16;letter-spacing:-.035em}
 }
