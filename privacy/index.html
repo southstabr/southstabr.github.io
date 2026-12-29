@@ -7,43 +7,65 @@
 <script>
 (() => {
   const root = document.documentElement;
-  const parts = location.pathname.split("/").filter(Boolean);
-  if (parts.at(-1)?.toLowerCase() === "index.html") parts.pop();
-  const path = parts.length ? "/" + parts.join("/") : "/";
-  let saved = null;
-  let source = null;
-  try {
-    const shared = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith("southstar.preferences.v1="));
-    if (shared) {
-      const preferences = JSON.parse(decodeURIComponent(shared.slice("southstar.preferences.v1=".length)));
-      if (preferences?.v === 1 && (preferences.theme === "light" || preferences.theme === "dark")) {
-        saved = preferences.theme;
-        source = preferences.themeSource || null;
+  const cookieName = "__Host-southstar.preferences.v2";
+  const legacyCookieName = "southstar.preferences.v1";
+  const readCookie = name => {
+    try {
+      const prefix = name + "=";
+      const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
+      if (!item) return null;
+      const value = JSON.parse(decodeURIComponent(item.slice(prefix.length)));
+      return value && [1,2].includes(value.v) ? value : null;
+    } catch { return null; }
+  };
+  let preferences = readCookie(cookieName);
+  if (!preferences) preferences = readCookie(legacyCookieName);
+  if (!preferences) {
+    try {
+      const languageValue = localStorage.getItem("southstar.language.preference.v1");
+      const language = languageValue ? JSON.parse(languageValue) : null;
+      preferences = {
+        v: 2,
+        language: ["pt-BR","es-AR","en-CA"].includes(language?.locale) ? language.locale : localStorage.getItem("spantial.interface-language.v1"),
+        theme: localStorage.getItem("southstar.theme.preference.v1"),
+        languageSource: language?.source === "detected" ? "detected" : "manual",
+        themeSource: localStorage.getItem("southstar.theme.preference.source.v1") === "default" ? "default" : "manual"
+      };
+    } catch {}
+  }
+  const safe = preferences ? {
+    v: 2,
+    language: ["pt-BR","es-AR","en-CA"].includes(preferences.language) ? preferences.language : null,
+    theme: ["light","dark"].includes(preferences.theme) ? preferences.theme : null,
+    languageSource: preferences.languageSource === "detected" ? "detected" : "manual",
+    themeSource: preferences.themeSource === "default" ? "default" : "manual"
+  } : null;
+  if (safe && (safe.language || safe.theme) && location.protocol === "https:") {
+    try {
+      const value = encodeURIComponent(JSON.stringify(safe));
+      if (value.length <= 512) {
+        document.cookie = cookieName + "=" + value + "; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
       }
-    }
-    if (!saved) {
-      const value = localStorage.getItem("southstar.theme.preference.v1");
-      source = localStorage.getItem("southstar.theme.preference.source.v1");
-      if (value === "light" || value === "dark") saved = value;
-    }
+    } catch {}
+  }
+  try {
+    document.cookie = legacyCookieName + "=; Domain=southstabr.github.io; Path=/; Max-Age=0; Secure; SameSite=Lax";
+    document.cookie = legacyCookieName + "=; Path=/; Max-Age=0; Secure; SameSite=Lax";
+    for (const key of [
+      "southstar.language.preference.v1",
+      "spantial.interface-language.v1",
+      "southstar.theme.preference.v1",
+      "southstar.theme.preference.source.v1",
+      "southstar.theme.preference.reconciliation.v1",
+      "southstar.account.preference-owner.v1",
+      "southstar.preferences.pulse.v1"
+    ]) localStorage.removeItem(key);
   } catch {}
-  // A value written only as a default is not an account or user preference.
-  // The dashboard must wait for its account theme before revealing the page.
-  const trusted = Boolean(saved) && (source === "manual" || source === "account" || (source === null && saved === "dark"));
-  const theme = trusted ? saved : "light";
+  const theme = safe?.theme || "light";
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.content = theme === "dark" ? "#000000" : "#f1f2ee";
-  if (path === "/dashboard" && !trusted) {
-    root.dataset.themePending = "true";
-    window.__southstarThemeBootstrapTimer = window.setTimeout(() => {
-      if (root.hasAttribute("data-theme-pending")) {
-        root.removeAttribute("data-theme-pending");
-        delete window.__southstarThemeBootstrapTimer;
-      }
-    }, 3300);
-  }
 })();
 </script>
 <meta name="description" content="Southstabr Privacy Notice.">
