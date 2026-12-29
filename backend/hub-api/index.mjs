@@ -350,7 +350,7 @@ async function identity(req) {
     rememberDirectorySession(token,userId,directory.rows[0].shard_id,directory.rows[0].expires_at);
   }
   const result=await pool.query(
-    "SELECT u.id,u.username,u.role,u.last_login_at,u.preferred_language,u.preferred_language_updated_at,u.preferred_theme,u.preferred_theme_updated_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
+    "SELECT u.id,u.username,u.role,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
     [tokenHash,userId,SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0]||null;
