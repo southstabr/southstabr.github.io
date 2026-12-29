@@ -28,3 +28,6 @@ html[data-register-policy-review="required"] body.access-page .auth-stage{displa
 @media(prefers-reduced-motion:reduce){.journey-next-link{transition:none}.journey-next-link:hover{transform:none}}
 
 .journey-indicator[hidden]{display:none!important}
+
+.journey-actions{position:fixed;z-index:10001;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));width:auto;margin:0;transform:translateX(-50%);pointer-events:auto}
+.journey-actions[hidden]{display:none!important}

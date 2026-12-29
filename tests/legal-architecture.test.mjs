@@ -28,7 +28,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     const intro = introStart >= 0 && introEnd >= 0 ? html.slice(introStart, introEnd) : "";
     assert.equal([...intro.matchAll(/<p class="lede">/g)].length, 1, path + " has one complete introductory paragraph");
     assert.doesNotMatch(intro, /class="legal-note"|class="legal-meta"/, path + " has no detached intro notes or metadata");
-    assert.match(intro, /second revision/);
+    assert.match(intro, /third revision/);
     assert.match(intro, /last updated on 29 December 2026/);
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
@@ -47,8 +47,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal([...html.matchAll(/<h2>/g)].length, expectedSections, path + " has one heading per consolidated section");
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
-    assert.match(html, /data-publication-revision="legal-20261229-r2"/);
-    assert.match(html, /legal-first-paint\.js\?v=southstabr-cookie-preferences-v3/);
+    assert.match(html, /data-publication-revision="legal-20261229-r3"/);
+    assert.match(html, /legal-first-paint\.js\?v=southstabr-cookie-preferences-v4/);
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
 });
@@ -109,18 +109,18 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
 test("registration records the exact revisions published by both legal documents", async () => {
   const terms = await read("terms/index.html");
   const privacy = await read("privacy/index.html");
-  const submit = await read("assets/js/register/submit.js");
+  const submit = await read("assets/js/auth/auth-app.mjs");
   const registration = await read("backend/hub-api/modules/registration-flow.mjs");
   const core = await read("backend/hub-api/index.mjs");
-  const revision = "legal-20261229-r2";
+  const revision = "legal-20261229-r3";
   assert.match(terms, new RegExp('data-publication-revision="' + revision + '"'));
   assert.match(privacy, new RegExp('data-publication-revision="' + revision + '"'));
-  assert.match(submit, /termsVersion:\s*"legal-20261229-r2"/);
-  assert.match(submit, /privacyVersion:\s*"legal-20261229-r2"/);
-  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261229-r2/);
+  assert.match(submit, /termsVersion:\s*"legal-20261229-r3"/);
+  assert.match(submit, /privacyVersion:\s*"legal-20261229-r3"/);
+  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261229-r3/);
   assert.match(registration, /accepted_at,acceptance_source/);
   assert.match(registration, /NOW\(\),'registration'/);
-  assert.match(core, /terms_acceptances[\s\S]*?legal-20261229-r2[\s\S]*?legal-20261229-r2[\s\S]*?family_invitation/);
+  assert.match(core, /terms_acceptances[\s\S]*?legal-20261229-r3[\s\S]*?legal-20261229-r3[\s\S]*?family_invitation/);
   assert.doesNotMatch(submit + registration + core, /2026-12-26/);
   assert.doesNotMatch(submit + registration + core, /2026-12-28-r2/);
 });

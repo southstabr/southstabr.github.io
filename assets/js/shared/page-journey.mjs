@@ -51,6 +51,7 @@ let indicator = null;
 let indicatorCopy = null;
 let indicatorArrow = null;
 let continueLink = null;
+let continueActions = null;
 let statusMessage = null;
 let statusKey = "";
 let tracking = false;
@@ -96,6 +97,27 @@ function ensureIndicator() {
   body.append(indicator);
   indicatorCopy = indicator.querySelector(".journey-indicator__copy span");
   indicatorArrow = indicator.querySelector(".journey-indicator__arrow");
+  if(!continueActions){
+    continueActions=document.createElement("div");
+    continueActions.className="journey-actions";
+    continueActions.hidden=true;
+    continueLink=document.createElement("button");
+    continueLink.type="button";
+    continueLink.className="journey-next-link";
+    continueLink.textContent=copy().next;
+    continueLink.addEventListener("click",event=>{
+      event.preventDefault();
+      if(continueLink.getAttribute("aria-disabled")==="true"||navigating)return;
+      void navigate();
+    });
+    statusMessage=document.createElement("p");
+    statusMessage.className="journey-status";
+    statusMessage.id="journey-status";
+    statusMessage.hidden=true;
+    continueLink.setAttribute("aria-describedby",statusMessage.id);
+    continueActions.append(continueLink,statusMessage);
+    body.append(continueActions);
+  }
 }
 
 function showProgress() {
@@ -160,6 +182,7 @@ function restoreContent({ failed = false, forceAnimation = false } = {}) {
     continueLink.removeAttribute("aria-disabled");
     continueLink.textContent = copy().next;
   }
+  updateContinueControl();
   delete root.dataset.journeyArrival;
   delete root.dataset.journeyRestoring;
   if (wasLeaving || forceAnimation) root.dataset.journeyRestoring = "true";
@@ -251,6 +274,7 @@ async function navigate() {
     indicator.classList.remove("is-visible");
     indicator.hidden = true;
   }
+  if(continueActions)continueActions.hidden=true;
   navigationTimer = setTimeout(() => {
     if (token !== navigationToken || left || normalise(location.pathname) !== current) return;
     try { location.assign(destination); }
@@ -274,10 +298,18 @@ function updateProgress(now) {
   progressFrame = requestAnimationFrame(updateProgress);
 }
 
-function installContinueControl() {
-  // Sequential continuation buttons are intentionally disabled on all public pages.
-  // Legal documents remain accessible through their regular footer links.
-  return;
+function updateContinueControl(){
+  if(!continueActions||!continueLink)return;
+  const visible=Boolean(next)&&isAtDocumentEnd()&&!navigating;
+  continueActions.hidden=!visible;
+  if(visible)continueLink.textContent=copy().next;
+}
+function installContinueControl(){
+  if(!next)return;
+  ensureIndicator();
+  updateContinueControl();
+  window.addEventListener("scroll",updateContinueControl,{passive:true});
+  window.addEventListener("resize",updateContinueControl);
 }
 
 if (root.dataset.journeyRestoring === "true" || root.dataset.journeyArrival === "true") scheduleRevealCleanup();
@@ -363,5 +395,6 @@ window.addEventListener("focus", () => {
 if (navigationType() === "back_forward") restoreContent({ forceAnimation: true });
 window.addEventListener("southstar:languagechange", () => {
   if (continueLink && !navigating) continueLink.textContent = copy().next;
+  updateContinueControl();
   if (statusKey) setStatus(statusKey);
 });
