@@ -5616,8 +5616,50 @@ function createPaymentHandlers(dependencies) {
       return json2({ ok: true, ignored: true }, 200);
     }
     if (event.type === "checkout.session.async_payment_failed" || event.type === "checkout.session.expired") {
-      await updateEvent(eventRowId, "processed", { reason: event.type });
-      return json2({ ok: true, pending: true }, 200);
+      const client2 = await pool2.connect();
+      let expired = false;
+      try {
+        await client2.query("BEGIN");
+        const locked = await client2.query(
+          "SELECT pay.id,pay.status,pay.subscription_id FROM public.payments pay WHERE pay.id=$1 FOR UPDATE",
+          [payment.id]
+        );
+        const current = locked.rows[0];
+        if (!current) {
+          await client2.query(
+            "UPDATE public.payment_events SET processing_status='ignored',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+            [eventRowId, JSON.stringify({ reason: "payment_record_disappeared" })]
+          );
+          await client2.query("COMMIT");
+          return json2({ ok: true, ignored: true }, 200);
+        }
+        if (current.status === "pending_review") {
+          await client2.query(
+            "UPDATE public.payments SET status='expired' WHERE id=$1 AND status='pending_review'",
+            [current.id]
+          );
+          await client2.query(
+            "UPDATE public.subscriptions SET status='expired',updated_at=NOW() WHERE id=$1 AND status='pending_review'",
+            [current.subscription_id]
+          );
+          expired = true;
+        }
+        await client2.query(
+          "UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+          [eventRowId, JSON.stringify({ reason: event.type, paymentExpired: expired })]
+        );
+        await client2.query("COMMIT");
+      } catch (error) {
+        await client2.query("ROLLBACK").catch(() => {
+        });
+        await updateEvent(eventRowId, "failed", { reason: "checkout_expiry_processing_failed" }).catch(() => {
+        });
+        console.error("[hub-api] Stripe checkout expiry processing failed", error.message);
+        return json2({ error: "payment_expiry_processing_failed" }, 500);
+      } finally {
+        client2.release();
+      }
+      return json2({ ok: true, expired }, 200);
     }
     if (event.type === "checkout.session.completed" && session.payment_status !== "paid") {
       await updateEvent(eventRowId, "processed", { reason: "awaiting_async_payment_confirmation" });
