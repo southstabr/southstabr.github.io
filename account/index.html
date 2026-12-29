@@ -7,7 +7,64 @@
 <meta name="description" content="Sign in, create an account or recover access to Southstabr Core.">
 <title>Southstabr Core | Account access</title>
 <script>
-(()=>{const root=document.documentElement,cookieName="__Host-southstar.preferences.v2";let prefs=null;try{const item=document.cookie.split(";").map(v=>v.trim()).find(v=>v.startsWith(cookieName+"="));if(item)prefs=JSON.parse(decodeURIComponent(item.slice(cookieName.length+1)));}catch{}const theme=["light","dark"].includes(prefs?.theme)?prefs.theme:"light";root.dataset.theme=theme;root.style.colorScheme=theme;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==="dark"?"#000000":"#f1f2ee";})();
+(() => {
+  const root = document.documentElement;
+  const cookieName = "__Host-southstar.preferences.v2";
+  const legacyCookieName = "southstar.preferences.v1";
+  const readCookie = name => {
+    try {
+      const prefix = name + "=";
+      const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
+      if (!item) return null;
+      const value = JSON.parse(decodeURIComponent(item.slice(prefix.length)));
+      return value && [1,2].includes(value.v) ? value : null;
+    } catch { return null; }
+  };
+  let preferences = readCookie(cookieName);
+  if (!preferences) preferences = readCookie(legacyCookieName);
+  if (!preferences) {
+    try {
+      const languageValue = localStorage.getItem("southstar.language.preference.v1");
+      const language = languageValue ? JSON.parse(languageValue) : null;
+      preferences = {
+        v: 2,
+        language: ["pt-BR","es-AR","en-CA"].includes(language?.locale) ? language.locale : localStorage.getItem("spantial.interface-language.v1"),
+        theme: localStorage.getItem("southstar.theme.preference.v1"),
+      };
+    } catch {}
+  }
+  const safe = preferences ? {
+    v: 2,
+    language: ["pt-BR","es-AR","en-CA"].includes(preferences.language) ? preferences.language : null,
+    theme: ["light","dark"].includes(preferences.theme) ? preferences.theme : null,
+  } : null;
+  if (safe && (safe.language || safe.theme) && (location.protocol === "https:" || ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))) {
+    try {
+      const value = encodeURIComponent(JSON.stringify(safe));
+      if (value.length <= 512) {
+        document.cookie = cookieName + "=" + value + "; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
+      }
+    } catch {}
+  }
+  try {
+    document.cookie = legacyCookieName + "=; Domain=southstabr.github.io; Path=/; Max-Age=0; Secure; SameSite=Lax";
+    document.cookie = legacyCookieName + "=; Path=/; Max-Age=0; Secure; SameSite=Lax";
+    for (const key of [
+      "southstar.language.preference.v1",
+      "spantial.interface-language.v1",
+      "southstar.theme.preference.v1",
+      "southstar.theme.preference.source.v1",
+      "southstar.theme.preference.reconciliation.v1",
+      "southstar.account.preference-owner.v1",
+      "southstar.preferences.pulse.v1"
+    ]) localStorage.removeItem(key);
+  } catch {}
+  const theme = safe?.theme || "light";
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.content = theme === "dark" ? "#000000" : "#f1f2ee";
+})();
 </script>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
