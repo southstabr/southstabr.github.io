@@ -10,6 +10,7 @@ const me=api.slice(start,end);
 test("dashboard profile aggregates subscription, access, systems, pending checkout and activity in one Neon round-trip",()=>{
   assert.ok(start>=0&&end>start);
   assert.equal((me.match(/pool\.query\(/g)||[]).length,1);
+  assert.doesNotMatch(me,/preferred_language|preferred_theme|preferredLanguage|preferredTheme/);
   for(const contract of [
     "WITH owner AS",
     "subscription_row AS",
