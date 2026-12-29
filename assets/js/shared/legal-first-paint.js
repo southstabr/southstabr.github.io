@@ -1,7 +1,7 @@
 /* Synchronous first-paint language bootstrap for the independent legal documents. */
 (() => {
   const root = document.documentElement;
-  const path = location.pathname.replace(/\\/+$/, "") || "/";
+  const path = location.pathname.replace(/\/+$/, "") || "/";
   if (path !== "/terms" && path !== "/privacy") return;
 
   const LOCALES = ["pt-BR", "es-AR", "en-CA"];
@@ -76,7 +76,7 @@
 
   function translated(source) {
     if (locale === "en-CA") return source;
-    const key = String(source || "").trim().replace(/\\s+/g, " ");
+    const key = String(source || "").trim().replace(/\s+/g, " ");
     return translations[locale]?.[key] ?? source;
   }
 
@@ -91,9 +91,9 @@
     const current = node.nodeValue || "";
     if (!sources.text.has(node)) sources.text.set(node, current);
     const original = sources.text.get(node);
-    const key = original.trim().replace(/\\s+/g, " ");
+    const key = original.trim().replace(/\s+/g, " ");
     const value = translated(original);
-    if (value !== current) node.nodeValue = (original.match(/^\\s*/)?.[0] || "") + value.trim() + (original.match(/\\s*$/)?.[0] || "");
+    if (value !== current) node.nodeValue = (original.match(/^\s*/)?.[0] || "") + value.trim() + (original.match(/\s*$/)?.[0] || "");
   }
 
   function translateAttributes(element) {
