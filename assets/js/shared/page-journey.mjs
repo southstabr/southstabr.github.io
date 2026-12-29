@@ -52,6 +52,7 @@ let indicatorCopy = null;
 let indicatorArrow = null;
 let continueLink = null;
 let statusMessage = null;
+let statusKey = "";
 let tracking = false;
 let navigating = false;
 let navigationToken = 0;
@@ -75,10 +76,11 @@ function clearMarker() {
   } catch {}
 }
 
-function setStatus(message = "") {
+function setStatus(key = "") {
+  statusKey = key;
   if (!statusMessage) return;
-  statusMessage.textContent = message;
-  statusMessage.hidden = !message;
+  statusMessage.textContent = key ? (copy()[key] || "") : "";
+  statusMessage.hidden = !key;
 }
 
 function ensureIndicator() {
@@ -163,7 +165,7 @@ function restoreContent({ failed = false, forceAnimation = false } = {}) {
   resetPull();
   if (failed) {
     const text = copy().failed;
-    setStatus(text);
+    setStatus("failed");
     ensureIndicator();
     indicator.hidden = false;
     indicator.classList.remove("is-visible");
@@ -230,7 +232,7 @@ async function navigate() {
     if (token !== navigationToken || left) return;
     if (!resolution?.destination) {
       restoreContent();
-      setStatus(copy().unavailable);
+      setStatus("unavailable");
       return;
     }
     destination = resolution.destination;
@@ -383,4 +385,5 @@ window.addEventListener("focus", () => {
 if (navigationType() === "back_forward") restoreContent({ forceAnimation: true });
 window.addEventListener("southstar:languagechange", () => {
   if (continueLink && !navigating) continueLink.textContent = copy().next;
+  if (statusKey) setStatus(statusKey);
 });
