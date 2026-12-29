@@ -17,7 +17,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
-    assert.doesNotMatch(html, /<ul\\b/, "Legal documents do not use bullet lists");
+    assert.doesNotMatch(html, /<ul\b/, "Legal documents do not use bullet lists");
     assert.equal([...html.matchAll(/<ol type="a">/g)].length, expectedLists, path + " uses alphabetic ordered lists");
     assert.equal([...html.matchAll(/<li>/g)].length, expectedItems, path + " preserves every list item");
     assert.equal([...html.matchAll(/class="legal-subheading"/g)].length, expectedSubheadings, path + " has the expected lettered subsections");
