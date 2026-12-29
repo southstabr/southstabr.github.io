@@ -738,7 +738,7 @@ try {
     assert.equal(await page.locator("#signin-username").count(), 1);
     assert.equal(await page.locator("#signin-password").count(), 1);
     assert.equal(await page.locator(".account-create-button[href='/register/']").count(), 1);
-    assert.equal(await page.locator(".form-panel").count(), 1);
+    assert.equal(await page.locator(".auth-card").count(), 1);
     const accountCopy = await page.locator("body").innerText();
     assert.equal(/ACCOUNT ACCESS|SECURE SESSION|PRIVATE ACCOUNT|NO EMAIL REQUIRED|Your account is ready when you are\./.test(accountCopy), false, "Sign-in page omits redundant access labels and slogans");
     assert.equal(await page.locator("#signin-username").getAttribute("placeholder"), null);
