@@ -275,36 +275,9 @@ function updateProgress(now) {
 }
 
 function installContinueControl() {
-  // The homepage already exposes both legal documents in its footer.
-  // Sequential continuation belongs only to the legal review flow.
-  if (!next || !body || current === "/") return;
-  const existingNavigation = body.querySelector(".site-footer .footer-links");
-  const footer = existingNavigation?.parentElement || body.querySelector(".site-footer") || body.querySelector("footer");
-  if (!footer) return;
-
-  // Keep sequential navigation separate from the institutional legal links.
-  const nav = document.createElement("nav");
-  nav.className = "journey-actions";
-  nav.setAttribute("aria-label", "Continue through Southstabr");
-  continueLink = document.createElement("a");
-  continueLink.className = "journey-next-link";
-  continueLink.href = next;
-  continueLink.dataset.journeyContinue = "true";
-  continueLink.textContent = copy().next;
-  statusMessage = document.createElement("p");
-  statusMessage.className = "journey-status";
-  statusMessage.hidden = true;
-  statusMessage.setAttribute("role", "status");
-  statusMessage.setAttribute("aria-live", "polite");
-  nav.append(continueLink, statusMessage);
-  footer.append(nav);
-
-  continueLink.addEventListener("click", event => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (navigating) return;
-    void navigate();
-  });
+  // Sequential continuation buttons are intentionally disabled on all public pages.
+  // Legal documents remain accessible through their regular footer links.
+  return;
 }
 
 if (root.dataset.journeyRestoring === "true" || root.dataset.journeyArrival === "true") scheduleRevealCleanup();
