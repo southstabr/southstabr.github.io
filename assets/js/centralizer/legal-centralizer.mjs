@@ -5,7 +5,7 @@
 import { createRegistry } from "./registry.mjs?v=20261228-centralizer-v16";
 import { selectExtensions } from "./evaluator.mjs?v=20261228-centralizer-v16";
 import { createPresentationObserver } from "./observer.mjs?v=20261228-centralizer-v16";
-import { createLegalExtensionDefinitions } from "./legal-catalogue.mjs?v=20261228-legal-catalogue-r2";
+import { createLegalExtensionDefinitions } from "./legal-catalogue.mjs?v=20261229-heading-r1";
 
 const root=document.documentElement;
 const body=document.body;
