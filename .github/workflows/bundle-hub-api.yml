@@ -139,6 +139,8 @@ jobs:
           const db=health.databases||{};
           const activeShards=health.routing?.activeShards;
           if (health.ok !== true ||
+              health.stripeCheckoutConfigured !== true ||
+              health.stripeWebhookConfigured !== true ||
               db.accountsA?.state !== "connected" ||
               db.accountsB?.state !== "connected" ||
               db.directory?.state !== "connected" ||
@@ -165,6 +167,7 @@ jobs:
             }));
           }
           console.log("Core routing verified: ACCOUNTS A, B, C and DIRECTORY are connected; active shards: " + activeShards + ".");
+          console.log("Stripe checkout URL, Payment Link ID and signed-webhook secret are configured.");
           console.log("Data boundaries verified: Neon stores identity and membership; Finance uses Cloudflare D1; Personal Dictionary remains browser-local.");
           const financeBase = "https://finance-api.southstabr-api.workers.dev";
           const financeHealthResponse = await fetch(financeBase + "/health", { cache:"no-store" });
