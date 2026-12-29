@@ -50,7 +50,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261229-r3"/);
-    assert.match(html, /legal-first-paint\.js\?v=southstabr-cookie-preferences-v10/);
+    assert.match(html, /legal-first-paint\.js\?v=southstabr-cookie-preferences-v11/);
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
 });
