@@ -61,7 +61,7 @@ function profile(accessStatus = "active", userId = "browser-smoke-user") {
   };
 }
 
-async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
+async function openPage({ authenticated = false, identityStatus = null, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
   let sessionUserId = authenticated ? "browser-smoke-user" : null;
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor, ignoreHTTPSErrors:true });
@@ -1788,6 +1788,93 @@ try {
     assert.equal(await register.locator(".registration-grid").evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(" ").length),1,"Registration uses the handheld composition in desktop browser mode");
     assert.equal(await register.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Desktop-requested registration has no horizontal overflow");
     await register.close();
+  }
+
+
+  // The homepage remains public and adapts its account actions only after Core verifies identity.
+  {
+    const authenticatedHome = await openPage({ authenticated:true });
+    await authenticatedHome.goto(origin + "/");
+    await waitForLanguage(authenticatedHome);
+    await authenticatedHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "authenticated");
+    assert.equal(new URL(authenticatedHome.url()).pathname,"/","An authenticated visitor can still read the public homepage");
+    assert.equal(await authenticatedHome.locator('[data-home-auth-action="dashboard"]').isVisible(),true);
+    assert.equal(await authenticatedHome.locator('[data-home-auth-action="register"],[data-home-auth-action="signin"]').filter({visible:true}).count(),0);
+    await authenticatedHome.close();
+
+    const guestHome = await openPage();
+    await guestHome.goto(origin + "/");
+    await waitForLanguage(guestHome);
+    await guestHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
+    assert.equal(await guestHome.locator('[data-home-auth-action="register"]').isVisible(),true);
+    assert.equal(await guestHome.locator('[data-home-auth-action="signin"]').isVisible(),true);
+    await guestHome.close();
+
+    const unavailableHome = await openPage({ identityStatus:503 });
+    await unavailableHome.goto(origin + "/");
+    await waitForLanguage(unavailableHome);
+    await unavailableHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unavailable");
+    assert.equal(new URL(unavailableHome.url()).pathname,"/","An identity outage does not redirect the public homepage");
+    assert.equal(await unavailableHome.locator('[data-home-auth-action="register"],[data-home-auth-action="signin"],[data-home-auth-action="dashboard"]').filter({visible:true}).count(),0);
+    await unavailableHome.close();
+  }
+
+  // Legal documents stay public for authenticated users and direct links preserve section fragments.
+  {
+    const legal = await openPage({ authenticated:true });
+    await legal.goto(origin + "/terms/#accounts");
+    assert.equal(new URL(legal.url()).pathname,"/terms/");
+    assert.equal(new URL(legal.url()).hash,"#accounts");
+    assert.equal(await legal.locator("#accounts").isVisible(),true);
+    await legal.reload();
+    assert.equal(new URL(legal.url()).hash,"#accounts");
+    await legal.locator("[data-journey-continue]").click();
+    await legal.waitForURL("**/privacy/");
+    assert.equal(new URL(legal.url()).pathname,"/privacy/","Authenticated readers remain on the public Privacy Notice");
+    await legal.goto(origin + "/privacy/#privacy-rights");
+    assert.equal(await legal.locator("#privacy-rights").isVisible(),true);
+    await legal.locator("[data-journey-continue]").click();
+    await legal.waitForURL("**/dashboard/");
+    assert.equal(new URL(legal.url()).pathname,"/dashboard/","The final legal action sends a verified session directly to the dashboard");
+    await legal.close();
+  }
+
+  // Visitors and expired sessions go to registration; an identity outage never guesses.
+  {
+    const visitor = await openPage();
+    await visitor.goto(origin + "/privacy/");
+    await visitor.locator("[data-journey-continue]").click();
+    await visitor.waitForURL("**/register/");
+    assert.equal(new URL(visitor.url()).pathname,"/register/");
+    await visitor.close();
+
+    const expired = await openPage();
+    await expired.goto(origin + "/privacy/");
+    await expired.locator("[data-journey-continue]").click();
+    await expired.waitForURL("**/register/");
+    await expired.close();
+
+    const unavailable = await openPage({ identityStatus:503 });
+    await unavailable.goto(origin + "/privacy/");
+    await unavailable.locator("[data-journey-continue]").click();
+    await unavailable.waitForFunction(() => document.querySelector(".journey-status")?.textContent.includes("couldn't verify"));
+    assert.equal(new URL(unavailable.url()).pathname,"/privacy/","An unknown session never gets sent to registration or dashboard");
+    await unavailable.close();
+  }
+
+  // The page-sequence control is keyboard reachable and supports normal browser history.
+  {
+    const keyboard = await openPage();
+    await keyboard.goto(origin + "/terms/");
+    const continueControl = keyboard.locator("[data-journey-continue]");
+    await continueControl.focus();
+    assert.equal(await continueControl.evaluate(element=>document.activeElement===element),true);
+    await continueControl.press("Enter");
+    await keyboard.waitForURL("**/privacy/");
+    await keyboard.goBack();
+    await keyboard.waitForURL("**/terms/");
+    assert.equal(await keyboard.locator(".journey-next-link").isVisible(),true);
+    await keyboard.close();
   }
 
   console.log("Southstabr browser smoke tests passed: route guard, legal language controls and translation, contextual plan details, mobile/tablet profiles, sign-out, and responsive layouts.");
