@@ -42,6 +42,8 @@ test("preserves account payment callbacks", () => {
 test("recognises only a real profile response as an authenticated session", () => {
   assert.equal(hasAuthenticatedProfile({ user: { id: "u1", username: "person" } }), true);
   assert.equal(hasAuthenticatedProfile({ user: { username: "person" } }), true);
+  assert.equal(hasAuthenticatedProfile({ user: { id: "" } }), false);
+  assert.equal(hasAuthenticatedProfile({ user: { username: "   " } }), false);
   assert.equal(hasAuthenticatedProfile({ user: null }), false);
   assert.equal(hasAuthenticatedProfile({}), false);
 });
