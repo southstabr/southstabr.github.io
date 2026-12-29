@@ -92,6 +92,22 @@ try {
     const englishIntro = await intro.textContent();
     assert.match(englishIntro, /first revision/i, "The English introduction includes the revision");
     assert.match(englishIntro, /28 December 2026/, "The English introduction includes its last-update date");
+    const desktopTitleRhythm=await page.evaluate(()=>{
+      const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
+      const title=document.querySelector(".legal-intro h1").getBoundingClientRect();
+      const lede=document.querySelector(".legal-intro .lede").getBoundingClientRect();
+      const sections=[...document.querySelectorAll(".legal-content>section")];
+      return {
+        headerToTitle:title.top-masthead.bottom,
+        introToFirstChapter:sections[0].querySelector("h2").getBoundingClientRect().top-lede.bottom,
+        nextChapter:sections[1].querySelector("h2").getBoundingClientRect().top-sections[0].getBoundingClientRect().bottom,
+        titleBottomMargin:getComputedStyle(sections[0].querySelector("h2")).marginBottom
+      };
+    });
+    assert.ok(desktopTitleRhythm.headerToTitle<=32,documentSpec.path+" main title is close to the header");
+    assert.ok(desktopTitleRhythm.introToFirstChapter<=40,documentSpec.path+" first chapter does not have an oversized top gap");
+    assert.ok(desktopTitleRhythm.nextChapter<=32,documentSpec.path+" later chapter titles use compact spacing");
+    assert.equal(desktopTitleRhythm.titleBottomMargin,"15px",documentSpec.path+" keeps the original space below titles");
     const noteLayout=await page.locator(".legal-note").evaluateAll(nodes=>{
       const result=[];
       for(const node of nodes){
@@ -194,17 +210,37 @@ try {
       const previousRevision=Number(await page.locator("body").getAttribute("data-legal-centralizer-revision")||0);
       await page.setViewportSize({width,height});
       await page.waitForFunction(previous=>Number(document.body.dataset.legalCentralizerRevision||0)>previous,previousRevision);
-      const metrics=await page.evaluate(()=>({
-        viewport:document.documentElement.clientWidth,
-        document:document.documentElement.scrollWidth,
-        extensions:(document.body.dataset.legalExtensions||"").split(" ").filter(Boolean),
-        heading:document.querySelector("h1").getBoundingClientRect().width,
-        headerActions:document.querySelector(".legal-header-actions").getBoundingClientRect().width
-      }));
+      const metrics=await page.evaluate(()=>{
+        const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
+        const mainTitle=document.querySelector(".legal-intro h1").getBoundingClientRect();
+        const lede=document.querySelector(".legal-intro .lede").getBoundingClientRect();
+        const sections=[...document.querySelectorAll(".legal-content>section")];
+        return {
+          viewport:document.documentElement.clientWidth,
+          document:document.documentElement.scrollWidth,
+          extensions:(document.body.dataset.legalExtensions||"").split(" ").filter(Boolean),
+          heading:mainTitle.width,
+          headerActions:document.querySelector(".legal-header-actions").getBoundingClientRect().width,
+          headerToTitle:mainTitle.top-masthead.bottom,
+          introToFirstChapter:sections[0].querySelector("h2").getBoundingClientRect().top-lede.bottom,
+          nextChapter:sections[1].querySelector("h2").getBoundingClientRect().top-sections[0].getBoundingClientRect().bottom,
+          titleBottomMargin:getComputedStyle(sections[0].querySelector("h2")).marginBottom
+        };
+      });
       assert.equal(metrics.document<=metrics.viewport+1,true,documentSpec.path+" overflows at "+width+"px");
       assert.ok(metrics.heading<=metrics.viewport,true,documentSpec.path+" heading exceeds the viewport at "+width+"px");
       assert.ok(metrics.headerActions>0,documentSpec.path+" header actions disappear at "+width+"px");
-      if(width<=430)assert.deepEqual(metrics.extensions,[],documentSpec.path+" should use Essential-only presentation at "+width+"px");
+      if(width<=430){
+        assert.ok(metrics.headerToTitle<=22,documentSpec.path+" main title sits close to the header at "+width+"px");
+        assert.ok(metrics.introToFirstChapter<=34,documentSpec.path+" first chapter has compact spacing at "+width+"px");
+        assert.ok(metrics.nextChapter<=24,documentSpec.path+" chapter titles have compact spacing at "+width+"px");
+        assert.deepEqual(metrics.extensions,[],documentSpec.path+" should use Essential-only presentation at "+width+"px");
+      }else{
+        assert.ok(metrics.headerToTitle<=32,documentSpec.path+" main title stays close to the header at "+width+"px");
+        assert.ok(metrics.introToFirstChapter<=40,documentSpec.path+" first chapter has compact spacing at "+width+"px");
+        assert.ok(metrics.nextChapter<=32,documentSpec.path+" chapter titles use compact spacing at "+width+"px");
+      }
+      assert.equal(metrics.titleBottomMargin,"15px",documentSpec.path+" preserves the space below titles");
       if(width===768||width===1024)assert.equal(metrics.extensions.includes("A2"),true,documentSpec.path+" should select the medium extension at "+width+"px");
       if(width===1440)assert.equal(metrics.extensions.includes("A1"),true,documentSpec.path+" should select the wide extension at "+width+"px");
     }
