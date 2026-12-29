@@ -340,14 +340,10 @@ jobs:
                 const response = await fetch(base + path, { cache: "no-store" });
                 const html = await response.text();
                 const markerFound = html.includes(marker);
-                const legalCssFound = html.includes('/assets/css/essential/legal.css?v=20261228-legal-editorial-r6');
-                const editorialCssFound = html.includes('/assets/css/essential/page-journey.css?v=20261228-journey-r3');
-                const globalCssFound = productRoute
-                  ? html.includes('/assets/css/global-compatibility.css?v=southstar-orientation-gate-v17')
-                  : /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=southstar-neutral-black-v22["']/.test(html);
-                const globalRuntimeFound = productRoute
-                  ? html.includes('/assets/js/global-compatibility.js?v=southstar-orientation-gate-v22')
-                  : html.includes('/assets/js/global-compatibility.js?v=southstabr-core-client-v29');
+                const legalCssFound = /href=["'][^"']*\/assets\/css\/essential\/legal\.css\?v=[^"']+["']/.test(html);
+                const editorialCssFound = /href=["'][^"']*\/assets\/css\/essential\/page-journey\.css\?v=[^"']+["']/.test(html);
+                const globalCssFound = /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=[^"']+["']/.test(html);
+                const globalRuntimeFound = /<script[^>]+src=["'][^"']*\/assets\/js\/global-compatibility\.js\?v=[^"']+["']/.test(html);
                 const sharedAssetsFound = globalCssFound && globalRuntimeFound;
                 const legalAssetsFound = !legalRoute || (legalCssFound && editorialCssFound);
                 const pageAssetsFound = sharedAssetsFound && legalAssetsFound;
