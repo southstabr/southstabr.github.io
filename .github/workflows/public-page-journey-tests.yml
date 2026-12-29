@@ -5,10 +5,18 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "account/index.html"
+      - "dashboard/index.html"
       - "privacy/index.html"
+      - "register/index.html"
+      - "renewal/index.html"
       - "terms/index.html"
       - "assets/js/shared/public-page-journey.mjs"
+      - "assets/js/shared/tv-access-guard.js"
+      - "assets/css/tv-experience.css"
+      - "assets/brand/southstabr-tv-qr.svg"
       - "tests/public-page-journey.test.mjs"
+      - "tests/tv-access.test.mjs"
       - ".github/workflows/public-page-journey-tests.yml"
 
 permissions:
@@ -27,4 +35,4 @@ jobs:
         with:
           node-version: 22
       - name: Run public page journey regression tests
-        run: node --test tests/public-page-journey.test.mjs
+        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs
