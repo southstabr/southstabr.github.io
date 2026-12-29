@@ -4,8 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="/assets/js/shared/tv-access-guard.js?v=tv-access-20261229-r1"></script>
-  <link rel="stylesheet" href="/assets/css/tv-experience.css?v=tv-experience-20261229-r2">
-  <script src="/assets/js/shared/tv-experience.js?v=tv-experience-20261229-r2" defer></script>
+<script>
+(function () {
+  if (window.__SOUTHSTABR_TV_MODE__) return;
+  var resources = [
+    { rel: "preconnect", href: "https://fonts.googleapis.com" },
+    { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+    { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" }
+  ];
+  resources.forEach(function (resource) {
+    var link = document.createElement("link");
+    link.rel = resource.rel;
+    link.href = resource.href;
+    if (resource.crossOrigin) link.crossOrigin = resource.crossOrigin;
+    document.head.appendChild(link);
+  });
+})();
+</script>
+  <link rel="stylesheet" href="/assets/css/tv-experience.css?v=tv-experience-20261229-r3">
+  <script src="/assets/js/shared/tv-experience.js?v=tv-experience-20261229-r3" defer></script>
   <script>
 (() => {
   // Capture a gesture that began before the journey module finished loading.
@@ -247,9 +264,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
   <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
   <link rel="manifest" href="/site.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
   <link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <script>
