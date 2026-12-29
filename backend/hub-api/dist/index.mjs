@@ -6788,8 +6788,9 @@ async function login(req, origin) {
   );
 }
 async function me(req, origin) {
+  const token = sessionToken(req);
   const user = await identity(req);
-  if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
+  if (!user) return token ? json({ error: "session_expired", message: "Your session is invalid, revoked or has expired." }, 401, origin) : json({ error: "unauthorized", message: "Sign in to Southstabr Core to continue." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   const profile = await pool.query(
     `WITH owner AS (
