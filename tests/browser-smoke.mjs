@@ -959,8 +959,8 @@ try {
     await page.context().addCookies([{
       name:"__Host-southstar.preferences.v2",
       value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"dark"})),
-      url:origin,
-      path:"/",
+      url:origin + "/",
+
       expires:1893456000,
       httpOnly:false,
       secure:true,
@@ -1179,8 +1179,8 @@ try {
     await page.context().addCookies([{
       name:"__Host-southstar.preferences.v2",
       value:encodeURIComponent(JSON.stringify({v:2,language:"es-AR",theme:"dark"})),
-      url:origin,
-      path:"/",
+      url:origin + "/",
+
       expires:1893456000,
       httpOnly:false,
       secure:true,
@@ -1267,8 +1267,8 @@ try {
     await page.context().addCookies([{
       name:"__Host-southstar.preferences.v2",
       value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"dark"})),
-      url:origin,
-      path:"/",
+      url:origin + "/",
+
       expires:1893456000,
       httpOnly:false,
       secure:true,
@@ -1432,8 +1432,8 @@ try {
     await page.context().addCookies([{
       name:"__Host-southstar.preferences.v2",
       value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"light"})),
-      url:origin,
-      path:"/",
+      url:origin + "/",
+
       expires:1893456000,
       httpOnly:false,
       secure:true,
