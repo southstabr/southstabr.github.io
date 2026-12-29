@@ -317,7 +317,7 @@ test("the public page journey is a silent upward gesture ending at registration"
   for (const label of ["Continue to Terms", "Continue to Privacy", "Continue to your account", "journey-status", "journey-actions", "journey-next-link"]) {
     assert.equal(journey.includes(label), false, "No textual continuation control remains: " + label);
   }
-  assert.ok(journey.includes('arrow.setAttribute("aria-hidden", "true")'), "The arrow is decorative and contains no instructional text");
+  assert.ok(journey.includes('class="journey-indicator__arrow" aria-hidden="true"'), "The arrow is decorative and contains no instructional text");
   assert.ok(styles.includes("@keyframes page-journey-enter"), "Incoming pages rise from below");
   assert.ok(styles.includes("translate3d(0,-105vh,0)"), "Outgoing pages move up and out of view");
 });
