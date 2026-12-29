@@ -1,4 +1,4 @@
-import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-language-shift-v21-core";
+import { initialiseLanguage } from "./shared/language-runtime.js?v=southstabr-cookie-preferences-v1";
 import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v2";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
 import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "./shared/language-catalog.pt-BR.js?v=southstar-language-ptbr-v7";
