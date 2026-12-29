@@ -170,11 +170,15 @@ async function openPage({ authenticated = false, identityStatus = null, identity
     let status = 200;
     let body = {};
     if (url.pathname === "/auth/me") {
-      status = session ? 200 : 401;
-      if(session){
+      status = identityStatus ?? (session ? 200 : 401);
+      if(status === 200 && session){
         body=profile(accessStatus,sessionUserId);
-      }else{
+      }else if(status === 401){
         body={error:identityError,message:identityError === "session_expired" ? "Your session has expired." : "Sign in to continue."};
+      }else if(status !== 200){
+        body={error:"core_unavailable",message:"Identity service unavailable."};
+      }else{
+        body={user:null};
       }
     } else if (url.pathname === "/auth/login" && request.method() === "POST") {
       const credentials = request.postDataJSON();
