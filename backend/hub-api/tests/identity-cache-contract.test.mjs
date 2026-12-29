@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 
-const sharedClient=await readFile(new URL("../../../assets/js/shared/hub-api.js",import.meta.url),"utf8");
+const sharedClient=await readFile(new URL("../../../assets/js/shared/core-api.js",import.meta.url),"utf8");
+const compatibilityClient=await readFile(new URL("../../../assets/js/shared/hub-api.js",import.meta.url),"utf8");
 const api=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
 
-test("HUB identity bootstrap coalesces duplicate reads for a short bounded window",()=>{
+test("Core identity bootstrap coalesces duplicate reads for a short bounded window",()=>{
   assert.match(sharedClient,/ME_SNAPSHOT_TTL_MS = 5000/);
   assert.match(sharedClient,/if\(snapshotRequest&&meSnapshotPromise\)/);
   assert.match(sharedClient,/meSnapshotAt=Date\.now\(\)/);
@@ -26,4 +27,10 @@ test("session routing and identity reject accounts that DIRECTORY no longer mark
   assert.match(api,/SELECT account_status FROM public\.account_directory WHERE user_id=\$1 LIMIT 1/);
   assert.match(api,/legacyAccount\.rows\[0\]\.account_status!=="active"/);
   assert.match(api,/u\.status='active'/);
+});
+
+test("the legacy browser module remains a compatibility re-export of Core",()=>{
+  assert.match(compatibilityClient,/CORE_API_BASE as HUB_API_BASE/);
+  assert.match(compatibilityClient,/coreRequest as hubRequest/);
+  assert.match(compatibilityClient,/\.\/core-api\.js/);
 });
