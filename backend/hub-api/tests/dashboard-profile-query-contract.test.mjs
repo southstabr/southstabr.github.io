@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 
 const api=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
 const start=api.indexOf("async function me(req, origin) {");
-const end=api.indexOf("\nconst SUPPORTED_INTERFACE_LANGUAGES",start);
+const end=api.indexOf("\nasync function trackAccess(req, origin) {",start);
 const me=api.slice(start,end);
 
 test("dashboard profile aggregates subscription, access, systems, pending checkout and activity in one Neon round-trip",()=>{
