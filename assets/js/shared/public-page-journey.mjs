@@ -13,6 +13,13 @@ const MAX_NORMALISED_VELOCITY = 1.5;
 const INTENT_SAMPLE_WINDOW_MS = 420;
 const MAX_MOVEMENT_GAP_MS = 900;
 const MAX_COUNTED_INTERVAL_MS = 150;
+const RAPID_ATTEMPT_WINDOW_MS = 2800;
+const RAPID_ATTEMPT_THRESHOLD = 3;
+const RAPID_ATTEMPT_MIN_PROGRESS = 0.32;
+const RAPID_ATTEMPT_MIN_VELOCITY = 0.55;
+const INERTIA_INTENT_WINDOW_MS = 1700;
+const INERTIA_MIN_DISTANCE_RATIO = 0.42;
+const INERTIA_MIN_VELOCITY = 0.85;
 const EXIT_DURATION_MS = 480;
 const NAVIGATION_WATCHDOG_MS = 6500;
 const PREFLIGHT_TIMEOUT_MS = 6500;
@@ -46,6 +53,9 @@ if (nextPath) {
   let watchdogTimer = 0;
   let arrivalTimer = 0;
   let preflightController = null;
+  let rapidAttempts = [];
+  let inertiaCandidate = null;
+  let lastScrollTop = Math.max(0, window.scrollY || 0);
 
   root.dataset.pageJourneyReady = "true";
 
@@ -253,7 +263,10 @@ if (nextPath) {
       peakVelocity: 0,
       recentDistance: 0,
       recentSamples: [],
-      durationMs: MAX_GESTURE_DURATION_MS
+      durationMs: MAX_GESTURE_DURATION_MS,
+      downwardDistance: 0,
+      downwardPeakVelocity: 0,
+      lastProgress: 0
     };
   }, { capture: true, passive: true });
 
@@ -283,6 +296,12 @@ if (nextPath) {
     const viewportHeight = Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
     const meaningfulUpwardMove = deltaY <= -MIN_MEANINGFUL_UPWARD_DELTA;
     const validInterval = interval > 0 && interval <= MAX_MOVEMENT_GAP_MS;
+
+    // Preserve fast downward-scroll intent while native momentum continues.
+    if (deltaY <= -MIN_MEANINGFUL_UPWARD_DELTA && validInterval) {
+      gesture.downwardDistance += -deltaY;
+      gesture.downwardPeakVelocity = Math.max(gesture.downwardPeakVelocity, (-deltaY / interval) * 1000 / viewportHeight);
+    }
 
     // Keep a short velocity history even before the document boundary. This
     // lets a fast, full-page scroll influence the gesture as soon as the
@@ -362,18 +381,66 @@ if (nextPath) {
     const progress = gesture.upwardDistance > 0
       ? Math.max(0.008, Math.min(1, Math.max(timeProgress, distanceProgress)))
       : 0;
+    gesture.lastProgress = progress;
     renderProgress(progress);
 
     // Navigation starts on the same movement event that fills the ring.
     if (progress >= 1) navigateForward();
   }, { capture: true, passive: false });
-  function finishGesture() {
+  function finishGesture({ countRapidAttempt = false } = {}) {
     if (!gesture) return;
+    const completedGesture = gesture;
+    const viewportHeight = Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
+    const now = performance.now();
+
+    if (countRapidAttempt && completedGesture.active &&
+        completedGesture.lastProgress >= RAPID_ATTEMPT_MIN_PROGRESS &&
+        completedGesture.lastProgress < 1 && completedGesture.downwardDistance === 0 &&
+        completedGesture.peakVelocity >= RAPID_ATTEMPT_MIN_VELOCITY) {
+      rapidAttempts = rapidAttempts.filter(at => now - at <= RAPID_ATTEMPT_WINDOW_MS);
+      rapidAttempts.push(now);
+      if (rapidAttempts.length >= RAPID_ATTEMPT_THRESHOLD) {
+        rapidAttempts = [];
+        gesture = null;
+        renderProgress(1);
+        createArrow();
+        arrow.classList.add("is-complete");
+        window.setTimeout(() => navigateForward(), 50);
+        return;
+      }
+    }
+
+    if (!completedGesture.active &&
+        completedGesture.downwardDistance >= viewportHeight * INERTIA_MIN_DISTANCE_RATIO &&
+        completedGesture.downwardPeakVelocity >= INERTIA_MIN_VELOCITY) {
+      inertiaCandidate = { expiresAt: now + INERTIA_INTENT_WINDOW_MS };
+      if (isAtDocumentEnd()) {
+        inertiaCandidate = null;
+        renderProgress(1);
+        navigateForward();
+        return;
+      }
+    }
     cancelGesture();
   }
 
-  document.addEventListener("touchend", finishGesture, { capture: true, passive: true });
-  document.addEventListener("touchcancel", finishGesture, { capture: true, passive: true });
+  document.addEventListener("touchend", () => finishGesture({ countRapidAttempt: true }), { capture: true, passive: true });
+  document.addEventListener("touchcancel", () => finishGesture(), { capture: true, passive: true });
+
+  document.addEventListener("scroll", () => {
+    const currentScrollTop = Math.max(0, window.scrollY || 0);
+    const movedDownward = currentScrollTop > lastScrollTop + 1;
+    lastScrollTop = currentScrollTop;
+    if (!inertiaCandidate) return;
+    if (performance.now() > inertiaCandidate.expiresAt) {
+      inertiaCandidate = null;
+      return;
+    }
+    if (!movedDownward || !isAtDocumentEnd()) return;
+    inertiaCandidate = null;
+    renderProgress(1);
+    navigateForward();
+  }, { capture: true, passive: true });
 
   window.addEventListener("pagehide", () => {
     pagehideObserved = true;
