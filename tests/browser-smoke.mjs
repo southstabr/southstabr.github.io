@@ -1834,7 +1834,8 @@ try {
     await expiredHome.goto(origin + "/");
     await waitForLanguage(expiredHome);
     await expiredHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "expired");
-    assert.equal(await expiredHome.locator('[data-home-auth-action="register"]').isVisible(),true);
+    assert.equal(await expiredHome.locator('[data-home-auth-action="register"]').isVisible(),false);
+    assert.equal(await expiredHome.locator('[data-home-auth-action="signin"]').isVisible(),true);
     await expiredHome.close();
 
     const unavailableHome = await openPage({ identityStatus:503 });
@@ -1866,7 +1867,7 @@ try {
     await legal.close();
   }
 
-  // Visitors and expired sessions go to registration; an identity outage never guesses.
+  // Visitors go to registration, expired sessions return to sign-in, and an identity outage never guesses.
   {
     const visitor = await openPage();
     await visitor.goto(origin + "/privacy/");
@@ -1878,7 +1879,8 @@ try {
     const expired = await openPage({ identityError:"session_expired" });
     await expired.goto(origin + "/privacy/");
     await expired.locator("[data-journey-continue]").click();
-    await expired.waitForURL("**/register/");
+    await expired.waitForURL("**/account/");
+    assert.equal(new URL(expired.url()).pathname,"/account/","An expired session returns to the sign-in route, not account creation");
     await expired.close();
 
     const unavailable = await openPage({ identityStatus:503 });
