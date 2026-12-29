@@ -30,6 +30,11 @@
   background-color:#000000!important;
 }
 
+
+:root[data-theme="dark"] body.legal-page{
+  background:#000000!important;
+}
+
 .legal-page *{box-sizing:border-box}
 .legal-page .sitebar{
   position:relative;
