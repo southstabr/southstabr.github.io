@@ -37,6 +37,7 @@ on:
       - 'assets/js/shared/language-catalogs.js'
       - '.github/workflows/bundle-hub-api.yml'
       - 'scripts/check-language-ecosystem.mjs'
+      - 'scripts/check-public-language.mjs'
       - 'assets/js/shared/**'
       - 'tests/**'
       - 'index.html'
@@ -563,7 +564,7 @@ jobs:
 
 
   product-language-coverage:
-    name: Audit Finance and Personal Dictionary translation coverage
+    name: Audit product and public-site translation coverage
     runs-on: ubuntu-latest
     steps:
       - name: Check out SOUTHSTAR shared runtime and catalogues
@@ -585,4 +586,4 @@ jobs:
         with:
           node-version: 24
       - name: Audit translated interface strings
-        run: node scripts/check-language-ecosystem.mjs
+        run: node scripts/check-language-ecosystem.mjs && node scripts/check-public-language.mjs
