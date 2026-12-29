@@ -1444,7 +1444,7 @@ try {
     assert.equal(restored.leaving,undefined,"A failed redirect clears the outgoing state");
     assert.equal(restored.busy,false,"A failed redirect clears aria-busy");
     assert.equal(restored.opacity,"1","A failed redirect restores visible page content");
-    assert.match(restored.message,/Try again/,"A failed redirect gives the user a retry cue");
+    assert.match(restored.message,/try again/i,"A failed redirect gives the user a retry cue");
     await page.close();
   }
 
