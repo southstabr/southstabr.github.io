@@ -299,10 +299,15 @@ test("the public page journey is a silent upward gesture ending at registration"
   assert.ok(journey.includes('["/", "/privacy/"]'), "The homepage continues to Privacy first");
   assert.ok(journey.includes('["/privacy", "/terms/"]'), "Privacy continues to Terms");
   assert.ok(journey.includes('["/terms", "/register/"]'), "Terms continues to registration");
-  assert.ok(journey.includes("MIN_GESTURE_DURATION_MS = 500"), "Fast intentional gestures can complete in as little as half a second");
+  assert.ok(journey.includes("MIN_GESTURE_DURATION_MS = 200"), "Fast intentional gestures can complete in as little as 200 milliseconds");
   assert.ok(journey.includes("MAX_GESTURE_DURATION_MS = 2000"), "Slow intentional gestures retain a two-second baseline");
   assert.ok(journey.includes("gesture.durationMs"), "The required duration adapts continuously to finger velocity");
   assert.ok(journey.includes("gesture.smoothedVelocity"), "Velocity is smoothed to prevent abrupt progress changes");
+  assert.ok(journey.includes("window.visualViewport?.height"), "Gesture sensitivity is normalised to the visible screen height");
+  assert.ok(journey.includes("gesture.recentDistance / viewportHeight"), "Finger travel is evaluated as a proportion of the screen");
+  assert.ok(journey.includes("const acceleration = instantaneousVelocity - previousVelocity"), "Acceleration during the same swipe updates intent");
+  assert.ok(journey.includes("const durationBlend = targetDuration < gesture.durationMs ? 0.72 : 0.28"), "Increasing speed shortens the duration promptly while deceleration stays smooth");
+  assert.ok(journey.includes("INTENT_SAMPLE_WINDOW_MS = 420"), "Recent movement before reaching the page end contributes to intent");
   assert.ok(journey.includes("MIN_MEANINGFUL_UPWARD_DELTA = 1.25"), "Small finger tremors do not count as intentional movement");
   assert.ok(journey.includes("if (!isAtDocumentEnd() || deltaY > -MIN_MEANINGFUL_UPWARD_DELTA) return;"), "A fast scroll can reach the document end before the upward journey activates");
   assert.ok(journey.includes("if (progress >= 1) navigateForward();"), "Navigation starts on the same movement event that fills the ring, without another pull");

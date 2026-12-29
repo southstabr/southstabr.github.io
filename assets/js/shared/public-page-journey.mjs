@@ -5,11 +5,12 @@ const PAGE_SEQUENCE = new Map([
 ]);
 
 const STORAGE_KEY = "southstabr.public-page-journey.v2";
-const MIN_GESTURE_DURATION_MS = 500;
+const MIN_GESTURE_DURATION_MS = 200;
 const MAX_GESTURE_DURATION_MS = 2000;
 const MIN_MEANINGFUL_UPWARD_DELTA = 1.25;
-const MIN_GESTURE_VELOCITY = 0.05;
-const MAX_GESTURE_VELOCITY = 0.9;
+const MIN_NORMALISED_VELOCITY = 0.12;
+const MAX_NORMALISED_VELOCITY = 1.5;
+const INTENT_SAMPLE_WINDOW_MS = 420;
 const MAX_MOVEMENT_GAP_MS = 150;
 const MAX_COUNTED_INTERVAL_MS = MAX_MOVEMENT_GAP_MS;
 const EXIT_DURATION_MS = 480;
@@ -249,6 +250,9 @@ if (nextPath) {
       activeMovementMs: 0,
       upwardDistance: 0,
       smoothedVelocity: 0,
+      peakVelocity: 0,
+      recentDistance: 0,
+      recentSamples: [],
       durationMs: MAX_GESTURE_DURATION_MS
     };
   }, { capture: true, passive: true });
@@ -276,43 +280,62 @@ if (nextPath) {
     gesture.lastY = touch.clientY;
     gesture.lastMovementAt = now;
 
-    // Track the whole touch sequence, including a fast scroll that reaches
-    // the document end. The journey only activates when the user keeps
-    // moving upward after reaching that boundary.
+    const viewportHeight = Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
+    const meaningfulUpwardMove = deltaY <= -MIN_MEANINGFUL_UPWARD_DELTA;
+    const validInterval = interval > 0 && interval <= MAX_MOVEMENT_GAP_MS;
+
+    // Keep a short velocity history even before the document boundary. This
+    // lets a fast, full-page scroll influence the gesture as soon as the
+    // finger continues upward at the bottom, rather than starting "blind".
+    if (meaningfulUpwardMove && validInterval) {
+      const instantaneousVelocity = (-deltaY / interval) * 1000 / viewportHeight;
+      const previousVelocity = gesture.smoothedVelocity;
+      const acceleration = instantaneousVelocity - previousVelocity;
+      const blend = previousVelocity === 0 ? 1 : acceleration > 0 ? 0.78 : 0.24;
+      gesture.smoothedVelocity += (instantaneousVelocity - previousVelocity) * blend;
+      gesture.peakVelocity = Math.max(gesture.peakVelocity, instantaneousVelocity);
+      gesture.recentSamples.push({ at: now, distance: -deltaY, velocity: instantaneousVelocity });
+      gesture.recentDistance += -deltaY;
+    }
+
+    gesture.recentSamples = gesture.recentSamples.filter(sample => now - sample.at <= INTENT_SAMPLE_WINDOW_MS);
+    gesture.recentDistance = gesture.recentSamples.reduce((sum, sample) => sum + sample.distance, 0);
+
+    // The gesture only activates when upward movement continues at the
+    // document boundary. Earlier scrolling is intent evidence, not progress.
     if (!gesture.active) {
-      if (!isAtDocumentEnd() || deltaY > -MIN_MEANINGFUL_UPWARD_DELTA) return;
+      if (!isAtDocumentEnd() || !meaningfulUpwardMove) return;
       gesture.active = true;
     }
 
     if (event.cancelable) event.preventDefault();
 
-    // Ignore tiny finger tremors and stale intervals. Only deliberate,
-    // continuous upward movement contributes to progress.
-    if (
-      deltaY <= -MIN_MEANINGFUL_UPWARD_DELTA &&
-      interval > 0 &&
-      interval <= MAX_MOVEMENT_GAP_MS
-    ) {
-      const velocity = Math.abs(deltaY) / Math.max(8, interval);
-      const blend = gesture.smoothedVelocity === 0 ? 1 : 0.32;
-      gesture.smoothedVelocity += (velocity - gesture.smoothedVelocity) * blend;
+    if (meaningfulUpwardMove && validInterval) {
+      const normalisedVelocity = Math.max(gesture.smoothedVelocity, gesture.peakVelocity * 0.72);
+      const velocityScore = Math.max(0, Math.min(
+        1,
+        (normalisedVelocity - MIN_NORMALISED_VELOCITY) /
+          (MAX_NORMALISED_VELOCITY - MIN_NORMALISED_VELOCITY)
+      ));
 
-      const velocityRange = Math.max(
-        0,
-        Math.min(
-          1,
-          (gesture.smoothedVelocity - MIN_GESTURE_VELOCITY) /
-            (MAX_GESTURE_VELOCITY - MIN_GESTURE_VELOCITY)
-        )
+      // Finger travel is measured against the visible screen, not raw pixels.
+      // A larger sweep therefore carries more intent on a smaller display.
+      const screenTravel = Math.max(0, Math.min(1, gesture.recentDistance / viewportHeight));
+      const travelScore = Math.max(0, Math.min(1, screenTravel / 0.72));
+      const accelerationScore = Math.max(0, Math.min(1, acceleration / 1.2));
+      const intentScore = Math.max(
+        velocityScore,
+        velocityScore * 0.72 + travelScore * 0.2 + accelerationScore * 0.08
       );
 
-      // Slow, careful movement keeps the full two-second rhythm. A sustained
-      // fast swipe progressively shortens the required active movement time,
-      // down to half a second. The value is smoothed to avoid sudden jumps.
       const targetDuration =
         MAX_GESTURE_DURATION_MS -
-        velocityRange * (MAX_GESTURE_DURATION_MS - MIN_GESTURE_DURATION_MS);
-      gesture.durationMs += (targetDuration - gesture.durationMs) * 0.45;
+        intentScore * (MAX_GESTURE_DURATION_MS - MIN_GESTURE_DURATION_MS);
+
+      // Speeding up is reflected immediately; slowing down is softened so
+      // one uneven touch sample cannot make the ring suddenly crawl.
+      const durationBlend = targetDuration < gesture.durationMs ? 0.72 : 0.28;
+      gesture.durationMs += (targetDuration - gesture.durationMs) * durationBlend;
       gesture.activeMovementMs += Math.min(interval, MAX_COUNTED_INTERVAL_MS);
       gesture.upwardDistance += -deltaY;
     }

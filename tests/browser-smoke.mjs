@@ -961,7 +961,7 @@ try {
       const started=Date.now();
       await swipeUpToNextPage();
       await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
-      assert.ok(Date.now()-started>=1200,"A deliberate upward gesture completes after approximately 1.3 seconds");
+      assert.ok(Date.now()-started>=1000,"A deliberate slow upward gesture retains a substantial part of the two-second baseline");
       assert.ok(Date.now()-started<4000,"A completed gesture does not wait for an additional pull");
       await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true");
       await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="page-journey-enter");
