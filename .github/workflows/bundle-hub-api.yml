@@ -345,7 +345,7 @@ jobs:
                 const globalCssFound = /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=[^"']+["']/.test(html);
                 const globalRuntimeFound = /<script[^>]+src=["'][^"']*\/assets\/js\/global-compatibility\.js\?v=[^"']+["']/.test(html);
                 const sharedAssetsFound = globalCssFound && globalRuntimeFound;
-                const legalAssetsFound = !legalRoute || (legalCssFound && editorialCssFound);
+                const legalAssetsFound = !legalRoute || (legalCssFound && editorialCssFound && legalBootstrapFound);
                 const pageAssetsFound = sharedAssetsFound && legalAssetsFound;
                 lastObservation = {
                   status: response.status,
@@ -381,12 +381,13 @@ jobs:
             ["/assets/css/system/dashboard.css", ".workspace-page"],
             ["/assets/css/essential/legal.css", ".legal-page"],
             ["/assets/css/essential/page-journey.css", ".journey-indicator"],
-            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v20-core"],
+            ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v21-core"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
+            ["/assets/js/shared/legal-first-paint.js", "Synchronous first-paint language bootstrap"],
             ["/assets/js/shared/language-catalog.pt-BR.js", "This document is in its first revision and was last updated on 28 December 2026."],
             ["/assets/js/shared/language-catalog.es-AR.js", "This document is in its first revision and was last updated on 28 December 2026."],
-            ["/assets/js/global-compatibility.js", "language-catalog.pt-BR.js?v=southstar-language-ptbr-v6"],
-            ["/assets/js/global-compatibility.js", "language-catalog.es-AR.js?v=southstar-language-esar-v6"],
+            ["/assets/js/global-compatibility.js", "language-catalog.pt-BR.js?v=southstar-language-ptbr-v7"],
+            ["/assets/js/global-compatibility.js", "language-catalog.es-AR.js?v=southstar-language-esar-v7"],
             ["/assets/js/global-compatibility.js", "language-catalog.en-CA.js?v=southstar-language-enca-v3"],
             ["/assets/css/system/access.css", ".registration-grid"],
             ["/assets/css/system/responsive.css", "data-device-class"],
