@@ -45,9 +45,9 @@ for (const [file, expectedSections, expectedSubheadings, expectedLists] of [
   const lists = [...legalHtml.matchAll(/<ol\s+type="a">/g)].length;
   if (sections !== expectedSections || headings !== expectedSections) failures.push(file + ": expected " + expectedSections + " main sections and headings.");
   if (subheadings !== expectedSubheadings) failures.push(file + ": expected " + expectedSubheadings + " lettered subsections.");
-  const legalSources = [...legalHtml.matchAll(/<aside class="legal-sources"[\s\S]*?<ul\b[\s\S]*?<\/ul>[\s\S]*?<\/aside>/g)].length;
+  const legalSources = [...legalHtml.matchAll(/<p><strong>Legal sources<\/strong><\/p>\s*<ol type="I">[\s\S]*?<\/ol>/g)].length;
   const contentLists = legalHtml.replace(/<aside class="legal-sources"[\s\S]*?<\/aside>/g, "");
-  if (/<ul\b/.test(contentLists) || lists !== expectedLists || legalSources !== 1) failures.push(file + ": unordered lists are only allowed in the official legal-sources panel, and alphabetic lists must be complete.");
+  if (/<ul\b/.test(legalHtml) || lists !== expectedLists || legalSources !== 1) failures.push(file + ": legal sources must use a Roman-numeral list and alphabetic lists must be complete.");
 }
 for (const file of ["index.html", "terms/index.html", "privacy/index.html"]) {
   const html = await readFile(file, "utf8");

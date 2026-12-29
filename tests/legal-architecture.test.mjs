@@ -33,9 +33,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
-    const contentWithoutSources = html.replace(/<aside class="legal-sources"[\s\S]*?<\/aside>/g, "");
-    assert.doesNotMatch(contentWithoutSources, /<ul\b/, "Only the official legal-sources panel may use an unordered list");
-    assert.equal([...html.matchAll(/<aside class="legal-sources"/g)].length, 1, path + " has one official legal-sources panel");
+    assert.doesNotMatch(html, /<ul\b/, "Legal documents use ordered lists only");
+    assert.equal([...html.matchAll(/<ol type="I">/g)].length, 1, path + " presents official legal references as one Roman-numeral list");
     assert.equal([...html.matchAll(/<ol type="a">/g)].length, expectedLists, path + " uses alphabetic ordered lists");
     assert.equal([...html.matchAll(/<li>/g)].length, expectedItems, path + " preserves every list item");
     assert.equal([...html.matchAll(/class="legal-subheading"/g)].length, expectedSubheadings, path + " has the expected lettered subsections");
@@ -82,18 +81,10 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.ok(introCss.includes("margin:0;"));
   assert.equal(css.includes(".legal-page .legal-meta{"), false);
   assert.equal(css.includes(".legal-intro .legal-note"), false);
-  const sourcesCss = css.match(/\.legal-page \.legal-sources\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(sourcesCss, /width:100%/);
-  assert.match(sourcesCss, /max-width:78ch/);
-  assert.match(sourcesCss, /margin:22px 0 2px/);
-  assert.match(sourcesCss, /display:grid/);
-  assert.match(sourcesCss, /border-left:3px solid var\(--legal-accent\)/);
-  assert.match(sourcesCss, /background:var\(--legal-surface\)/);
-  assert.doesNotMatch(css, /\.legal-page \.legal-note\{/);
+  assert.equal(css.includes(".legal-page .legal-sources"), false, "Legal references remain a plain editorial list rather than a decorative card");
   assert.doesNotMatch(css, /--legal-note-bg|--legal-note-line/);
   assert.ok(!css.includes("border-left:2px solid var(--legal-decoration)"));
 
-  assert.match(css, /\.legal-page \.legal-sources ul\{[\s\S]*?display:grid;[\s\S]*?gap:8px;/);
   assert.match(css, /font-family:Georgia/);
   assert.match(css, /@media\(max-width:700px\)/);
   assert.match(css, /legal-document\{width:calc\(100% - 36px\);padding:18px 0 64px/);
