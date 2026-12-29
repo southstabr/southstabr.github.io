@@ -162,7 +162,6 @@ function restoreContent({ failed = false, forceAnimation = false } = {}) {
     continueLink.removeAttribute("aria-disabled");
     continueLink.textContent = copy().next;
   }
-  updateContinueControl();
   delete root.dataset.journeyArrival;
   delete root.dataset.journeyRestoring;
   if (wasLeaving || forceAnimation) root.dataset.journeyRestoring = "true";
@@ -278,23 +277,10 @@ function updateProgress(now) {
   progressFrame = requestAnimationFrame(updateProgress);
 }
 
-function updateContinueControl(){
-  if(!continueActions||!continueLink)return;
-  const visible=Boolean(next)&&isAtDocumentEnd()&&!navigating;
-  continueActions.hidden=!visible;
-  if(visible)continueLink.textContent=copy().next;
-}
-function installContinueControl(){
-  if(!next)return;
-  ensureIndicator();
-  updateContinueControl();
-  window.addEventListener("scroll",updateContinueControl,{passive:true});
-  window.addEventListener("resize",updateContinueControl);
-}
+// The legal pages intentionally have no sequential continuation button.
 
 if (root.dataset.journeyRestoring === "true" || root.dataset.journeyArrival === "true") scheduleRevealCleanup();
 
-installContinueControl();
 
 document.addEventListener("touchstart", event => {
   if (!next || navigating || event.touches?.length !== 1 || !phone() || !isAtDocumentEnd()) return;
@@ -375,6 +361,5 @@ window.addEventListener("focus", () => {
 if (navigationType() === "back_forward") restoreContent({ forceAnimation: true });
 window.addEventListener("southstar:languagechange", () => {
   if (continueLink && !navigating) continueLink.textContent = copy().next;
-  updateContinueControl();
   if (statusKey) setStatus(statusKey);
 });
