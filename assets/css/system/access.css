@@ -954,3 +954,19 @@
 .access-page .plan-card.is-locked .plan-card-state{color:rgba(255,255,255,.55);border-color:rgba(255,255,255,.14)}
 .access-page .plan-card.is-locked .plan-card-desc,.access-page .plan-card.is-locked .plan-card-price{opacity:.72}
 .access-page .plan-card.is-locked .plan-signal-label{color:rgba(255,255,255,.48)}
+
+/* Neutral dark card surfaces. Family-plan identity remains in its status details,
+   never as a green-tinted card background. */
+:root[data-theme="dark"] .access-page .registration-preview,
+:root[data-theme="dark"] .access-page .registration-fields {
+  border-color:#303030;
+  background:#0b0b0b;
+}
+:root[data-theme="dark"] .access-page .preview-art-frame {
+  border-color:#303030;
+  background:#111111;
+}
+:root[data-theme="dark"] .access-page .registration-preview.is-family-plan {
+  border-color:#454545;
+  background:#101010;
+}
