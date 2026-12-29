@@ -1261,46 +1261,46 @@ try {
     }
     await page.close();
   }
+  // Dashboard settings update the same cookie as the homepage and legal documents.
   {
     const page = await openPage({ authenticated: true });
+    await page.context().addCookies([{
+      name:"__Host-southstar.preferences.v2",
+      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"})),
+      url:origin,
+      path:"/",
+      expires:1893456000,
+      httpOnly:false,
+      secure:true,
+      sameSite:"Lax"
+    }]);
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
-    await page.waitForFunction(() => localStorage.getItem("southstar.theme.preference.v1") === "dark" && localStorage.getItem("southstar.language.preference.v1")?.includes('"en-CA"'));
-    assert.deepEqual(
-      page.preferenceCalls.filter(call=>call.method==="GET"),
-      [],
-      "Language and theme do not use separate account-preference reads"
-    );
-    assert.equal(
-      page.identityCalls.filter(call=>call.method==="GET").length,
-      1,
-      "The dashboard loads account identity and both preferences through one coalesced Core profile read"
-    );
-    for (const width of [1440, 1280, 1152, 1024, 960, 768, 430, 390, 360, 320]) {
-      await page.setViewportSize({ width, height: width < 500 ? 740 : 900 });
-      const dimensions = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        viewportWidth: window.innerWidth
-      }));
-      assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, "Dashboard horizontal overflow at " + width + "px");
-      assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    assert.equal(await page.locator("html").getAttribute("lang"),"en-CA");
+    assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
+    assert.deepEqual(page.preferenceCalls.filter(call=>call.method==="GET"),[],"Dashboard does not read account preference routes");
+    assert.equal(page.identityCalls.filter(call=>call.method==="GET").length,1,"Dashboard reads only the authenticated account identity");
+    for (const width of [1440,1280,1152,1024,960,768,430,390,360,320]) {
+      await page.setViewportSize({width,height:width<500?740:900});
+      const dimensions=await page.evaluate(()=>({scrollWidth:document.documentElement.scrollWidth,viewportWidth:window.innerWidth}));
+      assert.equal(dimensions.scrollWidth<=dimensions.viewportWidth+1,true,"Dashboard horizontal overflow at "+width+"px");
+      assert.equal(await page.locator(".language-switcher-host").count(),1);
     }
-    const languageWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/language" && request.method()==="PUT");
     await page.locator(".language-switcher-host").evaluate(element=>{
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
     });
-    await languageWrite;
-    await page.waitForFunction(()=>document.documentElement.lang==="pt-BR" && document.documentElement.dataset.languageTransition===undefined && !document.querySelector("#language-transition-layer") && document.querySelector("#language-result-toast")?.dataset.state==="visible");
-    const themeWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/theme" && request.method()==="PUT");
+    await page.waitForFunction(()=>document.documentElement.lang==="pt-BR"&&document.documentElement.dataset.languageTransition===undefined);
     await page.locator(".language-switcher-host").evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
-    await themeWrite;
-    await page.waitForFunction(()=>document.documentElement.dataset.theme==="light" && document.documentElement.dataset.themeTransition===undefined);
-    assert.deepEqual(
-      page.preferenceCalls.filter(call=>call.method==="PUT").map(call=>call.path).sort(),
-      ["/preferences/language","/preferences/theme"],
-      "Only explicit dashboard changes are written to account preferences"
-    );
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==="light"&&document.documentElement.dataset.themeTransition===undefined);
+    const saved=await page.evaluate(()=>{
+      const prefix="__Host-southstar.preferences.v2=";
+      const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith(prefix));
+      return item?JSON.parse(decodeURIComponent(item.slice(prefix.length))):null;
+    });
+    assert.equal(saved?.language,"pt-BR","The dashboard language control updates the shared cookie");
+    assert.equal(saved?.theme,"light","The dashboard theme control updates the shared cookie");
+    assert.deepEqual(page.preferenceCalls,[],"Dashboard changes never call account preference endpoints");
     await page.close();
   }
 
