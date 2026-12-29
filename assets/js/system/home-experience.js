@@ -34,9 +34,9 @@ if (page) {
       return;
     }
     accountActions.dataset.authState = "unauthenticated";
-  }).catch(() => {
-    // An unavailable identity service is not evidence of a guest session.
-    if (accountActions) accountActions.dataset.authState = "unavailable";
+  }).catch(error => {
+    // Expired sessions are guests; transport and server failures stay unknown.
+    if (accountActions) accountActions.dataset.authState = Number(error?.status) === 401 ? "unauthenticated" : "unavailable";
   });
 
   page.querySelectorAll("[data-scroll-to]").forEach(control => {
