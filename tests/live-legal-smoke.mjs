@@ -113,6 +113,34 @@ try {
     }
   }
 
+  // Essential legal content must remain usable when every optional integration is unavailable.
+  for (const documentSpec of documents) {
+    const degradedContext = await browser.newContext({
+      locale: "en-CA",
+      timezoneId: "America/Toronto",
+      viewport: { width: 390, height: 780 }
+    });
+    const degradedPage = await degradedContext.newPage();
+    const externalRequests = [];
+    degradedPage.on("request", request => {
+      if (/neon\\.tech|stripe\\.com/i.test(request.url())) externalRequests.push(request.url());
+    });
+    await degradedPage.route("**/assets/js/global-compatibility.js*", route => route.abort());
+    await degradedPage.route("**/assets/js/centralizer/legal-centralizer.mjs*", route => route.abort());
+    await degradedPage.route("**/assets/js/shared/page-journey.mjs*", route => route.abort());
+    await degradedPage.route("https://fonts.googleapis.com/**", route => route.abort());
+    await degradedPage.route("https://fonts.gstatic.com/**", route => route.abort());
+    const degradedResponse = await degradedPage.goto(origin + documentSpec.path, { waitUntil: "domcontentloaded" });
+    assert.equal(degradedResponse?.status(), 200, documentSpec.path + " remains available when optional JavaScript fails");
+    assert.equal(await degradedPage.locator("h1").textContent(), documentSpec.name === "terms" ? "Terms of Service." : "Privacy Notice.");
+    assert.equal(await degradedPage.locator(".legal-content > section").count(), documentSpec.sections);
+    assert.equal(await degradedPage.locator(".legal-content").isVisible(), true);
+    assert.equal(await degradedPage.locator('link[href*="/assets/css/essential/legal.css"]').evaluate(link => Boolean(link.sheet)), true);
+    assert.equal(await degradedPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true);
+    assert.deepEqual(externalRequests, [], documentSpec.path + " must not require Neon or Stripe to render legal content");
+    await degradedContext.close();
+  }
+
   for (const documentSpec of documents) {
     const context = await browser.newContext({
       locale: "en-CA",
