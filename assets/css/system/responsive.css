@@ -222,10 +222,6 @@ html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot 
 :root[data-theme="dark"] .access-page .stage-copy h2 span {
   color: #aebbb1;
 }
-:root[data-theme="dark"] .legal-page .notice { background:#101010;border-left-color:#aeb6c0; }
-:root[data-theme="dark"] .legal-page .contents,
-:root[data-theme="dark"] .legal-page .meta,
-:root[data-theme="dark"] .legal-page section { border-color: rgba(255,255,255,.16); }
 :root[data-theme="dark"] .access-page .terms-consent a { color: #edf2ed; }
 @media(max-width:700px){
   .legal-page .sitebar,.access-page .access-header { justify-content:space-between; }
@@ -305,7 +301,6 @@ html[data-device-class="handheld"] .access-page .register-panel .continue-plan-b
 /* Neutral black surfaces across the public, legal, account and workspace routes. */
 :root[data-theme="dark"] .home-page .site-header { background:rgba(0,0,0,.96); }
 :root[data-theme="dark"] .legal-page .sitebar { background:rgba(0,0,0,.96); }
-:root[data-theme="dark"] .legal-page .notice { background:#151515;color:#d0d0d0; }
 :root[data-theme="dark"] .access-page input,
 :root[data-theme="dark"] .access-page select,
 :root[data-theme="dark"] .access-page textarea { background:#111111;color:var(--ss-ink); }
@@ -322,8 +317,5 @@ html[data-device-class="handheld"] .access-page .register-panel .continue-plan-b
   border-color:#454545;
   background:#101010;
 }
-:root[data-theme="dark"] .legal-page .contents,
-:root[data-theme="dark"] .legal-page .meta,
-:root[data-theme="dark"] .legal-page section { border-color:rgba(255,255,255,.16); }
 :root[data-theme="dark"] .home-page .product-tile,
 :root[data-theme="dark"] .home-page .preview-window { background:#090909; }
