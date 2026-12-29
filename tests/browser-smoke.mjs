@@ -46,10 +46,6 @@ function profile(accessStatus = "active", userId = "browser-smoke-user") {
       id: userId,
       username: "browser-smoke",
       lastLoginAt: "2026-12-26T12:00:00.000Z",
-      preferredLanguage: "en-CA",
-      preferredLanguageUpdatedAt: "2026-12-26T12:00:00.000Z",
-      preferredTheme: "dark",
-      preferredThemeUpdatedAt: "2026-12-26T12:00:00.000Z"
     },
     access: { status: accessStatus, validUntil: "2027-12-26T12:00:00.000Z" },
     subscription: null,
@@ -61,7 +57,6 @@ function profile(accessStatus = "active", userId = "browser-smoke-user") {
 async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
   let sessionUserId = authenticated ? "browser-smoke-user" : null;
-  const preferenceState = new Map();
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(20000);
@@ -147,12 +142,11 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
   page.checkoutRequests = [];
   page.preferenceCalls = [];
   page.identityCalls = [];
-  page.preferenceWrites = [];
   await page.route(apiOrigin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.pathname === "/auth/me") page.identityCalls.push({method:request.method()});
-    if (url.pathname === "/preferences/language" || url.pathname === "/preferences/theme") {
+    if (url.pathname.startsWith("/preferences/")) {
       page.preferenceCalls.push({path:url.pathname,method:request.method()});
     }
     const headers = {
@@ -172,11 +166,6 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
       status = session ? 200 : 401;
       if(session){
         body=profile(accessStatus,sessionUserId);
-        const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
-        body.user.preferredLanguage=state.language;
-        body.user.preferredTheme=state.theme;
-        body.user.preferredLanguageUpdatedAt="2026-12-26T12:00:00.000Z";
-        body.user.preferredThemeUpdatedAt="2026-12-26T12:00:00.000Z";
       }else{
         body={error:"unauthorized",message:"Session expired."};
       }
@@ -190,46 +179,9 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
         status = 401;
         body = { error: "invalid_credentials", message: "Test credentials were rejected." };
       }
-    } else if (url.pathname === "/preferences/language") {
-      if(!session || !sessionUserId){
-        status = 401;
-        body = { error: "unauthorized" };
-      }else if(request.method()==="GET"){
-        const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
-        body = { userId:sessionUserId, language:state.language, supportedLanguages:["pt-BR","es-AR","en-CA"] };
-      }else if(request.method()==="PUT"){
-        const payload=request.postDataJSON();
-        page.preferenceWrites.push({path:url.pathname,userId:sessionUserId,...payload});
-        if(payload.expectedUserId!==sessionUserId){
-          status=409;
-          body={error:"account_context_changed"};
-        }else{
-          const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
-          state.language=payload.language;
-          preferenceState.set(sessionUserId,state);
-          body={ok:true,userId:sessionUserId,language:state.language};
-        }
-      }
-    } else if (url.pathname === "/preferences/theme") {
-      if(!session || !sessionUserId){
-        status=401;
-        body={error:"unauthorized"};
-      }else if(request.method()==="GET"){
-        const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
-        body={userId:sessionUserId,theme:state.theme};
-      }else if(request.method()==="PUT"){
-        const payload=request.postDataJSON();
-        page.preferenceWrites.push({path:url.pathname,userId:sessionUserId,...payload});
-        if(payload.expectedUserId!==sessionUserId){
-          status=409;
-          body={error:"account_context_changed"};
-        }else{
-          const state=preferenceState.get(sessionUserId)||{language:"en-CA",theme:"dark"};
-          state.theme=payload.theme;
-          preferenceState.set(sessionUserId,state);
-          body={ok:true,userId:sessionUserId,theme:state.theme};
-        }
-      }
+    } else if (url.pathname.startsWith("/preferences/")) {
+      status = 404;
+      body = { error: "not_found", message: "Display preferences are stored in the browser." };
     } else if (url.pathname === "/plans") {
       body = {
         plans: [
@@ -263,8 +215,6 @@ async function openPage({ authenticated = false, logoutStatus = 200, accessStatu
     if(!session)sessionUserId=null;
     else if(!sessionUserId)sessionUserId="browser-smoke-user";
   };
-  page.setMockUserId = value => { session=true; sessionUserId=String(value); };
-  page.setMockPreferences = (userId,value) => preferenceState.set(String(userId),{...value});
   return page;
 }
 
