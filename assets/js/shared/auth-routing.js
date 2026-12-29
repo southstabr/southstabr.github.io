@@ -1,9 +1,9 @@
-const GUARDED_PUBLIC_ROUTES = new Set(["/", "/account", "/register"]);
+const GUARDED_PUBLIC_ROUTES = new Set(["/account", "/register"]);
 
 export function normaliseRoute(pathname = "/") {
   const path = String(pathname || "/")
-    .replace(/\/index\.html?$/i, "")
-    .replace(/\/+$/, "");
+    .replace(/\\/index\\.html?$/i, "")
+    .replace(/\\/+$/, "");
   return path || "/";
 }
 
@@ -12,7 +12,7 @@ export function isGuardedPublicRoute(pathname = "/", search = "") {
   if (!GUARDED_PUBLIC_ROUTES.has(route)) return false;
 
   if (route === "/account") {
-    const params = new URLSearchParams(String(search || "").replace(/^\?/, ""));
+    const params = new URLSearchParams(String(search || "").replace(/^\\?/, ""));
     if (["pending", "return"].includes(params.get("payment"))) return false;
   }
   return true;
@@ -26,6 +26,30 @@ export function hasAuthenticatedProfile(profile) {
   );
 }
 
+/**
+ * Resolve identity only through the official Core session endpoint.
+ * A 401 is an unauthenticated (including expired-session) result.
+ * Network, timeout and server failures remain unknown and never become guest.
+ */
+export async function getSessionState(request) {
+  if (typeof request !== "function") throw new TypeError("A session request function is required.");
+  try {
+    const profile = await request("/auth/me");
+    return hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated";
+  } catch (error) {
+    return Number(error?.status) === 401 ? "unauthenticated" : "unavailable";
+  }
+}
+
+export async function resolvePostPolicyDestination(request) {
+  const state = await getSessionState(request);
+  return {
+    state,
+    destination: state === "authenticated" ? "/dashboard/" :
+      state === "unauthenticated" ? "/register/" : null
+  };
+}
+
 export async function guardPublicRoute({
   pathname = globalThis.location?.pathname || "/",
   search = globalThis.location?.search || "",
@@ -34,25 +58,15 @@ export async function guardPublicRoute({
   documentElement = globalThis.document?.documentElement
 } = {}) {
   if (!isGuardedPublicRoute(pathname, search)) return "not-applicable";
-  if (typeof request !== "function") throw new TypeError("A session request function is required.");
-
-  let state = "unavailable";
-  try {
-    const profile = await request("/auth/me");
-    if (hasAuthenticatedProfile(profile)) {
-      state = "authenticated";
-      if (documentElement) documentElement.dataset.authRouteStatus = state;
-      replace("/dashboard/");
-      return "redirected";
-    }
-    state = "unauthenticated";
-  } catch (error) {
-    state = Number(error?.status) === 401 ? "unauthenticated" : "unavailable";
-  } finally {
-    if (documentElement) {
-      documentElement.dataset.authRouteStatus = state;
-      delete documentElement.dataset.authRoutePending;
-    }
+  const state = await getSessionState(request);
+  if (state === "authenticated") {
+    if (documentElement) documentElement.dataset.authRouteStatus = state;
+    replace("/dashboard/");
+    return "redirected";
+  }
+  if (documentElement) {
+    documentElement.dataset.authRouteStatus = state;
+    delete documentElement.dataset.authRoutePending;
   }
   return state;
 }
