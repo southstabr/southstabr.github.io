@@ -3,12 +3,12 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const origin = "https://southstabr.github.io";
-const revision = "legal-20261228-r3";
+const revision = "legal-20261228-r1";
 const documents = [
   {
     name: "privacy",
     path: "/privacy/",
-    sections: 12,
+    sections: 11,
     ptHeading: "Aviso de Privacidade.",
     esHeading: "Aviso de Privacidad.",
     ptTitle: "Aviso de Privacidade | Southstabr",
@@ -17,7 +17,7 @@ const documents = [
   {
     name: "terms",
     path: "/terms/",
-    sections: 14,
+    sections: 13,
     ptHeading: "Termos de Serviço.",
     esHeading: "Términos del Servicio.",
     ptTitle: "Termos de Serviço | Southstabr",
@@ -68,11 +68,14 @@ try {
     assert.equal(await page.locator(".legal-content > section").count(), documentSpec.sections);
     assert.equal(await page.locator(".legal-index").count(), 0, "The redundant reading guide is removed");
     assert.equal(await page.locator(".legal-navigation a").count(), 0, "Redundant legal navigation is removed");
-    assert.equal(await page.locator(".legal-header-actions .legal-navigation-cta").getAttribute("href"), "/register/");
+    assert.equal(await page.locator(".legal-header-actions .legal-navigation-cta").count(), 0, "The header create-account action is removed");
+    assert.equal(await page.locator("footer a[href='/']").count(), 0, "The footer Home link is removed");
+    assert.equal(await page.locator("#policy-content #contact").count(), 0, "The operator contact block is removed");
     assert.equal(await page.locator(".legal-header-actions .language-switcher-host").count(), 1);
     assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block");
     assert.equal(await page.locator(".legal-meta").count(), 1, "Document metadata remains compact and available");
-    assert.equal(await page.locator(".legal-meta").evaluate(element => getComputedStyle(element).fontSize), "9px");
+    assert.equal(await page.locator(".legal-meta").evaluate(element => getComputedStyle(element).display), "grid");
+    assert.equal(await page.locator(".legal-meta-item").count(), 3, "Document metadata is distributed into three readable groups");
     assert.equal(await page.locator(".brand span").first().textContent(), "Southstabr");
     assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).wordBreak), "normal");
     assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).hyphens), "none");
@@ -93,6 +96,12 @@ try {
     const darkText = await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).color);
     const darkBackground = await page.locator("body").evaluate(element => getComputedStyle(element).backgroundColor);
     assert.notEqual(darkText, "rgba(0, 0, 0, 0)", documentSpec.path + " must retain visible dark-theme body text");
+    const darkNotice = await page.locator(".notice").evaluate(element => ({
+      background:getComputedStyle(element).backgroundColor,
+      border:getComputedStyle(element).borderLeftColor
+    }));
+    assert.equal(darkNotice.background, "rgb(16, 16, 16)", documentSpec.path + " notice uses a neutral dark surface");
+    assert.equal(darkNotice.border, "rgb(174, 182, 192)", documentSpec.path + " notice border is neutral silver, not green");
     assert.equal(darkBackground, "rgb(0, 0, 0)", documentSpec.path + " uses an absolute-black dark canvas");
     await page.screenshot({
       path: "artifacts/legal-pages/" + documentSpec.name + "-dark.png",
@@ -121,7 +130,7 @@ try {
     await page.setViewportSize({ width: 390, height: 780 });
     await page.waitForFunction(() => document.body.dataset.legalExtensions === "");
     assert.equal(await page.locator(".legal-index").count(), 0, "Mobile documents do not gain a substitute guide");
-    assert.equal(await page.locator(".legal-header-actions .legal-navigation-cta").isVisible(), true);
+    assert.equal(await page.locator(".legal-header-actions .legal-navigation-cta").count(), 0);
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1),
       true,
