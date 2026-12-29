@@ -57,7 +57,7 @@
     languageSource: preferences.languageSource === "detected" ? "detected" : "manual",
     themeSource: preferences.themeSource === "default" ? "default" : "manual"
   } : null;
-  if (safe && (safe.language || safe.theme) && location.protocol === "https:") {
+  if (safe && (safe.language || safe.theme) && (location.protocol === "https:" || ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))) {
     try {
       const value = encodeURIComponent(JSON.stringify(safe));
       if (value.length <= 512) {
