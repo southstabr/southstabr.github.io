@@ -28,3 +28,14 @@ const dashboard=await readFile(new URL("../../../assets/js/dashboard.js",import.
 test("Dashboard marks account storage complete only when all account integrity constraints are verified",()=>{
  for(const marker of ["accountIntegrityMigration===true","familyMembershipRequired===true","guestPermissionsConstrained===true"])assert.ok(dashboard.includes(marker),"Missing dashboard health requirement: "+marker);
 });
+
+const profileMigration=await readFile(new URL("../migrations/2026_12_29_009_account_profiles.sql",import.meta.url),"utf8");
+test("account credentials and public profile identity are separate and the public ID is never an auth token",()=>{
+ assert.match(profileMigration,/CREATE TABLE IF NOT EXISTS public\.account_profiles/);
+ assert.match(profileMigration,/public_profile_id uuid NOT NULL DEFAULT gen_random_uuid\(\)/);
+ assert.match(profileMigration,/UNIQUE\(public_profile_id\)/);
+ assert.match(profileMigration,/AFTER INSERT ON public\.users/);
+ assert.match(api,/profile:\{publicId:profileRow\.public_profile_id/);
+ assert.match(api,/displayName:profileRow\.display_name\|\|user\.username/);
+ assert.doesNotMatch(profileMigration,/session_token|password_hash|secret_token/i);
+});
