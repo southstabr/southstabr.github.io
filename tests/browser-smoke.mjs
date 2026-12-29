@@ -1429,7 +1429,16 @@ try {
   // Registration presents one plan at a time, keeps all five visible, and blocks the four unavailable memberships.
   {
     const page = await openPage({ viewport:{width:1440,height:900} });
-    await page.addInitScript(() => localStorage.setItem("southstar.theme.preference.v1","light"));
+    await page.context().addCookies([{
+      name:"__Host-southstar.preferences.v2",
+      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"light",languageSource:"manual",themeSource:"manual"})),
+      url:origin,
+      path:"/",
+      expires:1893456000,
+      httpOnly:false,
+      secure:true,
+      sameSite:"Lax"
+    }]);
     await page.goto(origin + "/register/");
     await waitForLanguage(page);
     await continuePastPolicyGate(page);
