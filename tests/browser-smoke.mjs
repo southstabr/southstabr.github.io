@@ -1883,6 +1883,12 @@ try {
     assert.equal(new URL(expired.url()).pathname,"/account/","An expired session returns to the sign-in route, not account creation");
     await expired.close();
 
+    const expiredRegistration = await openPage({ identityError:"session_expired" });
+    await expiredRegistration.goto(origin + "/register/");
+    await expiredRegistration.waitForURL("**/account/");
+    assert.equal(new URL(expiredRegistration.url()).pathname,"/account/","A direct registration URL cannot turn an expired account session into a new-account flow");
+    await expiredRegistration.close();
+
     const unavailable = await openPage({ identityStatus:503 });
     await unavailable.goto(origin + "/privacy/");
     await unavailable.locator("[data-journey-continue]").click();
