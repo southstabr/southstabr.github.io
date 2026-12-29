@@ -51,8 +51,18 @@ for (const [file, expectedSections, expectedSubheadings, expectedLists] of [
 }
 for (const file of ["index.html", "terms/index.html", "privacy/index.html"]) {
   const html = await readFile(file, "utf8");
+  // The homepage TV guide has its own dedicated locale catalogue and runtime.
+  // Audit the regular homepage here, and verify all TV guide locales in tv-access.test.mjs.
+  let translationHtml = html;
+  if (file === "index.html") {
+    const tvStart = html.indexOf('<section id="tv-experience"');
+    const homeStart = html.indexOf('<main id="main">', tvStart);
+    if (tvStart >= 0 && homeStart > tvStart) {
+      translationHtml = html.slice(0, tvStart) + html.slice(homeStart);
+    }
+  }
   for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
-    const missing = visibleText(html).filter(value => typeof catalog[locale]?.hub?.[value] !== "string");
+    const missing = visibleText(translationHtml).filter(value => typeof catalog[locale]?.hub?.[value] !== "string");
     if (missing.length) failures.push(file + " (" + locale + "): missing " + missing.length + " visible text translations: " + missing.slice(0, 25).join(" | "));
   }
 }
