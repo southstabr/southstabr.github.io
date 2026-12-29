@@ -305,6 +305,26 @@ try {
     await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    assert.equal(await page.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(), 1);
+    assert.equal(await page.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))), true, "The preserved header retains its theme control");
+    await page.setViewportSize({width:320,height:780});
+    await page.waitForTimeout(100);
+    const mobileAuth=await page.evaluate(()=>{
+      const story=document.querySelector(".auth-story")?.getBoundingClientRect();
+      const stage=document.querySelector(".auth-stage")?.getBoundingClientRect();
+      return {overflow:document.documentElement.scrollWidth>window.innerWidth,storyTop:story?.top,storyBottom:story?.bottom,stageTop:stage?.top};
+    });
+    assert.equal(mobileAuth.overflow,false,"The redesigned sign-in layout does not overflow at 320px");
+    assert.ok(mobileAuth.storyBottom<=mobileAuth.stageTop+2,"The mobile authentication layout stacks its story above the form");
+    await page.setViewportSize({width:1280,height:800});
+    await page.waitForTimeout(100);
+    const desktopAuth=await page.evaluate(()=>{
+      const story=document.querySelector(".auth-story")?.getBoundingClientRect();
+      const stage=document.querySelector(".auth-stage")?.getBoundingClientRect();
+      return {overflow:document.documentElement.scrollWidth>window.innerWidth,storyRight:story?.right,stageLeft:stage?.left};
+    });
+    assert.equal(desktopAuth.overflow,false,"The redesigned sign-in layout does not overflow on desktop");
+    assert.ok(desktopAuth.storyRight<=desktopAuth.stageLeft+2,"The desktop authentication layout uses its two-column composition");
     assert.equal(await page.locator(".brand img").first().evaluate(element=>getComputedStyle(element).filter.includes("brightness(0)")),true,"The light theme uses a visible dark brand mark");
     assert.equal(await page.locator(".header-actions, .header-signin, .header-create, .site-header a[href='/account/'], .site-header a[href='/register/']").count(), 0, "Account actions do not occupy the public header");
     assert.equal(await page.locator("#spaces, [href='#spaces'], [data-scroll-to='spaces']").count(), 0, "The old #spaces route is fully retired");
