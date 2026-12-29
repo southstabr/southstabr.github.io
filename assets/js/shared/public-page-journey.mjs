@@ -11,8 +11,8 @@ const MIN_MEANINGFUL_UPWARD_DELTA = 1.25;
 const MIN_NORMALISED_VELOCITY = 0.12;
 const MAX_NORMALISED_VELOCITY = 1.5;
 const INTENT_SAMPLE_WINDOW_MS = 420;
-const MAX_MOVEMENT_GAP_MS = 150;
-const MAX_COUNTED_INTERVAL_MS = MAX_MOVEMENT_GAP_MS;
+const MAX_MOVEMENT_GAP_MS = 900;
+const MAX_COUNTED_INTERVAL_MS = 150;
 const EXIT_DURATION_MS = 480;
 const NAVIGATION_WATCHDOG_MS = 6500;
 const PREFLIGHT_TIMEOUT_MS = 6500;
@@ -289,10 +289,13 @@ if (nextPath) {
     // finger continues upward at the bottom, rather than starting "blind".
     let acceleration = 0;
     if (meaningfulUpwardMove && validInterval) {
+      // A browser may combine a quick flick into one large touchmove event.
+      // Measure that event using its real elapsed time instead of rejecting it
+      // just because it exceeds the old 150 ms sampling window.
       const instantaneousVelocity = (-deltaY / interval) * 1000 / viewportHeight;
       const previousVelocity = gesture.smoothedVelocity;
       acceleration = instantaneousVelocity - previousVelocity;
-      const blend = previousVelocity === 0 ? 1 : acceleration > 0 ? 0.78 : 0.24;
+      const blend = previousVelocity === 0 ? 1 : acceleration > 0 ? 0.82 : 0.22;
       gesture.smoothedVelocity += (instantaneousVelocity - previousVelocity) * blend;
       gesture.peakVelocity = Math.max(gesture.peakVelocity, instantaneousVelocity);
       gesture.recentSamples.push({ at: now, distance: -deltaY, velocity: instantaneousVelocity });
@@ -345,8 +348,19 @@ if (nextPath) {
       gesture.upwardDistance += -deltaY;
     }
 
+    const normalisedVelocity = Math.max(gesture.smoothedVelocity, gesture.peakVelocity * 0.72);
+    const velocityScore = Math.max(0, Math.min(
+      1,
+      (normalisedVelocity - MIN_NORMALISED_VELOCITY) /
+        (MAX_NORMALISED_VELOCITY - MIN_NORMALISED_VELOCITY)
+    ));
+    const screenTravel = Math.max(0, gesture.upwardDistance / viewportHeight);
+    const intentDistance = viewportHeight * (0.52 - velocityScore * 0.36);
+    const distanceProgress = Math.min(1, screenTravel / Math.max(1, intentDistance)) *
+      (0.2 + velocityScore * 0.8);
+    const timeProgress = gesture.activeMovementMs / gesture.durationMs;
     const progress = gesture.upwardDistance > 0
-      ? Math.max(0.008, Math.min(1, gesture.activeMovementMs / gesture.durationMs))
+      ? Math.max(0.008, Math.min(1, Math.max(timeProgress, distanceProgress)))
       : 0;
     renderProgress(progress);
 
