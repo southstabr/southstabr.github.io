@@ -386,6 +386,8 @@ jobs:
             ["/assets/js/global-compatibility.js", "language-runtime.js?v=southstar-language-shift-v21-core"],
             ["/assets/js/shared/language-runtime.js", "isLegalLanguageRoute"],
             ["/assets/js/shared/legal-first-paint.js", "Synchronous first-paint language bootstrap"],
+            ["/assets/js/centralizer/legal-centralizer.mjs", "restoreEssentialContent"],
+            ["/assets/js/centralizer/legal-catalogue.mjs", "isRecognisedDevice"],
             ["/assets/js/shared/language-catalog.pt-BR.js", "This document is in its first revision and was last updated on 28 December 2026."],
             ["/assets/js/shared/language-catalog.es-AR.js", "This document is in its first revision and was last updated on 28 December 2026."],
             ["/assets/js/global-compatibility.js", "language-catalog.pt-BR.js?v=southstar-language-ptbr-v7"],
