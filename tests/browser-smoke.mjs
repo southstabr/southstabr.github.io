@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
+import { createServer } from "node:https";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 
 const root = resolve(process.cwd());
-const origin = "http://localhost:4173";
+const certificateDirectory = mkdtempSync(join(tmpdir(),"southstabr-browser-smoke-"));
+const keyPath = join(certificateDirectory,"localhost-key.pem");
+const certificatePath = join(certificateDirectory,"localhost-cert.pem");
+execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-keyout",keyPath,"-out",certificatePath,"-days","1","-subj","/CN=localhost","-addext","subjectAltName=DNS:localhost,IP:127.0.0.1"],{stdio:"ignore"});
+const origin = "https://localhost:4173";
 const apiOrigin = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -17,7 +24,7 @@ const mime = {
   ".webmanifest": "application/manifest+json"
 };
 
-const server = createServer(async (request, response) => {
+const server = createServer({key:readFileSync(keyPath),cert:readFileSync(certificatePath)},async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, origin).pathname);
     const relative = pathname.endsWith("/") ? pathname + "index.html" : pathname;
@@ -57,7 +64,7 @@ function profile(accessStatus = "active", userId = "browser-smoke-user") {
 async function openPage({ authenticated = false, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
   let sessionUserId = authenticated ? "browser-smoke-user" : null;
-  const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor });
+  const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor, ignoreHTTPSErrors:true });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(20000);
   page.runtimeDiagnostics=[];
@@ -250,6 +257,7 @@ try {
   {
     const context = await browser.newContext({
       javaScriptEnabled:false,
+      ignoreHTTPSErrors:true,
       viewport:{width:390,height:844}
     });
     const page = await context.newPage();
@@ -1786,4 +1794,5 @@ try {
 } finally {
   await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
+  rmSync(certificateDirectory,{recursive:true,force:true});
 }
