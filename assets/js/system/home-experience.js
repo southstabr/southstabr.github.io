@@ -15,6 +15,7 @@ if (page) {
   const signInAction = accountActions?.querySelector('[data-home-auth-action="signin"]');
   let dashboardAction = accountActions?.querySelector('[data-home-auth-action="dashboard"]');
   let authRefresh = null;
+  let authRefreshAgain = false;
   let authChannel = null;
 
   function setHomeAuthState(state) {
@@ -55,15 +56,36 @@ if (page) {
   }
 
   function refreshHomeAuth(force = false) {
-    if (authRefresh) return authRefresh;
+    if (authRefresh) {
+      authRefreshAgain = authRefreshAgain || force;
+      return authRefresh;
+    }
     if (force) clearCoreIdentitySnapshot();
     setHomeAuthState("checking");
     authRefresh = coreRequest("/auth/me").then(profile => {
       setHomeAuthState(hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated");
     }).catch(error => {
       setHomeAuthState(Number(error?.status) === 401 ? "unauthenticated" : "unavailable");
-    }).finally(() => { authRefresh = null; });
+    }).finally(() => {
+      authRefresh = null;
+      if (authRefreshAgain) {
+        authRefreshAgain = false;
+        void refreshHomeAuth(true);
+      }
+    });
     return authRefresh;
+  }
+
+  function connectAuthChannel() {
+    if (typeof BroadcastChannel !== "function" || authChannel) return;
+    try {
+      authChannel = new BroadcastChannel("southstar-auth");
+      authChannel.addEventListener("message", event => {
+        if (event.data?.type === "session-changed") void refreshHomeAuth(true);
+      });
+    } catch {
+      authChannel = null;
+    }
   }
 
   void refreshHomeAuth();
@@ -71,17 +93,12 @@ if (page) {
   window.addEventListener("storage", event => {
     if (event.key === "southstar.auth-event.v1") void refreshHomeAuth(true);
   });
-  if (typeof BroadcastChannel === "function") {
-    try {
-      authChannel = new BroadcastChannel("southstar-auth");
-      authChannel.addEventListener("message", event => {
-        if (event.data?.type === "session-changed") void refreshHomeAuth(true);
-      });
-      window.addEventListener("pagehide", () => authChannel?.close(), { once: true });
-    } catch {
-      authChannel = null;
-    }
-  }
+  connectAuthChannel();
+  window.addEventListener("pagehide", () => {
+    authChannel?.close();
+    authChannel = null;
+  });
+  window.addEventListener("pageshow", connectAuthChannel);
   window.addEventListener("southstar:languagechange", () => {
     if (accountActions?.dataset.authState) setHomeAuthState(accountActions.dataset.authState);
   });
