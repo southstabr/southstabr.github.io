@@ -43,8 +43,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.match(css, /legal-meta-item/);
   assert.ok(css.includes(".legal-page .legal-intro{\n  display:block;"));
   const metaCss = css.match(/\.legal-page \.legal-meta\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(metaCss, /width:min\(84%,760px\)/);
-  assert.match(metaCss, /margin:12px 0 0 auto/);
+  assert.match(metaCss, /width:min\(88%,760px\)/);
+  assert.match(metaCss, /margin:13px 0 0 8%/);
   assert.match(metaCss, /text-align:left/);
   assert.match(metaCss, /Georgia/);
   assert.match(metaCss, /font:400 \.72em/);
@@ -54,8 +54,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.match(metaItemCss, /background:transparent/);
   assert.doesNotMatch(metaItemCss, /border:1px|border-radius:[^;]+px|min-height:[1-9]/);
   const noteCss = css.match(/\.legal-page \.legal-note\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(noteCss, /width:min\(84%,760px\)/);
-  assert.match(noteCss, /margin:10px 0 0 auto/);
+  assert.match(noteCss, /width:min\(88%,760px\)/);
+  assert.match(noteCss, /margin:12px 0 0 8%/);
   assert.match(noteCss, /float:none/);
   assert.match(noteCss, /font:italic 400 \.84em/);
   assert.match(noteCss, /Georgia/);
@@ -63,8 +63,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.doesNotMatch(noteCss, /border:1px|border-radius:[^;]+px|background:var\(--legal-surface\)/);
   assert.doesNotMatch(css, /--legal-note-bg|--legal-note-line/);
   assert.ok(!css.includes("border-left:2px solid var(--legal-decoration)"));
-  assert.match(css, /\.legal-page \.legal-meta\{[\s\S]*?width:92%;[\s\S]*?font-size:11px/);
-  assert.match(css, /\.legal-page \.legal-note\{[\s\S]*?width:92%;[\s\S]*?font-size:12px/);
+  assert.match(css, /\.legal-page \.legal-meta\{[\s\S]*?width:94%;[\s\S]*?font-size:10px/);
+  assert.match(css, /\.legal-page \.legal-note\{[\s\S]*?width:94%;[\s\S]*?font-size:12px/);
 
   assert.match(css, /font-family:Georgia/);
   assert.match(css, /@media\(max-width:700px\)/);
