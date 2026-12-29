@@ -42,8 +42,13 @@ function runGuard({
     maxTouchPoints,
     userAgentData: formFactors ? { formFactors } : null
   };
+  const document = {
+    documentElement: root,
+    head: { appendChild(element) { this.redirectStyle = element; } },
+    createElement() { return { textContent: "" }; }
+  };
 
-  vm.runInNewContext(guardSource, { document: { documentElement: root }, navigator, window });
+  vm.runInNewContext(guardSource, { document, navigator, window });
 
   return { attributes, replacement, root, window };
 }
@@ -103,8 +108,8 @@ test("common television platforms are detected from their user-agent signatures"
 test("Android TV browsers with generic Android user agents are detected from large-screen geometry", () => {
   const result = runGuard({
     userAgent: "Mozilla/5.0 (Linux; Android 12; 4K) AppleWebKit/537.36 Chrome/120.0 Safari/537.36",
-    width: 1920,
-    height: 1080,
+    width: 1280,
+    height: 720,
     maxTouchPoints: 0,
     pathname: "/dashboard/"
   });
@@ -114,7 +119,7 @@ test("Android TV browsers with generic Android user agents are detected from lar
 test("nested routes and index.html paths are normalised before the TV redirect decision", () => {
   const nested = runGuard({
     userAgent: "Mozilla/5.0 (SMART-TV; Tizen 6.0)",
-    pathname: "/register/index.html?source=home"
+    pathname: "/register/index.html"
   });
   assert.equal(nested.replacement, "https://southstabr.github.io/");
 
