@@ -907,8 +907,11 @@ try {
     await waitForLanguage(page);
     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
     await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
-    assert.equal(await page.locator(".public-journey-arrow").count(),1,"The homepage has one silent arrow indicator");
-    assert.equal(await page.locator(".public-journey-arrow").isVisible(),false,"The arrow is hidden until movement begins");
+    assert.equal(await page.locator(".journey-indicator").count(),1,"The homepage has one circular progress indicator");
+    assert.equal(await page.locator(".journey-indicator").isVisible(),false,"The circular indicator is hidden until movement begins");
+    assert.equal(await page.locator(".journey-indicator__ring").count(),1,"The indicator contains a circular progress ring");
+    assert.equal(await page.locator(".journey-indicator__arrow").textContent(),"↑","The upward arrow sits inside the progress ring");
+    assert.match(await page.locator(".journey-indicator__copy span").textContent(),/Pull up to continue/,"The indicator includes concise guidance beside the ring");
 
     const held=await page.evaluate(async()=>{
       const target=document.querySelector(".site-footer .footer-link")||document.querySelector(".site-footer");
@@ -919,12 +922,13 @@ try {
       target.dispatchEvent(new TouchEvent("touchstart",{touches:[start],changedTouches:[start],bubbles:true,cancelable:true}));
       const move=makeTouch(y-24);
       target.dispatchEvent(new TouchEvent("touchmove",{touches:[move],changedTouches:[move],bubbles:true,cancelable:true}));
-      const visibleAfterMovement=!document.querySelector(".public-journey-arrow")?.hidden;
+      const visibleAfterMovement=!document.querySelector(".journey-indicator")?.hidden;
       await new Promise(resolve=>setTimeout(resolve,2250));
-      const progress=Number(document.querySelector(".public-journey-arrow")?.dataset.progress||0);
+      const progress=Number(document.querySelector(".journey-indicator")?.dataset.progress||0);
       const end=makeTouch(y-24);
       target.dispatchEvent(new TouchEvent("touchend",{touches:[],changedTouches:[end],bubbles:true,cancelable:true}));
-      const hiddenAfterRelease=Boolean(document.querySelector(".public-journey-arrow")?.hidden);
+      await new Promise(resolve=>setTimeout(resolve,260));
+      const hiddenAfterRelease=Boolean(document.querySelector(".journey-indicator")?.hidden);
       return {path:location.pathname,progress,visibleAfterMovement,hiddenAfterRelease};
     });
     assert.equal(held.path,"/","Holding a finger still never advances to the next page");
@@ -968,7 +972,7 @@ try {
     assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms");
     await reachBottomAndSwipe("/register/");
     assert.equal(await page.locator(".access-page").count(),1,"The final gesture opens account creation");
-    assert.equal(await page.locator(".public-journey-arrow").count(),0,"Registration has no arrow");
+    assert.equal(await page.locator(".journey-indicator").count(),0,"Registration has no gesture indicator");
     assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0,"Registration does not load the gesture module");
     assert.equal(await page.locator('[data-journey-continue],.journey-next-link,.journey-actions').count(),0,"Registration has no continuation control");
 
@@ -1026,7 +1030,7 @@ try {
     },null,{timeout:3000});
     assert.equal(await page.locator("body.home-page>main").isVisible(),true,"Failed navigation restores visible homepage content");
     assert.equal(await page.locator("body").evaluate(element=>element.hasAttribute("aria-busy")),false,"Failed navigation clears the busy state");
-    assert.equal(await page.locator(".public-journey-arrow").isVisible(),false,"The completed arrow is reset after recovery");
+    assert.equal(await page.locator(".journey-indicator").isVisible(),false,"The completed progress indicator is reset after recovery");
     await page.close();
   }
 
@@ -1035,7 +1039,7 @@ try {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true});
     await page.goto(origin + "/register/");
     await waitForLanguage(page);
-    assert.equal(await page.locator(".public-journey-arrow").count(),0);
+    assert.equal(await page.locator(".journey-indicator").count(),0);
     assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0);
     assert.equal(await page.locator('link[href*="public-page-journey.css"]').count(),1,"Registration only loads the incoming-page transition stylesheet");
     await page.close();
@@ -1970,19 +1974,19 @@ try {
     assert.equal(new URL(legal.url()).pathname, "/terms/");
     assert.equal(new URL(legal.url()).hash, "#accounts");
     assert.equal(await legal.locator("#accounts").isVisible(), true);
-    assert.equal(await legal.locator(".public-journey-arrow").count(), 1);
-    assert.equal(await legal.locator(".public-journey-arrow").isVisible(), false);
+    assert.equal(await legal.locator(".journey-indicator").count(), 1);
+    assert.equal(await legal.locator(".journey-indicator").isVisible(), false);
     assert.equal(await legal.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
     assert.equal(await legal.locator("footer a[href='/privacy/']").count(), 1, "The direct Privacy link remains available");
     await legal.locator("footer a[href='/privacy/']").click();
     await legal.waitForURL("**/privacy/");
     assert.equal(new URL(legal.url()).pathname, "/privacy/");
-    assert.equal(await legal.locator(".public-journey-arrow").count(), 1);
+    assert.equal(await legal.locator(".journey-indicator").count(), 1);
     await legal.close();
 
     const visitor = await openPage();
     await visitor.goto(origin + "/privacy/");
-    assert.equal(await visitor.locator(".public-journey-arrow").count(), 1);
+    assert.equal(await visitor.locator(".journey-indicator").count(), 1);
     assert.equal(await visitor.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
     await visitor.close();
   }

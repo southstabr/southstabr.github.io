@@ -34,7 +34,7 @@ const nextPath = PAGE_SEQUENCE.get(currentPath);
 if (nextPath) {
   let arrow = null;
   let arrowPath = null;
-  let arrowPathLength = 0;
+  let arrowHideTimer = 0;
   let gesture = null;
   let navigating = false;
   let pagehideObserved = false;
@@ -66,45 +66,51 @@ if (nextPath) {
     return Boolean(target.closest("input,textarea,select,option,[contenteditable='true'],[role='slider']"));
   }
 
+  function journeyCopy() {
+    const language = String(root.lang || "en-CA").toLowerCase();
+    if (language.startsWith("pt")) return { title: "Próxima página", instruction: "Puxe para cima para continuar" };
+    if (language.startsWith("es")) return { title: "Página siguiente", instruction: "Desliza hacia arriba para continuar" };
+    return { title: "Next page", instruction: "Pull up to continue" };
+  }
+
   function createArrow() {
     if (arrow) return;
     arrow = document.createElement("div");
-    arrow.className = "public-journey-arrow";
+    arrow.className = "journey-indicator";
     arrow.hidden = true;
-    arrow.setAttribute("aria-hidden", "true");
-    arrow.innerHTML = '<svg viewBox="0 0 64 100" focusable="false" aria-hidden="true"><path d="M32 90V17 M10 39L32 17L54 39"></path></svg>';
+    arrow.setAttribute("role", "progressbar");
+    arrow.setAttribute("aria-valuemin", "0");
+    arrow.setAttribute("aria-valuemax", "100");
+    arrow.innerHTML = '<span class="journey-indicator__ring"><span class="journey-indicator__arrow" aria-hidden="true">↑</span></span><span class="journey-indicator__copy"><strong></strong><span></span></span>';
     body.append(arrow);
-    arrowPath = arrow.querySelector("path");
-
-    try {
-      arrowPathLength = arrowPath.getTotalLength();
-    } catch {
-      arrowPathLength = 136;
-    }
-
-    arrowPath.style.strokeDasharray = String(arrowPathLength);
-    arrowPath.style.strokeDashoffset = String(arrowPathLength);
+    arrowPath = arrow.querySelector(".journey-indicator__ring");
   }
 
   function renderProgress(progress) {
     createArrow();
     const value = Math.max(0, Math.min(1, progress));
+    const percentage = Math.round(value * 100);
+    const copy = journeyCopy();
+
+    window.clearTimeout(arrowHideTimer);
+    arrow.dataset.progress = value.toFixed(3);
+    arrow.setAttribute("aria-valuenow", String(percentage));
+    arrow.setAttribute("aria-label", copy.instruction + ": " + percentage + "%");
+    arrow.style.setProperty("--journey-progress", (percentage * 3.6) + "deg");
+    arrow.querySelector(".journey-indicator__copy strong").textContent = copy.title;
+    arrow.querySelector(".journey-indicator__copy span").textContent = copy.instruction + " · " + percentage + "%";
 
     if (value <= 0) {
       arrow.classList.remove("is-visible", "is-complete");
-      arrow.hidden = true;
-      arrow.dataset.progress = "0";
-      arrow.style.transform = "translate(-50%, 34px) scale(.94)";
-      arrowPath.style.strokeDashoffset = String(arrowPathLength);
+      arrowHideTimer = window.setTimeout(() => {
+        if (arrow && !arrow.classList.contains("is-visible")) arrow.hidden = true;
+      }, 220);
       return;
     }
 
     arrow.hidden = false;
     arrow.classList.add("is-visible");
     arrow.classList.remove("is-complete");
-    arrow.dataset.progress = value.toFixed(3);
-    arrow.style.transform = "translate(-50%, " + ((1 - value) * 34) + "px) scale(" + (0.94 + value * 0.06) + ")";
-    arrowPath.style.strokeDashoffset = String(arrowPathLength * (1 - value));
   }
 
   function clearNavigationTimers() {
