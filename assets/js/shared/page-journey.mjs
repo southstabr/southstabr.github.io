@@ -1,7 +1,4 @@
-import { coreRequest, clearCoreIdentitySnapshot } from "./core-api.js?v=southstabr-session-routing-v7";
-import { resolvePostPolicyDestination } from "./auth-routing.js?v=southstabr-session-routing-v7";
-
-const sequence = new Map([["/", "/terms/"], ["/terms", "/privacy/"], ["/privacy", "/register/"]]);
+const sequence = new Map([["/", "/terms/"]]);
 const markerKey = "southstabr.page-journey.v1";
 const root = document.documentElement;
 const body = document.body;
@@ -24,23 +21,20 @@ const copy = () => {
   const language = String(root.lang || "en-CA").toLowerCase();
   if (language.startsWith("pt")) return {
     navLabel: "Continue pela Southstabr",
-    next: current === "/" ? "Continuar para os Termos" : current === "/terms" ? "Continuar para a Privacidade" : "Continuar para sua conta",
+    next: "Continuar para os Termos",
     checking: "Verificando sua sessão…",
-    unavailable: "Não foi possível verificar sua sessão. A página continua disponível. Verifique sua conexão e tente novamente.",
     failed: "Não foi possível abrir a próxima página. Você continua nesta página; tente novamente."
   };
   if (language.startsWith("es")) return {
     navLabel: "Continuar por Southstabr",
-    next: current === "/" ? "Continuar a los Términos" : current === "/terms" ? "Continuar a la Privacidad" : "Continuar a tu cuenta",
+    next: "Continuar a los Términos",
     checking: "Verificando tu sesión…",
-    unavailable: "No pudimos verificar tu sesión. Esta página sigue disponible. Comprueba tu conexión e inténtalo de nuevo.",
     failed: "No pudimos abrir la página siguiente. Sigues aquí; inténtalo de nuevo."
   };
   return {
     navLabel: "Continue through Southstabr",
-    next: current === "/" ? "Continue to Terms" : current === "/terms" ? "Continue to Privacy" : "Continue to your account",
+    next: "Continue to Terms",
     checking: "Checking your session…",
-    unavailable: "We couldn't verify your session. This page is still available. Check your connection and try again.",
     failed: "The next page could not be opened. You're still here; try again."
   };
 };
@@ -250,24 +244,7 @@ async function navigate() {
   root.dataset.journeyResolving = "true";
   setResolving(true);
 
-  let destination = next;
-  if (current === "/privacy") {
-    let resolution;
-    try {
-      clearCoreIdentitySnapshot();
-      resolution = await resolvePostPolicyDestination(coreRequest);
-    } catch {
-      resolution = { state: "unavailable", destination: null };
-    }
-    if (token !== navigationToken || left) return;
-    if (!resolution?.destination) {
-      restoreContent();
-      setStatus("unavailable");
-      return;
-    }
-    destination = resolution.destination;
-    root.dataset.journeyAuthState = resolution.state;
-  }
+  const destination = next;
 
   if (token !== navigationToken || left) return;
   try {

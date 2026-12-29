@@ -3,14 +3,14 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const origin = "https://southstabr.github.io";
-const revision = "legal-20261229-r2";
+const revision = "legal-20261229-r3";
 const documents = [
   {
     name: "privacy",
     path: "/privacy/",
     sections: 5,
     orderedLists: 4,
-    listItems: 21,
+    listItems: 24,
     ptFirstSection: "Informações e utilização",
     esFirstSection: "Información y uso",
     ptFirstSubheading: "A. Quem opera o serviço",
@@ -25,7 +25,7 @@ const documents = [
     path: "/terms/",
     sections: 5,
     orderedLists: 1,
-    listItems: 5,
+    listItems: 8,
     ptFirstSection: "Contas e utilização dos serviços",
     esFirstSection: "Cuentas y uso de los servicios",
     ptFirstSubheading: "A. Acordo e contas",
@@ -169,7 +169,6 @@ try {
     });
     await degradedPage.route("**/assets/js/global-compatibility.js*", route => route.abort());
     await degradedPage.route("**/assets/js/centralizer/legal-centralizer.mjs*", route => route.abort());
-    await degradedPage.route("**/assets/js/shared/page-journey.mjs*", route => route.abort());
     await degradedPage.route("https://fonts.googleapis.com/**", route => route.abort());
     await degradedPage.route("https://fonts.gstatic.com/**", route => route.abort());
     const degradedResponse = await degradedPage.goto(origin + documentSpec.path, { waitUntil: "domcontentloaded" });
@@ -226,13 +225,20 @@ try {
     assert.equal(await page.locator("footer a[href='/']").count(), 0, "The footer Home link is removed");
     assert.equal(await page.locator("#policy-content #contact").count(), 0, "The operator contact block is removed");
     assert.equal(await page.locator(".legal-header-actions .language-switcher-host").count(), 1);
+    assert.equal(await page.locator('script[src*="page-journey"]').count(), 0, "Legal pages must not load the homepage continuation module");
+    assert.equal(await page.locator('link[href*="page-journey"]').count(), 0, "Legal pages must not load the homepage continuation stylesheet");
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator(".journey-actions, .journey-next-link").count(), 0, "No continuation button may be injected at the bottom of a legal page");
+    assert.equal(await page.locator("footer a").count(), 2, "The ordinary legal footer links remain available");
+    await page.evaluate(() => window.scrollTo(0, 0));
     assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block");
     const intro = page.locator(".legal-intro .lede");
     assert.equal(await intro.count(), 1, "Each legal document has exactly one introductory paragraph");
     assert.equal(await page.locator(".legal-intro .legal-note").count(), 0, "The introduction has no detached note");
     assert.equal(await page.locator(".legal-intro .legal-meta").count(), 0, "Revision details are part of the paragraph, not separate metadata");
     const englishIntro = await intro.textContent();
-    assert.match(englishIntro, /second revision/i, "The English introduction includes the revised publication number");
+    assert.match(englishIntro, /third revision/i, "The English introduction includes the revised publication number");
     assert.match(englishIntro, /29 December 2026/, "The English introduction includes its last-update date");
     const desktopTitleRhythm=await page.evaluate(()=>{
       const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();

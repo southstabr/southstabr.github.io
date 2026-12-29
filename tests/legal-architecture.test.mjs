@@ -276,17 +276,33 @@ test("the Core naming migration records persisted identifiers that must not be r
   assert.match(plan, /dual-read/i);
 });
 
-test("public journey uses a deliberate bottom-edge gesture and an accessible continuation control", async () => {
+test("legal documents do not load the homepage continuation journey", async () => {
+  const terms = await read("terms/index.html");
+  const privacy = await read("privacy/index.html");
   const journey = await read("assets/js/shared/page-journey.mjs");
-  assert.ok(journey.includes("function isAtDocumentEnd()"));
-  assert.ok(journey.includes("window.visualViewport?.height"));
-  assert.ok(journey.includes("scrollHeight - (scrollTop + viewportHeight) <= Math.max(48, Math.round(viewportHeight * 0.04))"));
-  assert.ok(journey.includes("progress = Math.min(100, (now - pullStartedAt) / 1500 * 100);"));
-  assert.ok(journey.includes("!phone() || !isAtDocumentEnd()"));
-  assert.ok(journey.includes("event.touches?.length !== 1 || !isAtDocumentEnd()"));
-  assert.ok(journey.includes('continueLink.addEventListener("click"'));
-  assert.ok(journey.includes("resolvePostPolicyDestination(coreRequest)"));
-  assert.ok(journey.includes('current === "/privacy"'));
-  assert.ok(journey.includes("reducedMotion() ? 0 : 420"));
-  assert.ok(journey.includes("token !== navigationToken || left"));
+  const home = await read("index.html");
+  const legalStyles = await read("assets/css/essential/legal.css");
+
+  for (const [path, html] of [["terms/index.html", terms], ["privacy/index.html", privacy]]) {
+    assert.equal(html.includes("page-journey.mjs"), false, path + " must not load the continuation module");
+    assert.equal(html.includes("page-journey.css"), false, path + " must not load the continuation stylesheet");
+    assert.equal(html.includes("journey-actions"), false, path + " must not contain continuation markup");
+    assert.equal(html.includes("southstabr.page-journey.v1"), false, path + " must not contain continuation state");
+    assert.equal(html.includes("Continue to Privacy"), false, path + " must not contain the removed continuation label");
+    assert.equal(html.includes("Continue to your account"), false, path + " must not contain the removed continuation label");
+    assert.ok(html.includes("legal.css?v=20261229-legal-footer-tight-r11"), path + " must request the cache-busted legal stylesheet");
+  }
+
+  assert.ok(home.includes("page-journey.mjs?v=southstabr-home-journey-v13"), "The homepage keeps its own versioned continuation module");
+  assert.ok(journey.includes('const sequence = new Map([["/", "/terms/"]]);'), "The continuation sequence is limited to the homepage");
+  assert.ok(journey.includes("Continue to Terms"), "The homepage continuation label remains available");
+  for (const removedLabel of ["Continue to Privacy", "Continue to your account", "Continuar para a Privacidade", "Continuar para sua conta", "Continuar a la Privacidad", "Continuar a tu cuenta"]) {
+    assert.equal(journey.includes(removedLabel), false, "Removed continuation copy must not remain in the active module");
+  }
+  assert.equal(journey.includes("resolvePostPolicyDestination"), false, "Legal-page navigation no longer checks account routing");
+  assert.ok(journey.includes("function isAtDocumentEnd()"), "The homepage retains its bottom-edge gesture");
+  assert.ok(journey.includes("progress = Math.min(100, (now - pullStartedAt) / 1500 * 100);"), "The homepage retains its pull progress");
+  assert.ok(journey.includes('continueLink.addEventListener("click"'), "The homepage retains its own continuation action");
+  assert.ok(legalStyles.includes("padding:24px 0 32px"), "Desktop legal pages no longer reserve space for the removed fixed control");
+  assert.ok(legalStyles.includes("padding:18px 0 28px"), "Mobile legal pages no longer reserve space for the removed fixed control");
 });

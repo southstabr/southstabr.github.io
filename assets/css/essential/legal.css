@@ -73,7 +73,7 @@
 
 
 .legal-header-actions .language-switcher-host{margin:0}
-.legal-page main.legal-document{width:min(calc(100% - 40px),1120px);margin:0 auto;padding:24px 0 88px}
+.legal-page main.legal-document{width:min(calc(100% - 40px),1120px);margin:0 auto;padding:24px 0 32px}
 .legal-page .legal-intro{
   display:block;
   width:min(100%,900px);
@@ -167,7 +167,7 @@
   .legal-page .brand{gap:8px;font-size:10px;letter-spacing:.1em}
   .legal-page .brand img{width:24px;height:24px}
   .legal-header-actions{gap:6px}
-  .legal-page main.legal-document{width:calc(100% - 36px);padding:18px 0 64px}
+  .legal-page main.legal-document{width:calc(100% - 36px);padding:18px 0 28px}
   .legal-page .legal-intro{padding-bottom:18px}
   .legal-page .eyebrow{margin-bottom:17px;font-size:9px}
   .legal-page .legal-intro h1{font-size:clamp(39px,10.2vw,52px);margin-bottom:24px;letter-spacing:-.06em}
