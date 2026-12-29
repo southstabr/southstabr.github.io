@@ -6,121 +6,121 @@
 <meta name="theme-color" content="#f1f2ee">
 <script>
 (() => {
-  const root = document.documentElement;
-  const cookieName = "__Host-southstar.preferences.v2";
-  const legacyCookieName = "southstar.preferences.v1";
-  const readCookie = name => {
-    try {
-      const prefix = name + "=";
-      const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
-      if (!item) return null;
-      const value = JSON.parse(decodeURIComponent(item.slice(prefix.length)));
-      return value && [1,2].includes(value.v) ? value : null;
-    } catch { return null; }
-  };
-  let preferences = readCookie(cookieName);
-  if (!preferences) preferences = readCookie(legacyCookieName);
-  if (!preferences) {
-    try {
-      const languageValue = localStorage.getItem("southstar.language.preference.v1");
-      const language = languageValue ? JSON.parse(languageValue) : null;
-      preferences = {
-        v: 2,
-        language: ["pt-BR","es-AR","en-CA"].includes(language?.locale) ? language.locale : localStorage.getItem("spantial.interface-language.v1"),
-        theme: localStorage.getItem("southstar.theme.preference.v1"),
-      };
-    } catch {}
-  }
-  const safe = preferences ? {
-    v: 2,
-    language: ["pt-BR","es-AR","en-CA"].includes(preferences.language) ? preferences.language : null,
-    theme: ["light","dark"].includes(preferences.theme) ? preferences.theme : null,
-  } : null;
-  if (safe && (safe.language || safe.theme) && (location.protocol === "https:" || ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))) {
-    try {
-      const value = encodeURIComponent(JSON.stringify(safe));
-      if (value.length <= 512) {
-        document.cookie = cookieName + "=" + value + "; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
-      }
-    } catch {}
-  }
-  try {
-    document.cookie = legacyCookieName + "=; Domain=southstabr.github.io; Path=/; Max-Age=0; Secure; SameSite=Lax";
-    document.cookie = legacyCookieName + "=; Path=/; Max-Age=0; Secure; SameSite=Lax";
-    for (const key of [
-      "southstar.language.preference.v1",
-      "spantial.interface-language.v1",
-      "southstar.theme.preference.v1",
-      "southstar.theme.preference.source.v1",
-      "southstar.theme.preference.reconciliation.v1",
-      "southstar.account.preference-owner.v1",
-      "southstar.preferences.pulse.v1"
-    ]) localStorage.removeItem(key);
-  } catch {}
-  const theme = safe?.theme || "light";
-  root.dataset.theme = theme;
-  root.style.colorScheme = theme;
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeMeta) themeMeta.content = theme === "dark" ? "#000000" : "#f1f2ee";
+ const root = document.documentElement;
+ const cookieName = "__Host-southstar.preferences.v2";
+ const legacyCookieName = "southstar.preferences.v1";
+ const readCookie = name => {
+ try {
+ const prefix = name + "=";
+ const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
+ if (!item) return null;
+ const value = JSON.parse(decodeURIComponent(item.slice(prefix.length)));
+ return value && [1,2].includes(value.v) ? value : null;
+ } catch { return null; }
+ };
+ let preferences = readCookie(cookieName);
+ if (!preferences) preferences = readCookie(legacyCookieName);
+ if (!preferences) {
+ try {
+ const languageValue = localStorage.getItem("southstar.language.preference.v1");
+ const language = languageValue ? JSON.parse(languageValue) : null;
+ preferences = {
+ v: 2,
+ language: ["pt-BR","es-AR","en-CA"].includes(language?.locale) ? language.locale : localStorage.getItem("spantial.interface-language.v1"),
+ theme: localStorage.getItem("southstar.theme.preference.v1"),
+ };
+ } catch {}
+ }
+ const safe = preferences ? {
+ v: 2,
+ language: ["pt-BR","es-AR","en-CA"].includes(preferences.language) ? preferences.language : null,
+ theme: ["light","dark"].includes(preferences.theme) ? preferences.theme : null,
+ } : null;
+ if (safe && (safe.language || safe.theme) && (location.protocol === "https:" || ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))) {
+ try {
+ const value = encodeURIComponent(JSON.stringify(safe));
+ if (value.length <= 512) {
+ document.cookie = cookieName + "=" + value + "; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
+ }
+ } catch {}
+ }
+ try {
+ document.cookie = legacyCookieName + "=; Domain=southstabr.github.io; Path=/; Max-Age=0; Secure; SameSite=Lax";
+ document.cookie = legacyCookieName + "=; Path=/; Max-Age=0; Secure; SameSite=Lax";
+ for (const key of [
+ "southstar.language.preference.v1",
+ "spantial.interface-language.v1",
+ "southstar.theme.preference.v1",
+ "southstar.theme.preference.source.v1",
+ "southstar.theme.preference.reconciliation.v1",
+ "southstar.account.preference-owner.v1",
+ "southstar.preferences.pulse.v1"
+ ]) localStorage.removeItem(key);
+ } catch {}
+ const theme = safe?.theme || "light";
+ root.dataset.theme = theme;
+ root.style.colorScheme = theme;
+ const themeMeta = document.querySelector('meta[name="theme-color"]');
+ if (themeMeta) themeMeta.content = theme === "dark" ? "#000000" : "#f1f2ee";
 })();
 </script>
 <script>
 (() => {
-  const root = document.documentElement;
-  const key = "southstabr.public-page-journey.v2";
+ const root = document.documentElement;
+ const key = "southstabr.public-page-journey.v2";
 
-  const normalise = value => {
-    let path = String(value || "/").split(/[?#]/, 1)[0];
-    if (path.endsWith("/index.html")) path = path.slice(0, -10);
-    while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
-    return path || "/";
-  };
+ const normalise = value => {
+ let path = String(value || "/").split(/[?#]/, 1)[0];
+ if (path.endsWith("/index.html")) path = path.slice(0, -10);
+ while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+ return path || "/";
+ };
 
-  const showArrival = () => {
-    delete root.dataset.pageJourneyLeaving;
-    document.body?.removeAttribute("aria-busy");
-    root.dataset.pageJourneyArrival = "true";
-    window.clearTimeout(root.__pageJourneyArrivalTimer);
-    root.__pageJourneyArrivalTimer = window.setTimeout(() => {
-      delete root.dataset.pageJourneyArrival;
-      delete root.__pageJourneyArrivalTimer;
-    }, 900);
-  };
+ const showArrival = () => {
+ delete root.dataset.pageJourneyLeaving;
+ document.body?.removeAttribute("aria-busy");
+ root.dataset.pageJourneyArrival = "true";
+ window.clearTimeout(root.__pageJourneyArrivalTimer);
+ root.__pageJourneyArrivalTimer = window.setTimeout(() => {
+ delete root.dataset.pageJourneyArrival;
+ delete root.__pageJourneyArrivalTimer;
+ }, 900);
+ };
 
-  try {
-    const marker = JSON.parse(sessionStorage.getItem(key) || "null");
-    const current = normalise(location.pathname);
-    const age = Number.isFinite(marker?.at) ? Date.now() - marker.at : Infinity;
-    const validMarker = Boolean(marker && normalise(marker.to) === current && age >= 0 && age < 30000);
+ try {
+ const marker = JSON.parse(sessionStorage.getItem(key) || "null");
+ const current = normalise(location.pathname);
+ const age = Number.isFinite(marker?.at) ? Date.now() - marker.at : Infinity;
+ const validMarker = Boolean(marker && normalise(marker.to) === current && age >= 0 && age < 30000);
 
-    if (marker) sessionStorage.removeItem(key);
-    if (validMarker) root.dataset.pageJourneyArrival = "true";
-  } catch {}
+ if (marker) sessionStorage.removeItem(key);
+ if (validMarker) root.dataset.pageJourneyArrival = "true";
+ } catch {}
 
-  const navigationType = performance.getEntriesByType?.("navigation")?.[0]?.type || "";
-  if (navigationType === "back_forward") root.dataset.pageJourneyArrival = "true";
+ const navigationType = performance.getEntriesByType?.("navigation")?.[0]?.type || "";
+ if (navigationType === "back_forward") root.dataset.pageJourneyArrival = "true";
 
-  if (root.dataset.pageJourneyArrival === "true") showArrival();
+ if (root.dataset.pageJourneyArrival === "true") showArrival();
 
-  window.addEventListener("pageshow", event => {
-    if (event.persisted) showArrival();
-  });
+ window.addEventListener("pageshow", event => {
+ if (event.persisted) showArrival();
+ });
 })();
 </script>
 <meta name="description" content="Southstabr Privacy Notice.">
 <title>Privacy Notice | Southstabr</title>
-<script src="/assets/js/shared/legal-first-paint.js?v=southstabr-cookie-preferences-v7"></script>
+<script src="/assets/js/shared/legal-first-paint.js?v=southstabr-cookie-preferences-v8"></script>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
 <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v10"></script>
-  <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v10">
-  <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
-  <link rel="stylesheet" href="/assets/css/essential/legal.css?v=20261229-legal-footer-tight-r11">
-  <link rel="stylesheet" href="/assets/css/essential/public-page-journey.css?v=southstabr-circular-journey-v5">
-  <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-legal-header-alignment-r1">
+ <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v10">
+ <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
+ <link rel="stylesheet" href="/assets/css/essential/legal.css?v=20261229-legal-footer-tight-r11">
+ <link rel="stylesheet" href="/assets/css/essential/public-page-journey.css?v=southstabr-circular-journey-v5">
+ <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-legal-header-alignment-r1">
 <script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261229-legal-centralizer-r6"></script>
 </head>
 <body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20261229-r3">
@@ -198,7 +198,7 @@
 
 <h3 class="legal-subheading-extra">Financial data boundaries and payment records</h3>
 <p>Southstabr Core stores account membership and commercial records in Neon, including plan identifiers, subscription state, payment references, independent charge records and webhook reconciliation data. The personal financial records of the separate Finance product remain in Cloudflare D1 through the Finance Worker. Finance workspace content is not moved into Neon merely because the same Southstabr account grants access to both services.</p>
-<p>Stripe currently processes the Essential one-time R$ 15.00 checkout for new registrations. Historical account payment records may identify an earlier provider, including InfinitePay. These legacy records are retained for account and payment history and are not treated as new Stripe transactions. Southstabr Core stores the identifiers and payment state needed to reconcile the transaction, but does not store full card numbers or card security codes. Future additional fees or penalties, if enabled, will be represented as separate charge records and require server-verified payment confirmation. Pix is offered only when available and enabled for the relevant Stripe checkout configuration. Southstabr does not initiate direct debits from bank accounts; the customer must complete any separate charge through the checkout using the payment methods shown there.</p>
+<p>Stripe currently processes the Essential one-time R$ 15.00 checkout for new registrations. Southstabr Core stores the identifiers and payment state needed to reconcile the transaction, but does not store full card numbers or card security codes. Future additional fees or penalties, if enabled, will be represented as separate charge records and require server-verified payment confirmation. Pix is offered only when available and enabled for the relevant Stripe checkout configuration. Southstabr does not initiate direct debits from bank accounts; the customer must complete any separate charge through the checkout using the payment methods shown there.</p>
 <p>The current plan catalogue is priced in BRL. Support for another currency requires a separately configured product/price and payment flow. A browser display preference or a user-selected locale does not change the commercial currency of a payment.</p>
 
 </section>
