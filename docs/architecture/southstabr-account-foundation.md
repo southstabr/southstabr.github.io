@@ -14,7 +14,7 @@ Registration locks only a normalized username and one selected shard row. Load u
 ACCOUNTS C is a separate Neon project with a single MAIN branch. Its bootstrap file is a schema/catalogue snapshot with no customer, session, subscription or payment data. It remains disabled in DIRECTORY until the Core API has the ACCOUNTS_C_DATABASE_URL secret and its health check verifies C.
 
 ## Account and Family model
-users.account_type distinguishes individual, family_owner and family_guest. Family owners have account_families rows; guests have account_memberships with family_id, owner, guest role and product_access permissions. Relationship changes are audited. Guests do not inherit billing or administrative authority.
+users.account_type distinguishes individual, family_owner and family_guest. Family owners have account_families rows; guests have account_memberships with family_id, owner, guest role and product_access permissions. Relationship changes are audited. Guests do not inherit billing or administrative authority. Migration `2026_12_29_006_account_relationship_integrity` now enforces a non-null Family link, verifies that the membership owner matches the Family owner, and limits guest permissions to `product_access`. Invitations require an existing Family owner. Warning and penalty records must reference occurrences belonging to the same owner, and plan-change requests must reference a subscription belonging to the same user.
 
 ## Sessions and recovery
 Cookies carry opaque random tokens with Secure, HttpOnly and SameSite attributes. The database stores token digests, expiry, revocation, last-seen and hashed device signals. These signals do not establish identity or precise location. One-time recovery codes are random, shown once and stored only as SHA-256 digests. Recovery changes the password and revokes sessions and related Finance tokens.
@@ -25,7 +25,7 @@ New Essential registrations use a one-time BRL 15.00 Stripe Payment Link for 30 
 Independent account_charges distinguish plan_change_fee and penalty. plan_change_requests store the requested change and fee state. account_occurrences, account_warnings and account_session_events prepare the four-level warning sequence. These features are not operational in Part 1. A declined or unpaid plan-change fee leaves the previous plan in place and creates no penalty. A future penalty is a separate Southstabr charge, not a direct bank debit. No amount, due date or restriction is invented.
 
 ## Deployment
-1. Apply account migrations 002–005 to A and B.
+1. Apply account migrations 002–006 to A, B and C, keeping the migration ledger and schema constraints in parity.
 2. Apply DIRECTORY migrations 002–003, leaving C disabled.
 3. Bootstrap C, then apply any migrations absent from its migration ledger.
 4. Verify schema/catalogue parity and the entitlement function on A/B/C.
