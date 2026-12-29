@@ -1,7 +1,7 @@
 import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v18";
 import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-neutral-black-v2";
-import { coreRequest, clearCoreIdentitySnapshot } from "../shared/core-api.js?v=southstabr-session-routing-v3";
-import { hasAuthenticatedProfile } from "../shared/auth-routing.js?v=southstabr-session-routing-v3";
+import { coreRequest, clearCoreIdentitySnapshot } from "../shared/core-api.js?v=southstabr-session-routing-v4";
+import { hasAuthenticatedProfile } from "../shared/auth-routing.js?v=southstabr-session-routing-v4";
 
 const page = document.querySelector(".home-page");
 if (page) {
