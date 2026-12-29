@@ -273,12 +273,7 @@ test("Core API consumers use the canonical module and retain the old module as a
 
 test("the Core naming migration records persisted identifiers that must not be renamed blindly", async () => {
   const plan = await read("docs/architecture/southstabr-core-naming-migration.md");
-  assert.ok(bootstrap.includes("__Host-southstar.preferences.v2"));
-  assert.ok(bootstrap.includes("Secure; SameSite=Lax"));
-  assert.equal(runtime.includes("localStorage"), false);
-  assert.equal(runtime.includes("coreRequest"), false);
-  assert.equal(runtime.includes("/preferences/language"), false);
-  assert.equal(runtime.includes("/preferences/theme"), false);
+  for (const identifier of ["hubapi","__Host-southstar_hub_session","product code `HUB`","southstabr-hub","southstar."]) {
     assert.ok(plan.includes(identifier), "Migration plan must account for " + identifier);
   }
   assert.match(plan, /reversible transactional data migration/i);
