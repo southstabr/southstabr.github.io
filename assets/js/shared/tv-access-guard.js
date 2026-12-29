@@ -20,11 +20,15 @@
     longEdge / Math.max(1, shortEdge) >= 1.5;
 
   var explicitTV = /(?:smart[ -]?tv|hbbtv|netcast|tizen|webos|web0s|bravia|viera|roku|appletv|apple ?tv|google ?tv|android tv|fire ?tv|\baft[a-z0-9]*\b|mi ?box|shield tv|vidaa)/i.test(ua);
-  var vendorTV = largeLandscapeDisplay && /(?:SamsungBrowser|SMART-TV|SmartTV|TV Safari)/i.test(ua);
-  var androidTV = /Android/i.test(ua) &&
+  var touchPoints = Number(navigator.maxTouchPoints || 0);
+  var androidDevice = /Android/i.test(ua);
+  var vendorTV = largeLandscapeDisplay &&
+    /(?:SamsungBrowser|SMART-TV|SmartTV|TV Safari)/i.test(ua) &&
+    !(androidDevice && touchPoints > 1);
+  var androidTV = androidDevice &&
     !/(?:Mobile|iPhone|iPad|Tablet)/i.test(ua) &&
     largeLandscapeDisplay &&
-    Number(navigator.maxTouchPoints || 0) <= 1;
+    touchPoints <= 1;
 
   var isTV = formFactorTV || explicitTV || vendorTV || androidTV;
   if (!isTV) return;
@@ -36,11 +40,17 @@
   var supportedLocales = ["pt-BR", "es-AR", "en-CA"];
   function readPreferences() {
     try {
-      var item = document.cookie.split(";").map(function (part) {
+      var entries = document.cookie.split(";").map(function (part) {
         return part.trim();
-      }).find(function (part) {
+      });
+      var item = entries.find(function (part) {
         return part.indexOf("__Host-southstar.preferences.v2=") === 0;
       });
+      if (!item) {
+        item = entries.find(function (part) {
+          return part.indexOf("southstar.preferences.v1=") === 0;
+        });
+      }
       if (!item) return null;
       var value = JSON.parse(decodeURIComponent(item.slice(item.indexOf("=") + 1)));
       return value && [1, 2].indexOf(value.v) !== -1 ? value : null;
@@ -112,10 +122,15 @@
     root.setAttribute("data-tv-redirecting", "true");
     if (document.head && typeof document.createElement === "function") {
       var redirectStyle = document.createElement("style");
+      var redirectMessage = locale === "es-AR"
+        ? "Abriendo la guía de acceso de Southstabr"
+        : locale === "en-CA"
+          ? "Opening the Southstabr TV guide"
+          : "Abrindo o guia de acesso da Southstabr";
       redirectStyle.textContent =
         'html[data-tv-redirecting="true"]{background:#080d19!important;color-scheme:dark}' +
         'html[data-tv-redirecting="true"] body{visibility:hidden!important;background:#080d19!important}' +
-        'html[data-tv-redirecting="true"]::after{content:"Abrindo o guia de acesso da Southstabr";position:fixed;z-index:2147483647;inset:0;display:grid;place-items:center;padding:32px;background:radial-gradient(ellipse at 75% 15%,rgba(75,105,219,.25),transparent 38%),linear-gradient(118deg,#080d19,#111a31 60%,#0b1428);color:#f7f8ff;font:600 clamp(18px,2vw,30px) Arial,sans-serif;letter-spacing:.02em;text-align:center}';
+        'html[data-tv-redirecting="true"]::after{content:"' + redirectMessage + '";position:fixed;z-index:2147483647;inset:0;display:grid;place-items:center;padding:32px;background:radial-gradient(ellipse at 75% 15%,rgba(75,105,219,.25),transparent 38%),linear-gradient(118deg,#080d19,#111a31 60%,#0b1428);color:#f7f8ff;font:600 clamp(18px,2vw,30px) Arial,sans-serif;letter-spacing:.02em;text-align:center}';
       document.head.appendChild(redirectStyle);
     }
     window.location.replace("https://southstabr.github.io/");
