@@ -236,13 +236,26 @@ test("non-television desktops, phones and multi-touch tablets are not blocked", 
   assert.deepEqual(samsungTablet.attributes, {});
 });
 
-test("all TV copy blocks have translations and the on-screen selector is wired", async () => {
+test("every TV copy key has a translation in Portuguese, Spanish and Canadian English", async () => {
   const html = await read("index.html");
   const script = await read("assets/js/shared/tv-experience.js");
-  for (const locale of ["pt-BR", "es-AR", "en-CA"]) assert.ok(script.includes('"' + locale + '"'));
   const keys = [...html.matchAll(/data-tv-copy="([^"]+)"/g)].map(match => match[1]);
-  for (const key of keys) assert.match(script, new RegExp('"' + key + '"\\s*:'));
-  assert.match(script, /addEventListener\("click"/);
+  const localeStart = script.indexOf("var copy = {");
+  const namesStart = script.indexOf("\\n  var names =", localeStart);
+  assert.ok(localeStart >= 0 && namesStart > localeStart, "The dedicated TV locale map exists");
+  const localeMap = script.slice(localeStart, namesStart);
+  for (const locale of ["pt-BR", "es-AR", "en-CA"]) {
+    const localeIndex = localeMap.indexOf('"' + locale + '":');
+    assert.ok(localeIndex >= 0, "Missing TV locale " + locale);
+    const nextLocale = ["pt-BR", "es-AR", "en-CA"].find(next => localeMap.indexOf('"' + next + '":', localeIndex + 1) >= 0);
+    const localeEnd = nextLocale ? localeMap.indexOf('"' + nextLocale + '":', localeIndex + 1) : localeMap.length;
+    const localeCopy = localeMap.slice(localeIndex, localeEnd);
+    for (const key of keys) {
+      assert.ok(localeCopy.includes('"' + key + '":'), locale + " is missing key " + key);
+      assert.match(localeCopy, new RegExp('"' + key + '":\\\\s*"[^"]*'));
+    }
+  }
+  assert.match(script, /addEventListener\\("click"/);
   assert.match(script, /saveLocale/);
 });
 
