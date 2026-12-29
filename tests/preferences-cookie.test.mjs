@@ -32,12 +32,13 @@ test("display preferences use one host-only, versioned, secure cookie",()=>{
   assert.deepEqual(readSharedPreferences(document,secureLocation),{
     language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"
   });
-  assert.match(document.lastSetCookie,/^__Host-southstar\.preferences\.v2=/);
-  assert.match(document.lastSetCookie,/Path=\//);
-  assert.ok(document.setCookies.some(value => value.includes("Max-Age=31536000")));
-  assert.ok(document.setCookies.some(value => value.includes("Secure")));
-  assert.ok(document.setCookies.some(value => value.includes("SameSite=Lax")));
-  assert.ok(document.setCookies.some(value => /^__Host-southstar\\.preferences\\.v2=.*$/.test(value) && !/Domain=/i.test(value)));
+  const written = document.setCookies.find(value => value.startsWith("__Host-southstar.preferences.v2="));
+  assert.ok(written,"The new preference cookie must be written");
+  assert.ok(written.includes("Path=/"));
+  assert.ok(written.includes("Max-Age=31536000"));
+  assert.ok(written.includes("Secure"));
+  assert.ok(written.includes("SameSite=Lax"));
+  assert.equal(written.includes("Domain="),false);
 });
 
 test("changing one preference preserves the other and rejects unsupported values",()=>{
