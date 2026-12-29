@@ -977,74 +977,13 @@ async function me(req, origin) {
   const pendingCheckout=row.pending_checkout||null;
   const accessStatus=hasAccess?"active":pendingCheckout?"payment_pending":"renewal_due";
   return json({
-    user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at,preferredLanguage:user.preferred_language??null,preferredLanguageUpdatedAt:user.preferred_language_updated_at??null,preferredTheme:user.preferred_theme??"light",preferredThemeUpdatedAt:user.preferred_theme_updated_at??null},
+    user:{id:user.id,username:user.username,role:user.role,lastLoginAt:user.last_login_at},
     access:{status:accessStatus,validUntil:hasAccess?row.valid_until??null:null},
     subscription:row.subscription||null,
     pendingCheckout,
     systems:hasAccess?row.systems||[]:[],
     recentActivity:row.recent_activity||[]
   },200,origin,sessionHeaders);
-}
-const SUPPORTED_INTERFACE_LANGUAGES = new Set(["pt-BR", "es-AR", "en-CA"]);
-
-async function readLanguagePreference(req, origin) {
-  const user = await identity(req);
-  if (!user) return json({ error: "unauthorized", message: "Sign in to read your account language preference." }, 401, origin);
-  const sessionHeaders = await refreshUserSession(req, user);
-  return json({
-    userId: user.id,
-    language: user.preferred_language ?? null,
-    updatedAt: user.preferred_language_updated_at ?? null,
-    supportedLanguages: [...SUPPORTED_INTERFACE_LANGUAGES]
-  }, 200, origin, sessionHeaders);
-}
-
-async function writeLanguagePreference(req, origin) {
-  const user = await identity(req);
-  if (!user) return json({ error: "unauthorized", message: "Sign in to change your account language preference." }, 401, origin);
-  const sessionHeaders = await refreshUserSession(req, user);
-  const body = await bodyOf(req, 2048);
-  if (typeof body?.expectedUserId !== "string" || body.expectedUserId !== user.id) {
-    return json({error:"account_context_changed",message:"The signed-in account changed. Reload before saving this preference."},409,origin,sessionHeaders);
-  }
-  const language = typeof body?.language === "string" ? body.language : "";
-  if (!SUPPORTED_INTERFACE_LANGUAGES.has(language)) {
-    return json({
-      error: "unsupported_language",
-      message: "Choose one of the supported interface languages.",
-      supportedLanguages: [...SUPPORTED_INTERFACE_LANGUAGES]
-    }, 400, origin, sessionHeaders);
-  }
-  const result = await pool.query(
-    "UPDATE public.users SET preferred_language=$2,preferred_language_updated_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING preferred_language,preferred_language_updated_at",
-    [user.id, language]
-  );
-  const saved = result.rows[0];
-  if (!saved) return json({ error: "account_not_found" }, 404, origin, sessionHeaders);
-  return json({
-    ok: true,
-    userId: user.id,
-    language: saved.preferred_language,
-    updatedAt: saved.preferred_language_updated_at
-  }, 200, origin, sessionHeaders);
-}
-
-async function readThemePreference(req,origin){
-  const user=await identity(req);if(!user)return json({error:"unauthorized"},401,origin);
-  const headers=await refreshUserSession(req,user);
-  return json({userId:user.id,theme:user.preferred_theme??"light",updatedAt:user.preferred_theme_updated_at??null},200,origin,headers);
-}
-async function writeThemePreference(req,origin){
-  const user=await identity(req);if(!user)return json({error:"unauthorized"},401,origin);
-  const headers=await refreshUserSession(req,user),body=await bodyOf(req,2048);
-  if (typeof body?.expectedUserId !== "string" || body.expectedUserId !== user.id) {
-    return json({error:"account_context_changed",message:"The signed-in account changed. Reload before saving this preference."},409,origin,headers);
-  }
-  const value=typeof body?.theme==="string"?body.theme:"";
-  if(!["light","dark"].includes(value))return json({error:"unsupported_theme",message:"Choose either the light or dark theme."},400,origin,headers);
-  const result=await pool.query("UPDATE public.users SET preferred_theme=$2,preferred_theme_updated_at=NOW(),updated_at=NOW() WHERE id=$1 RETURNING preferred_theme,preferred_theme_updated_at",[user.id,value]);
-  const saved=result.rows[0];if(!saved)return json({error:"account_not_found"},404,origin,headers);
-  return json({ok:true,userId:user.id,theme:saved.preferred_theme,updatedAt:saved.preferred_theme_updated_at},200,origin,headers);
 }
 async function trackAccess(req, origin) {
   const user = await identity(req);
@@ -1133,10 +1072,6 @@ export default {
       if (req.method==="GET" && path==="/payments/current") return await currentPayment(req,origin);
       if (req.method==="POST" && path==="/webhooks/stripe") return await stripeWebhook(req);
       if (req.method==="POST" && path==="/auth/login") return await login(req,origin);
-      if (req.method==="GET" && path==="/preferences/language") return await readLanguagePreference(req,origin);
-      if (req.method==="PUT" && path==="/preferences/language") return await writeLanguagePreference(req,origin);
-      if (req.method==="GET" && path==="/preferences/theme") return await readThemePreference(req,origin);
-      if (req.method==="PUT" && path==="/preferences/theme") return await writeThemePreference(req,origin);
       if (req.method==="GET" && path==="/auth/me") return await me(req,origin);
       if (req.method==="POST" && path==="/activity/access") return await trackAccess(req,origin);
       if (req.method==="POST" && path==="/auth/logout") return await logout(req,origin);
