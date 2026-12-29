@@ -1098,8 +1098,8 @@ try {
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, ptFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, ptFirstSubheading);
     const sourceLead = path === "/terms/"
-      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is in its first revision and was last updated on 28 December 2026."
-      : "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its first revision and was last updated on 28 December 2026.";
+      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is in its second revision and was last updated on 29 December 2026."
+      : "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its second revision and was last updated on 29 December 2026.";
     const portugueseIntro = await page.locator(".lede").textContent();
     assert.notEqual(portugueseIntro,sourceLead,"Legal body copy follows the selected locale");
     assert.match(portugueseIntro,/primeira revisão/i,"The full Portuguese introduction retains the revision detail");
@@ -1114,9 +1114,9 @@ try {
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
     const spanishIntro = await page.locator(".lede").textContent();
     assert.notEqual(spanishIntro,sourceLead,"Legal body copy updates when the locale changes again");
-    assert.match(spanishIntro,/primera revisión/i,"The full Spanish introduction retains the revision detail");
-    assert.match(spanishIntro,/28 de diciembre de 2026/,"The full Spanish introduction retains the update date");
-    assert.deepEqual(page.preferenceCalls,[],"Legal pages use local preferences and never call the account preference endpoints");
+    assert.match(spanishIntro,/segunda revisión/i,"The full Spanish introduction retains the revision detail");
+    assert.match(spanishIntro,/29 de diciembre de 2026/,"The full Spanish introduction retains the update date");
+    assert.deepEqual(page.preferenceCalls,[],"Legal pages read the shared cookie and never call retired account preference endpoints");
 
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
     assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
