@@ -63,7 +63,7 @@ if (page) {
     if (force) clearCoreIdentitySnapshot();
     setHomeAuthState("checking");
     authRefresh = coreRequest("/auth/me").then(profile => {
-      setHomeAuthState(hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated");
+      setHomeAuthState(hasAuthenticatedProfile(profile) ? "authenticated" : "unavailable");
     }).catch(error => {
       setHomeAuthState(Number(error?.status) === 401 ? (error?.data?.error === "session_expired" ? "expired" : "unauthenticated") : "unavailable");
     }).finally(() => {
