@@ -1,4 +1,4 @@
-import { coreRequest } from "./core-api.js?v=southstabr-session-routing-v2";
+import { coreRequest, clearCoreIdentitySnapshot } from "./core-api.js?v=southstabr-session-routing-v2";
 import { resolvePostPolicyDestination } from "./auth-routing.js?v=southstabr-session-routing-v2";
 
 const sequence = new Map([["/", "/terms/"], ["/terms", "/privacy/"], ["/privacy", "/register/"]]);
@@ -224,6 +224,7 @@ async function navigate() {
   if (current === "/privacy") {
     let resolution;
     try {
+      clearCoreIdentitySnapshot();
       resolution = await resolvePostPolicyDestination(coreRequest);
     } catch {
       resolution = { state: "unavailable", destination: null };
