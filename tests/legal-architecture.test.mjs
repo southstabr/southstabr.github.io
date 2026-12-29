@@ -33,6 +33,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261228-r1"/);
+    assert.match(html, /legal-first-paint\\.js\\?v=20261229-legal-first-paint-r1/);
+    assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
 });
 
@@ -98,6 +100,18 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.doesNotMatch(foundation, /legal-page\s+\.notice|legal-page\s+\.contents/);
   assert.match(css, /--legal-muted:#b5beb7/);
   assert.doesNotMatch(css, /--legal-note-bg|--legal-note-line/);
+});
+
+test("legal first-paint bootstrap resolves the saved locale without waiting for the shared runtime", async () => {
+  const bootstrap = await read("assets/js/shared/legal-first-paint.js");
+  const runtime = await read("assets/js/shared/language-runtime.js");
+  assert.match(bootstrap, /document\\.cookie/);
+  assert.match(bootstrap, /localStorage/);
+  assert.match(bootstrap, /MutationObserver/);
+  assert.match(bootstrap, /root\\.lang = locale/);
+  assert.match(bootstrap, /__SOUTHSTABR_LEGAL_BOOTSTRAP_SOURCES__/);
+  assert.match(runtime, /legalBootstrapSources\\?\\.text\\?\\.get/);
+  assert.match(runtime, /legalBootstrapSources\\?\\.attributes\\?\\.get/);
 });
 
 test("legal Centralizer measures the environment and selects optional extensions independently", async () => {
