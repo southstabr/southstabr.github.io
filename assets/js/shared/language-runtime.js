@@ -279,10 +279,10 @@ export async function detectLanguage(environment = globalThis) {
 
 function readLocal() {
   const shared = readSharedPreferences();
-  return shared?.language ? {locale:shared.language,source:shared.languageSource||"manual"} : null;
+  return shared?.language ? {locale:shared.language} : null;
 }
-function persistLocal(next,source="manual") {
-  const saved = writeSharedPreferences({language:next,languageSource:source});
+function persistLocal(next) {
+  const saved = writeSharedPreferences({language:next});
   if (saved) notifySharedPreferenceChange();
   return saved;
 }
@@ -292,9 +292,8 @@ function normaliseTheme(value) {
 function readLocalTheme() {
   return normaliseTheme(readSharedPreferences()?.theme);
 }
-function persistLocalTheme(value,source="manual") {
-  const safeSource = ["default","manual"].includes(source) ? source : "manual";
-  const saved = writeSharedPreferences({theme:value,themeSource:safeSource});
+function persistLocalTheme(value) {
+  const saved = writeSharedPreferences({theme:value});
   if (saved) notifySharedPreferenceChange();
   return saved;
 }
@@ -551,7 +550,7 @@ export async function setTheme(value) {
   if (!next) throw new TypeError("Unsupported SOUTHSTAR theme.");
   if (next === theme) return true;
   if (!await animateThemeChange(next)) return false;
-  return persistLocalTheme(next,"manual");
+  return persistLocalTheme(next);
 }
 export async function setLanguage(value) {
   const next = normaliseLanguage(value);
@@ -560,7 +559,7 @@ export async function setLanguage(value) {
   const revision = ++manualVersion;
   const applied = await applyLanguageWithTransition(next);
   if (!applied || revision !== manualVersion) return true;
-  return persistLocal(next,"manual");
+  return persistLocal(next);
 }
 export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub") {
   if (ready) return ready;
@@ -580,8 +579,8 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
   locale = resolveInitialLanguage(stored?.locale);
   theme = readLocalTheme() || "light";
   applyTheme();
-  if (!stored) persistLocal(locale,"detected");
-  if (!readLocalTheme()) persistLocalTheme(theme,"default");
+  if (!stored) persistLocal(locale);
+  if (!readLocalTheme()) persistLocalTheme(theme);
 
   const runtime = {
     __languageRuntimeInstance: true,
