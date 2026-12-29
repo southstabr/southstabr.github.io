@@ -325,6 +325,44 @@ try {
     assert.equal(fallbackValidation?.essentialIndependent,true);
     await fallbackContext.close();
 
+    // A failed extension in one group must not disable the independent group.
+    const independentGroup = documentSpec.name === "terms" ? "B1" : "B2";
+    const independentStylesheet = documentSpec.name === "terms" ? "terms-catalogue.css" : "privacy-data.css";
+    for (const [failedStylesheet, retainedId, restoredId] of [
+      ["legal-wide-reading.css", independentGroup, "A1"],
+      [independentStylesheet, "A1", independentGroup]
+    ]) {
+      const partialContext = await browser.newContext({
+        locale: "en-CA",
+        viewport: { width: 1440, height: 960 }
+      });
+      const partialPage = await partialContext.newPage();
+      const partialErrors = [];
+      partialPage.on("pageerror", error => partialErrors.push(error.message));
+      const routePattern = "**/assets/css/extensions/" + failedStylesheet + "*";
+      await partialPage.route(routePattern, route => route.abort());
+      const partialResponse = await partialPage.goto(origin + documentSpec.path, { waitUntil: "domcontentloaded" });
+      assert.equal(partialResponse?.status(), 200);
+      await partialPage.waitForFunction(() =>
+        document.body.dataset.legalCentralizer === "ready" &&
+        document.body.dataset.legalCentralizerFallback === "essential"
+      );
+      const partialActive = (await partialPage.locator("body").getAttribute("data-legal-extensions") || "").split(" ").filter(Boolean);
+      assert.equal(partialActive.includes(retainedId), true, documentSpec.path + " must retain the independent " + retainedId + " extension");
+      assert.equal(partialActive.includes(restoredId), false, documentSpec.path + " must not claim the failed " + restoredId + " extension is active");
+      assert.equal(await partialPage.locator(".legal-content").isVisible(), true);
+      await partialPage.unroute(routePattern);
+      await partialPage.evaluate(() => window.__SOUTHSTABR_LEGAL_CENTRALIZER__?.retryFailedStylesheets());
+      await partialPage.waitForFunction(expected => {
+        const active = (document.body.dataset.legalExtensions || "").split(" ").filter(Boolean);
+        return document.body.dataset.legalCentralizerFallback === "none" && active.includes("A1") && active.includes(expected);
+      }, independentGroup);
+      const recovered = await partialPage.evaluate(() => window.__SOUTHSTABR_LEGAL_CENTRALIZER__?.validate());
+      assert.deepEqual(recovered?.missingSelectedStylesheets, [], documentSpec.path + " must recover the retried extension");
+      assert.deepEqual(partialErrors, [], documentSpec.path + " extension isolation produced browser errors");
+      await partialContext.close();
+    }
+
     assert.deepEqual(browserErrors, [], documentSpec.path + " produced first-party browser errors: " + browserErrors.join(" | "));
     assert.deepEqual(failedFirstPartyResponses, [], documentSpec.path + " had failed first-party responses: " + failedFirstPartyResponses.join(" | "));
     console.log("Live legal page verified: " + documentSpec.path + " revision " + revision + ", editorial structure, Centralizer fallback, themes, locales, six viewport sizes, and no first-party browser errors.");
