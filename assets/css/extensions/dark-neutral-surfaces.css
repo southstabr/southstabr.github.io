@@ -1,0 +1,128 @@
+/* Neutral black dark theme.
+   The light theme keeps its existing palette. In dark mode, surfaces, cards,
+   controls and ambient layers are monochrome; semantic accent text is retained. */
+:root[data-theme="dark"] .home-page {
+  --home-bg:#000000;
+  --home-surface:#0b0b0b;
+  --home-surface-soft:#141414;
+  --home-ink:#f0f0f0;
+  --home-muted:#bdbdbd;
+  --home-line:rgba(255,255,255,.16);
+  --home-green:#9bc9aa;
+  --home-green-soft:#191919;
+  --home-blue:#aebbd0;
+  --home-orange:#c6aa96;
+  --home-violet:#b8b2ce;
+  --preview-bg:#080808;
+  --preview-surface:#101010;
+  --preview-soft:#191919;
+  --preview-ink:#f0f0f0;
+  --preview-muted:#b8b8b8;
+  --preview-line:rgba(255,255,255,.15);
+  --preview-shadow:0 28px 68px rgba(0,0,0,.58);
+  --home-flow-green:rgba(255,255,255,0);
+  --home-flow-blue:rgba(255,255,255,0);
+  --home-flow-warm:rgba(255,255,255,0);
+  --home-grid-edge:rgba(255,255,255,.16);
+}
+:root[data-theme="dark"] .home-page main::before,
+:root[data-theme="dark"] .home-page .home-products::before {
+  background:none !important;
+  filter:none !important;
+}
+:root[data-theme="dark"] .home-page .home-hero::before {
+  background:radial-gradient(ellipse,rgba(255,255,255,.025),transparent 70%);
+}
+:root[data-theme="dark"] .home-page .product-grid {
+  border-color:rgba(255,255,255,.16);
+  background:#202020;
+  box-shadow:0 22px 55px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.035) inset;
+}
+:root[data-theme="dark"] .home-page .product-tile,
+:root[data-theme="dark"] .home-page .product-tile:hover {
+  border-color:transparent;
+  background:#090909;
+  box-shadow:none;
+}
+:root[data-theme="dark"] .home-page .product-tile:hover {
+  background:#111111;
+}
+:root[data-theme="dark"] .home-page .hero-actions .button-primary {
+  border-color:#eeeeee;
+  background:#eeeeee;
+  color:#050505;
+}
+:root[data-theme="dark"] .home-page .hero-actions .button-text,
+:root[data-theme="dark"] .home-page .hero-actions .button-text:last-child,
+:root[data-theme="dark"] .home-page .hero-actions .button-text:hover {
+  border-color:rgba(255,255,255,.2);
+  background:#0c0c0c;
+  color:#f0f0f0;
+}
+:root[data-theme="dark"] .home-page .preview-tabs,
+:root[data-theme="dark"] .home-page .preview-tab[aria-selected="true"] {
+  border-color:var(--preview-line);
+  background:#111111;
+}
+:root[data-theme="dark"] .home-page .dictionary-sample,
+:root[data-theme="dark"] .home-page .moneta-sample,
+:root[data-theme="dark"] .home-page .learning-sample,
+:root[data-theme="dark"] .home-page .games-sample,
+:root[data-theme="dark"] .home-page .learning-sheet,
+:root[data-theme="dark"] .home-page .playing-card,
+:root[data-theme="dark"] .home-page .playing-card-back,
+:root[data-theme="dark"] .home-page .playing-card-middle,
+:root[data-theme="dark"] .home-page .playing-card-front {
+  border-color:var(--preview-line);
+  background:#0b0b0b;
+  color:var(--preview-ink);
+}
+:root[data-theme="dark"] .home-page .moneta-lines > div,
+:root[data-theme="dark"] .home-page .word-type,
+:root[data-theme="dark"] .home-page .word-chips span,
+:root[data-theme="dark"] .home-page .learning-tags span,
+:root[data-theme="dark"] .home-page .sheet-back,
+:root[data-theme="dark"] .home-page .mini-icon-green,
+:root[data-theme="dark"] .home-page .mini-icon-blue,
+:root[data-theme="dark"] .home-page .mini-icon-orange,
+:root[data-theme="dark"] .home-page .mini-icon-violet {
+  border-color:var(--preview-line);
+  background:#171717;
+}
+:root[data-theme="dark"] .home-page .mini-icon-green { color:var(--home-green); }
+:root[data-theme="dark"] .home-page .mini-icon-blue { color:var(--home-blue); }
+:root[data-theme="dark"] .home-page .mini-icon-orange { color:var(--home-orange); }
+:root[data-theme="dark"] .home-page .mini-icon-violet { color:var(--home-violet); }
+:root[data-theme="dark"] .home-page .learning-orb {
+  background:linear-gradient(135deg,#777777,#3d3d3d);
+}
+:root[data-theme="dark"] .home-page .sheet-front i {
+  background:#363636;
+}
+:root[data-theme="dark"] .home-page .moneta-lines > div {
+  border-color:#303030;
+}
+:root[data-theme="dark"] .home-page .preview-window,
+:root[data-theme="dark"] .home-page .preview-tabs,
+:root[data-theme="dark"] .home-page .dictionary-context,
+:root[data-theme="dark"] .home-page .dictionary-related,
+:root[data-theme="dark"] .home-page .learning-records,
+:root[data-theme="dark"] .home-page .game-mode + .game-mode {
+  border-color:var(--preview-line);
+}
+:root[data-theme="dark"] .home-page .site-header {
+  background:rgba(0,0,0,.94);
+}
+:root[data-theme="dark"] .home-page .site-footer {
+  border-color:rgba(255,255,255,.14);
+}
+:root[data-theme="dark"] .home-page .footer-link:focus-visible {
+  outline-color:#bdbdbd;
+}
+:root[data-theme="dark"] #viewport-compatibility-gate {
+  background:#000000;
+}
+:root[data-theme="dark"] .viewport-compatibility-panel {
+  border-color:rgba(255,255,255,.16);
+  background:#0b0b0b;
+}
