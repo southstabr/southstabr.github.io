@@ -207,7 +207,7 @@ test("legal first-paint bootstrap resolves the saved locale without waiting for 
   const bootstrap = await read("assets/js/shared/legal-first-paint.js");
   const runtime = await read("assets/js/shared/language-runtime.js");
   assert.match(bootstrap, /document\.cookie/);
-  assert.match(bootstrap, /localStorage/);
+  assert.match(bootstrap, /__Host-southstar\\.preferences\\.v2/);\n  assert.match(bootstrap, /Secure; SameSite=Lax/);\n  assert.doesNotMatch(runtime, /localStorage|coreRequest|\\/preferences\\/(?:language|theme)/);
   assert.match(bootstrap, /MutationObserver/);
   assert.match(bootstrap, /root\.lang = locale/);
   assert.match(bootstrap, /__SOUTHSTABR_LEGAL_BOOTSTRAP_SOURCES__/);
