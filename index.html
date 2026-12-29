@@ -99,37 +99,7 @@
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
   <link rel="stylesheet" href="/assets/css/essential/home.css?v=20261229-home-context-v29">
-<link rel="stylesheet" href="/assets/css/essential/page-journey.css?v=southstabr-session-routing-v9">
-<script>
-(() => {
-  const root=document.documentElement, key="southstabr.page-journey.v1";
-  let path=location.pathname, arrived=false;
-  if(path.endsWith("/index.html"))path=path.slice(0,-10);
-  while(path.length>1&&path.endsWith("/"))path=path.slice(0,-1);
-  path=path||"/";
-  try{const marker=JSON.parse(sessionStorage.getItem(key)||"null");let target=typeof marker?.to==="string"?marker.to:"";if(target.endsWith("/index.html"))target=target.slice(0,-10);while(target.length>1&&target.endsWith("/"))target=target.slice(0,-1);target=target||"/";if(marker&&target===path&&Number.isFinite(marker.at)&&Date.now()-marker.at<15000){arrived=true;sessionStorage.removeItem(key);}}catch{}
-  if(arrived)root.dataset.journeyArrival="true";
-  else if(performance.getEntriesByType?.("navigation")?.[0]?.type==="back_forward")root.dataset.journeyRestoring="true";
-  else if(path==="/register")root.dataset.registerPolicyReview="required";
-  // Independent history fail-safe: never leave a restored document in its outgoing state.
-  window.addEventListener("pageshow",event=>{
-    const fromHistory=event.persisted===true||performance.getEntriesByType?.("navigation")?.[0]?.type==="back_forward";
-    if(!fromHistory)return;
-    try{
-      const key="southstabr.page-journey.v1";
-      const marker=JSON.parse(sessionStorage.getItem(key)||"null");
-      if(marker?.from===path)sessionStorage.removeItem(key);
-    }catch{}
-    delete root.dataset.journeyLeaving;
-    delete root.dataset.journeyArrival;
-    root.dataset.journeyRestoring="true";
-    document.body?.removeAttribute("aria-busy");
-    const indicator=document.querySelector(".journey-indicator");
-    if(indicator){indicator.classList.remove("is-visible","is-failed");indicator.hidden=true;}
-    window.setTimeout(()=>delete root.dataset.journeyRestoring,700);
-  });
-})();
-</script>
+
 </head>
 <body class="home-page" data-centralizer-page="home" data-product-showcase="directory">
 <header class="site-header">
@@ -418,7 +388,6 @@
     </nav>
   </footer>
 
-  <script type="module" src="/assets/js/shared/page-journey.mjs?v=southstabr-home-journey-v13"></script>
-<script type="module" src="/assets/js/system/home-experience.js?v=southstabr-home-context-v8"></script>
+  <script type="module" src="/assets/js/system/home-experience.js?v=southstabr-home-context-v8"></script>
 </body>
 </html>
