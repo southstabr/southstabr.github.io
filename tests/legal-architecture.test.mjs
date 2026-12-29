@@ -286,9 +286,17 @@ test("the Core naming migration records persisted identifiers that must not be r
   assert.match(plan, /dual-read/i);
 });
 
-test("homepage pull journey has a shorter hold and tolerates mobile viewport chrome", async () => {
+test("public journey uses a deliberate bottom-edge gesture and an accessible continuation control", async () => {
   const journey = await read("assets/js/shared/page-journey.mjs");
-  assert.ok(journey.includes('const HOLD_DURATION=current==="/" ? 1500 : 2500,ACTIVATION_DISTANCE=14;'));
-  assert.ok(journey.includes("return bottomGap<=Math.max(48,Math.round(viewportHeight*.04));"));
+  assert.ok(journey.includes("function isAtDocumentEnd()"));
   assert.ok(journey.includes("window.visualViewport?.height"));
+  assert.ok(journey.includes("scrollHeight - (scrollTop + viewportHeight) <= Math.max(48, Math.round(viewportHeight * 0.04))"));
+  assert.ok(journey.includes("progress = Math.min(100, (now - pullStartedAt) / 1500 * 100);"));
+  assert.ok(journey.includes("!phone() || !isAtDocumentEnd()"));
+  assert.ok(journey.includes("event.touches?.length !== 1 || !isAtDocumentEnd()"));
+  assert.ok(journey.includes('continueLink.addEventListener("click"'));
+  assert.ok(journey.includes("resolvePostPolicyDestination(coreRequest)"));
+  assert.ok(journey.includes('current === "/privacy"'));
+  assert.ok(journey.includes("reducedMotion() ? 0 : 420"));
+  assert.ok(journey.includes("token !== navigationToken || left"));
 });
