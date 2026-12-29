@@ -820,7 +820,7 @@ try {
         device:document.documentElement.dataset.deviceClass,
         desktopRequested:document.documentElement.dataset.desktopLayoutRequested,
         profile:document.documentElement.dataset.authPresentationProfile,
-        shellWidth:parseFloat(getComputedStyle(document.querySelector(".auth-unified-page .auth-shell")).width),
+        physicalWidth:parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--adaptive-effective-width")),
         stacked:story.bottom<=stage.top+2
       };
     });
@@ -843,7 +843,7 @@ try {
     assert.equal(handsetAfter.device,"handheld");
     assert.equal(handsetAfter.profile,"handheld");
     assert.equal(handsetAfter.stacked,true);
-    assert.ok(Math.abs(handsetBefore.shellWidth-handsetAfter.shellWidth)<1,"The auth shell keeps the same CSS width based on the physical handset screen in both browser modes");
+    assert.ok(Math.abs(handsetBefore.physicalWidth-handsetAfter.physicalWidth)<1,"The auth layout keeps the same physical screen width in both browser modes");
     await handset.close();
 
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
