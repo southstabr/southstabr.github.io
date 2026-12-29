@@ -277,12 +277,13 @@ function updateProgress(now) {
 function installContinueControl() {
   if (!next || !body) return;
   const existingNavigation = body.querySelector(".site-footer .footer-links");
-  const footer = existingNavigation || body.querySelector(".site-footer") || body.querySelector("footer");
+  const footer = existingNavigation?.parentElement || body.querySelector(".site-footer") || body.querySelector("footer");
   if (!footer) return;
 
-  const nav = document.createElement(existingNavigation ? "div" : "nav");
+  // Keep sequential navigation separate from the institutional legal links.
+  const nav = document.createElement("nav");
   nav.className = "journey-actions";
-  if (!existingNavigation) nav.setAttribute("aria-label", "Continue through Southstabr");
+  nav.setAttribute("aria-label", "Continue through Southstabr");
   continueLink = document.createElement("a");
   continueLink.className = "journey-next-link";
   continueLink.href = next;

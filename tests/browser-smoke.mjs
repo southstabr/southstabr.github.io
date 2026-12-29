@@ -410,10 +410,14 @@ try {
           footer:{left:footerBox.left,right:footerBox.right},
           links:{left:linksBox.left,right:linksBox.right},
           copyrightNodes:document.querySelectorAll(".footer-copy").length,
-          legalLinks:[...document.querySelectorAll(".footer-links a")].map(link=>{
+          legalLinks:[...document.querySelectorAll(".footer-links a.footer-link")].map(link=>{
             const box=link.getBoundingClientRect();
             return {visible:!!(link.getClientRects().length&&getComputedStyle(link).visibility!=="hidden"),left:box.left,right:box.right,top:box.top,bottom:box.bottom};
           }),
+          journeyNavigation:(()=>{
+            const nav=document.querySelector(".site-footer .journey-actions");
+            return nav?{tag:nav.tagName,label:nav.getAttribute("aria-label"),nestedInLegal:Boolean(nav.closest(".footer-links"))}:null;
+          })(),
           scrollWidth:document.documentElement.scrollWidth,
           viewportWidth:document.documentElement.clientWidth
         };
@@ -421,6 +425,7 @@ try {
       assert.equal(footerState.copyrightNodes,0,"Copyright is removed from the homepage markup");
       assert.equal(footerState.legalLinks.length,2,`Both legal links remain in the DOM at ${width}px`);
       assert.equal(footerState.legalLinks.every(link=>link.visible&&link.left>=-1&&link.right<=footerState.viewportWidth+1),true,`Both legal links remain visible and inside the viewport at ${width}px`);
+      assert.deepEqual(footerState.journeyNavigation,{tag:"NAV",label:"Continue through Southstabr",nestedInLegal:false},`Sequential navigation stays in its own accessible landmark at ${width}px`);
       const footerCentre=(footerState.footer.left+footerState.footer.right)/2;
       const linksCentre=(footerState.links.left+footerState.links.right)/2;
       assert.equal(Math.abs(footerCentre-linksCentre)<=2,true,`Legal links remain centred at ${width}px`);
