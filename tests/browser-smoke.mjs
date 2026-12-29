@@ -1152,6 +1152,17 @@ try {
     assert.equal(await page.locator(".legal-index").count(),0,"Legal documents do not render the removed reading guide");
     assert.equal(await page.locator(".legal-content").getAttribute("aria-label"),path==="/terms/"?"Terms of Service":"Privacy notice","The legal content has a valid accessible label");
     assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Legal documents keep a single editorial reading column");
+    const calloutLayout=await page.locator(".notice, .legal-content .small, .privacy-provider-note").evaluateAll(nodes=>nodes.map(node=>{
+      const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect();
+      return {ratio:rect.width/Math.max(1,parent.width),rightGap:Math.abs(parent.right-rect.right),radius:parseFloat(getComputedStyle(node).borderTopLeftRadius)};
+    }));
+    assert.ok(calloutLayout.length>=2,"Legal pages expose contextual notice callouts");
+    for(const note of calloutLayout){
+      assert.ok(note.ratio>=.34&&note.ratio<=.46,"Desktop callouts use roughly 40% of their source text width");
+      assert.ok(note.rightGap<=2,"Callouts align to the right edge of their text area");
+      assert.ok(note.radius>=9,"Callouts use a soft compact panel instead of a vertical rule");
+    }
+
     const expectedSections=5,expectedSubheadings=path==="/privacy/"?11:8,expectedLists=path==="/privacy/"?4:1,expectedItems=path==="/privacy/"?21:5;
     assert.equal(await page.locator(".legal-content > section").count(),expectedSections,"Legal documents use five main chapters");
     assert.equal(await page.locator(".legal-content .legal-subheading").count(),expectedSubheadings,"Legal chapters expose their lettered subtopics");
@@ -1202,6 +1213,9 @@ try {
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
     assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
+    const mobileCallouts=await page.locator(".notice, .legal-content .small, .privacy-provider-note").evaluateAll(nodes=>nodes.map(node=>({width:node.getBoundingClientRect().width,parentWidth:node.parentElement.getBoundingClientRect().width})));
+    for(const note of mobileCallouts)assert.ok(note.width/note.parentWidth>=.9,"Mobile callouts expand to a readable full-width layout");
+
     await page.waitForFunction(() => !document.querySelector('link[data-legal-extension="A1"]'));
     assert.equal(await page.locator(".legal-sidebar").count(),0,"Mobile legal pages do not render the retired contents rail");
     assert.equal(await page.locator(".legal-index").count(),0,"The removed reading guide is not replaced on mobile");
@@ -1395,13 +1409,17 @@ try {
       const send=(type,y)=>{const touch=makeTouch(y);target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[touch],changedTouches:[touch],bubbles:true,cancelable:true}));};
       send("touchstart",720);send("touchmove",700);
     });
+    const pullStartedAt=Date.now();
     await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.classList.contains("is-visible"));
     await page.waitForFunction(()=>{
       const value=Number(document.querySelector(".journey-indicator")?.getAttribute("aria-valuenow"));
       return Number.isFinite(value)&&value>0&&value<40;
     },null,{timeout:3000});
     assert.equal(new URL(page.url()).pathname,"/","A brief accidental pull must not navigate");
+    await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.getAttribute("aria-valuenow")==="100",null,{timeout:5000});
     await page.waitForURL("**/terms/",{timeout:8000,waitUntil:"commit"});
+    const pullElapsed=Date.now()-pullStartedAt;
+    assert.ok(pullElapsed>=1400&&pullElapsed<5000,"Homepage pull completes with its 1.5-second progress and short exit animation: "+pullElapsed+"ms");
     await page.waitForFunction(()=>document.documentElement.dataset.journeyArrival==="true");
     assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms","The pull gesture opens the next document");
 

@@ -22,12 +22,19 @@ function scheduleRevealCleanup(){
 if(root.dataset.journeyRestoring==="true"||root.dataset.journeyArrival==="true")scheduleRevealCleanup();
 
 if(next&&phone()&&body){
- const HOLD_DURATION=2500,ACTIVATION_DISTANCE=14;
+ const HOLD_DURATION=current==="/" ? 1500 : 2500,ACTIVATION_DISTANCE=14;
  let startY=0,progress=0,tracking=false,navigating=false,left=false,pullStartedAt=0;
  let hideTimer=0,navigationTimer=0,navigationWatchdog=0,progressFrame=0;
  let indicator=null,copy=null,arrow=null;
 
- const bottom=()=>window.scrollY+window.innerHeight>=Math.max(document.documentElement.scrollHeight,body.scrollHeight)-5;
+ const bottom=()=>{
+  const scroller=document.scrollingElement||document.documentElement;
+  const scrollTop=Math.max(window.scrollY||0,scroller.scrollTop||0);
+  const viewportHeight=Math.max(window.innerHeight||0,window.visualViewport?.height||0);
+  const scrollHeight=Math.max(scroller.scrollHeight,document.documentElement.scrollHeight,body.scrollHeight);
+  const bottomGap=scrollHeight-(scrollTop+viewportHeight);
+  return bottomGap<=Math.max(48,Math.round(viewportHeight*.04));
+ };
  function ensureIndicator(){
   if(indicator)return;
   indicator=document.createElement("div");

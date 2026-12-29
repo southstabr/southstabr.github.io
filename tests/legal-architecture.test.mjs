@@ -42,6 +42,11 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.match(css, /--legal-decoration:#aeb6c0/);
   assert.match(css, /--legal-critical:#ef8585/);
   assert.match(css, /legal-meta-item/);
+  assert.match(css, /--legal-note-bg/);
+  assert.match(css, /width:40%/);
+  assert.match(css, /margin:20px 0 18px auto/);
+  assert.match(css, /border:1px solid var\\(--legal-note-line\\)/);
+
   assert.match(css, /font-family:Georgia/);
   assert.match(css, /@media\(max-width:700px\)/);
   assert.match(css, /overflow-x:clip/);
@@ -112,4 +117,11 @@ test("the Core naming migration records persisted identifiers that must not be r
   assert.match(plan, /reversible transactional data migration/i);
   assert.match(plan, /Completed for product features/);
   assert.match(plan, /dual-read/i);
+});
+
+test("homepage pull journey has a shorter hold and tolerates mobile viewport chrome", async () => {
+  const journey = await read("assets/js/shared/page-journey.mjs");
+  assert.match(journey, /current===\\"\\/\\" \\? 1500 : 2500/);
+  assert.match(journey, /bottomGap<=Math\\.max\\(48/);
+  assert.match(journey, /window\\.visualViewport/);
 });

@@ -88,6 +88,16 @@ try {
     assert.equal(await page.locator(".legal-meta").count(), 1, "Document metadata remains compact and available");
     assert.equal(await page.locator(".legal-meta").evaluate(element => getComputedStyle(element).display), "grid");
     assert.equal(await page.locator(".legal-meta-item").count(), 3, "Document metadata is distributed into three readable groups");
+    const noteLayout=await page.locator(".notice, .legal-content .small, .privacy-provider-note").evaluateAll(nodes=>nodes.map(node=>{
+      const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect();
+      return {ratio:rect.width/Math.max(1,parent.width),rightGap:Math.abs(parent.right-rect.right)};
+    }));
+    assert.ok(noteLayout.length>=2, "The document uses contextual note callouts");
+    for(const note of noteLayout){
+      assert.ok(note.ratio>=.34&&note.ratio<=.46, "Desktop notes use a compact 40% right-hand layout");
+      assert.ok(note.rightGap<=2, "Desktop notes align to the right");
+    }
+
     assert.equal(await page.locator(".brand span").count(), 0, "The header keeps only the star mark");
     assert.equal(await page.locator(".legal-content ul").count(), 0, "Legal lists use letters, not bullets");
     assert.equal(await page.locator('.legal-content ol[type="a"]').count(), documentSpec.orderedLists);
@@ -153,6 +163,9 @@ try {
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.esFirstSubheading);
 
     await page.setViewportSize({ width: 390, height: 780 });
+    const mobileNotes=await page.locator(".notice, .legal-content .small, .privacy-provider-note").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().width/Math.max(1,node.parentElement.getBoundingClientRect().width)));
+    assert.ok(mobileNotes.every(ratio=>ratio>=.9), "Mobile notes expand to a comfortable full-width panel");
+
     await page.waitForFunction(() => document.body.dataset.legalExtensions === "");
     assert.equal(await page.locator(".legal-index").count(), 0, "Mobile documents do not gain a substitute guide");
     assert.equal(await page.locator(".legal-header-actions .legal-navigation-cta").count(), 0);
