@@ -92,10 +92,14 @@
 <script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r4"></script>
 <script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261228-legal-centralizer-r4"></script>
 </head>
-<body class="legal-page legal-terms" data-legal-document="terms" data-publication-revision="legal-20261228-r3">
-<header class="sitebar"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="27" height="27"><span>Southstabr</span></a><div class="legal-header-actions"><a class="legal-navigation-cta" href="/register/">Create account <span aria-hidden="true">↗</span></a></div></header>
+<body class="legal-page legal-terms" data-legal-document="terms" data-publication-revision="legal-20261228-r1">
+<header class="sitebar"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="27" height="27"><span>Southstabr</span></a><div class="legal-header-actions" aria-label="Language and display settings"></div></header>
 <main id="policy-main" class="legal-document">
-<header class="legal-intro"><div class="legal-intro-copy"><div class="eyebrow">Southstabr / SERVICE AGREEMENT</div><h1>Terms of Service.</h1><p class="lede">A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Review the agreement before creating an account or purchasing a plan.</p><div class="legal-meta" aria-label="Document details"><span>Version 2026-12-28 · Revision 3</span><span>Updated 28 December 2026</span><span>Service conditions · Brazil</span></div><div class="notice"><strong>Please read before checkout</strong>These terms describe the current implementation and distinguish available features from products still in development. Mandatory rights under Brazilian law remain in force.</div></div></header>
+<header class="legal-intro"><div class="legal-intro-copy"><div class="eyebrow">Southstabr / SERVICE AGREEMENT</div><h1>Terms of Service.</h1><p class="lede">A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Review the agreement before creating an account or purchasing a plan.</p><div class="legal-meta" aria-label="Document details">
+<div class="legal-meta-item"><span class="legal-meta-label">DOCUMENT VERSION</span><strong>2026-12-28</strong><span class="legal-meta-revision">Revision 1</span></div>
+<div class="legal-meta-item"><span class="legal-meta-label">LAST UPDATED</span><strong>28 December 2026</strong></div>
+<div class="legal-meta-item"><span class="legal-meta-label">DOCUMENT SCOPE</span><strong>Service conditions</strong><span class="legal-meta-secondary">Brazil</span></div>
+</div><div class="notice"><strong>Please read before checkout</strong>These terms describe the current implementation and distinguish available features from products still in development. Mandatory rights under Brazilian law remain in force.</div></div></header>
 <div class="legal-layout">
 
 <article id="policy-content" class="legal-content" aria-label="Terms of Service">
@@ -142,7 +146,7 @@
 <h2>Checkout, payment confirmation and renewals</h2>
 <p>Online checkout for Essential is provided by Stripe through a Payment Link. The current offer is a one-time R$ 15.00 payment for 30 days of access. Stripe processes payment credentials in its checkout. Southstabr Core stores the order reference, Checkout Session and Payment Intent references, amount, currency, status and confirmation timestamps needed to reconcile the purchase. Southstabr Core does not store your full card number or card security code.</p>
 <p>Each pending account is tied to its Stripe Checkout Session through a unique client reference. Southstabr Core verifies the raw signed Stripe webhook, live-mode status, expected Payment Link, BRL currency and exact R$ 15.00 amount before activating the membership. A browser return URL, checkout screenshot or payer message is not proof of payment. If Stripe has not confirmed the payment, access remains pending.</p>
-<p>Essential access lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends. The checkout does not authorise recurring charges or automatic renewal. The monthly catalogue interval describes a 30-day membership period, not a recurring card debit.</p>
+<p>Essential access lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends. <strong class="legal-critical">The checkout does not authorise recurring charges or automatic renewal.</strong> The monthly catalogue interval describes a 30-day membership period, not a recurring card debit.</p>
 <p>If a payment is pending, do not pay again until the existing checkout has been checked. A second paid Checkout Session tied to the same order is held for manual review and does not create a second access period.</p>
 <p>Refunds, cancellation and withdrawal rights depend on the transaction and mandatory Brazilian law, including consumer rules that may apply to distance purchases. These Terms do not replace those rights. Keep the provider receipt and order reference if you need to ask about a charge.</p>
 </section>
@@ -193,17 +197,9 @@
 <p>These Terms are intended for a service offered in Brazil and are governed by applicable Brazilian law. Mandatory consumer protections, data-protection rights and rules on electronic services remain in force. Any dispute must be handled by the competent authority or court under the venue rules that apply to the specific relationship; this clause does not remove a consumer's mandatory right to bring a claim in the legally protected venue.</p>
 <p class="small">Official legislation: <a href="https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm" target="_blank" rel="noopener noreferrer">Consumer Protection Code, Law No. 8,078/1990</a>; <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm" target="_blank" rel="noopener noreferrer">LGPD, Law No. 13,709/2018</a>; and <a href="https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm" target="_blank" rel="noopener noreferrer">Marco Civil da Internet, Law No. 12,965/2014</a>.</p>
 </section>
-<section id="contact">
-<h2>Operator and contact details</h2>
-<p><strong>Service brand:</strong> Southstabr / Southstabr Core.</p>
-<p><strong>Legal operator name:</strong> not yet published.</p>
-<p><strong>Business or service address:</strong> not yet published.</p>
-<p><strong>Official support and privacy contact:</strong> not yet published.</p>
-<p><strong>What this means:</strong> the public-facing operator identity and monitored contact channel are still outstanding. This document explains the current technical and commercial rules as accurately as possible, but the operator must complete those details and obtain an appropriate legal review before treating the service as ready for unrestricted public commercial operation.</p>
-</section>
 </article>
 </div>
 </main>
-<footer><span>© 2026 Southstabr</span><span><a href="/">Home</a> · <a href="/privacy/">Privacy Notice</a> · <a href="/account/">Account access</a></span></footer>
+<footer><span>© 2026 Southstabr</span><span><a href="/privacy/">Privacy Notice</a> · <a href="/account/">Account access</a></span></footer>
 </body>
 </html>
