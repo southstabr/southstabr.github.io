@@ -71,7 +71,7 @@
 
   .legal-page .sitebar { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 5px 12px; padding: 10px 16px; }
   .legal-page .navigation { width: 100%; gap: 0 14px; }
-  .legal-page main { width: calc(100% - 36px); padding-top: 42px; }
+  .legal-page main { width: calc(100% - 36px); padding-top: 18px; }
   .legal-page h1 { font-size: clamp(36px, 10vw, 49px); }
   .legal-page .lede { font-size: 14px; }
   .legal-page .contents { grid-template-columns: minmax(0, 1fr); gap: 0; }
