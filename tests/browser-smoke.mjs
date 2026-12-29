@@ -768,6 +768,15 @@ try {
     await page.waitForURL("**/register/",{waitUntil:"commit"});
     await waitForLanguage(page);
     assert.equal(await page.locator(".language-switcher-host").count(), 1);
+    assert.equal(await page.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(), 1);
+    assert.equal(await page.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))), true, "The preserved registration header retains its theme control");
+    assert.equal(await page.locator(".auth-experience").count(), 1);
+    await page.setViewportSize({width:320,height:780});
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"The registration layout does not overflow at 320px");
+    await page.setViewportSize({width:1280,height:800});
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"The registration layout does not overflow on desktop");
     assert.deepEqual(page.preferenceCalls,[],"Registration does not read or write account preference endpoints");
     assert.equal(await page.locator("#register-policy-gate").isVisible(),true,"Direct registration opens with the policy review");
     assert.equal(await page.locator(".policy-entry-links a").count(),2,"The entry gate links to both policy documents");
