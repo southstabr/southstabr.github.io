@@ -264,13 +264,13 @@ function updateProgress(now) {
 
 function installContinueControl() {
   if (!next || !body) return;
-  const footer = body.querySelector(".site-footer .footer-links") ||
-    body.querySelector(".site-footer") || body.querySelector("footer");
+  const existingNavigation = body.querySelector(".site-footer .footer-links");
+  const footer = existingNavigation || body.querySelector(".site-footer") || body.querySelector("footer");
   if (!footer) return;
 
-  const nav = document.createElement("nav");
+  const nav = document.createElement(existingNavigation ? "div" : "nav");
   nav.className = "journey-actions";
-  nav.setAttribute("aria-label", "Continue through Southstabr");
+  if (!existingNavigation) nav.setAttribute("aria-label", "Continue through Southstabr");
   continueLink = document.createElement("a");
   continueLink.className = "journey-next-link";
   continueLink.href = next;
