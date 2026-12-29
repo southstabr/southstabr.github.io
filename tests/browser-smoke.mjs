@@ -61,7 +61,7 @@ function profile(accessStatus = "active", userId = "browser-smoke-user") {
   };
 }
 
-async function openPage({ authenticated = false, identityStatus = null, logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
+async function openPage({ authenticated = false, identityStatus = null, identityError = "unauthorized", logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
   let sessionUserId = authenticated ? "browser-smoke-user" : null;
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor, ignoreHTTPSErrors:true });
@@ -174,7 +174,7 @@ async function openPage({ authenticated = false, identityStatus = null, logoutSt
       if(session){
         body=profile(accessStatus,sessionUserId);
       }else{
-        body={error:"unauthorized",message:"Session expired."};
+        body={error:identityError,message:identityError === "session_expired" ? "Your session has expired." : "Sign in to continue."};
       }
     } else if (url.pathname === "/auth/login" && request.method() === "POST") {
       const credentials = request.postDataJSON();
@@ -1848,7 +1848,7 @@ try {
     assert.equal(new URL(visitor.url()).pathname,"/register/");
     await visitor.close();
 
-    const expired = await openPage();
+    const expired = await openPage({ identityError:"session_expired" });
     await expired.goto(origin + "/privacy/");
     await expired.locator("[data-journey-continue]").click();
     await expired.waitForURL("**/register/");
