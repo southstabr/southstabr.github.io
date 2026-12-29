@@ -124,3 +124,35 @@ test("a valid Essential registration creates a pending account and a correctly s
  assert.ok(calls.some(x=>x.sql==="AUDIT_REGISTRATION_CREATED"));
  assert.ok(calls.some(x=>x.sql==="COMMIT"));
 });
+
+
+test("family guest registration safely resumes the same accepted account after a directory write failure",()=>{
+ const start=index.indexOf("async function registerFamilyInvitation(req, origin) {");
+ const end=index.indexOf("\n}\n\nlet publicPlansCache",start);
+ const handler=index.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ const existing=handler.indexOf("if (existing.rowCount)");
+ const directoryCommit=handler.indexOf("commitDirectoryRegistration(createdUser.id,createdUser.username,null,\"active\")");
+ assert.ok(existing>=0&&directoryCommit>existing);
+ const recovery=handler.slice(existing,directoryCommit);
+ assert.ok(recovery.includes('invite.status !== "accepted" || invite.accepted_by_user_id !== row.id'));
+ assert.ok(recovery.includes('row.status !== "active" || row.account_type !== "family_guest"'));
+ assert.ok(recovery.includes("public.account_memberships WHERE owner_user_id=$1 AND member_user_id=$2 AND role='guest' AND status='active'"));
+ assert.ok(recovery.includes("passwordMatches(password,row.password_hash)"));
+ assert.ok(recovery.includes("alreadyAccepted = true"));
+ assert.ok(handler.includes("resumed:alreadyAccepted"));
+ assert.ok(handler.includes("createPersistentSession(createdUser.id,req)"));
+});
+
+test("invalid or expired family invitations are rejected before inserting a guest account",()=>{
+ const start=index.indexOf("async function registerFamilyInvitation(req, origin) {");
+ const end=index.indexOf("\n}\n\nlet publicPlansCache",start);
+ const handler=index.slice(start,end);
+ const inviteCheck=handler.indexOf("const invitationResult = await client.query(");
+ const userInsert=handler.indexOf("INSERT INTO public.users");
+ assert.ok(inviteCheck>=0&&userInsert>inviteCheck);
+ const validation=handler.slice(inviteCheck,userInsert);
+ assert.ok(validation.includes('invite.status === "pending" && new Date(invite.expires_at) <= new Date()'));
+ assert.ok(validation.includes("invitation_unavailable"));
+ assert.ok(index.includes("SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL LIMIT 1"));
+});

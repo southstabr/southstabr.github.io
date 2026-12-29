@@ -246,7 +246,7 @@ async function resolveRequestShard(req,path) {
     else {const body=await req.clone().json().catch(()=>({}));code=typeof body.code==="string"?body.code:"";}
     if(code){
       const result=await directoryPool.query(
-        "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+        "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL LIMIT 1",
         [digest(code)]
       );
       if(result.rowCount)return {shardId:result.rows[0].shard_id,reservationId:null};
@@ -825,44 +825,92 @@ async function registerFamilyInvitation(req, origin) {
   if (password.length < 10 || password.length > 128) return json({ error: "invalid_password" }, 400, origin);
   if (password !== confirmation) return json({ error: "password_confirmation_mismatch" }, 400, origin);
   if (body.termsAccepted !== true || body.privacyAccepted !== true) return json({ error: "terms_acceptance_required", message:"Accept the current Terms of Service and Privacy Notice before creating a guest account." }, 400, origin);
-  const passwordHashValue = await passwordHash(password);
+
   const client = await pool.connect();
   let createdUser;
+  let alreadyAccepted = false;
   try {
     await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [username.toLowerCase()]);
-    const existing = await client.query("SELECT id FROM public.users WHERE LOWER(username)=LOWER($1) FOR UPDATE", [username]);
-    if (existing.rowCount) {
+    const invitationResult = await client.query(
+      "SELECT id,owner_user_id,expires_at,status,accepted_by_user_id FROM public.account_invitations WHERE token_hash=$1 FOR UPDATE",
+      [digest(code)]
+    );
+    const invite = invitationResult.rows[0];
+    if (!invite || invite.status === "revoked" || invite.status !== "pending" && invite.status !== "accepted" ||
+        invite.status === "pending" && new Date(invite.expires_at) <= new Date()) {
       await client.query("ROLLBACK");
-      return json({ error: "username_unavailable", message: "That username is already registered. Sign in to the existing account, then reopen the invitation." }, 409, origin);
+      return json({ error:"invitation_unavailable", message:"This Family invitation is invalid, expired or no longer available." }, 410, origin);
     }
-    const created = await client.query(
-      "INSERT INTO public.users(username,username_normalized,password_hash,status,account_type) VALUES($1,$2,$3,'active','family_guest') RETURNING id,username,role",
-      [username,username.toLowerCase(),passwordHashValue]
+
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [username.toLowerCase()]);
+    const existing = await client.query(
+      "SELECT id,username,password_hash,status,account_type,role FROM public.users WHERE LOWER(username)=LOWER($1) FOR UPDATE",
+      [username]
     );
-    createdUser = created.rows[0];
-    await client.query(
-      "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261229-r3','legal-20261229-r3','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
-      [createdUser.id]
-    );
-    await acceptFamilyInvitationForUser(client, createdUser.id, code);
-    await client.query("COMMIT");
+
+    if (existing.rowCount) {
+      const row = existing.rows[0];
+      if (invite.status !== "accepted" || invite.accepted_by_user_id !== row.id ||
+          row.status !== "active" || row.account_type !== "family_guest") {
+        await client.query("ROLLBACK");
+        return json({ error: "username_unavailable", message: "That username is already registered. Sign in to the existing account, then reopen the invitation." }, 409, origin);
+      }
+      const acceptedMembership = await client.query(
+        "SELECT id FROM public.account_memberships WHERE owner_user_id=$1 AND member_user_id=$2 AND role='guest' AND status='active' LIMIT 1",
+        [invite.owner_user_id,row.id]
+      );
+      if (!acceptedMembership.rowCount) {
+        await client.query("ROLLBACK");
+        return json({error:"invitation_account_mismatch",message:"This account is not an active guest under the Family invitation."},409,origin);
+      }
+      const passwordValid = await passwordMatches(password,row.password_hash);
+      if (!passwordValid) {
+        await client.query("ROLLBACK");
+        return json({error:"invalid_credentials",message:"The username or password could not be verified for this completed Family registration."},401,origin);
+      }
+      createdUser = {id:row.id,username:row.username,role:row.role};
+      alreadyAccepted = true;
+      await client.query("ROLLBACK");
+    } else {
+      if (invite.status !== "pending") {
+        await client.query("ROLLBACK");
+        return json({error:"invitation_already_used",message:"This invitation has already been accepted by another account."},409,origin);
+      }
+      const passwordHashValue = await passwordHash(password);
+      const created = await client.query(
+        "INSERT INTO public.users(username,username_normalized,password_hash,status,account_type) VALUES($1,$2,$3,'active','family_guest') RETURNING id,username,role",
+        [username,username.toLowerCase(),passwordHashValue]
+      );
+      createdUser = created.rows[0];
+      await client.query(
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261229-r3','legal-20261229-r3','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        [createdUser.id]
+      );
+      await acceptFamilyInvitationForUser(client, createdUser.id, code);
+      await client.query("COMMIT");
+    }
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     return json({ error: "invitation_registration_failed", message: error.message || "The invited account could not be created." }, error.status || 500, origin);
   } finally {
     client.release();
   }
+
   try{
     await commitDirectoryRegistration(createdUser.id,createdUser.username,null,"active");
   }catch(error){
     console.error("[southstabr-core-api] Family invite account routing failed",error.message);
-    return json({error:"account_routing_unavailable",message:"The invited account was created, but central account routing could not be completed. Retry the invitation link."},503,origin);
+    return json({error:"account_routing_unavailable",message:"The guest account is safely stored, but account routing could not be completed yet. Submit the same invitation, username and password again to resume the registration."},503,origin);
   }
+
   const token = await createPersistentSession(createdUser.id,req);
   await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [createdUser.id]);
-  return json({ ok: true, user: { id: createdUser.id, username: createdUser.username }, status: "active" }, 201, origin,
-    { "Set-Cookie": buildSessionCookie(token, SESSION_MAX_AGE) });
+  return json({
+    ok:true,
+    user:{id:createdUser.id,username:createdUser.username},
+    status:"active",
+    resumed:alreadyAccepted
+  },alreadyAccepted?200:201,origin,{"Set-Cookie":buildSessionCookie(token,SESSION_MAX_AGE)});
 }
 
 let publicPlansCache = null;

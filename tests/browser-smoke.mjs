@@ -16,6 +16,8 @@ const origin = "https://localhost:4173";
 const apiOrigin = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
 const TEST_FAMILY_INVITATION = "browser-smoke-family-invitation-code-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const TEST_FAMILY_TRANSIENT_INVITATION = "browser-smoke-family-transient-invitation-code-0123456789";
+const TEST_FAMILY_ALREADY_ACCEPTED = "browser-smoke-family-already-accepted-code-0123456789";
+const TEST_FAMILY_INVALID_INVITATION = "browser-smoke-family-invalid-code-0123456789";
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -211,6 +213,9 @@ async function openPage({ authenticated = false, identityStatus = null, identity
         }else{
           body = {valid:true,ownerUsername:"family-owner",planName:"Family Premium",expiresAt:"2027-01-05T12:00:00.000Z",guestSeats:2};
         }
+      } else if ([TEST_FAMILY_ALREADY_ACCEPTED,TEST_FAMILY_INVALID_INVITATION].includes(code)) {
+        status = 404;
+        body = {valid:false,message:"This Family invitation is no longer pending."};
       } else {
         status = 404;
         body = { valid:false,message:"This Family invitation has expired or is no longer available." };
@@ -227,14 +232,22 @@ async function openPage({ authenticated = false, identityStatus = null, identity
     } else if (url.pathname === "/account/invitations/register" && request.method() === "POST") {
       const payload = request.postDataJSON();
       page.invitationRegistrationCalls.push(payload);
-      if (payload.code === TEST_FAMILY_INVITATION && payload.termsAccepted === true && payload.privacyAccepted === true) {
+      if (payload.code === TEST_FAMILY_ALREADY_ACCEPTED &&
+          payload.username === "browser-smoke-guest-resume" &&
+          payload.password === "browser-smoke-password-123" &&
+          payload.termsAccepted === true && payload.privacyAccepted === true) {
+        session = true;
+        sessionUserId = "browser-smoke-guest-resumed";
+        body = {ok:true,status:"active",resumed:true,user:{id:sessionUserId,username:payload.username}};
+        status = 200;
+      } else if (payload.code === TEST_FAMILY_INVITATION && payload.termsAccepted === true && payload.privacyAccepted === true) {
         session = true;
         sessionUserId = "browser-smoke-guest";
         body = { ok:true,status:"active",user:{id:sessionUserId,username:payload.username} };
         status = 201;
       } else {
-        status = 400;
-        body = { error:"invitation_registration_failed",message:"The invited account could not be created." };
+        status = 410;
+        body = { error:"invitation_unavailable",message:"This Family invitation is invalid or no longer available." };
       }
     } else if (url.pathname === "/auth/recovery/reset" && request.method() === "POST") {
       const payload = request.postDataJSON();
@@ -1045,6 +1058,41 @@ try {
       privacyAccepted:true
     });
     await guestPage.close();
+  }
+
+  // A lost response after successful guest creation can resume the same account safely.
+  {
+    const resumedGuest = await openPage();
+    await resumedGuest.goto(origin + "/register/?mode=guest&code=" + encodeURIComponent(TEST_FAMILY_ALREADY_ACCEPTED));
+    await waitForLanguage(resumedGuest);
+    await resumedGuest.locator("#guest-form").waitFor();
+    await resumedGuest.locator("#auth-username").fill("browser-smoke-guest-resume");
+    await resumedGuest.locator("#auth-password").fill("browser-smoke-password-123");
+    await resumedGuest.locator("#auth-confirmation").fill("browser-smoke-password-123");
+    await resumedGuest.locator('input[name="termsAccepted"]').check();
+    await resumedGuest.locator('input[name="privacyAccepted"]').check();
+    await resumedGuest.locator('#guest-form button[type="submit"]').click();
+    await resumedGuest.waitForURL("**/dashboard/");
+    assert.equal(resumedGuest.invitationVerificationCalls.length,1);
+    assert.equal(resumedGuest.invitationRegistrationCalls.length,1,"The backend gets a chance to resume the original accepted account after the pre-check returns 404");
+    assert.equal(resumedGuest.invitationRegistrationCalls[0].username,"browser-smoke-guest-resume");
+    await resumedGuest.close();
+
+    const invalidGuest = await openPage();
+    await invalidGuest.goto(origin + "/register/?mode=guest&code=" + encodeURIComponent(TEST_FAMILY_INVALID_INVITATION));
+    await waitForLanguage(invalidGuest);
+    await invalidGuest.locator("#guest-form").waitFor();
+    await invalidGuest.locator("#auth-username").fill("browser-smoke-invalid-guest");
+    await invalidGuest.locator("#auth-password").fill("browser-smoke-password-123");
+    await invalidGuest.locator("#auth-confirmation").fill("browser-smoke-password-123");
+    await invalidGuest.locator('input[name="termsAccepted"]').check();
+    await invalidGuest.locator('input[name="privacyAccepted"]').check();
+    await invalidGuest.locator('#guest-form button[type="submit"]').click();
+    assert.equal(new URL(invalidGuest.url()).pathname,"/register/","An invalid invitation cannot complete guest registration");
+    assert.equal(await invalidGuest.locator("#guest-form").count(),1);
+    assert.equal(invalidGuest.invitationRegistrationCalls.length,1,"The backend performs the authoritative validation before creating any guest account");
+    assert.match(await invalidGuest.locator("[data-message]").innerText(),/invalid or no longer available/i);
+    await invalidGuest.close();
   }
 
   // A successful HTTP status without an identified account is not a successful sign-in.

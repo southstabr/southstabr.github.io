@@ -111,3 +111,12 @@ test("account bootstrap does not treat an identity-service failure as an anonymo
 test("recovery-code validation matches the server's URL-safe token format", () => {
   assert.ok(app.includes("!/^[A-Za-z0-9_-]{40,100}$/.test(recoveryCode)"));
 });
+
+
+test("guest registration can resume an invitation accepted by an earlier request without weakening backend validation",()=>{
+  assert.ok(app.includes("if (verificationError.status !== 404) throw verificationError"));
+  assert.ok(app.includes("The invitation may have been accepted during an earlier attempt"));
+  assert.ok(app.includes('api("/account/invitations/register"'));
+  assert.ok(app.includes("termsAccepted: true"));
+  assert.ok(app.includes("privacyAccepted: true"));
+});

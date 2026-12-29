@@ -421,13 +421,23 @@ function guest() {
     setMessage("");
     setSubmitting(form, true, "Checking invitation…");
     try {
-      const verification = await api("/account/invitations/verify?code=" + encodeURIComponent(invitation));
-      if (verification.valid !== true) {
-        throw new Error(verification.message || "This invitation is no longer available.");
-      }
-      const invitationStatus = el("#guest-invitation-status");
-      if (invitationStatus) {
-        invitationStatus.textContent = "Invitation from " + verification.ownerUsername + " verified. Creating your guest account…";
+      try {
+        const verification = await api("/account/invitations/verify?code=" + encodeURIComponent(invitation));
+        if (verification.valid !== true) {
+          const error = new Error(verification.message || "This invitation is no longer available.");
+          error.status = 404;
+          throw error;
+        }
+        const invitationStatus = el("#guest-invitation-status");
+        if (invitationStatus) {
+          invitationStatus.textContent = "Invitation from " + verification.ownerUsername + " verified. Creating your guest account…";
+        }
+      } catch (verificationError) {
+        if (verificationError.status !== 404) throw verificationError;
+        const invitationStatus = el("#guest-invitation-status");
+        if (invitationStatus) {
+          invitationStatus.textContent = "The invitation may have been accepted during an earlier attempt. The secure account service will verify it before creating or resuming the guest account.";
+        }
       }
       setSubmitting(form, true, "Creating guest account…");
       const result = await api("/account/invitations/register", {
