@@ -6,7 +6,7 @@
 <script src="/assets/js/shared/tv-access-guard.js?v=tv-access-20261229-r1"></script>
 <script>
 (function () {
-  if (window.__SOUTHSTABR_TV_MODE__) return;
+  if (document.documentElement.dataset.tvMode === "true") return;
   var resources = [
     { rel: "preconnect", href: "https://fonts.googleapis.com" },
     { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
