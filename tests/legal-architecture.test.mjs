@@ -37,14 +37,17 @@ test("legal documents use one editorial structure without a reading-guide naviga
 test("Essential legal CSS owns the complete responsive and dark-mode foundation", async () => {
   const css = await read("assets/css/essential/legal.css");
   const foundation = await read("assets/css/system/foundation.css");
-  const responsive = await read("assets/css/system/responsive.css");
   assert.match(css, /--legal-bg:#000000/);
   assert.match(css, /--legal-decoration:#aeb6c0/);
   assert.match(css, /--legal-critical:#ef8585/);
   assert.match(css, /legal-meta-item/);
   assert.match(css, /--legal-note-bg/);
-  assert.match(css, /width:40%/);
-  assert.match(css, /margin:20px 0 18px auto/);
+  assert.match(css, /width:30%/);
+  assert.match(css, /float:right/);
+  assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,30%)"));
+  assert.match(css, /grid-column:2/);
+  assert.doesNotMatch(css, /width:40%/);
+  assert.ok(!css.includes("border-left:2px solid var(--legal-decoration)"));
   assert.ok(css.includes("border:1px solid var(--legal-note-line)"));
 
   assert.match(css, /font-family:Georgia/);
@@ -53,9 +56,7 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.doesNotMatch(css, /legal-index|overflow-x:auto/);
   assert.doesNotMatch(css, /@import/);
   assert.doesNotMatch(foundation, /legal-page\s+\.notice|legal-page\s+\.contents/);
-  assert.match(responsive, /:root\[data-theme="dark"\]\s+\.legal-page\s+\.notice\{background:#101010/);
-  const darkNoticeRules = [...responsive.matchAll(/:root\[data-theme="dark"\]\s+\.legal-page\s+\.notice\s*\{[^}]*background:#(?:101010|151515)/g)];
-  assert.equal(darkNoticeRules.length, 1, "The legal notice has one authoritative dark surface rule");
+  assert.match(css, /--legal-note-bg:#111315/);
 });
 
 test("legal Centralizer measures the environment and selects optional extensions independently", async () => {

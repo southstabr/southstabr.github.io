@@ -81,10 +81,16 @@
 .legal-page .legal-intro{
   position:relative;
   isolation:isolate;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,30%);
+  align-items:start;
+  column-gap:clamp(22px,3vw,30px);
   width:min(100%,900px);
   margin:0 auto;
   padding:0 0 clamp(34px,5vw,54px);
 }
+.legal-page .legal-intro-copy{grid-column:1;grid-row:1;min-width:0}
+.legal-page .legal-intro>.notice{grid-column:2;grid-row:1;align-self:start;width:100%;min-width:0;max-width:none;float:none;margin:2px 0 0;padding:13px 14px}
 .legal-page .eyebrow{
   display:flex;
   align-items:center;
@@ -118,19 +124,20 @@
 .legal-page .legal-meta{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
-  max-width:820px;
-  margin:24px 0 0;
+  gap:8px;
+  width:100%;
+  max-width:100%;
+  margin:18px 0 0;
   color:var(--legal-muted);
 }
 .legal-page .legal-meta-item{
   min-width:0;
-  min-height:94px;
+  min-height:76px;
   display:flex;
   flex-direction:column;
   align-items:flex-start;
-  gap:7px;
-  padding:13px 14px;
+  gap:5px;
+  padding:10px 11px;
   border:1px solid var(--legal-line);
   border-radius:9px;
   background:var(--legal-surface);
@@ -138,13 +145,13 @@
 .legal-page .legal-meta-label{
   display:block;
   color:var(--legal-soft);
-  font:650 9px/1.45 var(--mono,monospace);
-  letter-spacing:.105em;
+  font:650 8px/1.4 var(--mono,monospace);
+  letter-spacing:.075em;
 }
 .legal-page .legal-meta-item>strong{
   display:block;
   color:var(--legal-ink);
-  font:750 13px/1.4 var(--font,"Manrope",Arial,sans-serif);
+  font:750 12px/1.35 var(--font,"Manrope",Arial,sans-serif);
   letter-spacing:-.01em;
 }
 .legal-page .legal-meta-revision{
@@ -162,28 +169,26 @@
   color:var(--legal-muted);
   font:600 10px/1.4 var(--font,"Manrope",Arial,sans-serif);
 }
-/* Short legal notices and catalogue notes use a compact right-hand callout. */
+/* Brief notes use a compact neutral surface, not a full-width editorial rule. */
 .legal-page .notice,
 .legal-page .legal-note,
 .legal-page .legal-content .small,
 .legal-page .privacy-provider-note{
   box-sizing:border-box;
   display:block;
-  width:40%;
-  min-width:250px;
-  max-width:380px;
-  margin:20px 0 18px auto;
-  padding:13px 15px;
+  width:30%;
+  min-width:210px;
+  max-width:300px;
+  padding:12px 14px;
   border:1px solid var(--legal-note-line);
   border-radius:11px;
   background:var(--legal-note-bg);
   color:var(--legal-muted);
-  font-size:11px;
-  line-height:1.72;
+  font-size:10px;
+  line-height:1.68;
   box-shadow:0 6px 18px rgba(0,0,0,.045);
   text-wrap:pretty;
 }
-.legal-page .notice{margin-top:24px}
 .legal-page .notice strong,
 .legal-page .legal-note strong,
 .legal-page .legal-content .small strong,
@@ -191,10 +196,23 @@
   display:block;
   margin:0 0 5px;
   color:var(--legal-ink);
-  font-size:11px;
-  line-height:1.5;
+  font-size:10px;
+  line-height:1.45;
 }
-.legal-page .privacy-provider-note p{max-width:none;margin:5px 0 0!important;font-size:11px!important;line-height:1.7!important}
+.legal-page .legal-content .small,
+.legal-page .legal-content .legal-note,
+.legal-page .privacy-provider-note{
+  float:right;
+  clear:right;
+  margin:4px 0 15px 22px;
+}
+.legal-page .legal-content>section::after,
+.legal-page .legal-content .legal-subsection::after{
+  display:table;
+  clear:both;
+  content:"";
+}
+.legal-page .privacy-provider-note p{max-width:none;margin:5px 0 0!important;font-size:10px!important;line-height:1.65!important}
 .legal-page .legal-layout{width:min(100%,900px);margin:0 auto}
 .legal-page .legal-content{min-width:0;padding:0}
 .legal-page .legal-content>section{min-width:0;margin:0;padding:34px 0 0;scroll-margin-top:28px}
@@ -260,7 +278,13 @@
   .legal-page .brand img{width:24px;height:24px}
   .legal-header-actions{gap:6px}
   .legal-page main.legal-document{width:calc(100% - 36px);padding:42px 0 64px}
-  .legal-page .legal-intro{padding-bottom:30px}
+  .legal-page .legal-intro{
+    grid-template-columns:minmax(0,1fr);
+    row-gap:15px;
+    padding-bottom:30px;
+  }
+  .legal-page .legal-intro-copy{grid-column:1;grid-row:1}
+  .legal-page .legal-intro>.notice{grid-column:1;grid-row:2;width:100%;max-width:none;margin:0}
   .legal-page .eyebrow{margin-bottom:17px;font-size:9px}
   .legal-page h1{font-size:clamp(39px,10.8vw,58px);letter-spacing:-.06em}
   .legal-page .lede{font-size:14px;line-height:1.82}
@@ -269,18 +293,17 @@
   .legal-page .legal-meta-item:last-child{grid-column:1/-1;min-height:76px}
   .legal-page .legal-meta-label{font-size:8px}
   .legal-page .legal-meta-item>strong{font-size:12px}
-  .legal-page .notice,
-  .legal-page .legal-note,
   .legal-page .legal-content .small,
+  .legal-page .legal-content .legal-note,
   .legal-page .privacy-provider-note{
+    float:none;
+    clear:both;
     width:100%;
     min-width:0;
     max-width:none;
-    margin-right:0;
-    margin-left:0;
+    margin:12px 0 16px;
     padding:12px 14px;
   }
-  .legal-page .notice{margin-top:18px}
   .legal-page .legal-content>section{padding-top:28px}
   .legal-page .legal-content>section+section{margin-top:27px}
   .legal-page .legal-content h2{font-size:22px}

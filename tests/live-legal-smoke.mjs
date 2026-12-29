@@ -94,7 +94,7 @@ try {
     }));
     assert.ok(noteLayout.length>=2, "The document uses contextual note callouts");
     for(const note of noteLayout){
-      assert.ok(note.ratio>=.34&&note.ratio<=.46, "Desktop notes use a compact 40% right-hand layout");
+      assert.ok(note.ratio>=.26&&note.ratio<=.34, "Desktop notes use a compact 30% right-hand layout");
       assert.ok(note.rightGap<=2, "Desktop notes align to the right");
     }
 
