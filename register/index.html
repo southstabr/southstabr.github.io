@@ -45,8 +45,6 @@
         v: 2,
         language: ["pt-BR","es-AR","en-CA"].includes(language?.locale) ? language.locale : localStorage.getItem("spantial.interface-language.v1"),
         theme: localStorage.getItem("southstar.theme.preference.v1"),
-        languageSource: language?.source === "detected" ? "detected" : "manual",
-        themeSource: localStorage.getItem("southstar.theme.preference.source.v1") === "default" ? "default" : "manual"
       };
     } catch {}
   }
@@ -54,8 +52,6 @@
     v: 2,
     language: ["pt-BR","es-AR","en-CA"].includes(preferences.language) ? preferences.language : null,
     theme: ["light","dark"].includes(preferences.theme) ? preferences.theme : null,
-    languageSource: preferences.languageSource === "detected" ? "detected" : "manual",
-    themeSource: preferences.themeSource === "default" ? "default" : "manual"
   } : null;
   if (safe && (safe.language || safe.theme) && (location.protocol === "https:" || ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))) {
     try {
