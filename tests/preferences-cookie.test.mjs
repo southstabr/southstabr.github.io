@@ -1,63 +1,104 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,SHARED_PREFERENCE_PULSE_KEY} from "../assets/js/shared/preferences-cookie.js";
+import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange} from "../assets/js/shared/preferences-cookie.js";
 
-function mockDocument(initial=""){
-  let cookie=initial,lastSetCookie="";
-  return {get cookie(){return cookie;},set cookie(value){lastSetCookie=value;cookie=value.split(";")[0];},get lastSetCookie(){return lastSetCookie;}};
+function mockDocument(initial=[]) {
+  const jar = new Map(initial);
+  let lastSetCookie = "";
+  return {
+    get cookie() { return [...jar].map(([key,value]) => key + "=" + value).join("; "); },
+    set cookie(value) {
+      lastSetCookie = value;
+      const [pair,...attributes] = value.split(";");
+      const separator = pair.indexOf("=");
+      const name = pair.slice(0,separator);
+      const content = pair.slice(separator+1);
+      if (attributes.some(attribute => /^\s*Max-Age=0\s*$/i.test(attribute))) jar.delete(name);
+      else jar.set(name,content);
+    },
+    get lastSetCookie() { return lastSetCookie; },
+    jar
+  };
 }
 
-test("shared interface preferences use a small versioned cookie scoped to the SOUTHSTABR site",()=>{
-  const document=mockDocument();
-  const location={hostname:"southstabr.github.io",protocol:"https:"};
-  assert.equal(writeSharedPreferences({language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"},document,location),true);
-  const saved=readSharedPreferences(document,location);
-  assert.deepEqual(saved,{language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"});
-  assert.match(document.lastSetCookie,/Domain=southstabr\.github\.io/);
+const secureLocation = {hostname:"southstabr.github.io",protocol:"https:"};
+
+test("display preferences use one host-only, versioned, secure cookie",()=>{
+  const document = mockDocument();
+  assert.equal(writeSharedPreferences({language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"},document,secureLocation),true);
+  assert.deepEqual(readSharedPreferences(document,secureLocation),{
+    language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"
+  });
+  assert.match(document.lastSetCookie,/^__Host-southstar\.preferences\.v2=/);
   assert.match(document.lastSetCookie,/Path=\//);
+  assert.match(document.lastSetCookie,/Max-Age=31536000/);
+  assert.match(document.lastSetCookie,/Secure/);
+  assert.match(document.lastSetCookie,/SameSite=Lax/);
+  assert.doesNotMatch(document.lastSetCookie,/Domain=/i);
 });
 
-test("updating one preference preserves the other and never stores arbitrary values",()=>{
-  const document=mockDocument();
-  const location={hostname:"southstabr.github.io",protocol:"https:"};
-  writeSharedPreferences({language:"pt-BR",theme:"dark"},document,location);
-  writeSharedPreferences({language:"es-AR"},document,location);
-  assert.deepEqual(readSharedPreferences(document,location),{
+test("changing one preference preserves the other and rejects unsupported values",()=>{
+  const document = mockDocument();
+  writeSharedPreferences({language:"pt-BR",theme:"dark"},document,secureLocation);
+  writeSharedPreferences({language:"es-AR"},document,secureLocation);
+  assert.deepEqual(readSharedPreferences(document,secureLocation),{
     language:"es-AR",theme:"dark",languageSource:"detected",themeSource:"default"
   });
-  assert.equal(writeSharedPreferences({language:"fr-FR",theme:"system"},document,location),true);
-  assert.equal(readSharedPreferences(document,location).language,"es-AR");
-  assert.equal(readSharedPreferences(document,location).theme,"dark");
+  assert.equal(writeSharedPreferences({language:"fr-FR",theme:"system"},document,secureLocation),true);
+  assert.equal(readSharedPreferences(document,secureLocation).language,"es-AR");
+  assert.equal(readSharedPreferences(document,secureLocation).theme,"dark");
 });
 
-test("shared preference cookies are not written for unrelated domains or insecure origins",()=>{
-  const document=mockDocument();
-  assert.equal(writeSharedPreferences({language:"en-CA"},document,{hostname:"example.com",protocol:"https:"}),false);
+test("legacy preference cookies migrate to the new host-only cookie",()=>{
+  const legacy = encodeURIComponent(JSON.stringify({v:1,language:"pt-BR",theme:"dark",languageSource:"account-mirror",themeSource:"account"}));
+  const document = mockDocument([["southstar.preferences.v1",legacy]]);
+  const saved = readSharedPreferences(document,secureLocation);
+  assert.deepEqual(saved,{language:"pt-BR",theme:"dark",languageSource:"manual",themeSource:"manual"});
+  assert.ok(document.jar.has("__Host-southstar.preferences.v2"));
+  assert.equal(document.jar.has("southstar.preferences.v1"),false);
+});
+
+test("preference cookies are not written on insecure origins or without a host",()=>{
+  const document = mockDocument();
   assert.equal(writeSharedPreferences({language:"en-CA"},document,{hostname:"southstabr.github.io",protocol:"http:"}),false);
+  assert.equal(writeSharedPreferences({language:"en-CA"},document,{hostname:"",protocol:"https:"}),false);
   assert.equal(document.cookie,"");
-  assert.equal(readSharedPreferences(document,{hostname:"example.com",protocol:"https:"}),null);
+  assert.equal(readSharedPreferences(document,{hostname:"southstabr.github.io",protocol:"http:"}),null);
 });
 
-test("invalid and malformed preference cookies fail closed",()=>{
-  const location={hostname:"southstabr.github.io",protocol:"https:"};
-  assert.equal(readSharedPreferences(mockDocument("southstar.preferences.v1=%7Bbad"),location),null);
-  assert.equal(readSharedPreferences(mockDocument("southstar.preferences.v1=%7B%22v%22%3A2%7D"),location),null);
+test("malformed and unknown-version cookies fail closed",()=>{
+  assert.equal(readSharedPreferences(mockDocument([["__Host-southstar.preferences.v2","%7Bbad"]]),secureLocation),null);
+  const unknown = encodeURIComponent(JSON.stringify({v:9,language:"pt-BR",theme:"dark"}));
+  assert.equal(readSharedPreferences(mockDocument([["__Host-southstar.preferences.v2",unknown]]),secureLocation),null);
 });
 
-test("clearing the shared theme override preserves the shared language preference",()=>{
-  const document=mockDocument();
-  const location={hostname:"southstabr.github.io",protocol:"https:"};
-  writeSharedPreferences({language:"pt-BR",theme:"dark",themeSource:"manual"},document,location);
-  assert.equal(writeSharedPreferences({clearTheme:true,themeSource:"default"},document,location),true);
-  assert.deepEqual(readSharedPreferences(document,location),{
+test("clearing the theme override preserves the language preference",()=>{
+  const document = mockDocument();
+  writeSharedPreferences({language:"pt-BR",theme:"dark"},document,secureLocation);
+  assert.equal(writeSharedPreferences({clearTheme:true},document,secureLocation),true);
+  assert.deepEqual(readSharedPreferences(document,secureLocation),{
     language:"pt-BR",theme:null,languageSource:"detected",themeSource:"default"
   });
 });
 
-test("cross-tab notification stores only a change pulse, never preference values",()=>{
-  const values=new Map();
-  const storage={setItem:(key,value)=>values.set(key,value)};
-  assert.equal(notifySharedPreferenceChange(storage),true);
-  assert.equal(values.has(SHARED_PREFERENCE_PULSE_KEY),true);
-  assert.match(values.get(SHARED_PREFERENCE_PULSE_KEY),/^\d+$/);
+test("cross-tab changes use BroadcastChannel instead of localStorage pulses",()=>{
+  const originalChannel = globalThis.BroadcastChannel;
+  const originalWindow = globalThis.window;
+  const sent = [];
+  class FakeChannel {
+    addEventListener() {}
+    removeEventListener() {}
+    postMessage(value) { sent.push(value); }
+  }
+  globalThis.BroadcastChannel = FakeChannel;
+  globalThis.window = {dispatchEvent() { return true; }};
+  try {
+    assert.equal(notifySharedPreferenceChange(),true);
+    assert.deepEqual(sent,[{type:"preferences-updated"}]);
+  } finally {
+    if (originalChannel === undefined) delete globalThis.BroadcastChannel;
+    else globalThis.BroadcastChannel = originalChannel;
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
 });
