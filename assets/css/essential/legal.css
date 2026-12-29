@@ -24,6 +24,12 @@
   --legal-line:#303630;
   --legal-accent:#a8d2b3;
 }
+
+:root[data-theme="dark"][data-theme-canvas="black"],
+:root[data-theme="dark"][data-theme-canvas="black"] body{
+  background-color:#000000!important;
+}
+
 .legal-page *{box-sizing:border-box}
 .legal-page .sitebar{
   position:relative;
