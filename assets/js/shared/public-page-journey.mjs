@@ -395,7 +395,7 @@ if (nextPath) {
 
     if (countRapidAttempt && completedGesture.active &&
         completedGesture.lastProgress >= RAPID_ATTEMPT_MIN_PROGRESS &&
-        completedGesture.lastProgress < 1 && completedGesture.downwardDistance === 0 &&
+        completedGesture.lastProgress < 1 &&
         completedGesture.peakVelocity >= RAPID_ATTEMPT_MIN_VELOCITY) {
       rapidAttempts = rapidAttempts.filter(at => now - at <= RAPID_ATTEMPT_WINDOW_MS);
       rapidAttempts.push(now);
