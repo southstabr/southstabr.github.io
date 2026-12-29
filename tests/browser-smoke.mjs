@@ -37,7 +37,7 @@ const server = createServer(async (request, response) => {
   }
 });
 
-await new Promise(resolveListen => server.listen(4173, "127.0.0.1", resolveListen));
+await new Promise(resolveListen => server.listen(4173, "localhost", resolveListen));
 const browser = await chromium.launch({ headless: true });
 
 function profile(accessStatus = "active", userId = "browser-smoke-user") {
