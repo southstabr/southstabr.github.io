@@ -258,7 +258,7 @@ try {
       }
       return result;
     });
-    assert.equal(noteLayout.length,2, "The document keeps two contextual notes in the body, separate from the introduction");
+    assert.equal(noteLayout.length,1, "The document keeps one contextual note in the body, separate from the introduction");
     for(const note of noteLayout){
       assert.ok(note.ratio>=.5&&note.ratio<=1, "Desktop notes use the normal reading measure");
       assert.ok(note.leftRatio<=.02, "Desktop notes begin at the normal left text edge");
@@ -271,6 +271,8 @@ try {
     assert.equal(await page.locator(".legal-content ul").count(), 0, "Legal lists use letters, not bullets");
     assert.equal(await page.locator('.legal-content ol[type="a"]').count(), documentSpec.orderedLists);
     assert.equal(await page.locator('.legal-content ol[type="a"] > li').count(), documentSpec.listItems);
+    assert.equal(await page.locator('.legal-content ol[type="I"]').count(),1, "Official legal references use one Roman-numeral list");
+    assert.equal(await page.locator('.legal-content ol[type="I"] > li').count(),3, "All official legal references remain linked");
     const hierarchy = await page.locator(".legal-content").evaluate(root => ({ main:parseFloat(getComputedStyle(root.querySelector(":scope > section > h2")).fontSize), sub:parseFloat(getComputedStyle(root.querySelector(".legal-subheading")).fontSize) }));
     assert.ok(hierarchy.sub < hierarchy.main, "Subheadings remain visually secondary");
     assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).wordBreak), "normal");
