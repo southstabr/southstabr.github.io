@@ -5888,7 +5888,7 @@ var accountContext = new AsyncLocalStorage();
 function createDatabasePool(connectionString, label) {
   if (!connectionString) throw new Error(label + " database connection is not configured.");
   const database = new On({ connectionString: pooledNeonConnectionString(connectionString, label), max: 5, idleTimeoutMillis: 1e4, connectionTimeoutMillis: 8e3 });
-  database.on("error", (error) => console.error("[hub-api] " + label + " database client error", error.message));
+  database.on("error", (error) => console.error("[southstabr-core-api] " + label + " database client error", error.message));
   return database;
 }
 var accountPools = Object.freeze({
@@ -6295,8 +6295,8 @@ async function recordLoginFailure(key) {
 async function clearLoginFailures(key) {
   await pool.query("DELETE FROM public.auth_login_attempts WHERE attempt_key=$1", [key]);
 }
-var HUB_LOGIN_URL = "https://southstabr.github.io/account/";
-var HUB_RENEWAL_URL = "https://southstabr.github.io/renewal/";
+var CORE_LOGIN_URL = "https://southstabr.github.io/account/";
+var CORE_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 async function refreshUserSession(req, user) {
   const saved = await pool.query(
     "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') AND expires_at<NOW()+INTERVAL '7 days' RETURNING expires_at",
@@ -6315,19 +6315,19 @@ async function checkSystemAccess(req, origin) {
   const requestedSystemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
   const systemCode = requestedSystemCode === "MONETA" ? "FINANCE" : requestedSystemCode;
   if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode)) {
-    return json({ authorized: false, reason: "invalid_system", message: "The requested SOUTHSTAR product is invalid." }, 400, origin);
+    return json({ authorized: false, reason: "invalid_system", message: "The requested Southstabr product is invalid." }, 400, origin);
   }
   const user = await identity(req);
   if (!user) {
-    return json({ authorized: false, reason: "login_required", redirectUrl: HUB_LOGIN_URL, message: "Sign in to SOUTHSTAR HUB to continue." }, 401, origin);
+    return json({ authorized: false, reason: "login_required", redirectUrl: CORE_LOGIN_URL, message: "Sign in to Southstabr Core to continue." }, 401, origin);
   }
   const sessionHeaders = await refreshUserSession(req, user);
   const access = await pool.query(
-    "SELECT s.code,s.name,sub.current_period_end,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    "SELECT s.code,s.name,sub.current_period_end,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
     [systemCode, user.id]
   );
   if (!access.rowCount) {
-    return json({ authorized: false, reason: "payment_required", redirectUrl: HUB_RENEWAL_URL, message: "Your SOUTHSTAR membership needs to be renewed." }, 403, origin, sessionHeaders);
+    return json({ authorized: false, reason: "payment_required", redirectUrl: CORE_RENEWAL_URL, message: "Your Southstabr membership needs to be renewed." }, 403, origin, sessionHeaders);
   }
   return json({
     authorized: true,
@@ -6353,7 +6353,7 @@ function encodeJwtPart(value) {
 }
 async function createFinanceToken(req, origin) {
   const user = await identity(req);
-  if (!user) return json({ error: "unauthorized", message: "Sign in to SOUTHSTAR HUB before opening Finance." }, 401, origin);
+  if (!user) return json({ error: "unauthorized", message: "Sign in to Southstabr Core before opening Finance." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   if (!await userHasProductEntitlement(user.id, "FINANCE")) {
     return json({ error: "product_access_required", message: "Your current membership does not include Finance." }, 403, origin, sessionHeaders);
@@ -6668,7 +6668,7 @@ async function registerFamilyInvitation(req, origin) {
   try {
     await commitDirectoryRegistration(createdUser.id, createdUser.username, null, "active");
   } catch (error) {
-    console.error("[hub-api] Family invite account routing failed", error.message);
+    console.error("[southstabr-core-api] Family invite account routing failed", error.message);
     return json({ error: "account_routing_unavailable", message: "The invited account was created, but central account routing could not be completed. Retry the invitation link." }, 503, origin);
   }
   const token = await createPersistentSession(createdUser.id);
@@ -6691,7 +6691,7 @@ async function plans(origin) {
   }
   if (!publicPlansPromise) {
     publicPlansPromise = pool.query(
-      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE AND p.code IN ('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly') ORDER BY p.sort_order,p.billing_interval"
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE AND p.code IN ('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly') ORDER BY p.sort_order,p.billing_interval"
     ).then((result) => result.rows);
   }
   try {
@@ -6802,7 +6802,7 @@ async function me(req, origin) {
          p.price_cents AS current_plan_price_cents,
          COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value)
            FROM public.plan_feature_values f
-           WHERE f.plan_id=p.id AND f.product_code='HUB'),'{}'::jsonb) AS features,
+           WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features,
          grant_record.grant_type,grant_record.ends_at AS grant_ends_at
        FROM public.subscriptions sub
        JOIN public.plans p ON p.id=sub.plan_id
@@ -6939,7 +6939,7 @@ async function trackAccess(req, origin) {
   const body = await bodyOf(req);
   const systemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
   if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode))
-    return json({ error: "invalid_system", message: "Choose a valid SOUTHSTAR system." }, 400, origin);
+    return json({ error: "invalid_system", message: "Choose a valid Southstabr product." }, 400, origin);
   const allowed = await pool.query(
     "SELECT s.id,s.code,s.name FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) LIMIT 1",
     [systemCode, user.id]
@@ -6993,7 +6993,7 @@ var index_default = {
             const ok = accountsA.state === "connected" && accountsA.accountTableExists === true && accountsA.plansTableExists === true && accountsA.entitlementFunctionExists === true && accountsB.state === "connected" && accountsB.accountTableExists === true && accountsB.plansTableExists === true && accountsB.entitlementFunctionExists === true && directory.state === "connected" && directory.activeShards === 2;
             return json({
               ok,
-              service: "SOUTHSTAR HUB API",
+              service: "Southstabr Core API",
               databases: { accountsA, accountsB, directory },
               routing: { strategy: "least-loaded-shard", defaultShard: "A", activeShards: directory.activeShards },
               payments: "stripe"
@@ -7025,7 +7025,7 @@ var index_default = {
           return json({ error: "not_found" }, 404, origin);
         } catch (error) {
           const status = Number.isInteger(error.status) ? error.status : 500;
-          if (status >= 500) console.error("[hub-api] request failed", error.message);
+          if (status >= 500) console.error("[southstabr-core-api] request failed", error.message);
           return json({
             error: status >= 500 ? "internal_error" : "invalid_request",
             message: status >= 500 ? "The service could not complete this request." : error.message
@@ -7034,7 +7034,7 @@ var index_default = {
       });
     } catch (error) {
       const status = Number.isInteger(error.status) ? error.status : 503;
-      if (status >= 500) console.error("[hub-api] shard resolution failed", error.message);
+      if (status >= 500) console.error("[southstabr-core-api] shard resolution failed", error.message);
       return json({ error: "routing_unavailable", message: "The account routing service is temporarily unavailable." }, status >= 500 ? 503 : status, origin);
     }
   }
