@@ -6,10 +6,10 @@
   --home-grid-edge: rgba(118, 174, 139, .22);
 }
 :root[data-theme="dark"] .home-page {
-  --home-flow-green: rgba(69, 164, 116, .17);
-  --home-flow-blue: rgba(81, 128, 204, .12);
-  --home-flow-warm: rgba(193, 151, 111, .065);
-  --home-grid-edge: rgba(125, 184, 147, .2);
+  --home-flow-green: rgba(255, 255, 255, .035);
+  --home-flow-blue: rgba(151, 166, 187, .035);
+  --home-flow-warm: rgba(224, 216, 209, .018);
+  --home-grid-edge: rgba(255, 255, 255, .18);
 }
 .home-page main {
   position: relative;
@@ -143,3 +143,15 @@
   }
 }
 
+
+:root[data-theme="dark"] .home-page .home-hero:before {
+  background:radial-gradient(ellipse,rgba(255,255,255,.035),transparent 70%);
+}
+:root[data-theme="dark"] .home-page .product-grid {
+  border-color:rgba(255,255,255,.18);
+  background:linear-gradient(118deg,rgba(255,255,255,.16),rgba(139,153,174,.11) 48%,rgba(255,255,255,.07));
+}
+:root[data-theme="dark"] .home-page .product-tile:hover {
+  background:#111111;
+  box-shadow:0 0 0 1px rgba(255,255,255,.12) inset;
+}
