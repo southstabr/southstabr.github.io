@@ -22,7 +22,7 @@ function scheduleRevealCleanup(){
 if(root.dataset.journeyRestoring==="true"||root.dataset.journeyArrival==="true")scheduleRevealCleanup();
 
 if(next&&phone()&&body){
- const HOLD_DURATION=6000,ACTIVATION_DISTANCE=14;
+ const HOLD_DURATION=2500,ACTIVATION_DISTANCE=14;
  let startY=0,progress=0,tracking=false,navigating=false,left=false,pullStartedAt=0;
  let hideTimer=0,navigationTimer=0,navigationWatchdog=0,progressFrame=0;
  let indicator=null,copy=null,arrow=null;
