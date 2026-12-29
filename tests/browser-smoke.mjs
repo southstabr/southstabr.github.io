@@ -937,9 +937,20 @@ try {
     page.setMockSession(true);
     await page.goBack();
     await page.waitForURL("**/");
-    await page.evaluate(() => window.dispatchEvent(new Event("southstar:auth-change")));
+    await page.evaluate(() => {
+      const channel = new BroadcastChannel("southstar-auth");
+      channel.postMessage({type:"session-changed"});
+      channel.close();
+    });
     await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "authenticated");
     assert.equal(new URL(page.url()).pathname,"/","History navigation does not eject an authenticated reader from the public homepage");
+    page.setMockSession(false);
+    await page.evaluate(() => {
+      const channel = new BroadcastChannel("southstar-auth");
+      channel.postMessage({type:"session-changed"});
+      channel.close();
+    });
+    await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     await page.goForward();
     await page.waitForURL("**/terms/");
     await page.close();
