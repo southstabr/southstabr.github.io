@@ -8,6 +8,7 @@ const register = await readFile(new URL("../register/index.html", import.meta.ur
 const app = await readFile(new URL("../assets/js/auth/auth-app.mjs", import.meta.url), "utf8");
 const css = await readFile(new URL("../assets/css/system/auth-unified.css", import.meta.url), "utf8");
 const centralizer = await readFile(new URL("../assets/js/centralizer/auth-centralizer.mjs", import.meta.url), "utf8");
+const catalogue = await readFile(new URL("../assets/js/centralizer/auth-catalogue.mjs", import.meta.url), "utf8");
 
 test("account and registration are separate route-owned experiences", () => {
   assert.notEqual(account, register);
@@ -62,7 +63,7 @@ test("auth Centralizer retains the physical handset composition in desktop-site 
   assert.equal(resolveAuthPresentationProfile({ deviceClass: "computer", width: 1280, viewportRatio: 1.6 }), "wide");
   assert.equal(resolveAuthPresentationProfile({ deviceClass: "computer", width: 760, viewportRatio: 1.1 }), "tablet");
   assert.ok(centralizer.includes("root.dataset.deviceClass"));
-  assert.ok(centralizer.includes("resolveAuthPresentationProfile"));
+  assert.ok(catalogue.includes("resolveAuthPresentationProfile"));
   assert.ok(centralizer.includes("createPresentationObserver"));
   assert.ok(css.includes('html[data-device-class="handheld"]'));
   assert.ok(css.includes("@media (max-width: 600px)"));
