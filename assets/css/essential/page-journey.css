@@ -26,3 +26,5 @@ html[data-register-policy-review="required"] body.access-page .auth-stage{displa
 .journey-status{flex-basis:100%;max-width:620px;margin:0;color:var(--ss-muted,#68736c);font:12px/1.55 var(--font,Arial,sans-serif)}
 .journey-status[hidden]{display:none}
 @media(prefers-reduced-motion:reduce){.journey-next-link{transition:none}.journey-next-link:hover{transform:none}}
+
+.journey-indicator[hidden]{display:none!important}
