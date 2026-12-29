@@ -51,7 +51,20 @@
           return part.indexOf("southstar.preferences.v1=") === 0;
         });
       }
-      if (!item) return null;
+      if (!item) {
+        try {
+          var languageValue = localStorage.getItem("southstar.language.preference.v1");
+          var languageRecord = languageValue ? JSON.parse(languageValue) : null;
+          var legacyLanguage = languageRecord && languageRecord.locale
+            ? languageRecord.locale
+            : localStorage.getItem("spantial.interface-language.v1");
+          var legacyTheme = localStorage.getItem("southstar.theme.preference.v1");
+          if (supportedLocales.indexOf(legacyLanguage) !== -1) {
+            return { v: 2, language: legacyLanguage, theme: legacyTheme };
+          }
+        } catch (storageError) {}
+        return null;
+      }
       var value = JSON.parse(decodeURIComponent(item.slice(item.indexOf("=") + 1)));
       return value && [1, 2].indexOf(value.v) !== -1 ? value : null;
     } catch (error) {
