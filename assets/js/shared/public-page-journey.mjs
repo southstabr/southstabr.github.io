@@ -410,8 +410,7 @@ if (nextPath) {
       }
     }
 
-    if (!completedGesture.active &&
-        completedGesture.downwardDistance >= viewportHeight * INERTIA_MIN_DISTANCE_RATIO &&
+    if (completedGesture.downwardDistance >= viewportHeight * INERTIA_MIN_DISTANCE_RATIO &&
         completedGesture.downwardPeakVelocity >= INERTIA_MIN_VELOCITY) {
       inertiaCandidate = { expiresAt: now + INERTIA_INTENT_WINDOW_MS };
       if (isAtDocumentEnd()) {

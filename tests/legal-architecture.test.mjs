@@ -321,6 +321,10 @@ test("the public page journey is a silent upward gesture ending at registration"
   assert.ok(journey.includes("Math.max(timeProgress, distanceProgress)"), "Progress responds to either sustained movement or a decisive fast swipe");
   assert.ok(journey.includes("const progress = gesture.upwardDistance > 0"), "Only actual upward movement can advance the gesture");
   assert.ok(journey.includes("const intentDistance = viewportHeight * (0.52 - velocityScore * 0.36)"), "The distance needed to complete shrinks as the user accelerates");
+  assert.ok(journey.includes("INERTIA_INTENT_WINDOW_MS = 1700"), "Fast downward flick intent survives briefly after touch release");
+  assert.ok(journey.includes("if (!movedDownward || !isAtDocumentEnd()) return;"), "Native inertial scrolling triggers the next page as it reaches the bottom");
+  assert.ok(journey.includes("RAPID_ATTEMPT_THRESHOLD = 3"), "Three consecutive fast upward attempts are recognised as deliberate navigation");
+  assert.ok(journey.includes("window.setTimeout(() => navigateForward(), 50)"), "The third rapid attempt completes the ring in approximately 50 milliseconds");
   assert.ok(journey.includes("journey-indicator__ring"), "The gesture uses the original circular progress ring");
   assert.ok(journey.includes("Pull up to continue"), "The indicator includes concise adjacent guidance");
   assert.ok(styles.includes("conic-gradient"), "The ring fills smoothly as the gesture progresses");
