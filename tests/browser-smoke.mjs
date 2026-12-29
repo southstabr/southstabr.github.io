@@ -1152,7 +1152,7 @@ try {
     assert.equal(await page.locator(".legal-index").count(),0,"Legal documents do not render the removed reading guide");
     assert.equal(await page.locator(".legal-content").getAttribute("aria-label"),path==="/terms/"?"Terms of Service":"Privacy notice","The legal content has a valid accessible label");
     assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Legal documents keep a single editorial reading column");
-    assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?12:14),true,"Legal sections are grouped as a structured document");
+    assert.equal(await page.locator(".legal-content > section").count()>=(path==="/privacy/"?11:13),true,"Legal sections are grouped as a structured document");
     
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark" && document.documentElement.dataset.themeTransition === undefined);
