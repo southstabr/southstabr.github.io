@@ -870,8 +870,8 @@ try {
     await page.close();
   }
 
-  // A valid session redirects the public landing page and account entry points.
-  for (const path of ["/", "/account/", "/register/"]) {
+  // A valid session redirects guarded account entry points; the public homepage remains readable.
+  for (const path of ["/account/", "/register/"]) {
     const page = await openPage({ authenticated: true });
     await page.goto(origin + path);
     await page.waitForURL("**/dashboard/",{waitUntil:"domcontentloaded"});
