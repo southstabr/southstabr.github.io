@@ -92,10 +92,14 @@
 <script type="module" src="/assets/js/shared/page-journey.mjs?v=20261228-journey-r4"></script>
 <script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261228-legal-centralizer-r4"></script>
 </head>
-<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20261228-r3">
-<header class="sitebar"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="27" height="27"><span>Southstabr</span></a><div class="legal-header-actions"><a class="legal-navigation-cta" href="/register/">Create account <span aria-hidden="true">↗</span></a></div></header>
+<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20261228-r1">
+<header class="sitebar"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="27" height="27"><span>Southstabr</span></a><div class="legal-header-actions" aria-label="Language and display settings"></div></header>
 <main id="policy-main" class="legal-document">
-<header class="legal-intro"><div class="legal-intro-copy"><div class="eyebrow">Southstabr / DATA AND PRIVACY</div><h1>Privacy Notice.</h1><p class="lede">A practical account of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law.</p><div class="legal-meta" aria-label="Document details"><span>Version 2026-12-28 · Revision 3</span><span>Updated 28 December 2026</span><span>Personal data · Brazil</span></div><div class="notice"><strong>Transparency comes first</strong>This notice identifies current data flows and also states where the operator still needs to publish information or complete operational documentation.</div></div></header>
+<header class="legal-intro"><div class="legal-intro-copy"><div class="eyebrow">Southstabr / DATA AND PRIVACY</div><h1>Privacy Notice.</h1><p class="lede">A practical account of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law.</p><div class="legal-meta" aria-label="Document details">
+<div class="legal-meta-item"><span class="legal-meta-label">DOCUMENT VERSION</span><strong>2026-12-28</strong><span class="legal-meta-revision">Revision 1</span></div>
+<div class="legal-meta-item"><span class="legal-meta-label">LAST UPDATED</span><strong>28 December 2026</strong></div>
+<div class="legal-meta-item"><span class="legal-meta-label">DOCUMENT SCOPE</span><strong>Personal data</strong><span class="legal-meta-secondary">Brazil</span></div>
+</div><div class="notice"><strong>Transparency comes first</strong>This notice identifies current data flows and also states where the operator still needs to publish information or complete operational documentation.</div></div></header>
 <div class="legal-layout">
 
 <article id="policy-content" class="legal-content" aria-label="Privacy notice">
@@ -110,7 +114,7 @@
 <p>The information depends on what you do. The account and checkout service currently processes the following categories:</p>
 <ul>
 <li><strong>Account details:</strong> username, internal account identifier, account status and role. The registration form does not ask for your full name, home address or date of birth.</li>
-<li><strong>Password security:</strong> a one-way password hash created with scrypt. Southstabr Core does not store the password as readable text. Never send your password to support or enter it into an unrelated form.</li>
+<li><strong>Password security:</strong> a one-way password hash created with scrypt. <strong class="legal-critical">Southstabr Core does not store the password as readable text.</strong> Never send your password to support or enter it into an unrelated form.</li>
 <li><strong>Session records:</strong> a random session token is placed in an essential browser cookie. The database stores a hash of that token, its account association, expiry and revocation status.</li>
 <li><strong>Abuse prevention:</strong> failed sign-in attempts are counted using a SHA-256 identifier derived from the submitted username and the connecting network address. The raw address is not stored in that rate-limit key. The counter is used to slow repeated guessing; after eight failures in a 15-minute window, sign-in attempts may be blocked for 15 minutes.</li>
 <li><strong>Membership and payment records:</strong> selected plan, amount, currency, payment status, Stripe Checkout Session, Payment Intent and Payment Link references, checkout/order reference, timestamps and receipt URL when returned. Southstabr Core does not request or store your full card number or card security code.</li>
@@ -148,12 +152,12 @@
 <section id="sync">
 <h2>Local storage, cloud storage and preferences</h2>
 <p><strong>Language and theme:</strong> while signed out, the selected language and light/dark theme are stored in localStorage on that browser. No account-preference database record is created for an anonymous visitor. After Southstabr Core recognises a valid signed-in account, the account's saved preferences become authoritative; changes are saved to the account database and are available on supported pages where the account is signed in.</p>
-<p><strong>Product content:</strong> local browser storage may be used by an individual product for working data, caching or recovery. A local copy is not automatically a cloud backup. Where a product supports cloud synchronisation, it occurs only through that product's documented account and sync flow. A failed sync must not be treated as proof that the cloud copy was updated.</p>
+<p><strong>Product content:</strong> local browser storage may be used by an individual product for working data, caching or recovery. <strong class="legal-critical">A local copy is not automatically a cloud backup.</strong> Where a product supports cloud synchronisation, it occurs only through that product's documented account and sync flow. A failed sync must not be treated as proof that the cloud copy was updated.</p>
 <p>Clearing browser storage can remove local preferences, cached data or an active session. It does not automatically delete account records or content already stored in a remote database. Signing out ends the current authenticated session; it is not an account-deletion request.</p>
 </section>
 <section id="sharing">
 <h2>When information is shared</h2>
-<p>We do not sell personal data. Information is disclosed to infrastructure and service providers only where needed to deliver the website, host databases, operate account security, provide checkout or verify a payment. Information may also be disclosed where required by law or a valid order from a competent authority.</p>
+<p><strong class="legal-critical">We do not sell personal data.</strong> Information is disclosed to infrastructure and service providers only where needed to deliver the website, host databases, operate account security, provide checkout or verify a payment. Information may also be disclosed where required by law or a valid order from a competent authority.</p>
 <p>A Family plan does not, by itself, give the plan owner access to a guest's private product content or give a guest access to the owner's private content. Each person must use their own account. Any future sharing feature must be clearly identified and separately activated; membership eligibility alone is not permission to inspect another person's workspace.</p>
 </section>
 <section id="payments">
@@ -189,16 +193,9 @@
 <h2>Changes to this notice</h2>
 <p>We will update the version and effective date when this notice changes. If a change materially affects the purposes, categories of data, sharing or rights described here, the operator should provide a clear notice and obtain consent again where the law requires it. Southstabr Core records the policy version accepted during registration; a new version does not rewrite the historical acceptance record.</p>
 </section>
-<section id="contact">
-<h2>Operator details and complaints</h2>
-<p><strong>Brand:</strong> Southstabr / Southstabr Core.</p>
-<p><strong>Legal name and address of the controller:</strong> not yet published.</p>
-<p><strong>Privacy contact / data protection officer channel:</strong> not yet published.</p>
-<p><strong>Operational status:</strong> these missing details and the international-transfer and retention documentation above must be completed by the operator. Until then, this page is transparent about the gaps but is not a substitute for the operator's legal identification or a complete compliance programme. You may also contact the Brazilian National Data Protection Authority (ANPD) through its official channels.</p>
-</section>
 </article>
 </div>
 </main>
-<footer><span>© 2026 Southstabr</span><span><a href="/">Home</a> · <a href="/terms/">Terms of Service</a> · <a href="/account/">Account access</a></span></footer>
+<footer><span>© 2026 Southstabr</span><span><a href="/terms/">Terms of Service</a> · <a href="/account/">Account access</a></span></footer>
 </body>
 </html>
