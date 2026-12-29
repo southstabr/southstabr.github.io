@@ -44,3 +44,19 @@ test("an existing account can authenticate and accept a Family invitation withou
  assert.match(app,/pendingInvitationCode/);
  assert.match(app,/Already have an account\? Sign in to accept the invitation/);
 });
+
+
+test("the redesigned account experience keeps the shared preference header and adds a responsive brand panel",()=>{
+ assert.match(app,/auth-experience/);
+ assert.match(app,/auth-story__steps/);
+ assert.match(css,/auth-story__steps/);
+ assert.match(css,/@media\(max-width:600px\)/);
+ assert.match(account,/class="access-header"/);
+});
+test("payment status checks back off, pause in hidden tabs and remain manually available",()=>{
+ assert.match(app,/pollDelay=5000/);
+ assert.match(app,/Math\.min\(Math\.round\(pollDelay\*1\.7\),60000\)/);
+ assert.match(app,/document\.visibilityState==="hidden"/);
+ assert.match(app,/id="check-payment"/);
+ assert.doesNotMatch(app,/setInterval\(\(\)=>void checkPayment\(\),5000\)/);
+});
