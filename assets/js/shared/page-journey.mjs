@@ -54,6 +54,7 @@ let continueLink = null;
 let statusMessage = null;
 let tracking = false;
 let navigating = false;
+let navigationToken = 0;
 let left = false;
 let startY = 0;
 let pullStartedAt = 0;
@@ -139,6 +140,7 @@ function resetPull() {
 }
 
 function restoreContent({ failed = false, forceAnimation = false } = {}) {
+  navigationToken += 1;
   const wasLeaving = root.dataset.journeyLeaving === "true" || navigating || left;
   clearTimeout(navigationTimer);
   clearTimeout(navigationWatchdog);
@@ -200,6 +202,7 @@ function setResolving(active) {
 async function navigate() {
   if (!next || navigating) return;
   navigating = true;
+  const token = ++navigationToken;
   tracking = false;
   stopProgress();
   clearTimeout(hideTimer);
@@ -216,6 +219,7 @@ async function navigate() {
     } catch {
       resolution = { state: "unavailable", destination: null };
     }
+    if (token !== navigationToken) return;
     if (!resolution?.destination) {
       restoreContent();
       setStatus(copy().unavailable);
@@ -225,6 +229,7 @@ async function navigate() {
     root.dataset.journeyAuthState = resolution.state;
   }
 
+  if (token !== navigationToken) return;
   try {
     sessionStorage.setItem(markerKey, JSON.stringify({ from: current, to: destination, at: Date.now() }));
   } catch {}
@@ -236,7 +241,8 @@ async function navigate() {
   }
   navigationTimer = setTimeout(() => {
     if (left || normalise(location.pathname) !== current) return;
-    location.assign(destination);
+    try { location.assign(destination); }
+    catch { restoreContent({ failed: true }); }
   }, reducedMotion() ? 0 : 420);
   navigationWatchdog = setTimeout(() => {
     if (!left && normalise(location.pathname) === current && root.dataset.journeyLeaving === "true") {
