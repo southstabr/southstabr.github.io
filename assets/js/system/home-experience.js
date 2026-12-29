@@ -98,7 +98,11 @@ if (page) {
     authChannel?.close();
     authChannel = null;
   });
-  window.addEventListener("pageshow", connectAuthChannel);
+  window.addEventListener("pageshow", event => {
+    connectAuthChannel();
+    if (event.persisted) void refreshHomeAuth(true);
+  });
+  window.addEventListener("focus", () => { void refreshHomeAuth(true); });
   window.addEventListener("southstar:languagechange", () => {
     if (accountActions?.dataset.authState) setHomeAuthState(accountActions.dataset.authState);
   });
