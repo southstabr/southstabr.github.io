@@ -85,9 +85,13 @@ try {
     assert.equal(await page.locator("#policy-content #contact").count(), 0, "The operator contact block is removed");
     assert.equal(await page.locator(".legal-header-actions .language-switcher-host").count(), 1);
     assert.equal(await page.locator(".legal-layout").evaluate(element => getComputedStyle(element).display), "block");
-    assert.equal(await page.locator(".legal-meta").count(), 1, "Document metadata remains compact and available");
-    assert.equal(await page.locator(".legal-meta").evaluate(element => getComputedStyle(element).display), "grid");
-    assert.equal(await page.locator(".legal-meta-item").count(), 3, "Document metadata is distributed into three readable groups");
+    const intro = page.locator(".legal-intro .lede");
+    assert.equal(await intro.count(), 1, "Each legal document has exactly one introductory paragraph");
+    assert.equal(await page.locator(".legal-intro .legal-note").count(), 0, "The introduction has no detached note");
+    assert.equal(await page.locator(".legal-intro .legal-meta").count(), 0, "Revision details are part of the paragraph, not separate metadata");
+    const englishIntro = await intro.textContent();
+    assert.match(englishIntro, /first revision/i, "The English introduction includes the revision");
+    assert.match(englishIntro, /28 December 2026/, "The English introduction includes its last-update date");
     const noteLayout=await page.locator(".legal-note").evaluateAll(nodes=>{
       const result=[];
       for(const node of nodes){
@@ -96,11 +100,10 @@ try {
       }
       return result;
     });
-    assert.ok(noteLayout.length>=3, "The document uses plain contextual note paragraphs");
+    assert.equal(noteLayout.length,2, "The document keeps two contextual notes in the body, separate from the introduction");
     for(const note of noteLayout){
-      assert.ok(note.ratio>=.26&&note.ratio<=.34, "Desktop notes use a 30% text measure");
-      assert.ok(note.rightGap<=2, "Desktop notes end at the right edge");
-      assert.ok(note.leftRatio>=.65, "Desktop notes start around the middle-right");
+      assert.ok(note.ratio>=.65&&note.ratio<=1, "Desktop notes use the normal reading measure");
+      assert.ok(note.leftRatio<=.02, "Desktop notes begin at the normal left text edge");
       assert.equal(note.background,"rgba(0, 0, 0, 0)", "Notes have no card background");
       assert.equal(note.border,"0px", "Notes have no box border");
       assert.equal(note.padding,"0px", "Notes have no inner card padding");
@@ -131,12 +134,12 @@ try {
     const darkText = await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).color);
     const darkBackground = await page.locator("body").evaluate(element => getComputedStyle(element).backgroundColor);
     assert.notEqual(darkText, "rgba(0, 0, 0, 0)", documentSpec.path + " must retain visible dark-theme body text");
-    const darkNotice = await page.locator(".legal-intro .legal-note").evaluate(element => ({
+    const darkIntro = await page.locator(".legal-intro .lede").evaluate(element => ({
       background:getComputedStyle(element).backgroundColor,
       borderWidth:getComputedStyle(element).borderLeftWidth
     }));
-    assert.equal(darkNotice.background, "rgba(0, 0, 0, 0)", documentSpec.path + " notes remain transparent text in dark mode");
-    assert.equal(darkNotice.borderWidth, "0px", documentSpec.path + " notes do not acquire a card border in dark mode");
+    assert.equal(darkIntro.background, "rgba(0, 0, 0, 0)", documentSpec.path + " introduction remains plain text in dark mode");
+    assert.equal(darkIntro.borderWidth, "0px", documentSpec.path + " introduction has no artificial side border in dark mode");
     assert.equal(darkBackground, "rgb(0, 0, 0)", documentSpec.path + " uses an absolute-black dark canvas");
     await page.screenshot({
       path: "artifacts/legal-pages/" + documentSpec.name + "-dark.png",
@@ -154,8 +157,8 @@ try {
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.ptHeading);
     await page.waitForFunction(expected => document.title === expected, documentSpec.ptTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
-    await page.waitForFunction(() => document.querySelector(".legal-meta-label")?.textContent.trim() === "VERSÃO DO DOCUMENTO");
-    await page.waitForFunction(() => document.querySelector(".legal-meta-revision")?.textContent.trim() === "Revisão 1");
+    await page.waitForFunction(() => /primeira revisão/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
+    await page.waitForFunction(() => /28 de dezembro de 2026/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, documentSpec.ptFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.ptFirstSubheading);
 
@@ -165,8 +168,8 @@ try {
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.esHeading);
     await page.waitForFunction(expected => document.title === expected, documentSpec.esTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
-    await page.waitForFunction(() => document.querySelector(".legal-meta-label")?.textContent.trim() === "VERSIÓN DEL DOCUMENTO");
-    await page.waitForFunction(() => document.querySelector(".legal-meta-revision")?.textContent.trim() === "Revisión 1");
+    await page.waitForFunction(() => /primera revisión/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
+    await page.waitForFunction(() => /28 de diciembre de 2026/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, documentSpec.esFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.esFirstSubheading);
 
