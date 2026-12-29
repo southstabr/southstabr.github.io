@@ -17,6 +17,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
+    if (path === "terms/index.html") assert.match(html, /<ol type="a">[\s\S]*?<\/ol>/, "Prohibited conduct uses alphabetic list markers");
     assert.doesNotMatch(html, /legal-index|READING GUIDE|On this page/);
     assert.doesNotMatch(html, /<nav class="legal-navigation"/);
     assert.doesNotMatch(html, /SOUTHSTABR|SOUTHSTAR HUB|\bHUB\b/);
