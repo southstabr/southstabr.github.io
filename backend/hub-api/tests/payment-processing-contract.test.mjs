@@ -131,3 +131,77 @@ test("Stripe customer, product and price identifiers are retained on payment rec
   assert.match(source,/INSERT INTO public\.billing_customers/);
   assert.match(source,/ON CONFLICT\(provider,provider_customer_id\) DO NOTHING/);
 });
+
+
+test("expired and failed Stripe checkouts close pending payment records without overwriting confirmed payments", async () => {
+  const secret = "whsec_expiry_contract_test";
+  const now = Date.now();
+  const timestamp = String(Math.floor(now / 1000));
+  async function run(initialStatus, eventType) {
+    const orderReference = "order_expiry_contract";
+    const payment = {
+      id: "payment-expiry-row",
+      user_id: "user-expiry-row",
+      subscription_id: "subscription-expiry-row",
+      status: initialStatus,
+      amount_cents: 1500,
+      currency: "BRL",
+      provider_order_id: orderReference,
+      plan_code: "essential-monthly",
+      stripe_product_id: "prod_essential",
+      stripe_price_id: "price_essential"
+    };
+    const calls = [];
+    const client = {
+      async query(sql, params = []) {
+        calls.push({ sql, params });
+        if (sql.includes("FOR UPDATE")) {
+          return { rows: [{ id: payment.id, status: initialStatus, subscription_id: payment.subscription_id }], rowCount: 1 };
+        }
+        return { rows: [], rowCount: 1 };
+      },
+      release() {}
+    };
+    const pool = {
+      async query(sql, params = []) {
+        calls.push({ sql, params });
+        if (sql.startsWith("SELECT pay.id")) return { rows: [payment], rowCount: 1 };
+        if (sql.startsWith("INSERT INTO public.payment_events")) return { rows: [{ id: "event-expiry-row" }], rowCount: 1 };
+        return { rows: [], rowCount: 1 };
+      },
+      async connect() { return client; }
+    };
+    const rawBody = JSON.stringify({
+      id: "evt_expiry_contract",
+      type: eventType,
+      livemode: true,
+      data: { object: { id: "cs_expiry_contract", client_reference_id: orderReference } }
+    });
+    const signature = createHmac("sha256", secret).update(timestamp + "." + rawBody).digest("hex");
+    const handlers = createPaymentHandlers({
+      pool,
+      json: (body, status = 200) => ({ body, status }),
+      STRIPE_WEBHOOK_SECRET: secret,
+      STRIPE_PAYMENT_LINK_ID: "plink_essential_live",
+      AUDIT_SQL: { paymentConfirmed: "AUDIT_PAYMENT_CONFIRMED" }
+    });
+    const result = await handlers.stripeWebhook({
+      text: async () => rawBody,
+      headers: { get: name => name.toLowerCase() === "stripe-signature" ? "t=" + timestamp + ",v1=" + signature : null }
+    });
+    return { result, calls };
+  }
+
+  const pending = await run("pending_review", "checkout.session.expired");
+  assert.equal(pending.result.status, 200);
+  assert.equal(pending.result.body.expired, true);
+  assert.ok(pending.calls.some(call => call.sql.includes("UPDATE public.payments SET status='expired'")));
+  assert.ok(pending.calls.some(call => call.sql.includes("UPDATE public.subscriptions SET status='expired'")));
+  assert.ok(pending.calls.some(call => call.sql.includes("processing_status='processed'")));
+
+  const alreadyConfirmed = await run("approved", "checkout.session.async_payment_failed");
+  assert.equal(alreadyConfirmed.result.status, 200);
+  assert.equal(alreadyConfirmed.result.body.expired, false);
+  assert.equal(alreadyConfirmed.calls.some(call => call.sql.includes("UPDATE public.payments SET status='expired'")), false);
+  assert.equal(alreadyConfirmed.calls.some(call => call.sql.includes("UPDATE public.subscriptions SET status='expired'")), false);
+});
