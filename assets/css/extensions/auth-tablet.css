@@ -21,8 +21,8 @@ html[data-auth-presentation-profile="tablet"] .auth-card {
 
 @media (max-width: 600px) {
   html[data-auth-presentation-profile="tablet"] .auth-unified-page .access-header { min-height: 58px; }
-  html[data-auth-presentation-profile="tablet"] .auth-app { padding: 9px 0 11px; }
-  html[data-auth-presentation-profile="tablet"] .auth-stage { padding: 15px 16px 14px; }
+  html[data-auth-presentation-profile="tablet"] .auth-app { padding: 5px 0; }
+  html[data-auth-presentation-profile="tablet"] .auth-stage { padding: 12px 16px 10px; }
   html[data-auth-presentation-profile="tablet"] .auth-kicker { margin-bottom: 7px; font-size: 8px; }
   html[data-auth-presentation-profile="tablet"] .auth-card h1 { font-size: 28px; }
   html[data-auth-presentation-profile="tablet"] .auth-intro { margin: 5px 0 9px; font-size: 11px; line-height: 1.45; }
@@ -37,8 +37,9 @@ html[data-auth-presentation-profile="tablet"] .auth-card {
   html[data-auth-presentation-profile="tablet"] .auth-plan small { font-size: 9px; line-height: 1.35; }
   html[data-auth-presentation-profile="tablet"] .auth-consents { gap: 5px; margin: 5px 0 2px; }
   html[data-auth-presentation-profile="tablet"] .auth-consents label { font-size: 10px; line-height: 1.4; }
+  html[data-auth-presentation-profile="tablet"] .auth-secondary-links { justify-content: flex-start; margin-top: 6px; }
   html[data-auth-presentation-profile="tablet"] .auth-links { margin: 9px 0; }
-  html[data-auth-presentation-profile="tablet"] .auth-switch-row { margin-top: 8px; padding-top: 8px; }
-  html[data-auth-presentation-profile="tablet"] .auth-message { min-height: 14px; }
-  html[data-auth-presentation-profile="tablet"] .auth-footer { min-height: 38px; padding: 5px 0; }
+  html[data-auth-presentation-profile="tablet"] .auth-switch-row { margin-top: 6px; padding-top: 6px; }
+  html[data-auth-presentation-profile="tablet"] .auth-message { min-height: 12px; }
+  html[data-auth-presentation-profile="tablet"] .auth-footer { min-height: 36px; padding: 4px 0; }
 }

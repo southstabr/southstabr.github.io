@@ -394,9 +394,9 @@
 @media (max-width: 600px) {
   .auth-unified-page .auth-shell { width: calc(100% - 26px); }
   .auth-unified-page .access-header { min-height: 58px; }
-  .auth-app { padding: 9px 0 11px; }
+  .auth-app { padding: 5px 0; }
   .auth-experience { border-radius: 18px; }
-  .auth-stage { padding: 15px 16px 14px; }
+  .auth-stage { padding: 12px 16px 10px; }
   .auth-card { width: 100%; }
   .auth-kicker { margin-bottom: 7px; font-size: 8px; }
   .auth-card h1 { font-size: 28px; }
@@ -407,14 +407,15 @@
   .auth-card input:not([type="checkbox"]) { min-height: 44px; border-radius: 9px; }
   .auth-primary, .auth-secondary { min-height: 46px; margin-top: 7px; }
   .auth-links { justify-content: flex-start; gap: 8px 14px; margin: 9px 0; }
-  .auth-switch-row { justify-content: flex-start; margin-top: 8px; padding-top: 8px; }
+  .auth-switch-row { justify-content: flex-start; margin-top: 6px; padding-top: 6px; }
   .auth-plan { gap: 3px 8px; margin: 6px 0 7px; padding: 8px 10px; }
   .auth-plan strong { font-size: 24px; }
   .auth-plan small { font-size: 9px; line-height: 1.35; }
   .auth-consents { gap: 5px; margin: 5px 0 2px; }
   .auth-consents label { font-size: 10px; line-height: 1.4; }
-  .auth-message { min-height: 14px; }
-  .auth-footer { min-height: 38px; padding: 5px 0; gap: 8px; }
+  .auth-secondary-links { display: flex; justify-content: flex-start; margin-top: 6px; }
+  .auth-message { min-height: 12px; }
+  .auth-footer { min-height: 36px; padding: 4px 0; gap: 8px; }
 }
 
 @media (max-width: 600px) and (max-height: 700px) {

@@ -6,7 +6,7 @@
 import { createRegistry } from "./registry.mjs?v=20261228-centralizer-v16";
 import { selectExtensions } from "./evaluator.mjs?v=20261228-centralizer-v16";
 import { createPresentationObserver } from "./observer.mjs?v=20261228-centralizer-v16";
-import { createAuthExtensionDefinitions } from "./auth-catalogue.mjs?v=20261229-auth-centralizer-r3";
+import { createAuthExtensionDefinitions } from "./auth-catalogue.mjs?v=20261229-auth-centralizer-r4";
 
 const root = document.documentElement;
 const page = document.querySelector("body.auth-unified-page");
