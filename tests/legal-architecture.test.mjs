@@ -102,6 +102,20 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.doesNotMatch(css, /--legal-note-bg|--legal-note-line/);
 });
 
+test("registration records the exact revisions published by both legal documents", async () => {
+  const terms = await read("terms/index.html");
+  const privacy = await read("privacy/index.html");
+  const submit = await read("assets/js/register/submit.js");
+  const registration = await read("backend/hub-api/modules/registration-flow.mjs");
+  const revision = "legal-20261228-r1";
+  assert.match(terms, new RegExp('data-publication-revision="' + revision + '"'));
+  assert.match(privacy, new RegExp('data-publication-revision="' + revision + '"'));
+  assert.match(submit, /termsVersion:\\s*"legal-20261228-r1"/);
+  assert.match(submit, /privacyVersion:\\s*"legal-20261228-r1"/);
+  assert.match(registration, /terms_acceptances[\\s\\S]*?legal-20261228-r1/);
+  assert.doesNotMatch(submit + registration, /2026-12-28-r2/);
+});
+
 test("legal first-paint bootstrap resolves the saved locale without waiting for the shared runtime", async () => {
   const bootstrap = await read("assets/js/shared/legal-first-paint.js");
   const runtime = await read("assets/js/shared/language-runtime.js");
