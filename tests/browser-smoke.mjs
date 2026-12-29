@@ -803,10 +803,10 @@ try {
     // A physical phone requesting the desktop site must keep the same handset composition.
     const handset=await openPage({viewport:{width:393,height:852},hasTouch:true,deviceScaleFactor:3});
     await handset.addInitScript(()=>{
-      Object.defineProperty(screen,"width",{configurable:true,value:393});
-      Object.defineProperty(screen,"height",{configurable:true,value:852});
-      Object.defineProperty(screen,"availWidth",{configurable:true,value:393});
-      Object.defineProperty(screen,"availHeight",{configurable:true,value:852});
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>393});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>852});
+      Object.defineProperty(screen,"availWidth",{configurable:true,get:()=>393});
+      Object.defineProperty(screen,"availHeight",{configurable:true,get:()=>852});
       Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,value:5});
     });
     await handset.goto(origin+"/register/");
