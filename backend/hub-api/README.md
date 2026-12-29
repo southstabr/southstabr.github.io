@@ -129,4 +129,4 @@ The persisted product feature discriminator is `CORE` on both ACCOUNTS A and ACC
 
 ## Historical payment rows
 
-Confirmed payment and order records are retained as historical account records. A later catalogue price or plan change must not rewrite the amount, currency, plan, provider references or confirmation timestamps recorded for an earlier payment. Refunds, reversals and entitlement changes are represented through their own status and audit history; they do not justify deleting the original payment evidence.
+Confirmed payment and order records are retained as historical account records. Legacy payment rows retain the provider used when they were created, including historical InfinitePay records. New Essential registrations use the currently configured Stripe Payment Link. No legacy payment is converted into a Stripe transaction. A later catalogue price or plan change must not rewrite the amount, currency, plan, provider references or confirmation timestamps recorded for an earlier payment. Refunds, reversals and entitlement changes are represented through their own status and audit history; they do not justify deleting the original payment evidence.

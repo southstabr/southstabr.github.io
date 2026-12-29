@@ -97,7 +97,27 @@ function ensureIndicator() {
   body.append(indicator);
   indicatorCopy = indicator.querySelector(".journey-indicator__copy span");
   indicatorArrow = indicator.querySelector(".journey-indicator__arrow");
-  // No sequential CTA is created here. Legal pages use only their footer links.
+  if(!continueActions){
+    continueActions=document.createElement("div");
+    continueActions.className="journey-actions";
+    continueActions.hidden=true;
+    continueLink=document.createElement("button");
+    continueLink.type="button";
+    continueLink.className="journey-next-link";
+    continueLink.textContent=copy().next;
+    continueLink.addEventListener("click",event=>{
+      event.preventDefault();
+      if(continueLink.getAttribute("aria-disabled")==="true"||navigating)return;
+      void navigate();
+    });
+    statusMessage=document.createElement("p");
+    statusMessage.className="journey-status";
+    statusMessage.id="journey-status";
+    statusMessage.hidden=true;
+    continueLink.setAttribute("aria-describedby",statusMessage.id);
+    continueActions.append(continueLink,statusMessage);
+    body.append(continueActions);
+  }
 }
 
 function showProgress() {
@@ -162,6 +182,7 @@ function restoreContent({ failed = false, forceAnimation = false } = {}) {
     continueLink.removeAttribute("aria-disabled");
     continueLink.textContent = copy().next;
   }
+  updateContinueControl();
   delete root.dataset.journeyArrival;
   delete root.dataset.journeyRestoring;
   if (wasLeaving || forceAnimation) root.dataset.journeyRestoring = "true";
@@ -277,10 +298,23 @@ function updateProgress(now) {
   progressFrame = requestAnimationFrame(updateProgress);
 }
 
-// The legal pages intentionally have no sequential continuation button.
+function updateContinueControl(){
+  if(!continueActions||!continueLink)return;
+  const visible=Boolean(next)&&isAtDocumentEnd()&&!navigating;
+  continueActions.hidden=!visible;
+  if(visible)continueLink.textContent=copy().next;
+}
+function installContinueControl(){
+  if(!next)return;
+  ensureIndicator();
+  updateContinueControl();
+  window.addEventListener("scroll",updateContinueControl,{passive:true});
+  window.addEventListener("resize",updateContinueControl);
+}
 
 if (root.dataset.journeyRestoring === "true" || root.dataset.journeyArrival === "true") scheduleRevealCleanup();
 
+installContinueControl();
 
 document.addEventListener("touchstart", event => {
   if (!next || navigating || event.touches?.length !== 1 || !phone() || !isAtDocumentEnd()) return;
@@ -361,5 +395,6 @@ window.addEventListener("focus", () => {
 if (navigationType() === "back_forward") restoreContent({ forceAnimation: true });
 window.addEventListener("southstar:languagechange", () => {
   if (continueLink && !navigating) continueLink.textContent = copy().next;
+  updateContinueControl();
   if (statusKey) setStatus(statusKey);
 });
