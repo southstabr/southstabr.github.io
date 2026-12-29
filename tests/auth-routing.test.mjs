@@ -56,11 +56,25 @@ test("resolves post-policy destination only after the official session response"
   assert.deepEqual(authenticated, { state: "authenticated", destination: "/dashboard/" });
 
   const guest = await resolvePostPolicyDestination(async () => {
-    const error = new Error("expired");
+    const error = new Error("not signed in");
     error.status = 401;
+    error.code = "unauthorized";
+    error.data = { error: "unauthorized" };
     throw error;
   });
-  assert.deepEqual(guest, { state: "expired", destination: "/register/" });
+  assert.deepEqual(guest, { state: "unauthenticated", destination: "/register/" });
+
+  const expired = await resolvePostPolicyDestination(async () => {
+    const error = new Error("session expired");
+    error.status = 401;
+    error.code = "session_expired";
+    error.data = { error: "session_expired" };
+    throw error;
+  });
+  assert.deepEqual(expired, { state: "expired", destination: "/register/" });
+
+  const malformed = await resolvePostPolicyDestination(async () => ({ user: null }));
+  assert.deepEqual(malformed, { state: "unavailable", destination: null });
 
   const unavailable = await resolvePostPolicyDestination(async () => {
     const error = new Error("network unavailable");
@@ -89,8 +103,13 @@ test("does not redirect while session initialisation is still pending", async ()
 
 test("allows anonymous visitors and treats expired sessions as unauthenticated", async () => {
   for (const request of [
-    async () => { const error = new Error("expired"); error.status = 401; throw error; },
-    async () => ({ user: null })
+    async () => {
+      const error = new Error("not signed in");
+      error.status = 401;
+      error.code = "unauthorized";
+      error.data = { error: "unauthorized" };
+      throw error;
+    }
   ]) {
     const destinations = [];
     const root = { dataset: { authRoutePending: "true" } };
