@@ -6,7 +6,7 @@
 <script src="/assets/js/shared/tv-access-guard.js?v=tv-access-20261229-r1"></script>
 <script>
 (function () {
-  if (window.__SOUTHSTABR_TV_MODE__) return;
+  if (document.documentElement.dataset.tvMode === "true") return;
   var resources = [
     { rel: "preconnect", href: "https://fonts.googleapis.com" },
     { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -299,7 +299,7 @@
       <a class="tv-brand" href="https://southstabr.github.io/" aria-label="Southstabr home">
         <img src="/assets/brand/star.svg" alt="" width="48" height="48">
         <span class="tv-brand-copy">
-          <span class="tv-brand-name">SOUTHSTABR</span>
+          <span class="tv-brand-name">Southstabr</span>
           <span class="tv-brand-caption" data-tv-copy="brand-caption">ESPAÇOS DIGITAIS, FEITOS COM CUIDADO</span>
         </span>
       </a>
