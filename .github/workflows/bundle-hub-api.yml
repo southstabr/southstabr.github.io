@@ -339,7 +339,7 @@ jobs:
                 const response = await fetch(base + path, { cache: "no-store" });
                 const html = await response.text();
                 const markerFound = html.includes(marker);
-                const legalCssFound = html.includes('/assets/css/essential/legal.css?v=20261228-legal-essential-r3');
+                const legalCssFound = html.includes('/assets/css/essential/legal.css?v=20261228-legal-essential-r4');
                 const editorialCssFound = html.includes('/assets/css/essential/page-journey.css?v=20261228-journey-r3');
                 const globalCssFound = productRoute
                   ? html.includes('/assets/css/global-compatibility.css?v=southstar-orientation-gate-v17')
