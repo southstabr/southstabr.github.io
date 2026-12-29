@@ -1,6 +1,6 @@
 import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v18";
 import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-neutral-black-v2";
-import { coreRequest } from "../shared/core-api.js";
+import { coreRequest, clearCoreIdentitySnapshot } from "../shared/core-api.js";
 import { hasAuthenticatedProfile } from "../shared/auth-routing.js";
 
 const page = document.querySelector(".home-page");
@@ -8,35 +8,79 @@ if (page) {
   const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const reduceMotion = () => reduceMotionQuery.matches;
 
-  // Public home content stays available while identity is checked. Only the
-  // account actions change after Core returns an authoritative session result.
+  // Public home content stays available. Account actions are shown only
+  // after Core has identified the current browser session.
   const accountActions = page.querySelector(".hero-actions");
   const registerAction = accountActions?.querySelector('[data-home-auth-action="register"]');
   const signInAction = accountActions?.querySelector('[data-home-auth-action="signin"]');
-  if (accountActions) accountActions.dataset.authState = "checking";
+  let dashboardAction = accountActions?.querySelector('[data-home-auth-action="dashboard"]');
+  let authRefresh = null;
+  let authChannel = null;
 
-  coreRequest("/auth/me").then(profile => {
+  function setHomeAuthState(state) {
     if (!accountActions) return;
-    if (hasAuthenticatedProfile(profile)) {
-      registerAction?.remove();
-      signInAction?.remove();
-      let dashboardAction = accountActions.querySelector('[data-home-auth-action="dashboard"]');
-      if (!dashboardAction) {
-        dashboardAction = document.createElement("a");
-        dashboardAction.className = "button-text";
-        dashboardAction.href = "/dashboard/";
-        dashboardAction.dataset.homeAuthAction = "dashboard";
-        dashboardAction.textContent = document.documentElement.lang.startsWith("pt") ? "Abrir painel" :
-          document.documentElement.lang.startsWith("es") ? "Abrir panel" : "Open dashboard";
-        accountActions.append(dashboardAction);
-      }
-      accountActions.dataset.authState = "authenticated";
-      return;
+    accountActions.dataset.authState = state;
+    const guest = state === "unauthenticated";
+    const authenticated = state === "authenticated";
+    if (registerAction) registerAction.hidden = !guest;
+    if (signInAction) signInAction.hidden = !guest;
+    if (authenticated && !dashboardAction) {
+      dashboardAction = document.createElement("a");
+      dashboardAction.className = "button-text";
+      dashboardAction.href = "/dashboard/";
+      dashboardAction.dataset.homeAuthAction = "dashboard";
+      accountActions.append(dashboardAction);
     }
-    accountActions.dataset.authState = "unauthenticated";
-  }).catch(error => {
-    // Expired sessions are guests; transport and server failures stay unknown.
-    if (accountActions) accountActions.dataset.authState = Number(error?.status) === 401 ? "unauthenticated" : "unavailable";
+    if (dashboardAction) {
+      dashboardAction.hidden = !authenticated;
+      dashboardAction.textContent = document.documentElement.lang.startsWith("pt") ? "Abrir painel" :
+        document.documentElement.lang.startsWith("es") ? "Abrir panel" : "Open dashboard";
+    }
+    let status = accountActions.querySelector("[data-home-auth-status]");
+    if (!status) {
+      status = document.createElement("span");
+      status.dataset.homeAuthStatus = "";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      accountActions.append(status);
+    }
+    status.hidden = state !== "unavailable";
+    status.textContent = state === "unavailable"
+      ? (document.documentElement.lang.startsWith("pt") ? "Não foi possível verificar sua sessão." :
+        document.documentElement.lang.startsWith("es") ? "No pudimos verificar tu sesión." : "Your account status could not be checked.")
+      : "";
+  }
+
+  function refreshHomeAuth(force = false) {
+    if (authRefresh) return authRefresh;
+    if (force) clearCoreIdentitySnapshot();
+    accountActions && (accountActions.dataset.authState = "checking");
+    authRefresh = coreRequest("/auth/me").then(profile => {
+      setHomeAuthState(hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated");
+    }).catch(error => {
+      setHomeAuthState(Number(error?.status) === 401 ? "unauthenticated" : "unavailable");
+    }).finally(() => { authRefresh = null; });
+    return authRefresh;
+  }
+
+  void refreshHomeAuth();
+  window.addEventListener("southstar:auth-change", () => { void refreshHomeAuth(true); });
+  window.addEventListener("storage", event => {
+    if (event.key === "southstar.auth-event.v1") void refreshHomeAuth(true);
+  });
+  if (typeof BroadcastChannel === "function") {
+    try {
+      authChannel = new BroadcastChannel("southstar-auth");
+      authChannel.addEventListener("message", event => {
+        if (event.data?.type === "session-changed") void refreshHomeAuth(true);
+      });
+      window.addEventListener("pagehide", () => authChannel?.close(), { once: true });
+    } catch {
+      authChannel = null;
+    }
+  }
+  window.addEventListener("southstar:languagechange", () => {
+    if (accountActions?.dataset.authState) setHomeAuthState(accountActions.dataset.authState);
   });
 
   page.querySelectorAll("[data-scroll-to]").forEach(control => {
