@@ -181,6 +181,14 @@ function restoreContent({ failed = false, forceAnimation = false } = {}) {
   }
 }
 
+function isAtDocumentEnd() {
+  const scroller = document.scrollingElement || root;
+  const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
+  const viewportHeight = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0);
+  const scrollHeight = Math.max(scroller.scrollHeight, root.scrollHeight, body.scrollHeight);
+  return scrollHeight - (scrollTop + viewportHeight) <= Math.max(48, Math.round(viewportHeight * 0.04));
+}
+
 function markPageHidden() {
   if (!navigating) return;
   left = true;
@@ -297,7 +305,7 @@ if (root.dataset.journeyRestoring === "true" || root.dataset.journeyArrival === 
 installContinueControl();
 
 document.addEventListener("touchstart", event => {
-  if (!next || navigating || event.touches?.length !== 1 || !phone()) return;
+  if (!next || navigating || event.touches?.length !== 1 || !phone() || !isAtDocumentEnd()) return;
   const scroller = document.scrollingElement || document.documentElement;
   const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
   const viewportHeight = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0);
@@ -312,7 +320,7 @@ document.addEventListener("touchstart", event => {
 
 document.addEventListener("touchmove", event => {
   if (!tracking || navigating) return;
-  if (event.touches?.length !== 1) {
+  if (event.touches?.length !== 1 || !isAtDocumentEnd()) {
     tracking = false;
     resetPull();
     hideIndicator();
