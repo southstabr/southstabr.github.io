@@ -18,7 +18,9 @@ let preferenceChannel = null;
 let legacyCleanupDone = false;
 
 function secureOrigin(locationRef) {
-  return Boolean(locationRef?.hostname) && locationRef.protocol === "https:";
+  const host = String(locationRef?.hostname || "").toLowerCase();
+  const loopback = ["localhost","127.0.0.1","::1","[::1]"].includes(host);
+  return Boolean(host) && (locationRef.protocol === "https:" || loopback);
 }
 function normaliseSource(value,allowed,fallback) {
   return typeof value === "string" && allowed.has(value) ? value : fallback;
