@@ -442,3 +442,22 @@ html[data-device-class="handheld"] .auth-experience {
   width: 100%;
   min-height: 0;
 }
+
+
+/* A desktop-site request enlarges the CSS viewport on a handset. Keep the
+   auth document and its main shell bounded by the same physical viewport
+   height that the compatibility runtime calculates after scale compensation. */
+html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page {
+  min-height: var(--adaptive-viewport-height, var(--adaptive-screen-height, 100svh)) !important;
+}
+
+html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page .auth-shell {
+  min-height: var(--adaptive-viewport-height, var(--adaptive-screen-height, 100svh)) !important;
+  height: auto;
+}
+
+
+/* Author component display rules must never override the native hidden state. */
+.auth-unified-page [hidden] {
+  display: none !important;
+}

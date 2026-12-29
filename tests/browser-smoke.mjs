@@ -14,6 +14,8 @@ const certificatePath = join(certificateDirectory,"localhost-cert.pem");
 execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-keyout",keyPath,"-out",certificatePath,"-days","1","-subj","/CN=localhost","-addext","subjectAltName=DNS:localhost,IP:127.0.0.1"],{stdio:"ignore"});
 const origin = "https://localhost:4173";
 const apiOrigin = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+const TEST_FAMILY_INVITATION = "browser-smoke-family-invitation-code-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const TEST_FAMILY_TRANSIENT_INVITATION = "browser-smoke-family-transient-invitation-code-0123456789";
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -149,6 +151,10 @@ async function openPage({ authenticated = false, identityStatus = null, identity
   page.checkoutRequests = [];
   page.preferenceCalls = [];
   page.identityCalls = [];
+  page.invitationVerificationCalls = [];
+  page.invitationRegistrationCalls = [];
+  page.invitationAcceptanceCalls = [];
+  page.recoveryResetCalls = [];
   await page.route(apiOrigin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -182,13 +188,64 @@ async function openPage({ authenticated = false, identityStatus = null, identity
       }
     } else if (url.pathname === "/auth/login" && request.method() === "POST") {
       const credentials = request.postDataJSON();
-      if (credentials.username === "browser-smoke" && credentials.password === "browser-smoke-password") {
+      if (credentials.username === "browser-smoke-malformed" && credentials.password === "browser-smoke-password") {
+        body = { ok:true,user:null,recoveryCode:null };
+      } else if (["browser-smoke","browser-smoke-family"].includes(credentials.username) && credentials.password === "browser-smoke-password") {
         session = true;
         sessionUserId = "browser-smoke-user";
-        body = { ok: true };
+        body = { ok: true, user: { id:sessionUserId,username:credentials.username,accountType:"individual" }, recoveryCode:null };
       } else {
         status = 401;
         body = { error: "invalid_credentials", message: "Test credentials were rejected." };
+      }
+    } else if (url.pathname === "/account/invitations/verify" && request.method() === "GET") {
+      const code = url.searchParams.get("code") || "";
+      page.invitationVerificationCalls.push({code,method:request.method()});
+      if (code === TEST_FAMILY_INVITATION) {
+        body = { valid:true,ownerUsername:"family-owner",planName:"Family Premium",expiresAt:"2027-01-05T12:00:00.000Z",guestSeats:2 };
+      } else if (code === TEST_FAMILY_TRANSIENT_INVITATION) {
+        const attempts=page.invitationVerificationCalls.filter(item=>item.code===code).length;
+        if(attempts===1){
+          status = 503;
+          body = {error:"core_unavailable",message:"The invitation service is temporarily unavailable."};
+        }else{
+          body = {valid:true,ownerUsername:"family-owner",planName:"Family Premium",expiresAt:"2027-01-05T12:00:00.000Z",guestSeats:2};
+        }
+      } else {
+        status = 404;
+        body = { valid:false,message:"This Family invitation has expired or is no longer available." };
+      }
+    } else if (url.pathname === "/account/invitations/accept" && request.method() === "POST") {
+      const payload = request.postDataJSON();
+      page.invitationAcceptanceCalls.push(payload);
+      if ([TEST_FAMILY_INVITATION,TEST_FAMILY_TRANSIENT_INVITATION].includes(payload.code) && payload.termsAccepted === true && payload.privacyAccepted === true && session) {
+        body = { ok:true,message:"Your account has joined the Family membership." };
+      } else {
+        status = 400;
+        body = { error:"legal_acceptance_required",message:"Accept both legal documents before joining." };
+      }
+    } else if (url.pathname === "/account/invitations/register" && request.method() === "POST") {
+      const payload = request.postDataJSON();
+      page.invitationRegistrationCalls.push(payload);
+      if (payload.code === TEST_FAMILY_INVITATION && payload.termsAccepted === true && payload.privacyAccepted === true) {
+        session = true;
+        sessionUserId = "browser-smoke-guest";
+        body = { ok:true,status:"active",user:{id:sessionUserId,username:payload.username} };
+        status = 201;
+      } else {
+        status = 400;
+        body = { error:"invitation_registration_failed",message:"The invited account could not be created." };
+      }
+    } else if (url.pathname === "/auth/recovery/reset" && request.method() === "POST") {
+      const payload = request.postDataJSON();
+      page.recoveryResetCalls.push(payload);
+      if (payload.recoveryCode === "A".repeat(43) && payload.password === payload.passwordConfirmation) {
+        session = false;
+        sessionUserId = null;
+        body = { ok:true,message:"Your password has been reset." };
+      } else {
+        status = 400;
+        body = { error:"recovery_invalid",message:"The recovery details are invalid." };
       }
     } else if (url.pathname.startsWith("/preferences/")) {
       status = 404;
@@ -904,6 +961,285 @@ try {
     assert.equal(checkoutRequest.privacyVersion,"legal-20261229-r3");
     assert.equal(await registerPage.locator("#checkout-link").getAttribute("href"),"https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02");
     await registerPage.close();
+  }
+
+  // Family invitations must be verified and explicitly accepted with both legal acknowledgements.
+  {
+    const invitedSignIn = await openPage();
+    await invitedSignIn.goto(origin + "/account/?code=" + encodeURIComponent(TEST_FAMILY_INVITATION));
+    await waitForLanguage(invitedSignIn);
+    await invitedSignIn.locator("#login-form").waitFor();
+    assert.equal(await invitedSignIn.locator(".auth-invitation-notice").count(),1);
+    await invitedSignIn.locator("#auth-username").fill("browser-smoke-family");
+    await invitedSignIn.locator("#auth-password").fill("browser-smoke-password");
+    await invitedSignIn.locator('#login-form button[type="submit"]').click();
+    await invitedSignIn.locator("#family-invitation-form").waitFor();
+    await invitedSignIn.waitForFunction(()=>document.querySelector("#family-invitation-details strong")?.textContent.includes("family-owner"));
+    assert.equal(invitedSignIn.invitationVerificationCalls.length,1);
+    assert.equal(invitedSignIn.invitationAcceptanceCalls.length,0,"The invitation is not accepted silently after sign-in");
+    await invitedSignIn.locator('#family-invitation-form button[type="submit"]').click();
+    assert.match(await invitedSignIn.locator("[data-message]").innerText(),/Accept both/,"Both legal acknowledgements are required before accepting");
+    await invitedSignIn.locator('input[name="termsAccepted"]').check();
+    await invitedSignIn.locator('input[name="privacyAccepted"]').check();
+    await invitedSignIn.locator('#family-invitation-form button[type="submit"]').click();
+    await invitedSignIn.waitForURL("**/dashboard/");
+    assert.deepEqual(invitedSignIn.invitationAcceptanceCalls[0],{
+      code:TEST_FAMILY_INVITATION,termsAccepted:true,privacyAccepted:true
+    });
+    await invitedSignIn.close();
+
+    const existingMember = await openPage({authenticated:true});
+    await existingMember.goto(origin + "/account/?code=" + encodeURIComponent(TEST_FAMILY_INVITATION));
+    await waitForLanguage(existingMember);
+    await existingMember.locator("#family-invitation-form").waitFor();
+    assert.equal(existingMember.invitationAcceptanceCalls.length,0,"An existing signed-in account must review and consent before accepting");
+    await existingMember.locator('input[name="termsAccepted"]').check();
+    await existingMember.locator('input[name="privacyAccepted"]').check();
+    await existingMember.locator('#family-invitation-form button[type="submit"]').click();
+    await existingMember.waitForURL("**/dashboard/");
+    assert.equal(existingMember.invitationAcceptanceCalls[0].termsAccepted,true);
+    assert.equal(existingMember.invitationAcceptanceCalls[0].privacyAccepted,true);
+    await existingMember.close();
+
+    const retryInvitation = await openPage({authenticated:true});
+    await retryInvitation.goto(origin + "/account/?code=" + encodeURIComponent(TEST_FAMILY_TRANSIENT_INVITATION));
+    await waitForLanguage(retryInvitation);
+    await retryInvitation.locator("#family-invitation-form").waitFor();
+    await retryInvitation.locator("#family-invitation-retry").waitFor({state:"visible"});
+    assert.equal(await retryInvitation.locator('#family-invitation-form button[type="submit"]').isDisabled(),true,"An unverified invitation cannot be accepted");
+    assert.equal(retryInvitation.invitationAcceptanceCalls.length,0);
+    await retryInvitation.locator("#family-invitation-retry").click();
+    await retryInvitation.locator("#family-invitation-retry").waitFor({state:"hidden"});
+    await retryInvitation.waitForFunction(()=>document.querySelector("#family-invitation-details strong")?.textContent.includes("family-owner"));
+    assert.equal(retryInvitation.invitationVerificationCalls.length,2,"A transient verification failure can be retried without re-entering the invitation");
+    assert.equal(await retryInvitation.locator('#family-invitation-form button[type="submit"]').isDisabled(),false);
+    await retryInvitation.locator('input[name="termsAccepted"]').check();
+    await retryInvitation.locator('input[name="privacyAccepted"]').check();
+    await retryInvitation.locator('#family-invitation-form button[type="submit"]').click();
+    await retryInvitation.waitForURL("**/dashboard/");
+    await retryInvitation.close();
+  }
+
+  // A new guest account validates its invitation before creating the account.
+  {
+    const guestPage = await openPage();
+    await guestPage.goto(origin + "/register/?mode=guest&code=" + encodeURIComponent(TEST_FAMILY_INVITATION));
+    await waitForLanguage(guestPage);
+    await guestPage.locator("#guest-form").waitFor();
+    assert.equal(await guestPage.locator("#invite-code").inputValue(),TEST_FAMILY_INVITATION);
+    await guestPage.locator("#auth-username").fill("browser-smoke-guest");
+    await guestPage.locator("#auth-password").fill("browser-smoke-password-123");
+    await guestPage.locator("#auth-confirmation").fill("browser-smoke-password-123");
+    await guestPage.locator('input[name="termsAccepted"]').check();
+    await guestPage.locator('input[name="privacyAccepted"]').check();
+    await guestPage.locator('#guest-form button[type="submit"]').click();
+    await guestPage.waitForURL("**/dashboard/");
+    assert.equal(guestPage.invitationVerificationCalls.length,1,"The Family invitation is verified before registration");
+    assert.equal(guestPage.invitationRegistrationCalls.length,1);
+    assert.deepEqual(guestPage.invitationRegistrationCalls[0],{
+      code:TEST_FAMILY_INVITATION,
+      username:"browser-smoke-guest",
+      password:"browser-smoke-password-123",
+      passwordConfirmation:"browser-smoke-password-123",
+      termsAccepted:true,
+      privacyAccepted:true
+    });
+    await guestPage.close();
+  }
+
+  // A successful HTTP status without an identified account is not a successful sign-in.
+  {
+    const malformedLogin = await openPage();
+    await malformedLogin.goto(origin + "/account/");
+    await waitForLanguage(malformedLogin);
+    await malformedLogin.locator("#login-form").waitFor();
+    await malformedLogin.locator("#auth-username").fill("browser-smoke-malformed");
+    await malformedLogin.locator("#auth-password").fill("browser-smoke-password");
+    await malformedLogin.locator('#login-form button[type="submit"]').click();
+    await malformedLogin.waitForFunction(()=>document.querySelector("[data-message]")?.textContent.includes("could not confirm"));
+    assert.equal(await malformedLogin.locator("#login-form").count(),1);
+    assert.equal(new URL(malformedLogin.url()).pathname,"/account/");
+    await malformedLogin.close();
+  }
+
+  // Password recovery validates the exact URL-safe recovery token format and returns to sign-in.
+  {
+    const recoveryPage = await openPage();
+    await recoveryPage.goto(origin + "/account/?mode=recover");
+    await waitForLanguage(recoveryPage);
+    await recoveryPage.locator("#recovery-form").waitFor();
+    await recoveryPage.locator("#recovery-username").fill("browser-smoke");
+    await recoveryPage.locator("#recovery-code").fill("!".repeat(43));
+    await recoveryPage.locator("#recovery-password").fill("browser-smoke-new-password");
+    await recoveryPage.locator("#recovery-confirmation").fill("browser-smoke-new-password");
+    await recoveryPage.locator('#recovery-form button[type="submit"]').click();
+    assert.match(await recoveryPage.locator("[data-message]").innerText(),/Check the recovery details/);
+    assert.equal(recoveryPage.recoveryResetCalls.length,0,"A malformed recovery code never reaches the API");
+    await recoveryPage.locator("#recovery-code").fill("A".repeat(43));
+    await recoveryPage.locator('#recovery-form button[type="submit"]').click();
+    await recoveryPage.waitForURL("**/account/?reset=complete");
+    await recoveryPage.locator("#login-form").waitFor();
+    assert.equal(recoveryPage.recoveryResetCalls.length,1);
+    assert.equal(recoveryPage.recoveryResetCalls[0].recoveryCode,"A".repeat(43));
+    assert.match(await recoveryPage.locator("[data-message]").innerText(),/Password reset/);
+    await recoveryPage.close();
+  }
+
+  // An identity outage must not be presented as an anonymous account or an open registration form.
+  {
+    const unavailable = await openPage({identityStatus:503});
+    await unavailable.goto(origin + "/account/");
+    await waitForLanguage(unavailable);
+    await unavailable.locator("#auth-retry").waitFor();
+    assert.equal(await unavailable.locator("#login-form").count(),0);
+    assert.equal(await unavailable.locator("#register-form").count(),0);
+    await unavailable.close();
+
+    const malformedIdentity = await openPage({identityStatus:200});
+    await malformedIdentity.goto(origin + "/account/");
+    await waitForLanguage(malformedIdentity);
+    await malformedIdentity.locator("#auth-retry").waitFor();
+    assert.equal(await malformedIdentity.locator("#login-form").count(),0,"An empty 200 identity response is not treated as an anonymous user");
+    assert.equal(await malformedIdentity.locator("#register-form").count(),0);
+    await malformedIdentity.close();
+  }
+
+  // A desktop-site request preserves the same physical auth geometry and viewport height.
+  {
+    const applyPhoneScreen = async page => {
+      await page.addInitScript(()=>{
+        Object.defineProperty(screen,"width",{configurable:true,get:()=>393});
+        Object.defineProperty(screen,"height",{configurable:true,get:()=>852});
+        Object.defineProperty(screen,"availWidth",{configurable:true,get:()=>393});
+        Object.defineProperty(screen,"availHeight",{configurable:true,get:()=>852});
+        Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
+      });
+    };
+    const snapshot = async page => page.evaluate(()=>{
+      const root=document.documentElement;
+      const body=document.body;
+      const shell=document.querySelector(".auth-shell");
+      const card=document.querySelector(".auth-experience");
+      const zoom=Number.parseFloat(getComputedStyle(body).zoom)||1;
+      const rect=element=>element.getBoundingClientRect();
+      const variable=Number.parseFloat(getComputedStyle(root).getPropertyValue("--adaptive-viewport-height"));
+      return {
+        device:root.dataset.deviceClass,
+        profile:root.dataset.authPresentationProfile,
+        mode:root.dataset.mobileBrowserMode,
+        desktopRequested:root.dataset.desktopLayoutRequested,
+        zoom,
+        shellWidthCss:rect(shell).width/zoom,
+        cardWidthCss:rect(card).width/zoom,
+        headingSize:Number.parseFloat(getComputedStyle(document.querySelector(".auth-card h1")).fontSize),
+        viewportHeightCss:variable,
+        bodyMinHeightCss:Number.parseFloat(getComputedStyle(body).minHeight),
+        shellMinHeightCss:Number.parseFloat(getComputedStyle(shell).minHeight),
+        shellHeightCss:rect(shell).height/zoom,
+        viewportHeight:window.innerHeight,
+        scrollGapCss:Math.max(0,document.documentElement.scrollHeight-window.innerHeight)/zoom,
+        verticalOverflow:document.documentElement.scrollHeight>window.innerHeight+2
+      };
+    });
+    const normalPhone=await openPage({viewport:{width:393,height:852},hasTouch:true,deviceScaleFactor:3});
+    await applyPhoneScreen(normalPhone);
+    await normalPhone.goto(origin+"/register/?mode=guest&code="+encodeURIComponent(TEST_FAMILY_INVITATION));
+    await waitForLanguage(normalPhone);
+    await normalPhone.locator("#guest-form").waitFor();
+    const normal=await snapshot(normalPhone);
+    assert.equal(normal.device,"handheld");
+    assert.equal(normal.profile,"handheld");
+    assert.equal(normal.desktopRequested,"false");
+    await normalPhone.close();
+
+    const desktopSitePhone=await openPage({viewport:{width:980,height:2122},hasTouch:true,deviceScaleFactor:3});
+    await applyPhoneScreen(desktopSitePhone);
+    await desktopSitePhone.goto(origin+"/register/?mode=guest&code="+encodeURIComponent(TEST_FAMILY_INVITATION));
+    await waitForLanguage(desktopSitePhone);
+    await desktopSitePhone.locator("#guest-form").waitFor();
+    const desktop=await snapshot(desktopSitePhone);
+    assert.equal(desktop.device,"handheld");
+    assert.equal(desktop.profile,"handheld");
+    assert.equal(desktop.mode,"handheld-stable");
+    assert.equal(desktop.desktopRequested,"true");
+    assert.ok(Math.abs(normal.shellWidthCss-desktop.shellWidthCss)<2,"The auth shell keeps the same physical width in both browser modes: "+JSON.stringify({normal,desktop}));
+    assert.ok(Math.abs(normal.cardWidthCss-desktop.cardWidthCss)<2,"The auth card keeps the same width in both browser modes");
+    assert.ok(Math.abs(normal.headingSize-desktop.headingSize)<1,"Auth typography remains the same in both browser modes");
+    assert.ok(desktop.bodyMinHeightCss<=desktop.viewportHeightCss+2,"The document body does not inherit the enlarged desktop viewport height");
+    assert.ok(desktop.shellMinHeightCss<=desktop.viewportHeightCss+2,"The auth shell does not create a blank tail beneath the phone viewport");
+    assert.ok(desktop.shellHeightCss<=desktop.viewportHeightCss+3,"The rendered auth shell stays within the physical phone height when its content fits");
+    assert.equal(desktop.verticalOverflow,false,"Desktop-site mode does not leave a blank scrollable tail beneath a guest invitation form");
+    assert.ok(desktop.scrollGapCss<=2,"The document has no blank scrollable tail after scale compensation");
+    await desktopSitePhone.close();
+
+    // Every auth mode keeps the same physical handset geometry in desktop-site mode.
+    const authRoutes = [
+      {path:"/account/",selector:"#login-form",name:"sign-in"},
+      {path:"/register/",selector:"#register-form",name:"individual registration"},
+      {path:"/register/?mode=guest&code="+encodeURIComponent(TEST_FAMILY_INVITATION),selector:"#guest-form",name:"Family guest registration"},
+      {path:"/account/?mode=recover",selector:"#recovery-form",name:"password recovery"}
+    ];
+    for (const route of authRoutes) {
+      const openAuthRoute = async desktopMode => {
+        const page=await openPage({
+          viewport:desktopMode?{width:980,height:2122}:{width:393,height:852},
+          hasTouch:true,
+          deviceScaleFactor:3
+        });
+        await page.addInitScript(()=>{
+          Object.defineProperty(screen,"width",{configurable:true,get:()=>393});
+          Object.defineProperty(screen,"height",{configurable:true,get:()=>852});
+          Object.defineProperty(screen,"availWidth",{configurable:true,get:()=>393});
+          Object.defineProperty(screen,"availHeight",{configurable:true,get:()=>852});
+          Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
+        });
+        await page.goto(origin+route.path);
+        await waitForLanguage(page);
+        await page.locator(route.selector).waitFor();
+        await page.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="handheld");
+        const state=await page.evaluate(()=>{
+          const root=document.documentElement;
+          const body=document.body;
+          const shell=document.querySelector(".auth-shell");
+          const experience=document.querySelector(".auth-experience");
+          const zoom=Number.parseFloat(getComputedStyle(body).zoom)||1;
+          const viewportHeight=Number.parseFloat(getComputedStyle(root).getPropertyValue("--adaptive-viewport-height"));
+          return {
+            device:root.dataset.deviceClass,
+            profile:root.dataset.authPresentationProfile,
+            mode:root.dataset.mobileBrowserMode,
+            desktopRequested:root.dataset.desktopLayoutRequested,
+            width:getComputedStyle(shell).width,
+            cardWidth:experience.getBoundingClientRect().width/zoom,
+            headingSize:Number.parseFloat(getComputedStyle(document.querySelector(".auth-card h1")).fontSize),
+            viewportHeight,
+            documentHeight:document.documentElement.scrollHeight,
+            visibleHeight:window.innerHeight,
+            scrollGap:Math.max(0,document.documentElement.scrollHeight-window.innerHeight)/zoom,
+            horizontalOverflow:document.documentElement.scrollWidth>window.innerWidth+2
+          };
+        });
+        return {page,state};
+      };
+      const normalRoute=await openAuthRoute(false);
+      const desktopRoute=await openAuthRoute(true);
+      assert.equal(normalRoute.state.device,"handheld",route.name+" normal mode remains handheld");
+      assert.equal(desktopRoute.state.device,"handheld",route.name+" desktop-site mode remains handheld");
+      assert.equal(desktopRoute.state.mode,"handheld-stable",route.name+" keeps the handheld mode");
+      assert.equal(desktopRoute.state.desktopRequested,"true",route.name+" actually uses the desktop-site viewport");
+      assert.ok(Math.abs(normalRoute.state.cardWidth-desktopRoute.state.cardWidth)<2,
+        route.name+" keeps the same card width in both browser modes: "+JSON.stringify({normal:normalRoute.state,desktop:desktopRoute.state}));
+      assert.ok(Math.abs(normalRoute.state.headingSize-desktopRoute.state.headingSize)<1,
+        route.name+" keeps the same typography in both browser modes");
+      assert.equal(normalRoute.state.horizontalOverflow,false,route.name+" has no horizontal overflow in normal mode");
+      assert.equal(desktopRoute.state.horizontalOverflow,false,route.name+" has no horizontal overflow in desktop-site mode");
+      assert.ok(desktopRoute.state.scrollGap<=2,
+        route.name+" has no blank scrollable tail in desktop-site mode: "+JSON.stringify(desktopRoute.state));
+      assert.ok(desktopRoute.state.documentHeight<=desktopRoute.state.visibleHeight+2,
+        route.name+" document height stays within the desktop-site viewport when its content fits");
+      await normalRoute.page.close();
+      await desktopRoute.page.close();
+    }
   }
 
   // Real desktop viewports keep their native scale and balanced layout.

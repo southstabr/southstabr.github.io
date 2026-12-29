@@ -12,6 +12,7 @@ const tablet = await readFile(new URL("../assets/css/extensions/auth-tablet.css"
 const wide = await readFile(new URL("../assets/css/extensions/auth-wide.css", import.meta.url), "utf8");
 const centralizer = await readFile(new URL("../assets/js/centralizer/auth-centralizer.mjs", import.meta.url), "utf8");
 const catalogue = await readFile(new URL("../assets/js/centralizer/auth-catalogue.mjs", import.meta.url), "utf8");
+const globalCompatibility = await readFile(new URL("../assets/js/global-compatibility.js", import.meta.url), "utf8");
 
 test("account and registration are separate route-owned experiences", () => {
   assert.notEqual(account, register);
@@ -72,4 +73,41 @@ test("auth Centralizer retains the physical handset composition in desktop-site 
   assert.ok(centralizer.includes("createPresentationObserver"));
   assert.ok(css.includes('html[data-device-class="handheld"]'));
   assert.ok(css.includes("@media (max-width: 600px)"));
+});
+
+
+test("desktop-site handset sizing uses the physical viewport height without a blank scroll tail", () => {
+  assert.ok(globalCompatibility.includes("effectiveViewportHeight = Math.max(1, Math.round(layoutHeight / uiScale))"));
+  assert.ok(globalCompatibility.includes('"--adaptive-viewport-height", effectiveViewportHeight + "px"'));
+  assert.ok(css.includes('html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page'));
+  assert.ok(css.includes("min-height: var(--adaptive-viewport-height, var(--adaptive-screen-height, 100svh)) !important"));
+  assert.ok(css.includes(".auth-unified-page [hidden]"));
+  assert.ok(css.includes("display: none !important"));
+});
+
+test("Family invitation acceptance verifies the invitation and records explicit legal consent", () => {
+  assert.ok(app.includes("function familyInvitationConfirmation(profile, code)"));
+  assert.ok(app.includes('api("/account/invitations/verify?code=" + encodeURIComponent(invitationCode)'));
+  assert.ok(app.includes('id="family-invitation-retry"'));
+  assert.ok(app.includes("async function verifyInvitation()"));
+  assert.ok(app.includes("retryButton.hidden = false"));
+  assert.ok(app.includes('api("/account/invitations/accept"'));
+  assert.ok(app.includes("termsAccepted: true"));
+  assert.ok(app.includes("privacyAccepted: true"));
+  assert.ok(app.includes('await familyInvitationConfirmation(result.user, pendingInvitationCode)'));
+  assert.ok(app.includes('await familyInvitationConfirmation(profile, pendingInvitationCode)'));
+  assert.doesNotMatch(app, /body: JSON\.stringify\(\{ code: pendingInvitationCode \}\)/);
+  assert.ok(app.includes('api("/account/invitations/verify?code=" + encodeURIComponent(invitation))'));
+});
+
+test("account bootstrap does not treat an identity-service failure as an anonymous account", () => {
+  assert.ok(app.includes("if (error.status !== 401)"));
+  assert.ok(app.includes("authUnavailable();"));
+  assert.ok(app.includes('id="auth-retry"'));
+  assert.ok(app.includes("!result?.user?.id"));
+  assert.ok(app.includes("typeof result.user.username !== " + '"string"'));
+});
+
+test("recovery-code validation matches the server's URL-safe token format", () => {
+  assert.ok(app.includes("!/^[A-Za-z0-9_-]{40,100}$/.test(recoveryCode)"));
 });

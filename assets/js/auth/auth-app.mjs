@@ -120,6 +120,7 @@ function login() {
       '<div class="auth-kicker">SOUTHSTABR CORE / ACCOUNT</div>' +
       '<h1>Welcome back.</h1>' +
       '<p class="auth-intro">Sign in to continue to your personal Southstabr space.</p>' +
+      (pendingInvitationCode ? '<p class="auth-message auth-invitation-notice" role="status">A Family invitation is waiting. Sign in to review the invitation and confirm the required terms before joining.</p>' : '') +
       '<form id="login-form" novalidate>' +
         credentialFields(false) +
         '<button class="auth-primary" type="submit"><span data-button-label>Sign in</span><span aria-hidden="true">→</span></button>' +
@@ -150,14 +151,14 @@ function login() {
         method: "POST",
         body: JSON.stringify({ username, password })
       });
+      if (!result?.user?.id || typeof result.user.username !== "string" || !result.user.username.trim()) {
+        throw new Error("Southstabr could not confirm the signed-in account. Please try again.");
+      }
 
       const continueAfterLogin = async () => {
         if (pendingInvitationCode) {
-          await api("/account/invitations/accept", {
-            method: "POST",
-            body: JSON.stringify({ code: pendingInvitationCode })
-          });
-          pendingInvitationCode = "";
+          await familyInvitationConfirmation(result.user, pendingInvitationCode);
+          return;
         }
         navigate("/dashboard/", true);
       };
@@ -171,6 +172,109 @@ function login() {
       setMessage(error.message || "Your username or password is incorrect.", "error");
     } finally {
       setSubmitting(form, false, "Sign in");
+    }
+  });
+}
+
+function familyInvitationConfirmation(profile, code) {
+  const username = profile?.user?.username || profile?.username || "your account";
+  const invitationCode = String(code || "").trim();
+
+  shell(
+    '<section class="auth-card auth-card--family-confirmation">' +
+      '<div class="auth-kicker">SOUTHSTABR CORE / FAMILY ACCESS</div>' +
+      '<h1>Review your Family invitation.</h1>' +
+      '<p class="auth-intro">You are signed in as <strong>' + escapeHTML(username) + '</strong>. Review the invitation details and explicitly accept the current legal documents before joining.</p>' +
+      '<div class="auth-account-summary" id="family-invitation-details">' +
+        '<span>INVITATION STATUS</span><strong>Checking invitation…</strong>' +
+        '<p>We will confirm that the owner’s Family membership is active before linking your account.</p>' +
+      '</div>' +
+      '<form id="family-invitation-form" novalidate>' +
+        consentFields() +
+        '<button class="auth-primary" type="submit" disabled><span data-button-label>Accept Family invitation</span><span aria-hidden="true">→</span></button>' +
+        '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+      '</form>' +
+      '<button class="auth-secondary" type="button" id="family-invitation-retry" hidden>Retry invitation verification</button>' +
+      '<div class="auth-switch-row"><a class="auth-create-link" href="/account/">Return to account</a></div>' +
+      '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">Use a different invitation</a></div>' +
+    '</section>'
+  );
+
+  const form = el("#family-invitation-form");
+  const submitButton = form.querySelector('button[type="submit"]');
+  const retryButton = el("#family-invitation-retry");
+  const details = el("#family-invitation-details");
+  let verifiedInvitation = null;
+
+  async function verifyInvitation() {
+    verifiedInvitation = null;
+    submitButton.disabled = true;
+    if (retryButton) retryButton.hidden = true;
+    details.querySelector("strong").textContent = "Checking invitation…";
+    details.querySelector("p").textContent = "We are checking the invitation and the owner’s current Family membership.";
+    setMessage("Checking the invitation…");
+
+    try {
+      const result = await api("/account/invitations/verify?code=" + encodeURIComponent(invitationCode));
+      if (result.valid !== true || !result.ownerUsername) {
+        const error = new Error(result.message || "This Family invitation could not be verified.");
+        error.status = 404;
+        throw error;
+      }
+      verifiedInvitation = result;
+      details.querySelector("strong").textContent = result.ownerUsername + "’s Family account";
+      details.querySelector("p").textContent =
+        (result.planName ? result.planName + " · " : "") +
+        "Invitation expires " + new Date(result.expiresAt).toLocaleDateString(document.documentElement.lang || "en-CA") + ".";
+      submitButton.disabled = false;
+      setMessage("Invitation verified. Review and accept both documents to continue.", "success");
+    } catch (error) {
+      const retryable = !Number.isInteger(error.status) || error.status >= 500 || [408,425,429].includes(error.status);
+      details.querySelector("strong").textContent = retryable
+        ? "Verification service unavailable"
+        : "Invitation unavailable";
+      details.querySelector("p").textContent = retryable
+        ? "We could not verify the invitation right now. Nothing has been accepted; retry the check before continuing."
+        : "The invitation may have expired, been revoked or no longer have an active Family membership.";
+      if (retryButton && retryable) retryButton.hidden = false;
+      setMessage(error.message || "The Family invitation could not be verified.", "error");
+    }
+  }
+
+  retryButton?.addEventListener("click", async () => {
+    retryButton.disabled = true;
+    await verifyInvitation();
+    if (retryButton.isConnected) retryButton.disabled = false;
+  });
+  void verifyInvitation();
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!verifiedInvitation) {
+      setMessage("Verify a valid Family invitation before continuing.", "error");
+      return;
+    }
+    if (!form.elements.termsAccepted.checked || !form.elements.privacyAccepted.checked) {
+      setMessage("Accept both the Terms of Service and Privacy Notice before joining.", "error");
+      return;
+    }
+
+    setSubmitting(form, true, "Joining Family account…");
+    try {
+      const result = await api("/account/invitations/accept", {
+        method: "POST",
+        body: JSON.stringify({
+          code: invitationCode,
+          termsAccepted: true,
+          privacyAccepted: true
+        })
+      });
+      if (result.ok !== true) throw new Error("The Family invitation could not be accepted.");
+      pendingInvitationCode = "";
+      navigate("/dashboard/", true);
+    } catch (error) {
+      setMessage(error.message || "The Family invitation could not be accepted.", "error");
+      setSubmitting(form, false, "Accept Family invitation");
     }
   });
 }
@@ -273,6 +377,7 @@ function guest() {
       '<form id="guest-form" novalidate>' +
         '<label for="invite-code">Invitation code</label>' +
         '<input id="invite-code" name="code" required minlength="32" maxlength="128" value="' + escapeHTML(code) + '" placeholder="Paste your Family invitation code">' +
+        '<p class="auth-message" id="guest-invitation-status" role="status" aria-live="polite">The invitation is checked before a guest account is created.</p>' +
         credentialFields(true) +
         consentFields() +
         '<button class="auth-primary" type="submit"><span data-button-label>Create guest account</span><span aria-hidden="true">→</span></button>' +
@@ -313,11 +418,19 @@ function guest() {
       return;
     }
 
-    pendingInvitationCode = invitation;
     setMessage("");
-    setSubmitting(form, true, "Creating guest account…");
+    setSubmitting(form, true, "Checking invitation…");
     try {
-      await api("/account/invitations/register", {
+      const verification = await api("/account/invitations/verify?code=" + encodeURIComponent(invitation));
+      if (verification.valid !== true) {
+        throw new Error(verification.message || "This invitation is no longer available.");
+      }
+      const invitationStatus = el("#guest-invitation-status");
+      if (invitationStatus) {
+        invitationStatus.textContent = "Invitation from " + verification.ownerUsername + " verified. Creating your guest account…";
+      }
+      setSubmitting(form, true, "Creating guest account…");
+      const result = await api("/account/invitations/register", {
         method: "POST",
         body: JSON.stringify({
           code: invitation,
@@ -328,6 +441,10 @@ function guest() {
           privacyAccepted: true
         })
       });
+      if (result.status !== "active" || result.ok !== true) {
+        throw new Error("The guest account could not be confirmed.");
+      }
+      pendingInvitationCode = "";
       navigate("/dashboard/", true);
     } catch (error) {
       setMessage(error.message || "The Family invitation could not be accepted.", "error");
@@ -367,8 +484,8 @@ function recover() {
     const confirmation = form.elements.passwordConfirmation.value;
 
     if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
-        recoveryCode.length < 40 || password.length < 10 ||
-        password.length > 128 || password !== confirmation) {
+        !/^[A-Za-z0-9_-]{40,100}$/.test(recoveryCode) ||
+        password.length < 10 || password.length > 128 || password !== confirmation) {
       setMessage("Check the recovery details and password confirmation.", "error");
       return;
     }
@@ -572,6 +689,24 @@ async function signedIn(profile) {
   });
 }
 
+function authUnavailable() {
+  shell(
+    '<section class="auth-card auth-card--unavailable">' +
+      '<div class="auth-kicker">SOUTHSTABR CORE / CONNECTION</div>' +
+      '<h1>Secure access is temporarily unavailable.</h1>' +
+      '<p class="auth-intro">We could not verify your account session. Your account will not be treated as signed out until the identity service responds.</p>' +
+      '<button class="auth-primary" type="button" id="auth-retry"><span data-button-label>Try again</span><span aria-hidden="true">↻</span></button>' +
+      '<p class="auth-message" data-message role="status" aria-live="polite">Your account data has not been changed. Check your connection and retry.</p>' +
+      '<div class="auth-switch-row"><a class="auth-create-link" href="/">Return to Southstabr</a></div>' +
+    '</section>'
+  );
+  el("#auth-retry").addEventListener("click", async event => {
+    event.currentTarget.disabled = true;
+    event.currentTarget.querySelector("[data-button-label]")?.replaceChildren(document.createTextNode("Checking connection…"));
+    await boot();
+  });
+}
+
 function forwardLegacyRoutes() {
   if (isAccountRoute) {
     if (["pending", "return"].includes(params.get("payment"))) {
@@ -614,31 +749,34 @@ async function boot() {
   }
 
   let profile = null;
+  let expiredSessionMessage = "";
   try {
     profile = await api("/auth/me");
-  } catch {
-    profile = null;
+  } catch (error) {
+    if (error.status !== 401) {
+      authUnavailable();
+      return;
+    }
+    if (error.code === "session_expired") {
+      expiredSessionMessage = "Your previous session has expired. Sign in again to continue.";
+    }
+  }
+
+  if (profile && (
+    !profile.user ||
+    typeof profile.user !== "object" ||
+    !profile.user.id ||
+    typeof profile.user.username !== "string" ||
+    !profile.user.username.trim()
+  )) {
+    authUnavailable();
+    return;
   }
 
   if (profile?.user) {
     if (pendingInvitationCode) {
-      try {
-        await api("/account/invitations/accept", {
-          method: "POST",
-          body: JSON.stringify({ code: pendingInvitationCode })
-        });
-        dashboard();
-        return;
-      } catch (error) {
-        if (isRegisterRoute) {
-          await signedIn(profile);
-          setMessage(error.message || "The Family invitation could not be accepted.", "error");
-          return;
-        }
-        await signedIn(profile);
-        setMessage(error.message || "The Family invitation could not be accepted.", "error");
-        return;
-      }
+      await familyInvitationConfirmation(profile, pendingInvitationCode);
+      return;
     }
 
     if (isRegisterRoute || profile.access?.status === "active") {
@@ -662,6 +800,7 @@ async function boot() {
     recover();
   } else {
     login();
+    if (expiredSessionMessage) setMessage(expiredSessionMessage, "error");
   }
 }
 

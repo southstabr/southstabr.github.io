@@ -215,6 +215,10 @@ function updateAdaptiveProfile() {
     ? Math.min(3.25, Math.max(1, layoutWidth / availableWidth))
     : 1;
   const bodyWidth = desktopRequested ? layoutWidth / uiScale : layoutWidth;
+  // Convert the enlarged desktop layout viewport back to the physical handset's
+  // CSS-pixel height. This avoids 100svh-sized child surfaces leaving a blank
+  // scrollable tail after the browser scales the page to fit the phone.
+  const effectiveViewportHeight = Math.max(1, Math.round(layoutHeight / uiScale));
   const effectiveWidth = handheld ? availableWidth : Math.min(layoutWidth, availableWidth);
   const profileWidth = deviceClass === "handheld" && physicalLandscape
     ? Math.min(effectiveWidth, shortEdge)
@@ -234,7 +238,7 @@ function updateAdaptiveProfile() {
 
   const state = {
     profile,deviceClass,mobileBrowserMode,inputMode,orientation,layoutFlow,
-    effectiveWidth,layoutWidth,screenWidth,screenHeight,availableWidth,availableHeight,uiScale
+    effectiveWidth,layoutWidth,screenWidth,screenHeight,availableWidth,availableHeight,effectiveViewportHeight,uiScale
   };
   const serialised = JSON.stringify(state);
 
@@ -250,6 +254,7 @@ function updateAdaptiveProfile() {
   root.style.setProperty("--adaptive-effective-width", effectiveWidth + "px");
   root.style.setProperty("--adaptive-screen-width", availableWidth + "px");
   root.style.setProperty("--adaptive-screen-height", availableHeight + "px");
+  root.style.setProperty("--adaptive-viewport-height", effectiveViewportHeight + "px");
   root.style.setProperty("--adaptive-ui-scale", uiScale.toFixed(4));
   root.style.setProperty("--adaptive-body-width", bodyWidth.toFixed(2) + "px");
   const handheldTitleWidth = desktopRequested ? Math.min(availableWidth, layoutWidth / uiScale) : availableWidth;
