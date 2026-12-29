@@ -110,3 +110,6 @@ The API returns plan features and purchase availability from PostgreSQL. Family 
 ## Complimentary membership grants
 
 Southstabr Core can grant time-bounded access without inventing a provider payment. The database records these in `subscription_grants`, while the shared `subscription_has_valid_entitlement(subscription_id)` function recognises either a verified approved payment or a live, non-revoked grant. Product access, profile status, activity tracking and renewal blocking all use that same database rule. A grant does not create a payment row or appear as collected revenue.
+
+
+The persisted product feature discriminator is `CORE`. During the compatibility rollout, the API accepts both `CORE` and legacy `HUB`; the reversible transactional ACCOUNTS A/B migration is tracked in `migrations/2026_12_28_010_core_product_code_accounts.sql`.
