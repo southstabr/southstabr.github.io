@@ -119,6 +119,47 @@ test("registration records the exact revisions published by both legal documents
   assert.doesNotMatch(submit + registration, /2026-12-28-r2/);
 });
 
+test("first-paint dictionaries cover every published legal text and accessible label", async () => {
+  const bootstrap = await read("assets/js/shared/legal-first-paint.js");
+  const keysLine = bootstrap.match(/const translationKeys = (.+);/);
+  const valuesLine = bootstrap.match(/const translationValues = (.+);/);
+  assert.ok(keysLine && valuesLine, "The bootstrap exposes compact locale dictionaries");
+  const keys = JSON.parse(keysLine[1]);
+  const values = JSON.parse(valuesLine[1]);
+  const index = new Map(keys.map((key, position) => [key, position]));
+  const untranslated = new Set(["Southstabr", "© 2026 Southstabr"]);
+  for (const path of ["terms/index.html", "privacy/index.html"]) {
+    const html = await read(path);
+    const clean = html
+      .replace(/<!--[\\s\\S]*?-->/g, "")
+      .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, "")
+      .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, "");
+    const strings = new Set();
+    const decode = value => value
+      .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+    for (const raw of clean.split(/<[^>]+>/g)) {
+      const value = decode(raw).replace(/\\s+/g, " ").trim();
+      if (value.length >= 2 && /[A-Za-z]/.test(value)) strings.add(value);
+    }
+    for (const attribute of ["placeholder", "aria-label", "aria-description", "title", "alt"]) {
+      for (const match of clean.matchAll(new RegExp(attribute + '="([^"]+)"', "gi"))) {
+        const value = decode(match[1]).replace(/\\s+/g, " ").trim();
+        if (/[A-Za-z]/.test(value)) strings.add(value);
+      }
+    }
+    const description = clean.match(/<meta name="description" content="([^"]+)"/i)?.[1];
+    if (description) strings.add(decode(description).replace(/\\s+/g, " ").trim());
+    for (const value of strings) {
+      if (untranslated.has(value)) continue;
+      const position = index.get(value);
+      assert.notEqual(position, undefined, path + " first-paint map is missing: " + value);
+      assert.equal(typeof values["pt-BR"][position], "string", path + " Portuguese translation is missing: " + value);
+      assert.equal(typeof values["es-AR"][position], "string", path + " Spanish translation is missing: " + value);
+    }
+  }
+});
+
 test("unknown device classes select no optional legal extensions", () => {
   const registry = createRegistry();
   registry.registerGroup("A", { exclusive: true, priority: 90, minScore: 42, switchMargin: 7 });
