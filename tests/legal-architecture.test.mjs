@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createRegistry } from "../assets/js/centralizer/registry.mjs";
+import { selectExtensions } from "../assets/js/centralizer/evaluator.mjs";
+import { createLegalExtensionDefinitions } from "../assets/js/centralizer/legal-catalogue.mjs";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -114,6 +117,22 @@ test("registration records the exact revisions published by both legal documents
   assert.match(submit, /privacyVersion:\s*"legal-20261228-r1"/);
   assert.match(registration, /terms_acceptances[\s\S]*?legal-20261228-r1/);
   assert.doesNotMatch(submit + registration, /2026-12-28-r2/);
+});
+
+test("unknown device classes select no optional legal extensions", () => {
+  const registry = createRegistry();
+  registry.registerGroup("A", { exclusive: true, priority: 90, minScore: 42, switchMargin: 7 });
+  registry.registerGroup("B", { exclusive: true, priority: 45, minScore: 38, switchMargin: 5 });
+  for (const definition of createLegalExtensionDefinitions("terms")) registry.registerExtension(definition);
+  const context = {
+    width: 1440, height: 900, viewportHeight: 900, viewportRatio: 1.6,
+    deviceClass: "unrecognised", viewportProfile: "wide", orientation: "landscape",
+    interactionMode: "fine", theme: "dark", language: "en-CA", kind: "terms"
+  };
+  const selection = selectExtensions(
+    registry.getGroups(), registry.getExtensions(), context, {}, new Set()
+  );
+  assert.deepEqual(selection.activeIds, []);
 });
 
 test("legal first-paint bootstrap resolves the saved locale without waiting for the shared runtime", async () => {
