@@ -111,10 +111,18 @@
   persistLocale(locale);
 
   function updateScale() {
-    var width = Math.max(1, Number(root.clientWidth || window.innerWidth || screen.availWidth || screen.width || 1920));
-    var height = Math.max(1, Number(window.innerHeight || root.clientHeight || screen.availHeight || screen.height || 1080));
+    var visual = window.visualViewport || null;
+    var width = Math.max(1, Number(visual && visual.width || root.clientWidth || window.innerWidth || screen.availWidth || screen.width || 1920));
+    var height = Math.max(1, Number(visual && visual.height || window.innerHeight || root.clientHeight || screen.availHeight || screen.height || 1080));
+    var left = Math.max(0, Number(visual && visual.offsetLeft || 0));
+    var top = Math.max(0, Number(visual && visual.offsetTop || 0));
     var scale = Math.max(0.12, Math.min(2.5, width / 1920, height / 1080));
+
     root.style.setProperty("--tv-scale", scale.toFixed(4));
+    root.style.setProperty("--tv-viewport-width", width.toFixed(2) + "px");
+    root.style.setProperty("--tv-viewport-height", height.toFixed(2) + "px");
+    root.style.setProperty("--tv-viewport-left", left.toFixed(2) + "px");
+    root.style.setProperty("--tv-viewport-top", top.toFixed(2) + "px");
     root.dataset.tvScale = scale.toFixed(4);
     root.dataset.tvViewport = Math.round(width) + "x" + Math.round(height);
     root.dataset.tvPixelRatio = String(Number(window.devicePixelRatio || 1).toFixed(2));
@@ -125,6 +133,7 @@
   window.addEventListener("orientationchange", updateScale, { passive: true });
   if (window.visualViewport) {
     window.visualViewport.addEventListener("resize", updateScale, { passive: true });
+    window.visualViewport.addEventListener("scroll", updateScale, { passive: true });
   }
 
   var path = String(window.location.pathname || "/")
