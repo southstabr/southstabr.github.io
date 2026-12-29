@@ -801,7 +801,7 @@ try {
     assert.equal(await registerPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,"Registration does not overflow on desktop");
 
     // A physical phone requesting the desktop site must keep the same handset composition.
-    const handset=await openPage({viewport:{width:980,height:850},hasTouch:true,deviceScaleFactor:3});
+    const handset=await openPage({viewport:{width:393,height:852},hasTouch:true,deviceScaleFactor:3});
     await handset.addInitScript(()=>{
       Object.defineProperty(screen,"width",{configurable:true,value:393});
       Object.defineProperty(screen,"height",{configurable:true,value:852});
@@ -820,12 +820,12 @@ try {
         device:document.documentElement.dataset.deviceClass,
         desktopRequested:document.documentElement.dataset.desktopLayoutRequested,
         profile:document.documentElement.dataset.authPresentationProfile,
-        width:document.querySelector(".auth-experience").getBoundingClientRect().width,
+        widthRatio:document.querySelector(".auth-experience").getBoundingClientRect().width/innerWidth,
         stacked:story.bottom<=stage.top+2
       };
     });
     assert.equal(handsetBefore.device,"handheld","Physical handset identity overrides the browser layout request");
-    assert.equal(handsetBefore.desktopRequested,"true","The test actually exercises desktop-site mode");
+    assert.equal(handsetBefore.desktopRequested,"false","The initial state is the normal mobile-site mode");
     assert.equal(handsetBefore.profile,"handheld");
     assert.equal(handsetBefore.stacked,true);
     await handset.setViewportSize({width:1280,height:850});
@@ -843,7 +843,7 @@ try {
     assert.equal(handsetAfter.device,"handheld");
     assert.equal(handsetAfter.profile,"handheld");
     assert.equal(handsetAfter.stacked,true);
-    assert.ok(Math.abs(handsetBefore.width-handsetAfter.width)<8,"Changing the phone browser to desktop-site mode preserves the same auth width");
+    assert.ok(Math.abs(handsetBefore.widthRatio-handsetAfter.widthRatio)<0.02,"Changing the phone browser to desktop-site mode preserves the same screen-relative auth width");
     await handset.close();
 
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
