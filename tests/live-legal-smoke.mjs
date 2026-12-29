@@ -53,7 +53,7 @@ try {
       if (locale === "pt-BR") {
         await firstPaintContext.addCookies([{
           name: "__Host-southstar.preferences.v2",
-          value: encodeURIComponent(JSON.stringify({ v: 2, language: "pt-BR", theme: "dark", languageSource: "manual", themeSource: "manual" })),
+          value: encodeURIComponent(JSON.stringify({ v: 2, language: "pt-BR", theme: "dark" })),
           url: origin,
           path: "/",
           expires: 1893456000,
