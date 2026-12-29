@@ -119,6 +119,8 @@ try {
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.ptHeading);
     await page.waitForFunction(expected => document.title === expected, documentSpec.ptTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
+    await page.waitForFunction(() => document.querySelector(".legal-meta-label")?.textContent.trim() === "VERSÃO DO DOCUMENTO");
+    await page.waitForFunction(() => document.querySelector(".legal-meta-revision")?.textContent.trim() === "Revisão 1");
 
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
@@ -126,6 +128,8 @@ try {
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.esHeading);
     await page.waitForFunction(expected => document.title === expected, documentSpec.esTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
+    await page.waitForFunction(() => document.querySelector(".legal-meta-label")?.textContent.trim() === "VERSIÓN DEL DOCUMENTO");
+    await page.waitForFunction(() => document.querySelector(".legal-meta-revision")?.textContent.trim() === "Revisión 1");
 
     await page.setViewportSize({ width: 390, height: 780 });
     await page.waitForFunction(() => document.body.dataset.legalExtensions === "");
