@@ -14,11 +14,12 @@ export function createRegistrationHandler(dependencies) {
     const body = await bodyOf(req);
     const username = usernameOf(body.username);
     const password = typeof body.password === "string" ? body.password : "";
+    const passwordConfirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
     const planId = typeof body.planId === "string" ? body.planId : "";
     const termsAccepted = body.termsAccepted === true;
     const privacyAccepted = body.privacyAccepted === true;
 
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 ||
+    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 || password !== passwordConfirmation ||
         !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
@@ -61,14 +62,14 @@ export function createRegistrationHandler(dependencies) {
         createdUser = row;
       } else {
         const inserted = await client.query(
-          "INSERT INTO public.users(username,username_normalized,password_hash,status,role) VALUES($1,$2,$3,'pending','user') RETURNING id,username,password_hash,status",
+          "INSERT INTO public.users(username,username_normalized,password_hash,status,role) VALUES($1,$2,$3,'pending','customer') RETURNING id,username,password_hash,status",
           [username, normalized, passwordDigest]
         );
         createdUser = inserted.rows[0];
       }
 
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261229-r2','legal-20261229-r2',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261229-r3','legal-20261229-r3',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
 
@@ -134,7 +135,7 @@ export function createRegistrationHandler(dependencies) {
       return json({ error: "account_routing_unavailable", message: "Your pending account was saved, but account routing could not be completed. Retry this registration before paying." }, 503, origin);
     }
 
-    const token = await createPendingRegistrationSession(createdUser.id);
+    const token = await createPendingRegistrationSession(createdUser.id,req);
     return json({
       ok: true, status: "awaiting_payment", existingCheckout: reused,
       orderReference: payment.provider_order_id, checkoutUrl: payment.checkout_url,

@@ -43,7 +43,7 @@ export function createPaymentHandlers(dependencies) {
     const session = event.data?.object || {};
     const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
     const paymentResult = orderReference ? await pool.query(
-      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
+      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.stripe_product_id,p.stripe_price_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
       [orderReference]
     ) : { rows: [] };
     const payment = paymentResult.rows[0] || null;
@@ -69,6 +69,8 @@ export function createPaymentHandlers(dependencies) {
     const sessionId = typeof session.id === "string" ? session.id : "";
     const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent :
       typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
+    const customerId=typeof session.customer==="string"?session.customer:
+      typeof session.customer?.id==="string"?session.customer.id:"";
     // The event body is authenticated with Stripe's timestamped HMAC above.
     // The fixed Payment Link, live-mode flag, exact amount/currency, order reference,
     // completed payment state and pending Essential order jointly identify this purchase.
@@ -103,8 +105,12 @@ export function createPaymentHandlers(dependencies) {
         if (current.provider_payment_id === session.id) {
           alreadyConfirmed = true;
           confirmedUserId = current.user_id;
+          if(customerId){
+            await client.query("UPDATE public.payments SET provider_customer_id=COALESCE(provider_customer_id,$2),provider_product_id=COALESCE(provider_product_id,$3),provider_price_id=COALESCE(provider_price_id,$4) WHERE id=$1",[current.id,customerId,payment.stripe_product_id,payment.stripe_price_id]);
+            await client.query("INSERT INTO public.billing_customers(user_id,provider,provider_customer_id,currency) VALUES($1,'stripe',$2,'BRL') ON CONFLICT(provider,provider_customer_id) DO NOTHING",[current.user_id,customerId]);
+          }
           await client.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-            [eventRowId, JSON.stringify({ alreadyConfirmed: true, checkoutSessionId: session.id })]);
+            [eventRowId, JSON.stringify({ alreadyConfirmed: true, checkoutSessionId: session.id,customerId:customerId||null })]);
           await client.query("COMMIT");
         } else {
           await client.query("UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
@@ -119,9 +125,12 @@ export function createPaymentHandlers(dependencies) {
         return json({ ok: true, manualReview: true }, 200);
       } else {
         await client.query(
-          "UPDATE public.payments SET status='approved',provider_payment_id=$2,provider_transaction_id=$3,provider_invoice_slug=$4,provider_capture_method='stripe_checkout',provider_paid_amount_cents=$5,paid_at=NOW(),payment_confirmed_at=NOW() WHERE id=$1",
-          [current.id, session.id, paymentIntentId, session.payment_link, Number(session.amount_total)]
+          "UPDATE public.payments SET status='approved',provider_payment_id=$2,provider_transaction_id=$3,provider_invoice_slug=$4,provider_capture_method='stripe_checkout',provider_paid_amount_cents=$5,provider_customer_id=$6,provider_product_id=$7,provider_price_id=$8,paid_at=NOW(),payment_confirmed_at=NOW() WHERE id=$1",
+          [current.id, session.id, paymentIntentId, session.payment_link, Number(session.amount_total),customerId||null,payment.stripe_product_id,payment.stripe_price_id]
         );
+        if(customerId){
+          await client.query("INSERT INTO public.billing_customers(user_id,provider,provider_customer_id,currency) VALUES($1,'stripe',$2,'BRL') ON CONFLICT(provider,provider_customer_id) DO NOTHING",[current.user_id,customerId]);
+        }
         await client.query(
           "UPDATE public.subscriptions SET status='active',current_period_start=NOW(),current_period_end=NOW()+INTERVAL '30 days',cancel_at_period_end=FALSE,updated_at=NOW() WHERE id=$1",
           [current.subscription_id]
@@ -129,7 +138,7 @@ export function createPaymentHandlers(dependencies) {
         await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1", [current.user_id]);
         await client.query(AUDIT_SQL.paymentConfirmed, [current.id, current.provider_order_id, session.id, session.payment_link, Number(session.amount_total)]);
         await client.query("UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-          [eventRowId, JSON.stringify({ checkoutSessionId: session.id, paymentIntentId, amountCents: Number(session.amount_total), accessDays: 30 })]);
+          [eventRowId, JSON.stringify({ checkoutSessionId: session.id, paymentIntentId, customerId:customerId||null, amountCents: Number(session.amount_total), accessDays: 30 })]);
         confirmedUserId = current.user_id;
         await client.query("COMMIT");
       }

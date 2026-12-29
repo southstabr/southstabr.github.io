@@ -74,10 +74,10 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
-  <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v7"></script>
-  <script type="module" src="/assets/js/dashboard.js?v=southstabr-dashboard-cookie-preferences-v1"></script>
+  <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v8"></script>
+  <script type="module" src="/assets/js/dashboard.js?v=20261229-account-context-r1"></script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
-  <link rel="stylesheet" href="/assets/css/system/dashboard.css?v=20261226-theme">
+  <link rel="stylesheet" href="/assets/css/system/dashboard.css?v=20261229-account-context-r1">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
 </head>
 <body class="workspace-page">
@@ -86,15 +86,7 @@
       <img src="/assets/brand/star.svg" alt="" width="25" height="25">
       
     </a>
-    <nav class="dashboard-nav" aria-label="Dashboard navigation">
-      <a class="is-current" href="#overview">Overview</a>
-      <a href="#systems">Your systems</a>
-      <a href="#membership">Membership</a>
-    </nav>
-    <div class="header-account">
-      <span id="header-username">YOUR ACCOUNT</span>
-      <button id="signout-button" type="button">Sign out</button>
-    </div>
+    <div class="header-account" aria-label="Display settings"></div>
   </header>
 
   <main id="dashboard-main" class="dashboard-main">
@@ -156,6 +148,11 @@
       </div>
     </section>
 
+    <section class="content-panel account-context-panel" id="account-context" aria-labelledby="account-context-title">
+      <div class="panel-heading"><div><span class="section-index">ACCOUNT / RELATIONSHIPS</span><h2 id="account-context-title">Your account structure</h2></div></div>
+      <div class="account-context-grid" id="account-context-details"><p>Loading account ownership and permissions…</p></div>
+      <div class="account-context-actions"><span id="account-commercial-state">Checking payment and account status…</span><button id="dashboard-signout" type="button">Sign out</button></div>
+    </section>
     <section class="overview-grid" aria-label="Account overview">
       <article class="content-panel recent-panel">
         <div class="panel-heading">

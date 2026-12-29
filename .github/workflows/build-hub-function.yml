@@ -41,6 +41,8 @@ jobs:
           node --test \
             tests/audit-sql.test.mjs \
             tests/health-contract.test.mjs \
+            tests/dashboard-profile-query-contract.test.mjs \
+            tests/account-recovery-contract.test.mjs \
             tests/language-preference-contract.test.mjs \
             tests/language-runtime.test.mjs \
             tests/login-enumeration.test.mjs \

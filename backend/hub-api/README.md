@@ -5,9 +5,9 @@ Backend HTTP service for Southstabr Core. The GitHub Pages front end contains no
 ## Runtime and data boundaries
 
 - Runtime: Node.js 24 on Neon Functions.
-- Account identity, credentials, sessions, memberships, subscriptions, payments and product permissions live in three Neon projects: `DIRECTORY`, `ACCOUNTS A` and `ACCOUNTS B`.
-- `DIRECTORY_DATABASE_URL`, `ACCOUNTS_A_DATABASE_URL` and `ACCOUNTS_B_DATABASE_URL` remain server-side secrets.
-- DIRECTORY assigns each account to a shard. Southstabr Core routes each account request to that shard; A and B share the same schema and plan catalogue.
+- Account identity, credentials, sessions, memberships, subscriptions, payments and product permissions live in four Neon projects: `DIRECTORY`, `ACCOUNTS A`, `ACCOUNTS B` and `ACCOUNTS C`.
+- `DIRECTORY_DATABASE_URL`, `ACCOUNTS_A_DATABASE_URL`, `ACCOUNTS_B_DATABASE_URL` and `ACCOUNTS_C_DATABASE_URL` remain server-side secrets.
+- DIRECTORY assigns each account to a shard. Southstabr Core routes each account request to that shard; A, B and C share the same schema, indexes, functions and plan catalogue. Registration allocation locks only the relevant username and selected shard row; live reservation counts are calculated without locking every shard or recounting every account. Optional max-account and max-pending-reservation caps are enforced when configured; unset caps remain unlimited rather than inventing a capacity number. Each account pool is limited to five PostgreSQL connections per function instance, and DIRECTORY has its own five-connection pool.
 - Finance records and encrypted recovery backups live in Cloudflare D1 through the `finance-api` Worker. Neon does not store Finance workspaces.
 - Personal Dictionary is browser-local only. Its library is stored in the browser's `localStorage`, with user-controlled import and export.
 - The fixed Stripe Payment Link URL and ID are non-secret configuration. The Stripe webhook signing secret is a server-side secret. The webhook does not require a Stripe API secret: it verifies the signed event snapshot against the exact live Payment Link, BRL 15.00 amount, payment state and pending Essential order.
@@ -51,7 +51,7 @@ The browser return URL is not proof of payment. The webhook is the authority for
 
 ## Session model
 
-Sessions are opaque random values. Only their SHA-256 digests are stored in PostgreSQL. The browser receives a host-only, Secure, HttpOnly, SameSite=None, Partitioned cookie from the API origin. A pending registration receives a short-lived 48-hour session bound to the account that created its checkout. Once the webhook confirms payment, the session is extended to a 30-day rolling idle window. Successful sign-in also creates a 30-day session. Authenticated activity renews that idle window, but every session has a hard 90-day lifetime from its original creation. Logout revokes the database session and expires the cookie.
+Sessions are opaque random values. Only their SHA-256 digests are stored in PostgreSQL. The browser receives a host-only, Secure, HttpOnly, SameSite=None, Partitioned cookie from the API origin. A pending registration receives a short-lived 48-hour session bound to the account that created its checkout. Session records also contain SHA-256 digests of the browser user-agent and connection signal, plus a combined device key; raw values are not stored in those session metadata fields. Once the webhook confirms payment, the session is extended to a 30-day rolling idle window. Successful sign-in also creates a 30-day session. Authenticated activity renews that idle window, but every session has a hard 90-day lifetime from its original creation. Logout revokes the database session and expires the cookie.
 
 The cookie uses CHIPS partitioning because the Pages origin and Neon Function origin differ. A browser that blocks the session cookie can still have its payment confirmed by the server, but must sign in manually afterwards.
 
@@ -62,6 +62,18 @@ Login errors use the same public response for an unknown username, a wrong passw
 Stripe webhook signatures are time-bounded and compared using constant-time byte comparison. Event IDs are deduplicated. The payload is stored as a SHA-256 hash rather than raw customer data. Events with a mismatched order, amount, currency, payment state, plan or Payment Link are recorded for manual review and never grant access.
 
 Historical payment records and directory mappings remain intact for accounting and audit. The database accepts Stripe as the sole provider for new payment, webhook and directory records. Existing historical records are not rewritten or deleted.
+
+## Account and commercial foundation
+
+users.account_type distinguishes individual, family_owner and family_guest. Family owners and guests are linked through account_families and account_memberships; guests receive only the product_access permission by default. account_relationship_history records invitations, joins and removals. A guest remains a guest account and does not inherit the owner's billing or administrative permissions.
+
+account_occurrences, account_warnings and account_session_events prepare the four-level simultaneous-profile-use process. account_charges is separate from membership payments, and distinguishes plan_change_fee, penalty and other independent charges. plan_change_requests stores the previous and requested plan, fee state and charge relationship. account_charge_events deduplicates future Stripe webhook events by provider and event ID. These tables are preparation only: detection, warning issuance, penalty assessment and plan-change fee checkout are not operational in this release.
+
+Plan-change fees are conditional: no payment means no plan change, and no separate penalty is created. A penalty, if later applied under a published policy, remains a separate Southstabr charge and is not a direct bank debit. No amount, due date or restriction is defined in this backend release.
+
+Stripe customer, product and price identifiers have dedicated nullable fields and a billing_customers mapping. billing_currencies enables BRL and leaves CAD/USD disabled until commercial prices and payment configuration are approved. The current Essential checkout remains a one-time BRL 15.00 Payment Link; the additional charge tables do not alter that live flow. The webhook stores the Stripe customer, product and price IDs against the confirmed payment.
+
+Account recovery uses one-time random codes. Only SHA-256 digests are stored in account_recovery_codes; reset revokes all sessions and related Finance access tokens. The full code is shown once and may be rotated from a signed-in session.
 
 ## Product data boundaries
 
@@ -84,7 +96,7 @@ Historical payment records and directory mappings remain intact for accounting a
 
 ## Database migrations and tests
 
-Apply database migrations in ascending order. Account schema migrations are recorded in `public.schema_migrations`. Migration `2026_12_28_001` enables only Essential for purchase, keeps the other four plans blocked, retires Family Ultimate from the public catalogue and renames provider-neutral payment uniqueness indexes. It preserves all historical payment rows and webhook records.
+Apply database migrations in ascending order to ACCOUNTS A and B, and apply the matching DIRECTORY migrations to DIRECTORY. ACCOUNTS C is bootstrapped from backend/hub-api/bootstrap/accounts-c.sql, which contains the same baseline schema and static plan catalogue but no customer, subscription or payment data. The common account, recovery, commercial-identifier and Stripe customer-mapping migrations are then recorded in public.schema_migrations. Migration `2026_12_28_001` enables only Essential for purchase, keeps the other four plans blocked, retires Family Ultimate from the public catalogue and renames provider-neutral payment uniqueness indexes. It preserves all historical payment rows and webhook records.
 
 From `backend/hub-api`:
 

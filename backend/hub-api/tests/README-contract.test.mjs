@@ -11,6 +11,9 @@ test("backend documentation describes username privacy and session behaviour", (
   assert.match(readme, /dummy Scrypt hash/i);
   assert.match(readme, /HttpOnly/i);
   assert.match(readme, /Partitioned/i);
+  assert.match(readme, /ACCOUNTS C/i);
+  assert.match(readme, /account_occurrences/i);
+  assert.match(readme, /account_recovery_codes/i);
 });
 test("backend documentation records the five-plan purchase gate and historical payment retention", () => {
   assert.match(readme, /five current plans/i);

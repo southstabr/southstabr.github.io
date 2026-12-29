@@ -64,9 +64,11 @@ export async function guardPublicRoute({
   if (!isGuardedPublicRoute(pathname, search)) return "not-applicable";
   const state = await getSessionState(request);
   if (state === "authenticated") {
-    if (documentElement) documentElement.dataset.authRouteStatus = state;
-    replace("/dashboard/");
-    return "redirected";
+    if (documentElement) {
+      documentElement.dataset.authRouteStatus = state;
+      delete documentElement.dataset.authRoutePending;
+    }
+    return "authenticated";
   }
   const route = normaliseRoute(pathname);
   if (state === "expired" && route === "/register") {

@@ -30,6 +30,23 @@ function renderActivity(items){
   row.append(icon,copy,time);container.append(row);
  }
 }
+function renderAccountContext(profile){
+ const account=profile.account||{},type=account.type||profile.user?.accountType||"individual";
+ const typeLabel=type==="family_owner"?"Family account owner":type==="family_guest"?"Family guest account":"Individual account";
+ const owner=type==="family_guest"?(account.owner?.username||"Family owner not available"):type==="family_owner"?(profile.user?.username||"Account owner"):"No family owner";
+ const details=document.querySelector("#account-context-details");
+ if(details){
+  details.replaceChildren();
+  const values=[["ACCOUNT TYPE",typeLabel],["FAMILY OWNER",owner],["GUEST PLACES",type==="family_owner"?(account.guestCount||0)+" / "+(account.guestLimit||0):type==="family_guest"?"Managed by the family owner":"Not applicable"],["PERMISSIONS",Array.isArray(account.permissions)&&account.permissions.length?account.permissions.join(", "):type==="family_owner"?"Owner-managed":"Individual access"]];
+  for(const [label,value] of values){const item=document.createElement("div");item.className="account-context-item";const key=document.createElement("span");key.textContent=label;const content=document.createElement("strong");content.textContent=value;item.append(key,content);details.append(item);}
+ }
+ const state=document.querySelector("#account-commercial-state");
+ if(state){
+  const pending=Number(account.pendingChargeCount||0),warnings=Number(account.warningsCount||0);
+  const checkout=profile.pendingCheckout?"A payment checkout is awaiting confirmation.":"No pending membership checkout.";
+  state.textContent=checkout+" "+pending+" outstanding additional charge(s). "+warnings+" recorded warning(s).";
+ }
+}
 function renderMembership(subscription){
  const name=document.querySelector("#membership-name"),price=document.querySelector("#membership-price"),status=document.querySelector("#membership-status"),cycle=document.querySelector("#membership-cycle"),end=document.querySelector("#membership-end"),note=document.querySelector("#membership-note");
  const heroPlan=document.querySelector("#hero-plan"),heroPeriod=document.querySelector("#hero-plan-period");
@@ -95,12 +112,12 @@ async function renderStorageOverview(profile){
  try{
   const health=await api("/health");
   const db=health.databases||{};
-  const complete=health.ok===true&&db.accountsA?.state==="connected"&&db.accountsB?.state==="connected"&&db.directory?.state==="connected"&&db.directory?.activeShards===2;
+  const complete=health.ok===true&&db.accountsA?.state==="connected"&&db.accountsB?.state==="connected"&&db.accountsC?.state==="connected"&&db.directory?.state==="connected"&&db.directory?.activeShards===3;
   setState(
    "account",
    complete?"complete":"partial",
    complete?"Complete":"Partially verified",
-   complete?"Account identity, sessions and routing are available across Neon A, Neon B and DIRECTORY.":"The account session is working, but the complete A/B and DIRECTORY route has not yet been confirmed."
+   complete?"Account identity, sessions and routing are available across Neon A, B, C and DIRECTORY.":"The account session is working, but the complete A/B/C and DIRECTORY route has not yet been confirmed."
   );
  }catch{
   setState("account","partial","Not fully verified","The current session is available, but the account-shard health check could not confirm every database.");
@@ -177,8 +194,9 @@ async function initialiseDashboard(){
    return;
   }
   const username=profile.user?.username||"there";
-  document.querySelector("#header-username").textContent=username.toUpperCase();
+  const headerUsername=document.querySelector("#header-username");if(headerUsername)headerUsername.textContent=username.toUpperCase();
   document.querySelector("#account-state").textContent="ACCOUNT CONNECTED";
+  renderAccountContext(profile);
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);
   window.setInterval(recheckMembership,60000);
@@ -195,7 +213,7 @@ async function initialiseDashboard(){
  }
 }
 void initialiseDashboard();
-const signOutButton=document.querySelector("#signout-button");
+const signOutButton=document.querySelector("#dashboard-signout");
 signOutButton?.addEventListener("click",async()=>{
  if(signOutButton.disabled)return;
  signOutButton.disabled=true;

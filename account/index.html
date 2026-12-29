@@ -3,186 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>
-(() => {
-  const parts = location.pathname.split("/").filter(Boolean);
-  if (parts.at(-1)?.toLowerCase() === "index.html") parts.pop();
-  const path = parts.length ? "/" + parts.join("/") : "/";
-  if (!["/", "/account", "/register"].includes(path)) return;
-  const payment = new URLSearchParams(location.search).get("payment");
-  if (path === "/account" && ["pending", "return"].includes(payment)) return;
-  document.documentElement.dataset.authRoutePending = "true";
-  window.setTimeout(() => {
-    if (document.documentElement.dataset.authRoutePending === "true") {
-      delete document.documentElement.dataset.authRoutePending;
-      document.documentElement.dataset.authRouteStatus = "unavailable";
-    }
-  }, 4500);
-})();
-</script>
 <meta name="theme-color" content="#f1f2ee">
+<meta name="description" content="Sign in, create an account or recover access to Southstabr Core.">
+<title>Southstabr Core | Account access</title>
 <script>
-(() => {
-  const root = document.documentElement;
-  const cookieName = "__Host-southstar.preferences.v2";
-  const legacyCookieName = "southstar.preferences.v1";
-  const readCookie = name => {
-    try {
-      const prefix = name + "=";
-      const item = document.cookie.split(";").map(value => value.trim()).find(value => value.startsWith(prefix));
-      if (!item) return null;
-      const value = JSON.parse(decodeURIComponent(item.slice(prefix.length)));
-      return value && [1,2].includes(value.v) ? value : null;
-    } catch { return null; }
-  };
-  let preferences = readCookie(cookieName);
-  if (!preferences) preferences = readCookie(legacyCookieName);
-  if (!preferences) {
-    try {
-      const languageValue = localStorage.getItem("southstar.language.preference.v1");
-      const language = languageValue ? JSON.parse(languageValue) : null;
-      preferences = {
-        v: 2,
-        language: ["pt-BR","es-AR","en-CA"].includes(language?.locale) ? language.locale : localStorage.getItem("spantial.interface-language.v1"),
-        theme: localStorage.getItem("southstar.theme.preference.v1"),
-      };
-    } catch {}
-  }
-  const safe = preferences ? {
-    v: 2,
-    language: ["pt-BR","es-AR","en-CA"].includes(preferences.language) ? preferences.language : null,
-    theme: ["light","dark"].includes(preferences.theme) ? preferences.theme : null,
-  } : null;
-  if (safe && (safe.language || safe.theme) && (location.protocol === "https:" || ["localhost","127.0.0.1","::1","[::1]"].includes(location.hostname))) {
-    try {
-      const value = encodeURIComponent(JSON.stringify(safe));
-      if (value.length <= 512) {
-        document.cookie = cookieName + "=" + value + "; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
-      }
-    } catch {}
-  }
-  try {
-    document.cookie = legacyCookieName + "=; Domain=southstabr.github.io; Path=/; Max-Age=0; Secure; SameSite=Lax";
-    document.cookie = legacyCookieName + "=; Path=/; Max-Age=0; Secure; SameSite=Lax";
-    for (const key of [
-      "southstar.language.preference.v1",
-      "spantial.interface-language.v1",
-      "southstar.theme.preference.v1",
-      "southstar.theme.preference.source.v1",
-      "southstar.theme.preference.reconciliation.v1",
-      "southstar.account.preference-owner.v1",
-      "southstar.preferences.pulse.v1"
-    ]) localStorage.removeItem(key);
-  } catch {}
-  const theme = safe?.theme || "light";
-  root.dataset.theme = theme;
-  root.style.colorScheme = theme;
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  if (themeMeta) themeMeta.content = theme === "dark" ? "#000000" : "#f1f2ee";
-})();
+(()=>{const root=document.documentElement,cookieName="__Host-southstar.preferences.v2";let prefs=null;try{const item=document.cookie.split(";").map(v=>v.trim()).find(v=>v.startsWith(cookieName+"="));if(item)prefs=JSON.parse(decodeURIComponent(item.slice(cookieName.length+1)));}catch{}const theme=["light","dark"].includes(prefs?.theme)?prefs.theme:"light";root.dataset.theme=theme;root.style.colorScheme=theme;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==="dark"?"#000000":"#f1f2ee";})();
 </script>
-<meta name="description" content="Sign in to your Southstabr Core account.">
-<title>Sign in | Southstabr</title>
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v7"></script>
-<script type="module">
-await window.SouthstarLanguage?.ready;
-const paymentParams=new URLSearchParams(window.location.search);
-if(["pending","return"].includes(paymentParams.get("payment"))){
- document.title="Complete payment — Southstabr Core";
- document.querySelector("#service-status").hidden=true;
- document.querySelector("#signin-view").hidden=true;
- document.querySelector("#payment-return").hidden=true;
- document.querySelector("#payment-pending").hidden=false;
- const {coreRequest:api}=await import("../assets/js/shared/core-api.js?v=southstabr-core-api-v2");
- const title=document.querySelector("#payment-title"),copy=document.querySelector("#payment-copy"),amount=document.querySelector("#payment-amount");
- const checkoutLink=document.querySelector("#checkout-link"),state=document.querySelector("#payment-state"),stateText=document.querySelector("#payment-state-text");
- const instructions=document.querySelector("#payment-instructions"),retryLink=document.querySelector("#retry-link");
- let poll=null,polling=false,finished=false;
- const money=cents=>new Intl.NumberFormat(window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA",{style:"currency",currency:"BRL"}).format(Number(cents)/100);
- const trustedUrl=value=>{try{const url=new URL(value);return url.protocol==="https:"&&(url.hostname==="buy.stripe.com"||url.hostname==="checkout.stripe.com");}catch{return false;}};
- const setState=(text,kind="")=>{stateText.textContent=text;state.classList.remove("is-success","is-error");if(kind)state.classList.add("is-"+kind);};
- const stop=()=>{if(poll)clearInterval(poll);};
- const approved=()=>{if(finished)return;finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=true;title.textContent="Payment confirmed";copy.textContent="Stripe has confirmed your R$ 15.00 payment. Your Essential membership is now active for 30 days.";instructions.textContent="Your secure session is ready. Opening Southstabr Core…";setState("Payment independently verified by the Southstabr Core.","success");window.setTimeout(()=>window.location.replace("/dashboard/"),1000);};
- const showPending=data=>{
-  if(!trustedUrl(data.checkoutUrl)){finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href="/register/";title.textContent="Checkout address unavailable";copy.textContent="Southstabr Core could not validate the Stripe checkout address. Do not enter payment details on an unverified page.";setState("Secure checkout could not be opened.","error");return;}
-  amount.textContent=money(data.amountCents);checkoutLink.href=data.checkoutUrl;checkoutLink.hidden=false;retryLink.hidden=true;
-  title.textContent="Complete your payment";copy.textContent="Open Stripe checkout to make the one-time R$ 15.00 payment. It grants 30 days of Essential access.";
-  instructions.textContent="Keep this page open. Southstabr Core will activate your membership only after it receives and verifies Stripe’s signed payment confirmation. No automatic renewal is created.";
-  setState("Waiting for Stripe payment confirmation…");
- };
- const refresh=async()=>{
-  if(polling||finished)return;polling=true;
-  try{const result=await api("/payments/current");
-   if(result.status==="approved"){approved();return;}
-   if(result.status==="pending"){showPending(result);return;}
-   if(result.status==="preparing"){amount.textContent=money(result.amountCents);setState("Your Stripe Payment Link is being prepared…");return;}
-   if(result.status==="expired"||result.status==="unavailable"){finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href=result.retryUrl||"/register/";title.textContent="Payment needs attention";copy.textContent="The previous payment is not awaiting confirmation. Return to the membership page to review the next step.";setState("Payment status requires attention.","error");}
-  }catch(error){
-   if(error.status===401||error.status===404){finished=true;stop();checkoutLink.hidden=true;retryLink.hidden=false;retryLink.href=error.status===401?"/account/":"/register/";title.textContent="Payment session unavailable";copy.textContent=error.message||"Sign in or return to registration to continue.";setState("Southstabr Core could not load this payment session.","error");}
-   else setState("Connection interrupted. Southstabr Core will keep checking…","error");
-  }finally{polling=false;}
- };
- void refresh();poll=window.setInterval(()=>void refresh(),5000);
-}else{await import("../assets/js/account.js?v=stripe-account-v2-core");}
-</script>
-<link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
-
-  <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
-  <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
-  <link rel="stylesheet" href="/assets/css/system/access.css?v=20261228-account-neutral-v3">
-  <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
-<link rel="stylesheet" href="/assets/css/system/account-signin.css?v=20261227-form-v2">
+<link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
+<link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v10">
+<link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
+<link rel="stylesheet" href="/assets/css/system/access.css?v=20261228-registration-neutral-v11">
+<link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
+<link rel="stylesheet" href="/assets/css/system/auth-unified.css?v=20261229-auth-unified-r1">
+<script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v8"></script>
+<script type="module" src="/assets/js/auth/auth-app.mjs?v=20261229-auth-unified-r1"></script>
 </head>
-<body class="access-page account-signin-page">
-<main id="main" class="access-shell">
-<header class="access-header">
-<a class="brand" href="/" aria-label="Southstabr home"><img src="../assets/brand/star.svg" alt="" width="30" height="30"></a>
-
-</header>
-
-<div class="service-status" id="service-status" role="status" aria-live="polite" hidden><span class="status-indicator"></span><span id="service-status-text"></span></div>
-<section class="auth-stage" id="signin-view" aria-labelledby="signin-title">
-<div class="form-panel">
-<h1 id="signin-title">Sign in</h1>
-<form id="signin-form" novalidate>
-<label for="signin-username">Username</label>
-<input id="signin-username" name="username" type="text" autocomplete="username" maxlength="50" aria-describedby="signin-message">
-<label for="signin-password">Password</label>
-<input id="signin-password" name="password" type="password" autocomplete="current-password" maxlength="128" aria-describedby="signin-message">
-<button class="submit-button" type="submit">Sign in</button>
-<p class="form-message" id="signin-message" role="status" aria-live="polite"></p>
-</form>
-<a class="account-create-button" href="/register/">Create an account</a>
-</div>
-</section>
-<section class="payment-return" id="payment-return" hidden aria-live="polite">
-<div class="return-symbol">✓</div>
-<div><h2 id="return-title">Checking your payment</h2><p id="return-copy">Southstabr Core is waiting for Stripe’s signed payment confirmation.</p></div>
-<a class="stage-link" href="/account/">Continue to sign in <span>↗</span></a>
-</section>
-<section class="payment-return payment-wait" id="payment-pending" hidden aria-live="polite">
-<div class="payment-wait-content">
-
-<h2 id="payment-title">Complete your payment</h2>
-<p id="payment-copy">Your checkout is being prepared. Keep this page open while you complete payment.</p>
-<div class="payment-wait-summary">
-<div><span>Amount due</span><strong id="payment-amount">—</strong></div>
-<div><span>Access period</span><strong>30 days</strong></div>
-</div>
-
-<a id="checkout-link" class="submit-button" href="#" target="_blank" rel="noopener noreferrer" hidden>
-<span>Open Stripe checkout</span>
-</a>
-<p class="payment-instructions" id="payment-instructions">Stripe securely processes your payment details. Southstabr Core does not store your full card number or security code.</p>
-<div class="payment-state" id="payment-state" role="status" aria-live="polite"><span class="state-dot"></span><span id="payment-state-text">Connecting to the payment service…</span></div>
-<a id="retry-link" class="stage-link" href="/register/" hidden>Start a new payment</a>
-</div>
-</section></main>
+<body class="access-page auth-unified-page">
+<main id="main" class="access-shell auth-shell">
+<header class="access-header"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="30" height="30"></a></header>
+<div id="auth-app" class="auth-app" aria-live="polite"><div class="auth-loading" role="status">Preparing secure account access…</div></div>
+<footer class="access-footer auth-footer"><a class="footer-brand" href="/"><img src="/assets/brand/star.svg" alt="" width="22" height="22"></a><span><a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></span><span>© <span id="year">2026</span> Southstabr</span></footer>
+</main>
 </body>
 </html>

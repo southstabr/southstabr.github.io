@@ -14,6 +14,8 @@ on:
       - 'renewal/index.html'
       - 'dashboard/index.html'
       - 'assets/css/system/**'
+      - 'assets/js/shared/auth-routing.js'
+      - 'backend/hub-api/bootstrap/**'
       - 'assets/css/essential/**'
       - 'assets/css/extensions/**'
       - 'assets/js/centralizer/**'
@@ -26,6 +28,7 @@ on:
       - 'assets/css/adaptive-layout.css'
       - 'assets/css/global-compatibility.css'
       - 'assets/css/pages/**'
+      - 'assets/js/auth/**'
       - 'assets/js/account.js'
       - 'assets/js/register.js'
       - 'assets/js/register/**'
@@ -75,8 +78,10 @@ jobs:
         run: node --test tests/preferences-cookie.test.mjs tests/hub-api.test.mjs
       - name: Test legal editorial architecture and Core naming
         run: node --test tests/legal-architecture.test.mjs
-      - name: Test public-route authentication policy
-        run: node --test tests/auth-routing.test.mjs
+      - name: Test public-route authentication and unified account experience
+        run: node --test tests/auth-routing.test.mjs tests/auth-unified-contract.test.mjs
+      - name: Check new browser modules
+        run: node --check assets/js/auth/auth-app.mjs && node --check assets/js/dashboard.js
       - name: Test shared first-paint preference bootstrap across Core pages
         run: node --test tests/shared-preference-bootstrap.test.mjs
       - name: Verify live Core health and public plan catalogue before browser tests
@@ -111,20 +116,15 @@ jobs:
           test -f assets/css/system/foundation.css
           test -f assets/css/system/access.css
           test -f assets/css/system/responsive.css
-          test -f assets/js/register/main.js
-          test -f assets/js/register/api.js
-          test -f assets/js/register/plans.js
-          test -f assets/js/register/submit.js
-          test ! -e assets/css/register.css
-          test ! -e assets/css/account/base.css
-          test ! -e assets/css/register/layout.css
-          ! grep -q 'register-form' account/index.html
-          ! grep -q 'signin-form' register/index.html
-          ! grep -qE 'YOUR NEXT CHAPTER|A space|YOUR TOOLS|YOUR SPACE|service-status' register/index.html
-          grep -q 'assets/js/register/main.js' register/index.html
-          ! grep -q 'assets/js/register.js' register/index.html
+          test -f assets/js/auth/auth-app.mjs
+          test -f assets/css/system/auth-unified.css
+          grep -q 'id="auth-app"' account/index.html register/index.html
+          grep -q 'assets/js/auth/auth-app.mjs' account/index.html register/index.html
+          ! grep -q 'signin-form' account/index.html register/index.html
+          ! grep -q 'register-form' account/index.html register/index.html
           grep -q 'assets/css/system/access.css' account/index.html register/index.html
-          ! grep -q 'SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/account.js assets/js/dashboard.js backend/hub-api/index.mjs
+          grep -q 'assets/css/system/auth-unified.css' account/index.html register/index.html
+          ! grep -q 'SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/dashboard.js backend/hub-api/index.mjs
       - name: Smoke-test the live Southstabr Core API
         env:
           CORE_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
@@ -135,19 +135,22 @@ jobs:
           if (!healthResponse.ok) throw new Error("Core health check failed: " + healthResponse.status);
           const health = await healthResponse.json();
           const db=health.databases||{};
+          const activeShards=health.routing?.activeShards;
           if (health.ok !== true ||
               db.accountsA?.state !== "connected" ||
               db.accountsB?.state !== "connected" ||
               db.directory?.state !== "connected" ||
-              health.routing?.activeShards !== 2) {
+              ![2,3].includes(activeShards) ||
+              (activeShards===3 && db.accountsC?.state!=="connected")) {
             throw new Error("Core account shards or central directory are not ready: " + JSON.stringify({
               accountsA:db.accountsA?.state,
               accountsB:db.accountsB?.state,
+              accountsC:db.accountsC?.state,
               directory:db.directory?.state,
-              activeShards:health.routing?.activeShards
+              activeShards
             }));
           }
-          console.log("Core routing verified: ACCOUNTS A, ACCOUNTS B and DIRECTORY are connected; active shards: " + health.routing.activeShards + ".");
+          console.log("Core routing verified: ACCOUNTS A, B" + (activeShards===3?", C":"") + " and DIRECTORY are connected; active shards: " + activeShards + ".");
           console.log("Data boundaries verified: Neon stores identity and membership; Finance uses Cloudflare D1; Personal Dictionary remains browser-local.");
           const financeBase = "https://finance-api.southstabr-api.workers.dev";
           const financeHealthResponse = await fetch(financeBase + "/health", { cache:"no-store" });

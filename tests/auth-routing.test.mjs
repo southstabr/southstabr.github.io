@@ -86,7 +86,7 @@ test("resolves post-policy destination only after the official session response"
   assert.deepEqual(unavailable, { state: "unavailable", destination: null });
 });
 
-test("does not redirect while session initialisation is still pending", async () => {
+test("keeps the shared auth page in place when a valid session already exists", async () => {
   let resolveSession;
   const destinations = [];
   const root = { dataset: { authRoutePending: "true" } };
@@ -99,8 +99,10 @@ test("does not redirect while session initialisation is still pending", async ()
   assert.deepEqual(destinations, []);
   assert.equal(root.dataset.authRoutePending, "true");
   resolveSession({ user: { id: "u1", username: "person" } });
-  assert.equal(await pending, "redirected");
-  assert.deepEqual(destinations, ["/dashboard/"]);
+  assert.equal(await pending, "authenticated");
+  assert.deepEqual(destinations, []);
+  assert.equal(root.dataset.authRouteStatus, "authenticated");
+  assert.equal("authRoutePending" in root.dataset, false);
 });
 
 test("keeps anonymous visitors on registration and routes expired sessions to sign-in", async () => {

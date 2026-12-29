@@ -59,7 +59,8 @@ test("a signed live R$15 Essential event activates the pending order for exactly
     payment_link: "plink_essential_live",
     currency: "brl",
     amount_total: 1500,
-    payment_intent: "pi_live_contract_test"
+    payment_intent: "pi_live_contract_test",
+    customer: "cus_live_contract_test"
   };
   const rawBody = JSON.stringify({
     id: "evt_live_contract_test",
@@ -77,7 +78,9 @@ test("a signed live R$15 Essential event activates the pending order for exactly
     currency: "BRL",
     provider_payment_id: null,
     provider_order_id: orderReference,
-    plan_code: "essential-monthly"
+    plan_code: "essential-monthly",
+    stripe_product_id: "prod_essential",
+    stripe_price_id: "price_essential"
   };
   const calls = [];
   const client = {
@@ -116,5 +119,15 @@ test("a signed live R$15 Essential event activates the pending order for exactly
   assert.equal(result.body.alreadyConfirmed, false);
   assert.equal(activatedUser, "user-row");
   assert.ok(calls.some(call => call.sql.includes("current_period_end=NOW()+INTERVAL '30 days'")));
-  assert.ok(calls.some(call => call.sql.startsWith("UPDATE public.payments SET status='approved'")));
+  assert.ok(calls.some(call => call.sql.startsWith("UPDATE public.payments SET status='approved'") && call.params.includes("cus_live_contract_test") && call.params.includes("prod_essential") && call.params.includes("price_essential")));
+  assert.ok(calls.some(call => call.sql.startsWith("INSERT INTO public.billing_customers") && call.params.includes("cus_live_contract_test")));
+});
+
+test("Stripe customer, product and price identifiers are retained on payment records",()=>{
+  assert.match(source,/session\.customer/);
+  assert.match(source,/provider_customer_id/);
+  assert.match(source,/provider_product_id/);
+  assert.match(source,/provider_price_id/);
+  assert.match(source,/INSERT INTO public\.billing_customers/);
+  assert.match(source,/ON CONFLICT\(provider,provider_customer_id\) DO NOTHING/);
 });

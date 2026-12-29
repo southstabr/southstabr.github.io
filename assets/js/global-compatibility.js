@@ -1,6 +1,6 @@
 import { initialiseLanguage } from "./shared/language-runtime.js?v=southstabr-cookie-preferences-v3";
 import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v2";
-import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js?v=southstabr-context-routing-v7";
+import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js?v=southstabr-context-routing-v8";
 import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "./shared/language-catalog.pt-BR.js?v=southstabr-cookie-preferences-v3";
 import { LANGUAGE_CATALOG as ES_AR_CATALOG } from "./shared/language-catalog.es-AR.js?v=southstabr-cookie-preferences-v3";
 import { LANGUAGE_CATALOG as EN_CA_CATALOG } from "./shared/language-catalog.en-CA.js?v=southstar-language-enca-v3";
@@ -18,6 +18,12 @@ const product = pathname.startsWith("/dictionary/") || declaredProduct === "pers
 const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
 let authRouteCheck = null;
 function verifyPublicRoute() {
+  const authPath=window.location.pathname.replace(/\\/+$/,"")||"/";
+  // The unified account app performs one profile check and owns in-page mode switching.
+  if(authPath==="/account"||authPath==="/register"){
+    delete document.documentElement.dataset.authRoutePending;
+    return;
+  }
   if (!isGuardedPublicRoute(window.location.pathname, window.location.search) || authRouteCheck) return;
   document.documentElement.dataset.authRoutePending = "true";
   authRouteCheck = guardPublicRoute({
