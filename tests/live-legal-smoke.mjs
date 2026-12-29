@@ -226,8 +226,8 @@ try {
     assert.equal(await page.locator("#policy-content #contact").count(), 0, "The operator contact block is removed");
     assert.equal(await page.locator(".legal-header-actions .language-switcher-host").count(), 1);
     await page.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
-    assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(), 1, "Legal pages load the gesture module");
-    assert.equal(await page.locator('link[href*="public-page-journey.css"]').count(), 1, "Legal pages load the arrow stylesheet");
+    assert.equal(await page.locator('script[src*="public-page-journey.mjs?v=southstabr-upward-arrow-v2"]').count(), 1, "Legal pages load the gesture module");
+    assert.equal(await page.locator('link[href*="public-page-journey.css?v=southstabr-upward-arrow-v2"]').count(), 1, "Legal pages load the arrow stylesheet");
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(100);
     const arrow = page.locator(".public-journey-arrow");

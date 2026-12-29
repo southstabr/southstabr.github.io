@@ -3,9 +3,9 @@
   position: fixed;
   z-index: 12000;
   left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  width: 54px;
-  height: 92px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  width: 58px;
+  height: 98px;
   display: grid;
   place-items: center;
   color: var(--home-ink, var(--legal-accent, #426451));

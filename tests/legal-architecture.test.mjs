@@ -287,22 +287,27 @@ test("the public page journey is a silent upward gesture ending at registration"
   const styles = await read("assets/css/essential/public-page-journey.css");
 
   for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
-    assert.ok(html.includes("public-page-journey.css?v=southstabr-upward-arrow-v1"), path + " loads the arrow and transition styles");
-    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-upward-arrow-v1"), path + " loads the gesture module");
+    assert.ok(html.includes("public-page-journey.css?v=southstabr-upward-arrow-v2"), path + " loads the arrow and transition styles");
+    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-upward-arrow-v2"), path + " loads the gesture module");
     assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
     assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
 
-  assert.ok(register.includes("public-page-journey.css?v=southstabr-upward-arrow-v1"), "Registration receives the incoming-page animation");
+  assert.ok(register.includes("public-page-journey.css?v=southstabr-upward-arrow-v2"), "Registration receives the incoming-page animation");
   assert.equal(register.includes("public-page-journey.mjs"), false, "Registration does not load the gesture module");
 
   assert.ok(journey.includes('["/", "/privacy/"]'), "The homepage continues to Privacy first");
   assert.ok(journey.includes('["/privacy", "/terms/"]'), "Privacy continues to Terms");
   assert.ok(journey.includes('["/terms", "/register/"]'), "Terms continues to registration");
-  assert.ok(journey.includes("UPWARD_GESTURE_DURATION_MS = 2000"), "The gesture requires two seconds of movement");
-  assert.ok(journey.includes("MIN_UPWARD_DISTANCE_PX = 170"), "The gesture requires an actual upward drag");
+  assert.ok(journey.includes("UPWARD_GESTURE_DURATION_MS = 2500"), "The gesture requires two and a half seconds of movement");
+  assert.ok(journey.includes("MIN_UPWARD_DISTANCE_PX = 185"), "The gesture requires an actual upward drag");
   assert.ok(journey.includes("touchmove"), "Progress is driven by moving touch input");
   assert.ok(journey.includes("touchend"), "Releasing early cancels rather than completes the gesture");
+  assert.equal(journey.includes('closest("a,button'), false, "A gesture may begin on a footer link rather than being rejected");
+  assert.ok(journey.includes("NAVIGATION_WATCHDOG_MS = 6500"), "A blocked navigation restores the original page");
+  assert.ok(journey.includes("PREFLIGHT_TIMEOUT_MS = 6500"), "A missing destination times out before the current page leaves");
+  assert.ok(journey.includes("response.status !== 200"), "A failed next-page response is rejected before navigation");
+  assert.ok(journey.includes('navigationType() === "back_forward"'), "Back/Forward restores the page instead of leaving a stale exit state");
   for (const label of ["Continue to Terms", "Continue to Privacy", "Continue to your account", "journey-status", "journey-actions", "journey-next-link"]) {
     assert.equal(journey.includes(label), false, "No textual continuation control remains: " + label);
   }

@@ -4,12 +4,15 @@ const PAGE_SEQUENCE = new Map([
   ["/terms", "/register/"]
 ]);
 
-const STORAGE_KEY = "southstabr.public-page-journey.v1";
-const UPWARD_GESTURE_DURATION_MS = 2000;
-const MIN_UPWARD_DISTANCE_PX = 170;
-const MAX_MOVEMENT_GAP_MS = 135;
-const MAX_COUNTED_INTERVAL_MS = 85;
+const STORAGE_KEY = "southstabr.public-page-journey.v2";
+const UPWARD_GESTURE_DURATION_MS = 2500;
+const MIN_UPWARD_DISTANCE_PX = 185;
+const MAX_MOVEMENT_GAP_MS = 150;
+const MAX_COUNTED_INTERVAL_MS = 100;
 const EXIT_DURATION_MS = 480;
+const NAVIGATION_WATCHDOG_MS = 6500;
+const PREFLIGHT_TIMEOUT_MS = 6500;
+const ARRIVAL_ANIMATION_MS = 900;
 
 const root = document.documentElement;
 const body = document.body;
@@ -21,6 +24,10 @@ function normalisePath(value) {
   return path || "/";
 }
 
+function navigationType() {
+  return performance.getEntriesByType?.("navigation")?.[0]?.type || "";
+}
+
 const currentPath = normalisePath(location.pathname);
 const nextPath = PAGE_SEQUENCE.get(currentPath);
 
@@ -30,7 +37,11 @@ if (nextPath) {
   let arrowPathLength = 0;
   let gesture = null;
   let navigating = false;
+  let pagehideObserved = false;
   let navigationTimer = 0;
+  let watchdogTimer = 0;
+  let arrivalTimer = 0;
+  let preflightController = null;
 
   root.dataset.pageJourneyReady = "true";
 
@@ -41,14 +52,18 @@ if (nextPath) {
   function isAtDocumentEnd() {
     const scroller = document.scrollingElement || root;
     const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
-    const viewportHeight = Math.max(window.innerHeight || 0, window.visualViewport?.height || 0);
-    const scrollHeight = Math.max(scroller.scrollHeight, root.scrollHeight, body.scrollHeight);
-    return scrollHeight - (scrollTop + viewportHeight) <= Math.max(20, Math.round(viewportHeight * 0.025));
+    const viewportHeight = Math.max(1, window.innerHeight || window.visualViewport?.height || 1);
+    const documentHeight = Math.max(
+      scroller.scrollHeight || 0,
+      root.scrollHeight || 0,
+      body.scrollHeight || 0
+    );
+    return documentHeight - (scrollTop + viewportHeight) <= Math.max(32, Math.round(viewportHeight * 0.035));
   }
 
-  function isInteractiveTarget(target) {
+  function isFormControl(target) {
     if (!(target instanceof Element)) return false;
-    return Boolean(target.closest("a,button,input,textarea,select,summary,[role='button'],[contenteditable='true']"));
+    return Boolean(target.closest("input,textarea,select,option,[contenteditable='true'],[role='slider']"));
   }
 
   function createArrow() {
@@ -60,34 +75,54 @@ if (nextPath) {
     arrow.innerHTML = '<svg viewBox="0 0 64 100" focusable="false" aria-hidden="true"><path d="M32 90V17 M10 39L32 17L54 39"></path></svg>';
     body.append(arrow);
     arrowPath = arrow.querySelector("path");
+
     try {
       arrowPathLength = arrowPath.getTotalLength();
-      arrowPath.style.strokeDasharray = String(arrowPathLength);
-      arrowPath.style.strokeDashoffset = String(arrowPathLength);
     } catch {
       arrowPathLength = 136;
-      arrowPath.style.strokeDasharray = String(arrowPathLength);
-      arrowPath.style.strokeDashoffset = String(arrowPathLength);
     }
+
+    arrowPath.style.strokeDasharray = String(arrowPathLength);
+    arrowPath.style.strokeDashoffset = String(arrowPathLength);
   }
 
   function renderProgress(progress) {
     createArrow();
     const value = Math.max(0, Math.min(1, progress));
+
     if (value <= 0) {
       arrow.classList.remove("is-visible", "is-complete");
       arrow.hidden = true;
       arrow.dataset.progress = "0";
-      arrow.style.transform = "translate(-50%, 28px) scale(.94)";
+      arrow.style.transform = "translate(-50%, 34px) scale(.94)";
       arrowPath.style.strokeDashoffset = String(arrowPathLength);
       return;
     }
+
     arrow.hidden = false;
     arrow.classList.add("is-visible");
     arrow.classList.remove("is-complete");
     arrow.dataset.progress = value.toFixed(3);
-    arrow.style.transform = "translate(-50%, " + ((1 - value) * 28) + "px) scale(" + (0.94 + value * 0.06) + ")";
+    arrow.style.transform = "translate(-50%, " + ((1 - value) * 34) + "px) scale(" + (0.94 + value * 0.06) + ")";
     arrowPath.style.strokeDashoffset = String(arrowPathLength * (1 - value));
+  }
+
+  function clearNavigationTimers() {
+    window.clearTimeout(navigationTimer);
+    window.clearTimeout(watchdogTimer);
+    navigationTimer = 0;
+    watchdogTimer = 0;
+  }
+
+  function showArrivalAnimation() {
+    delete root.dataset.pageJourneyLeaving;
+    body.removeAttribute("aria-busy");
+    root.dataset.pageJourneyArrival = "true";
+    window.clearTimeout(arrivalTimer);
+    arrivalTimer = window.setTimeout(() => {
+      delete root.dataset.pageJourneyArrival;
+      arrivalTimer = 0;
+    }, ARRIVAL_ANIMATION_MS);
   }
 
   function cancelGesture() {
@@ -95,12 +130,71 @@ if (nextPath) {
     if (!navigating) renderProgress(0);
   }
 
-  function navigateForward() {
+  function restoreCurrentPage({ animate = true } = {}) {
+    clearNavigationTimers();
+    if (preflightController) {
+      preflightController.abort();
+      preflightController = null;
+    }
+    navigating = false;
+    pagehideObserved = false;
+    gesture = null;
+    delete root.dataset.pageJourneyLeaving;
+    body.removeAttribute("aria-busy");
+
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {}
+
+    renderProgress(0);
+    if (animate) showArrivalAnimation();
+  }
+
+  async function navigateForward() {
     if (navigating || !nextPath) return;
+
     navigating = true;
+    pagehideObserved = false;
     gesture = null;
     renderProgress(1);
     arrow.classList.add("is-complete");
+    body.setAttribute("aria-busy", "true");
+
+    // Verify the next public document before moving the current screen away.
+    // A failed or offline destination therefore leaves the current page usable.
+    const controller = new AbortController();
+    preflightController = controller;
+    const preflightTimer = window.setTimeout(() => controller.abort(), PREFLIGHT_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(nextPath, {
+        method: "GET",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { Accept: "text/html" },
+        signal: controller.signal
+      });
+      const destinationUrl = new URL(response.url || nextPath, location.href);
+      const contentType = response.headers.get("content-type") || "";
+
+      if (
+        response.status !== 200 ||
+        destinationUrl.origin !== location.origin ||
+        normalisePath(destinationUrl.pathname) !== normalisePath(nextPath) ||
+        (contentType && !/text\/html/i.test(contentType))
+      ) {
+        throw new Error("The next public page did not return a valid HTML document.");
+      }
+    } catch {
+      if (!pagehideObserved) restoreCurrentPage({ animate: true });
+      return;
+    } finally {
+      window.clearTimeout(preflightTimer);
+      if (preflightController === controller) preflightController = null;
+    }
+
+    if (pagehideObserved) return;
+
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
         from: currentPath,
@@ -108,32 +202,38 @@ if (nextPath) {
         at: Date.now()
       }));
     } catch {}
-    body.setAttribute("aria-busy", "true");
+
     root.dataset.pageJourneyLeaving = "true";
+
     navigationTimer = window.setTimeout(() => {
+      navigationTimer = 0;
+
       try {
         location.assign(nextPath);
+        watchdogTimer = window.setTimeout(() => {
+          if (
+            navigating &&
+            !pagehideObserved &&
+            normalisePath(location.pathname) === currentPath
+          ) {
+            restoreCurrentPage({ animate: true });
+          }
+        }, NAVIGATION_WATCHDOG_MS);
       } catch {
-        restoreCurrentPage();
+        restoreCurrentPage({ animate: true });
       }
     }, prefersReducedMotion() ? 0 : EXIT_DURATION_MS);
   }
-
-  function restoreCurrentPage() {
-    window.clearTimeout(navigationTimer);
-    navigating = false;
-    delete root.dataset.pageJourneyLeaving;
-    body.removeAttribute("aria-busy");
-    try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
-    renderProgress(0);
-  }
-
   createArrow();
 
+  // Footer links are valid gesture surfaces. A vertical drag cancels their click
+  // naturally through preventDefault(), while a tap with no drag remains a link.
   document.addEventListener("touchstart", event => {
     if (navigating || gesture || event.touches?.length !== 1 || !isAtDocumentEnd()) return;
+
     const touch = event.touches[0];
-    if (touch.clientY < window.innerHeight * 0.56 || isInteractiveTarget(event.target)) return;
+    if (touch.clientY < window.innerHeight * 0.42 || isFormControl(event.target)) return;
+
     gesture = {
       lastX: touch.clientX,
       lastY: touch.clientY,
@@ -145,6 +245,7 @@ if (nextPath) {
 
   document.addEventListener("touchmove", event => {
     if (!gesture || navigating) return;
+
     if (event.touches?.length !== 1) {
       cancelGesture();
       return;
@@ -156,7 +257,7 @@ if (nextPath) {
     const now = performance.now();
     const interval = now - gesture.lastMovementAt;
 
-    if (Math.abs(deltaX) > Math.abs(deltaY) * 1.5 + 8 || deltaY > 1.4) {
+    if (Math.abs(deltaX) > Math.abs(deltaY) * 1.45 + 10 || deltaY > 2.5) {
       cancelGesture();
       return;
     }
@@ -165,7 +266,9 @@ if (nextPath) {
     gesture.lastY = touch.clientY;
     gesture.lastMovementAt = now;
 
-    if (deltaY < -0.35 && interval <= MAX_MOVEMENT_GAP_MS) {
+    // Only movement intervals accompanied by upward displacement count.
+    // A stationary finger produces no movement time and cannot fill the arrow.
+    if (deltaY < -0.2 && interval <= MAX_MOVEMENT_GAP_MS) {
       gesture.activeMovementMs += Math.min(interval, MAX_COUNTED_INTERVAL_MS);
       gesture.upwardDistance += -deltaY;
     }
@@ -174,7 +277,9 @@ if (nextPath) {
 
     const timeProgress = gesture.activeMovementMs / UPWARD_GESTURE_DURATION_MS;
     const distanceProgress = gesture.upwardDistance / MIN_UPWARD_DISTANCE_PX;
-    const progress = Math.min(1, timeProgress, distanceProgress);
+    const progress = gesture.upwardDistance > 0
+      ? Math.max(0.008, Math.min(1, timeProgress, distanceProgress))
+      : 0;
     renderProgress(progress);
 
     if (progress >= 1) navigateForward();
@@ -189,17 +294,23 @@ if (nextPath) {
   document.addEventListener("touchcancel", finishGesture, { capture: true, passive: true });
 
   window.addEventListener("pagehide", () => {
+    pagehideObserved = true;
+    window.clearTimeout(watchdogTimer);
+    watchdogTimer = 0;
+    if (preflightController) {
+      preflightController.abort();
+      preflightController = null;
+    }
     if (!navigating) cancelGesture();
   }, { capture: true });
 
   window.addEventListener("pageshow", event => {
-    if (!event.persisted) return;
-    restoreCurrentPage();
-    root.dataset.pageJourneyArrival = "true";
-    window.setTimeout(() => delete root.dataset.pageJourneyArrival, 760);
+    if (event.persisted || navigationType() === "back_forward") {
+      restoreCurrentPage({ animate: true });
+    }
   }, { capture: true });
 
-  if (root.dataset.pageJourneyArrival === "true") {
-    window.setTimeout(() => delete root.dataset.pageJourneyArrival, 760);
+  if (root.dataset.pageJourneyArrival === "true" || navigationType() === "back_forward") {
+    showArrivalAnimation();
   }
 }
