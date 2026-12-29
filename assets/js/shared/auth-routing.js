@@ -68,10 +68,18 @@ export async function guardPublicRoute({
     replace("/dashboard/");
     return "redirected";
   }
-  const publicState = state === "expired" ? "unauthenticated" : state;
+  const route = normaliseRoute(pathname);
+  if (state === "expired" && route === "/register") {
+    if (documentElement) {
+      documentElement.dataset.authRouteStatus = "expired";
+      delete documentElement.dataset.authRoutePending;
+    }
+    replace("/account/");
+    return "redirected";
+  }
   if (documentElement) {
-    documentElement.dataset.authRouteStatus = publicState;
+    documentElement.dataset.authRouteStatus = state;
     delete documentElement.dataset.authRoutePending;
   }
-  return publicState;
+  return state;
 }

@@ -103,35 +103,57 @@ test("does not redirect while session initialisation is still pending", async ()
   assert.deepEqual(destinations, ["/dashboard/"]);
 });
 
-test("allows anonymous visitors and treats expired sessions as unauthenticated", async () => {
-  for (const request of [
-    async () => {
-      const error = new Error("not signed in");
-      error.status = 401;
-      error.code = "unauthorized";
-      error.data = { error: "unauthorized" };
-      throw error;
-    },
-    async () => {
-      const error = new Error("session expired");
-      error.status = 401;
-      error.code = "session_expired";
-      error.data = { error: "session_expired" };
-      throw error;
-    }
-  ]) {
-    const destinations = [];
-    const root = { dataset: { authRoutePending: "true" } };
-    const result = await guardPublicRoute({
-      pathname: "/register/",
-      request,
-      replace: path => destinations.push(path),
-      documentElement: root
-    });
-    assert.equal(result, "unauthenticated");
-    assert.deepEqual(destinations, []);
-    assert.equal("authRoutePending" in root.dataset, false);
-  }
+test("keeps anonymous visitors on registration and routes expired sessions to sign-in", async () => {
+  const anonymous = async () => {
+    const error = new Error("not signed in");
+    error.status = 401;
+    error.code = "unauthorized";
+    error.data = { error: "unauthorized" };
+    throw error;
+  };
+  const expired = async () => {
+    const error = new Error("session expired");
+    error.status = 401;
+    error.code = "session_expired";
+    error.data = { error: "session_expired" };
+    throw error;
+  };
+
+  const destinations = [];
+  const anonymousRoot = { dataset: { authRoutePending: "true" } };
+  const anonymousResult = await guardPublicRoute({
+    pathname: "/register/",
+    request: anonymous,
+    replace: path => destinations.push(path),
+    documentElement: anonymousRoot
+  });
+  assert.equal(anonymousResult, "unauthenticated");
+  assert.deepEqual(destinations, []);
+  assert.equal(anonymousRoot.dataset.authRouteStatus, "unauthenticated");
+  assert.equal("authRoutePending" in anonymousRoot.dataset, false);
+
+  const expiredRegisterRoot = { dataset: { authRoutePending: "true" } };
+  const expiredRegisterResult = await guardPublicRoute({
+    pathname: "/register/",
+    request: expired,
+    replace: path => destinations.push(path),
+    documentElement: expiredRegisterRoot
+  });
+  assert.equal(expiredRegisterResult, "redirected");
+  assert.deepEqual(destinations, ["/account/"]);
+  assert.equal(expiredRegisterRoot.dataset.authRouteStatus, "expired");
+  assert.equal("authRoutePending" in expiredRegisterRoot.dataset, false);
+
+  const expiredAccountRoot = { dataset: { authRoutePending: "true" } };
+  const expiredAccountResult = await guardPublicRoute({
+    pathname: "/account/",
+    request: expired,
+    replace: path => destinations.push(path),
+    documentElement: expiredAccountRoot
+  });
+  assert.equal(expiredAccountResult, "expired");
+  assert.deepEqual(destinations, ["/account/"]);
+  assert.equal(expiredAccountRoot.dataset.authRouteStatus, "expired");
 });
 
 test("does not redirect when the session service is unavailable", async () => {
