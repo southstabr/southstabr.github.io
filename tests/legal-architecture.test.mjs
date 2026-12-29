@@ -29,6 +29,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
 
 test("Essential legal CSS owns the complete responsive and dark-mode foundation", async () => {
   const css = await read("assets/css/essential/legal.css");
+  const foundation = await read("assets/css/system/foundation.css");
+  const responsive = await read("assets/css/system/responsive.css");
   assert.match(css, /--legal-bg:#000000/);
   assert.match(css, /--legal-decoration:#aeb6c0/);
   assert.match(css, /--legal-critical:#ef8585/);
@@ -38,6 +40,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.match(css, /overflow-x:clip/);
   assert.doesNotMatch(css, /legal-index|overflow-x:auto/);
   assert.doesNotMatch(css, /@import/);
+  assert.doesNotMatch(foundation, /legal-page\s+\.notice|legal-page\s+\.contents/);
+  assert.match(responsive, /:root\[data-theme="dark"\]\s+\.legal-page\s+\.notice\{background:#101010/);
 });
 
 test("legal Centralizer measures the environment and selects optional extensions independently", async () => {
@@ -91,7 +95,7 @@ test("Core API consumers use the canonical module and retain the old module as a
   ]) assert.match(await read(file), /core-api\.js/);
 });
 
-test("the staged naming migration records persisted identifiers that must not be renamed blindly", async () => {
+test("the Core naming migration records persisted identifiers that must not be renamed blindly", async () => {
   const plan = await read("docs/architecture/southstabr-core-naming-migration.md");
   for (const identifier of ["hubapi","__Host-southstar_hub_session","product code `HUB`","southstabr-hub","southstar."]) {
     assert.ok(plan.includes(identifier), "Migration plan must account for " + identifier);
