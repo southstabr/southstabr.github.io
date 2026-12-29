@@ -84,7 +84,43 @@ button:disabled, .submit-button:disabled { cursor: not-allowed; opacity: .55; }
   }
 }
 
-
-:root[data-theme="dark"]{color-scheme:dark;--ss-canvas:#111613;--ss-paper:#181f1b;--ss-white:#202923;--ss-ink:#edf2ed;--ss-muted:#c0cbc2;--ss-soft:#a8b4ab;--ss-line:#3b4940;--ss-line-dark:rgba(224,236,226,.24);--ss-accent:#a7c7af;--ss-accent-soft:#26382d;--ss-dark:#0c110e;--ss-dark-muted:#aeb8b1;--ss-danger:#e18d84;--ss-success:#8fcea5}
+/* Dark mode uses neutral black surfaces throughout. Accent colours remain
+   available for semantic status, links and focus states, not panel fills. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ss-canvas: #000000;
+  --ss-paper: #0b0b0b;
+  --ss-white: #151515;
+  --ss-ink: #f0f0f0;
+  --ss-muted: #bdbdbd;
+  --ss-soft: #969696;
+  --ss-line: #303030;
+  --ss-line-dark: rgba(255,255,255,.18);
+  --ss-accent: #a7c7af;
+  --ss-accent-soft: #1b1b1b;
+  --ss-dark: #050505;
+  --ss-dark-muted: #aeb8b1;
+  --ss-danger: #e18d84;
+  --ss-success: #8fcea5;
+}
+:root[data-theme="dark"] #viewport-compatibility-gate {
+  background: radial-gradient(ellipse at 75% 10%, rgba(255,255,255,.035), transparent 42%), #000000;
+  color: #f0f0f0;
+}
+:root[data-theme="dark"] .viewport-compatibility-panel {
+  border-color: rgba(255,255,255,.16);
+  background: #0b0b0b;
+  box-shadow: 0 28px 90px rgba(0,0,0,.55);
+}
+:root[data-theme="dark"] .viewport-compatibility-eyebrow,
+:root[data-theme="dark"] .viewport-compatibility-requirement {
+  color: #a8a8a8;
+}
+:root[data-theme="dark"] .viewport-compatibility-panel > p:not(.viewport-compatibility-eyebrow):not(.viewport-compatibility-requirement) {
+  color: #c2c2c2;
+}
+:root[data-theme="dark"] .viewport-compatibility-requirement {
+  border-color: rgba(255,255,255,.12);
+}
 .site-header,.sitebar,.access-header,.dashboard-header{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:clamp(14px,2.2vw,30px)}
 .header-tools{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
