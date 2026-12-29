@@ -73,12 +73,22 @@
 
 
 .legal-header-actions .language-switcher-host{margin:0}
-.legal-page main.legal-document{width:min(calc(100% - 40px),1120px);margin:0 auto;padding:clamp(44px,7vw,92px) 0 88px}
+.legal-page main.legal-document{width:min(calc(100% - 40px),1120px);margin:0 auto;padding:24px 0 88px}
 .legal-page .legal-intro{
   display:block;
   width:min(100%,900px);
   margin:0 auto;
-  padding:0 0 clamp(34px,5vw,54px);
+  padding:0 0 22px;
+}
+.legal-page .legal-intro h1{
+  margin:0 0 28px;
+  color:var(--legal-ink);
+  font-family:var(--font,"Manrope","Helvetica Neue",Arial,sans-serif);
+  font-size:clamp(48px,5.2vw,64px);
+  font-weight:800;
+  line-height:1.04;
+  letter-spacing:-.065em;
+  text-wrap:balance;
 }
 .legal-page .legal-intro-copy{min-width:0}
 /* Introductory copy is presented as one consistently aligned paragraph. */
@@ -116,18 +126,18 @@
 }
 .legal-page .legal-layout{width:min(100%,900px);margin:0 auto}
 .legal-page .legal-content{min-width:0;padding:0}
-.legal-page .legal-content>section{min-width:0;margin:0;padding:34px 0 0;scroll-margin-top:28px}
-.legal-page .legal-content>section+section{margin-top:36px}
+.legal-page .legal-content>section{min-width:0;margin:0;padding:12px 0 0;scroll-margin-top:28px}
+.legal-page .legal-content>section+section{margin-top:14px}
 .legal-page .legal-content h2{
   max-width:760px;
   margin:0 0 15px;
   color:var(--legal-ink);
-  font-size:clamp(22px,2.5vw,29px);
-  font-weight:740;
-  line-height:1.22;
-  letter-spacing:-.025em;
-  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(23px,2.5vw,29px);
   font-weight:700;
+  line-height:1.18;
+  letter-spacing:-.035em;
+  font-family:Georgia,"Times New Roman",serif;
+  text-wrap:balance;
   overflow-wrap:normal;
   word-break:normal;
   hyphens:none;
@@ -178,10 +188,10 @@
   .legal-page .brand{gap:8px;font-size:10px;letter-spacing:.1em}
   .legal-page .brand img{width:24px;height:24px}
   .legal-header-actions{gap:6px}
-  .legal-page main.legal-document{width:calc(100% - 36px);padding:42px 0 64px}
-  .legal-page .legal-intro{padding-bottom:30px}
+  .legal-page main.legal-document{width:calc(100% - 36px);padding:18px 0 64px}
+  .legal-page .legal-intro{padding-bottom:18px}
   .legal-page .eyebrow{margin-bottom:17px;font-size:9px}
-  .legal-page h1{font-size:clamp(39px,10.8vw,58px);letter-spacing:-.06em}
+  .legal-page .legal-intro h1{font-size:clamp(39px,10.2vw,52px);margin-bottom:24px;letter-spacing:-.06em}
   .legal-page .lede{font-size:14px;line-height:1.82}
   .legal-page .legal-note{
     width:100%;
@@ -190,9 +200,9 @@
     font-size:12px;
     line-height:1.65;
   }
-  .legal-page .legal-content>section{padding-top:28px}
-  .legal-page .legal-content>section+section{margin-top:27px}
-  .legal-page .legal-content h2{font-size:22px}
+  .legal-page .legal-content>section{padding-top:10px}
+  .legal-page .legal-content>section+section{margin-top:10px}
+  .legal-page .legal-content h2{font-size:22px;line-height:1.18}
   .legal-page .legal-content p,.legal-page .legal-content li{font-size:14px;line-height:1.85}
   .plan-reference-grid{grid-template-columns:minmax(0,1fr);gap:9px}
   .legal-page footer{padding:18px}
