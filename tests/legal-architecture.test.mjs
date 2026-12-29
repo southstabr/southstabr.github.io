@@ -121,8 +121,8 @@ test("registration records the exact revisions published by both legal documents
 
 test("legal light and dark theme text and focus colours meet contrast thresholds", async () => {
   const css = await read("assets/css/essential/legal.css");
-  const light = css.match(/\\.legal-page\\s*\\{([\\s\\S]*?)\\n\\}/)?.[1] || "";
-  const dark = css.match(/:root\\[data-theme="dark"\\] \\.legal-page\\s*\\{([\\s\\S]*?)\\n\\}/)?.[1] || "";
+  const light = css.match(/\.legal-page\s*\{([\s\S]*?)\n\}/)?.[1] || "";
+  const dark = css.match(/:root\[data-theme="dark"\] \.legal-page\s*\{([\s\S]*?)\n\}/)?.[1] || "";
   const value = (block, name) => block.match(new RegExp(name + ":\\s*(#[0-9a-f]{6})", "i"))?.[1];
   const lightBackground = value(light, "--legal-bg");
   const darkBackground = value(dark, "--legal-bg");
