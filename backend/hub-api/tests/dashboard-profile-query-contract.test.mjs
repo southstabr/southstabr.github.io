@@ -9,7 +9,9 @@ test("dashboard profile aggregates membership, access, Family context, charges a
  assert.ok(start>=0&&end>start);
  assert.equal((me.match(/pool\.query\(/g)||[]).length,1);
  assert.doesNotMatch(me,/preferred_language|preferred_theme|preferredLanguage|preferredTheme/);
- for(const contract of ["WITH owner AS","subscription_row AS","active_access AS","systems AS","pending_row AS","activity_rows AS","account_row AS","account_type","account_warnings","account_charges","public.subscription_has_valid_entitlement","public.account_memberships","public.audit_log"])assert.ok(me.includes(contract),"Missing dashboard aggregate contract: "+contract);
+ for(const contract of ["WITH owner AS","subscription_row AS","active_access AS","systems AS","pending_row AS","activity_rows AS","account_row AS","account_type","public.account_profiles","public_profile_id","account_warnings","account_charges","public.subscription_has_valid_entitlement","public.account_memberships","public.audit_log"])assert.ok(me.includes(contract),"Missing dashboard aggregate contract: "+contract);
+ assert.match(me,/profile:\{/);
+ assert.match(me,/publicId:profileRow\.public_profile_id/);
  assert.match(me,/account:\{/);
  assert.match(me,/guestCount/);
  assert.match(me,/pendingChargeCount/);
