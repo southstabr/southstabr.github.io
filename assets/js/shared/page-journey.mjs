@@ -88,7 +88,9 @@ function ensureIndicator() {
   indicator = document.createElement("div");
   indicator.className = "journey-indicator";
   indicator.hidden = true;
-  indicator.setAttribute("role", "status");
+  indicator.setAttribute("role", "progressbar");
+  indicator.setAttribute("aria-valuemin", "0");
+  indicator.setAttribute("aria-valuemax", "100");
   indicator.setAttribute("aria-live", "polite");
   indicator.innerHTML = '<span class="journey-indicator__ring"><span class="journey-indicator__arrow" aria-hidden="true">↑</span></span><span class="journey-indicator__copy"><strong>Next page</strong><span>Pull to continue · 0%</span></span>';
   body.append(indicator);
