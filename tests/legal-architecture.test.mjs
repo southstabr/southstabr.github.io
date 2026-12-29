@@ -101,5 +101,6 @@ test("the Core naming migration records persisted identifiers that must not be r
     assert.ok(plan.includes(identifier), "Migration plan must account for " + identifier);
   }
   assert.match(plan, /reversible transactional data migration/i);
+  assert.match(plan, /Completed for product features/);
   assert.match(plan, /dual-read/i);
 });
