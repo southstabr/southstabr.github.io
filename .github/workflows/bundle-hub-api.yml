@@ -468,12 +468,14 @@ jobs:
         run: |
           base='https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech'
           for preference in language theme; do
-            status="$(curl --silent --show-error --output "/tmp/$preference-route.json" --write-out '%{http_code}' "$base/preferences/$preference")"
-            if [ "$status" != "404" ]; then
-              cat "/tmp/$preference-route.json"
-              echo "Expected HTTP 404 from the retired $preference preference route, received $status."
-              exit 1
-            fi
+            for method in GET PUT; do
+              status="$(curl --silent --show-error --request "$method" --output "/tmp/$preference-$method-route.json" --write-out '%{http_code}' "$base/preferences/$preference")"
+              if [ "$status" != "404" ]; then
+                cat "/tmp/$preference-$method-route.json"
+                echo "Expected HTTP 404 from the retired $method $preference preference route, received $status."
+                exit 1
+              fi
+            done
           done
 
 
