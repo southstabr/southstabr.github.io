@@ -111,6 +111,13 @@ test("allows anonymous visitors and treats expired sessions as unauthenticated",
       error.code = "unauthorized";
       error.data = { error: "unauthorized" };
       throw error;
+    },
+    async () => {
+      const error = new Error("session expired");
+      error.status = 401;
+      error.code = "session_expired";
+      error.data = { error: "session_expired" };
+      throw error;
     }
   ]) {
     const destinations = [];
