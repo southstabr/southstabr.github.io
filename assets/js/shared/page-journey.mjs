@@ -164,7 +164,6 @@ function restoreContent({ failed = false, forceAnimation = false } = {}) {
   scheduleRevealCleanup();
   resetPull();
   if (failed) {
-    const text = copy().failed;
     setStatus("failed");
     ensureIndicator();
     indicator.hidden = false;
