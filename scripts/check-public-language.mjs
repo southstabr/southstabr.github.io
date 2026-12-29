@@ -25,7 +25,7 @@ for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
     }
   }
 }
-for (const file of ["index.html", "terms/index.html", "privacy/index.html"]) {
+for (const file of ["index.html", "terms/index.html", "privacy/index.html", "account/index.html", "dashboard/index.html", "register/index.html", "renewal/index.html"]) {
   const html = await readFile(file, "utf8");
   if (/<span>Southstabr<\/span>/.test(html)) failures.push(file + ": wordmark remains in the icon-only header.");
   if (/class="eyebrow">Southstabr \/ (SERVICE AGREEMENT|DATA AND PRIVACY)/.test(html)) failures.push(file + ": obsolete legal eyebrow remains.");
