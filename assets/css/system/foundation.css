@@ -17,7 +17,7 @@
   --ss-accent: #426451;
   --ss-accent-soft: #e4ebe5;
   --ss-dark: #151b17;
-  --ss-dark-muted: #aeb8b1;
+  --ss-dark-muted: #b7b7b7;
   --ss-danger: #9b443c;
   --ss-success: #356b4e;
   font-family: var(--font);
@@ -96,12 +96,12 @@ button:disabled, .submit-button:disabled { cursor: not-allowed; opacity: .55; }
   --ss-soft: #969696;
   --ss-line: #303030;
   --ss-line-dark: rgba(255,255,255,.18);
-  --ss-accent: #a7c7af;
+  --ss-accent: #aeb6c0;
   --ss-accent-soft: #1b1b1b;
   --ss-dark: #050505;
   --ss-dark-muted: #aeb8b1;
-  --ss-danger: #e18d84;
-  --ss-success: #8fcea5;
+  --ss-danger: #ef8585;
+  --ss-success: #aeb6c0;
 }
 :root[data-theme="dark"] #viewport-compatibility-gate {
   background: radial-gradient(ellipse at 75% 10%, rgba(255,255,255,.035), transparent 42%), #000000;
