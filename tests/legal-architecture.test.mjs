@@ -28,8 +28,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
     const intro = introStart >= 0 && introEnd >= 0 ? html.slice(introStart, introEnd) : "";
     assert.equal([...intro.matchAll(/<p class="lede">/g)].length, 1, path + " has one complete introductory paragraph");
     assert.doesNotMatch(intro, /class="legal-note"|class="legal-meta"/, path + " has no detached intro notes or metadata");
-    assert.match(intro, /first revision/);
-    assert.match(intro, /last updated on 28 December 2026/);
+    assert.match(intro, /second revision/);
+    assert.match(intro, /last updated on 29 December 2026/);
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
