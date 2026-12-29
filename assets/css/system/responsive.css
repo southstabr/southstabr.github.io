@@ -212,7 +212,7 @@ html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot 
 :root[data-theme="dark"] .legal-page .contents a,
 :root[data-theme="dark"] .legal-page p,
 :root[data-theme="dark"] .legal-page li,
-:root[data-theme="dark"] .legal-page .small,
+:root[data-theme="dark"] .legal-page .legal-note,
 :root[data-theme="dark"] .legal-page footer,
 :root[data-theme="dark"] .legal-page footer a {
   color: #c1ccc3;

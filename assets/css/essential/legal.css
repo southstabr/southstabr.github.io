@@ -10,8 +10,6 @@
   --legal-accent:#426451;
   --legal-decoration:#929aa2;
   --legal-critical:#b34249;
-  --legal-note-bg:#edf0f2;
-  --legal-note-line:#d9dfe3;
   min-height:100vh;
   overflow-x:clip;
   background:var(--legal-bg);
@@ -29,8 +27,6 @@
   --legal-accent:#a8d2b3;
   --legal-decoration:#aeb6c0;
   --legal-critical:#ef8585;
-  --legal-note-bg:#111315;
-  --legal-note-line:#30363b;
 }
 
 :root[data-theme="dark"][data-theme-canvas="black"],
@@ -167,8 +163,7 @@
 }
 /* Context notes stay in the document flow as plain, compact paragraphs.
    A right float gives them a 30% measure without turning them into cards. */
-.legal-page .legal-note,
-.legal-page .legal-content .small{
+.legal-page .legal-note{
   box-sizing:border-box;
   display:block;
   float:right;
@@ -187,8 +182,7 @@
   box-shadow:none;
   text-wrap:pretty;
 }
-.legal-page .legal-note strong,
-.legal-page .legal-content .small strong{
+.legal-page .legal-note strong{
   display:inline;
   margin:0;
   color:var(--legal-ink);
@@ -275,8 +269,7 @@
   .legal-page .legal-meta-item:last-child{grid-column:1/-1;min-height:76px}
   .legal-page .legal-meta-label{font-size:8px}
   .legal-page .legal-meta-item>strong{font-size:12px}
-  .legal-page .legal-note,
-  .legal-page .legal-content .small{
+  .legal-page .legal-note{
     float:none;
     clear:both;
     width:100%;
