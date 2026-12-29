@@ -104,6 +104,11 @@ try {
       assert.equal(await firstPaintPage.locator(".brand").getAttribute("aria-label"),
         locale === "pt-BR" ? "Início da Southstabr" : "Inicio de Southstabr");
       assert.equal(await firstPaintPage.locator("html").getAttribute("data-legal-first-paint"), "ready");
+      await firstPaintPage.waitForFunction(() => document.body.dataset.legalCentralizer === "ready");
+      const essentialState = await firstPaintPage.evaluate(() => window.__SOUTHSTABR_LEGAL_CENTRALIZER__?.validate());
+      const initialSelection = await firstPaintPage.evaluate(() => window.__SOUTHSTABR_LEGAL_CENTRALIZER__?.getDiagnostics());
+      assert.equal(essentialState?.essentialIndependent, true, "Essential CSS must remain available without the shared runtime");
+      assert.deepEqual(initialSelection?.selected, [], "An unrecognised device must retain the Essential-only presentation");
       await firstPaintContext.close();
     }
   }
