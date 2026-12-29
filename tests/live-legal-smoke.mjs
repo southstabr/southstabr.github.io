@@ -41,6 +41,73 @@ await mkdir("artifacts/legal-pages", { recursive: true });
 const browser = await chromium.launch({ headless: true });
 
 try {
+  // Verify that saved locales are applied before the first animation frame,
+  // without relying on the deferred shared language runtime.
+  for (const documentSpec of documents) {
+    for (const locale of ["pt-BR", "es-AR"]) {
+      const firstPaintContext = await browser.newContext({
+        locale: "en-CA",
+        timezoneId: "America/Toronto",
+        viewport: { width: 390, height: 780 }
+      });
+      if (locale === "pt-BR") {
+        await firstPaintContext.addCookies([{
+          name: "southstar.preferences.v1",
+          value: encodeURIComponent(JSON.stringify({ v: 1, language: "pt-BR", languageSource: "manual" })),
+          domain: "southstabr.github.io",
+          path: "/",
+          expires: 1893456000,
+          httpOnly: false,
+          secure: true,
+          sameSite: "Lax"
+        }]);
+      } else {
+        await firstPaintContext.addInitScript(() => {
+          localStorage.setItem("southstar.language.preference.v1", JSON.stringify({ locale: "es-AR", source: "manual" }));
+        });
+      }
+      const firstPaintPage = await firstPaintContext.newPage();
+      await firstPaintPage.addInitScript(() => {
+        window.__legalFirstFrame = null;
+        const sample = () => {
+          const heading = document.querySelector("h1");
+          if (heading) {
+            window.__legalFirstFrame = {
+              language: document.documentElement.lang,
+              heading: heading.textContent.trim(),
+              title: document.title
+            };
+            return;
+          }
+          requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      });
+      await firstPaintPage.route("**/assets/js/global-compatibility.js*", route => route.abort());
+      const response = await firstPaintPage.goto(origin + documentSpec.path, { waitUntil: "domcontentloaded" });
+      assert.equal(response?.status(), 200, documentSpec.path + " first-paint request must return HTTP 200");
+      await firstPaintPage.waitForFunction(() => window.__legalFirstFrame !== null);
+      const firstFrame = await firstPaintPage.evaluate(() => window.__legalFirstFrame);
+      const expectedHeading = locale === "pt-BR" ? documentSpec.ptHeading : documentSpec.esHeading;
+      const expectedTitle = locale === "pt-BR" ? documentSpec.ptTitle : documentSpec.esTitle;
+      const expectedSection = locale === "pt-BR" ? documentSpec.ptFirstSection : documentSpec.esFirstSection;
+      const expectedSubheading = locale === "pt-BR" ? documentSpec.ptFirstSubheading : documentSpec.esFirstSubheading;
+      const expectedDescription = documentSpec.name === "terms"
+        ? (locale === "pt-BR" ? "Termos de Serviço da Southstabr." : "Términos del Servicio de Southstabr.")
+        : (locale === "pt-BR" ? "Aviso de Privacidade da Southstabr." : "Aviso de Privacidad de Southstabr.");
+      assert.equal(firstFrame.language, locale, documentSpec.path + " first frame must use the saved locale");
+      assert.equal(firstFrame.heading, expectedHeading, documentSpec.path + " first frame must not expose the English heading");
+      assert.equal(firstFrame.title, expectedTitle, documentSpec.path + " first frame must use the translated document title");
+      assert.equal(await firstPaintPage.locator(".legal-content > section > h2").first().textContent(), expectedSection);
+      assert.equal(await firstPaintPage.locator(".legal-subheading").first().textContent(), expectedSubheading);
+      assert.equal(await firstPaintPage.locator('meta[name="description"]').getAttribute("content"), expectedDescription);
+      assert.equal(await firstPaintPage.locator(".brand").getAttribute("aria-label"),
+        locale === "pt-BR" ? "Início da Southstabr" : "Inicio de Southstabr");
+      assert.equal(await firstPaintPage.locator("html").getAttribute("data-legal-first-paint"), "ready");
+      await firstPaintContext.close();
+    }
+  }
+
   for (const documentSpec of documents) {
     const context = await browser.newContext({
       locale: "en-CA",
