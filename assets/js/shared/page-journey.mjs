@@ -98,8 +98,9 @@ function ensureIndicator() {
   indicatorCopy = indicator.querySelector(".journey-indicator__copy span");
   indicatorArrow = indicator.querySelector(".journey-indicator__arrow");
   if(!continueActions){
-    continueActions=document.createElement("div");
+    continueActions=document.createElement("nav");
     continueActions.className="journey-actions";
+    continueActions.setAttribute("aria-label","Continue through Southstabr");
     continueActions.hidden=true;
     continueLink=document.createElement("button");
     continueLink.type="button";
