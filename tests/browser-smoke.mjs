@@ -1153,8 +1153,9 @@ try {
     assert.equal(await page.locator(".legal-content").getAttribute("aria-label"),path==="/terms/"?"Terms of Service":"Privacy notice","The legal content has a valid accessible label");
     assert.equal(await page.locator(".legal-layout").evaluate(element=>getComputedStyle(element).display),"block","Legal documents keep a single editorial reading column");
     assert.equal(await page.locator(".legal-intro").evaluate(element=>getComputedStyle(element).display),"block","Document introduction stays in the normal reading flow");
-    assert.equal(await page.locator(".legal-intro .legal-note").count(),1,"The introduction note is a paragraph, not a separate side card");
-    assert.equal(await page.locator(".legal-intro .legal-note").evaluate(element=>element.previousElementSibling?.classList.contains("lede")),true,"The introduction note sits immediately below the paragraph it qualifies");
+    assert.equal(await page.locator(".legal-intro .lede").count(),1,"The introduction uses exactly one complete paragraph");
+    assert.equal(await page.locator(".legal-intro .legal-note").count(),0,"The introduction has no detached note or artificial indentation");
+    assert.equal(await page.locator(".legal-intro .legal-meta").count(),0,"Document revision details are included in the introductory paragraph");
 
     const noteLayout=await page.locator(".legal-note").evaluateAll(nodes=>nodes.map(node=>{
       const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect(),style=getComputedStyle(node);
@@ -1205,9 +1206,12 @@ try {
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, ptFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, ptFirstSubheading);
     const sourceLead = path === "/terms/"
-      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Review the agreement before creating an account or purchasing a plan."
-      : "A practical account of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law.";
-    assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy follows the selected locale");
+      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is in its first revision and was last updated on 28 December 2026."
+      : "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its first revision and was last updated on 28 December 2026.";
+    const portugueseIntro = await page.locator(".lede").textContent();
+    assert.notEqual(portugueseIntro,sourceLead,"Legal body copy follows the selected locale");
+    assert.match(portugueseIntro,/primeira revisão/i,"The full Portuguese introduction retains the revision detail");
+    assert.match(portugueseIntro,/28 de dezembro de 2026/,"The full Portuguese introduction retains the update date");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
@@ -1216,7 +1220,10 @@ try {
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, esFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, esFirstSubheading);
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
-    assert.notEqual(await page.locator(".lede").textContent(),sourceLead,"Legal body copy updates when the locale changes again");
+    const spanishIntro = await page.locator(".lede").textContent();
+    assert.notEqual(spanishIntro,sourceLead,"Legal body copy updates when the locale changes again");
+    assert.match(spanishIntro,/primera revisión/i,"The full Spanish introduction retains the revision detail");
+    assert.match(spanishIntro,/28 de diciembre de 2026/,"The full Spanish introduction retains the update date");
     assert.deepEqual(page.preferenceCalls,[],"Legal pages use local preferences and never call the account preference endpoints");
 
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
