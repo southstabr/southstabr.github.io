@@ -1163,9 +1163,8 @@ try {
     }));
     assert.equal(noteLayout.length,2,"Each legal page keeps its two contextual note paragraphs in the document body, not the introduction");
     for(const note of noteLayout){
-      assert.ok(note.ratio>=.26&&note.ratio<=.34,"Desktop note paragraphs use 30% of the text measure");
-      assert.ok(note.rightGap<=2,"Note paragraphs end at the right edge of the text measure");
-      assert.ok(note.leftRatio>=.65,"Note paragraphs begin around the middle-right of the page");
+      assert.ok(note.ratio>=.65&&note.ratio<=1,"Desktop note paragraphs use the normal reading measure");
+      assert.ok(note.leftRatio<=.02,"Note paragraphs begin at the normal left text edge");
       assert.equal(note.background,"rgba(0, 0, 0, 0)","Notes have no card background");
       assert.equal(note.border,"0px","Notes have no box border");
       assert.equal(note.radius,0,"Notes have no rounded card corners");
