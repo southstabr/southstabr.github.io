@@ -131,9 +131,9 @@ test("first-paint dictionaries cover every published legal text and accessible l
   for (const path of ["terms/index.html", "privacy/index.html"]) {
     const html = await read(path);
     const clean = html
-      .replace(/<!--[\\s\\S]*?-->/g, "")
-      .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, "")
-      .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, "");
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
     const strings = new Set();
     const decode = value => value
       .replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"')
