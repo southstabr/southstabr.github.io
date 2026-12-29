@@ -863,78 +863,56 @@ try {
     await page.close();
   }
 
-  // Signed-in dashboard settings are database-backed and mirrored locally for first paint.
+  // Signed-in settings use the same browser cookie and never depend on the account database.
   {
     const page = await openPage({ authenticated: true });
     await page.addInitScript(() => {
       localStorage.setItem("southstar.language.preference.v1", JSON.stringify({locale:"es-AR",source:"manual"}));
-      localStorage.setItem("spantial.interface-language.v1", "es-AR");
-      localStorage.setItem("southstar.theme.preference.v1", "light");
+      localStorage.setItem("southstar.theme.preference.v1", "dark");
       localStorage.setItem("southstar.theme.preference.source.v1", "manual");
     });
     await page.goto(origin + "/dashboard/");
     await waitForLanguage(page);
-    await page.waitForFunction(() =>
-      document.documentElement.lang === "en-CA" &&
-      document.documentElement.dataset.theme === "dark" &&
-      JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "en-CA" &&
-      localStorage.getItem("southstar.theme.preference.v1") === "dark" &&
-      localStorage.getItem("southstar.theme.preference.source.v1") === "account" &&
-      document.documentElement.dataset.themeTransition === undefined
-    );
-    assert.equal(await page.evaluate(() => localStorage.getItem("spantial.interface-language.v1")), "en-CA", "The local-preview fallback keeps the legacy language mirror available");
-    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.reconciliation.v1") !== null), true, "The stale local theme is recorded before being corrected");
+    await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
+    const migrated=await page.evaluate(()=>{
+      const prefix="__Host-southstar.preferences.v2=";
+      const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith(prefix));
+      return {
+        preferences:item?JSON.parse(decodeURIComponent(item.slice(prefix.length))):null,
+        oldLanguage:localStorage.getItem("southstar.language.preference.v1"),
+        oldTheme:localStorage.getItem("southstar.theme.preference.v1")
+      };
+    });
+    assert.equal(migrated.preferences?.language,"es-AR","Legacy language settings migrate into the shared cookie");
+    assert.equal(migrated.preferences?.theme,"dark","Legacy theme settings migrate into the shared cookie");
+    assert.equal(migrated.oldLanguage,null,"The old language mirror is removed after migration");
+    assert.equal(migrated.oldTheme,null,"The old theme mirror is removed after migration");
+    assert.deepEqual(page.preferenceCalls,[],"Dashboard never reads account preference endpoints");
 
-    const languageWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/language" && request.method()==="PUT");
     await page.locator(".language-switcher-host").evaluate(element => {
       element.shadowRoot.querySelector(".language-trigger").click();
       element.shadowRoot.querySelector('[data-language="pt-BR"]').click();
     });
-    await languageWrite;
     await page.waitForFunction(() =>
       document.documentElement.lang === "pt-BR" &&
-      JSON.parse(localStorage.getItem("southstar.language.preference.v1") || "null")?.locale === "pt-BR" &&
       document.documentElement.dataset.languageTransition === undefined &&
       !document.querySelector("#language-transition-layer") &&
       document.querySelector("#language-result-toast")?.dataset.state === "visible"
     );
-
-    const themeWrite=page.waitForRequest(request=>new URL(request.url()).pathname==="/preferences/theme" && request.method()==="PUT");
     await page.locator(".language-switcher-host").evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
-    await themeWrite;
-    await page.waitForFunction(() =>
-      document.documentElement.dataset.theme === "light" &&
-      localStorage.getItem("southstar.theme.preference.v1") === "light" &&
-      document.documentElement.dataset.themeTransition === undefined
-    );
-    assert.equal(await page.evaluate(() => localStorage.getItem("southstar.theme.preference.source.v1")), "account", "The local-preview fallback keeps the account-sourced theme mirror");
-    await page.close();
-  }
-
-  // Account-owned preference mirrors must never be reused by a different signed-in account.
-  {
-    const page=await openPage({authenticated:true});
-    await page.addInitScript(() => {
-      localStorage.setItem("southstar.language.preference.v1",JSON.stringify({locale:"es-AR",source:"account-mirror"}));
-      localStorage.setItem("spantial.interface-language.v1","es-AR");
-      localStorage.setItem("southstar.theme.preference.v1","dark");
-      localStorage.setItem("southstar.theme.preference.source.v1","account");
-      localStorage.setItem("southstar.account.preference-owner.v1","browser-smoke-user");
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "light" && document.documentElement.dataset.themeTransition === undefined);
+    const saved=await page.evaluate(()=>{
+      const prefix="__Host-southstar.preferences.v2=";
+      const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith(prefix));
+      return item?JSON.parse(decodeURIComponent(item.slice(prefix.length))):null;
     });
-    page.setMockUserId("browser-smoke-other");
-    page.setMockPreferences("browser-smoke-other",{language:null,theme:"light"});
-    await page.goto(origin+"/dashboard/");
+    assert.equal(saved?.language,"pt-BR","Language changes update the browser cookie");
+    assert.equal(saved?.theme,"light","Theme changes update the same browser cookie");
+    assert.deepEqual(page.preferenceCalls,[],"Changing language or theme does not write account preferences");
+    await page.goto(origin + "/");
     await waitForLanguage(page);
-    await page.locator("#account-state").filter({hasText:"ACCOUNT CONNECTED"}).waitFor();
-    await page.waitForFunction(() =>
-      localStorage.getItem("southstar.account.preference-owner.v1")==="browser-smoke-other" &&
-      localStorage.getItem("southstar.theme.preference.v1")==="light" &&
-      localStorage.getItem("southstar.theme.preference.source.v1")==="account" &&
-      !JSON.parse(localStorage.getItem("southstar.language.preference.v1")||"null")?.locale?.startsWith("es")
-    );
-    assert.equal(await page.evaluate(()=>localStorage.getItem("spantial.interface-language.v1")==="es-AR"),false,"The previous account language mirror is not carried into the new account");
-    assert.ok(page.preferenceWrites.every(write=>write.userId==="browser-smoke-other"&&write.expectedUserId==="browser-smoke-other"),"Every preference write is bound to the currently verified account");
-    assert.equal(page.preferenceWrites.some(write=>write.expectedUserId==="browser-smoke-user"),false,"No preference write from the previous account is replayed into the new account");
+    assert.equal(await page.locator("html").getAttribute("lang"),"pt-BR","The homepage reads the dashboard language choice");
+    assert.equal(await page.locator("html").getAttribute("data-theme"),"light","The homepage reads the dashboard theme choice");
     await page.close();
   }
 
