@@ -68,7 +68,7 @@ export function createRegistrationHandler(dependencies) {
       }
 
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at) VALUES($1,'legal-20261229-r2','legal-20261229-r2',NOW()) ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261229-r2','legal-20261229-r2',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
 
