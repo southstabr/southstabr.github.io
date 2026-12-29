@@ -121,7 +121,7 @@ test("the Core naming migration records persisted identifiers that must not be r
 
 test("homepage pull journey has a shorter hold and tolerates mobile viewport chrome", async () => {
   const journey = await read("assets/js/shared/page-journey.mjs");
-  assert.match(journey, /current===\\"\\/\\" \\? 1500 : 2500/);
-  assert.match(journey, /bottomGap<=Math\\.max\\(48/);
-  assert.match(journey, /window\\.visualViewport/);
+  assert.ok(journey.includes('const HOLD_DURATION=current==="/" ? 1500 : 2500,ACTIVATION_DISTANCE=14;'));
+  assert.ok(journey.includes("return bottomGap<=Math.max(48,Math.round(viewportHeight*.04));"));
+  assert.ok(journey.includes("window.visualViewport?.height"));
 });
