@@ -15,7 +15,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /LAST UPDATED/);
     assert.match(html, /DOCUMENT SCOPE/);
     assert.doesNotMatch(html, /<section id="contact">/);
-    assert.doesNotMatch(html, /<footer>[\s\S]*?<a href="\/">Home<\/a>/);
+    assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
     assert.doesNotMatch(html, /legal-index|READING GUIDE|On this page/);
     assert.doesNotMatch(html, /<nav class="legal-navigation"/);
