@@ -1,7 +1,15 @@
 import { initialiseLanguage } from "./shared/language-runtime.js?v=southstar-language-shift-v18-core";
 import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v2";
 import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js";
-import { SOUTHSTAR_LANGUAGE_CATALOGS } from "./shared/language-catalogs.js?v=southstar-catalogues-v22-core";
+import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "./shared/language-catalog.pt-BR.js?v=southstar-language-ptbr-v1";
+import { LANGUAGE_CATALOG as ES_AR_CATALOG } from "./shared/language-catalog.es-AR.js?v=southstar-language-esar-v1";
+import { LANGUAGE_CATALOG as EN_CA_CATALOG } from "./shared/language-catalog.en-CA.js?v=southstar-language-enca-v1";
+
+const SOUTHSTAR_LANGUAGE_CATALOGS = Object.freeze({
+  hub: Object.freeze({ "pt-BR": PT_BR_CATALOG["pt-BR"].hub, "es-AR": ES_AR_CATALOG["es-AR"].hub, "en-CA": EN_CA_CATALOG["en-CA"].hub }),
+  dictionary: Object.freeze({ "pt-BR": PT_BR_CATALOG["pt-BR"].dictionary, "es-AR": ES_AR_CATALOG["es-AR"].dictionary, "en-CA": EN_CA_CATALOG["en-CA"].dictionary }),
+  moneta: Object.freeze({ "pt-BR": PT_BR_CATALOG["pt-BR"].moneta, "es-AR": ES_AR_CATALOG["es-AR"].moneta, "en-CA": EN_CA_CATALOG["en-CA"].moneta })
+});
 
 const pathname = window.location.pathname;
 const declaredProduct = String(document.querySelector('meta[name="application-name"]')?.content || "").trim().toLowerCase();

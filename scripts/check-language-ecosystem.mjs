@@ -1,6 +1,14 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { SOUTHSTAR_LANGUAGE_CATALOGS } from "../assets/js/shared/language-catalogs.js";
+import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "../assets/js/shared/language-catalog.pt-BR.js";
+import { LANGUAGE_CATALOG as ES_AR_CATALOG } from "../assets/js/shared/language-catalog.es-AR.js";
+import { LANGUAGE_CATALOG as EN_CA_CATALOG } from "../assets/js/shared/language-catalog.en-CA.js";
+
+const SOUTHSTAR_LANGUAGE_CATALOGS = {
+  hub: { "pt-BR": PT_BR_CATALOG["pt-BR"].hub, "es-AR": ES_AR_CATALOG["es-AR"].hub, "en-CA": EN_CA_CATALOG["en-CA"].hub },
+  dictionary: { "pt-BR": PT_BR_CATALOG["pt-BR"].dictionary, "es-AR": ES_AR_CATALOG["es-AR"].dictionary, "en-CA": EN_CA_CATALOG["en-CA"].dictionary },
+  moneta: { "pt-BR": PT_BR_CATALOG["pt-BR"].moneta, "es-AR": ES_AR_CATALOG["es-AR"].moneta, "en-CA": EN_CA_CATALOG["en-CA"].moneta }
+};
 
 const failures = [];
 const ignored = new Set([

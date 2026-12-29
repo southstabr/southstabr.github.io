@@ -66,6 +66,8 @@
   white-space:nowrap;
 }
 .legal-page .brand img{width:27px;height:27px;filter:brightness(0) saturate(100%)}
+/* The legal masthead is intentionally icon-only. */
+.legal-page .brand{gap:0;font-size:0;letter-spacing:0;}
 :root[data-theme="dark"] .legal-page .brand img{filter:brightness(0) invert(1)}
 .legal-header-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:9px;min-width:0;margin-left:auto}
 
