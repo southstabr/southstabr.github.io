@@ -1,4 +1,4 @@
-import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,subscribeSharedPreferenceChanges} from "./preferences-cookie.js?v=southstabr-cookie-preferences-v2";
+import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,subscribeSharedPreferenceChanges} from "./preferences-cookie.js?v=southstabr-cookie-preferences-v3";
 
 const LOCALES = Object.freeze(["pt-BR", "es-AR", "en-CA"]);
 const NAMES = Object.freeze({"pt-BR":"Português (Brasil)","es-AR":"Español (Argentina)","en-CA":"English (Canada)"});
