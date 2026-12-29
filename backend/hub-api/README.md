@@ -127,6 +127,10 @@ Southstabr Core can grant time-bounded access without inventing a provider payme
 The persisted product feature discriminator is `CORE` on both ACCOUNTS A and ACCOUNTS B. Migration `2026_12_28_010` has been applied and verified: each shard contains 21 canonical `CORE` rows and zero legacy `HUB` rows. The active Southstabr Core API deployment retains dual-read compatibility during the rollback window. The Neon function's permanent URL slug remains `hubapi`, while its display name is `Southstabr Core API`.
 
 
+## Account and profile identity
+
+The `users` row is the private account identity: login username, password hash, account type and status. `account_profiles` is a separate one-to-one profile record with a generated `public_profile_id` and an optional display name. The public identifier is safe to share for profile lookup, but it is never accepted as a password, bearer token or session credential. Profile discovery and friend requests are not currently enabled. An insert trigger creates the profile record for every new account, including future Family guests.
+
 ## Historical payment rows
 
 New Essential registrations and all currently enabled independent charges use the configured Stripe Payment Link and signed webhook flow. Payment records retain their original amount, currency, plan, provider references and confirmation timestamps; later catalogue changes do not rewrite completed transactions. Refunds, reversals and entitlement changes are represented through their own status and audit history.
