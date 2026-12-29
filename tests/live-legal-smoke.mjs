@@ -8,7 +8,13 @@ const documents = [
   {
     name: "privacy",
     path: "/privacy/",
-    sections: 11,
+    sections: 5,
+    orderedLists: 4,
+    listItems: 21,
+    ptFirstSection: "Informações e utilização",
+    esFirstSection: "Información y uso",
+    ptFirstSubheading: "A. Quem opera o serviço",
+    esFirstSubheading: "A. Quién opera el servicio",
     ptHeading: "Aviso de Privacidade.",
     esHeading: "Aviso de Privacidad.",
     ptTitle: "Aviso de Privacidade | Southstabr",
@@ -17,7 +23,13 @@ const documents = [
   {
     name: "terms",
     path: "/terms/",
-    sections: 13,
+    sections: 5,
+    orderedLists: 1,
+    listItems: 5,
+    ptFirstSection: "Contas e utilização dos serviços",
+    esFirstSection: "Cuentas y uso de los servicios",
+    ptFirstSubheading: "A. Acordo e contas",
+    esFirstSubheading: "A. Acuerdo y cuentas",
     ptHeading: "Termos de Serviço.",
     esHeading: "Términos del Servicio.",
     ptTitle: "Termos de Serviço | Southstabr",
@@ -76,7 +88,12 @@ try {
     assert.equal(await page.locator(".legal-meta").count(), 1, "Document metadata remains compact and available");
     assert.equal(await page.locator(".legal-meta").evaluate(element => getComputedStyle(element).display), "grid");
     assert.equal(await page.locator(".legal-meta-item").count(), 3, "Document metadata is distributed into three readable groups");
-    assert.equal(await page.locator(".brand span").first().textContent(), "Southstabr");
+    assert.equal(await page.locator(".brand span").count(), 0, "The header keeps only the star mark");
+    assert.equal(await page.locator(".legal-content ul").count(), 0, "Legal lists use letters, not bullets");
+    assert.equal(await page.locator('.legal-content ol[type="a"]').count(), documentSpec.orderedLists);
+    assert.equal(await page.locator('.legal-content ol[type="a"] > li').count(), documentSpec.listItems);
+    const hierarchy = await page.locator(".legal-content").evaluate(root => ({ main:parseFloat(getComputedStyle(root.querySelector(":scope > section > h2")).fontSize), sub:parseFloat(getComputedStyle(root.querySelector(".legal-subheading")).fontSize) }));
+    assert.ok(hierarchy.sub < hierarchy.main, "Subheadings remain visually secondary");
     assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).wordBreak), "normal");
     assert.equal(await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).hyphens), "none");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), true);
@@ -121,6 +138,8 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
     await page.waitForFunction(() => document.querySelector(".legal-meta-label")?.textContent.trim() === "VERSÃO DO DOCUMENTO");
     await page.waitForFunction(() => document.querySelector(".legal-meta-revision")?.textContent.trim() === "Revisão 1");
+    await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, documentSpec.ptFirstSection);
+    await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.ptFirstSubheading);
 
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
@@ -130,6 +149,8 @@ try {
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
     await page.waitForFunction(() => document.querySelector(".legal-meta-label")?.textContent.trim() === "VERSIÓN DEL DOCUMENTO");
     await page.waitForFunction(() => document.querySelector(".legal-meta-revision")?.textContent.trim() === "Revisión 1");
+    await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, documentSpec.esFirstSection);
+    await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.esFirstSubheading);
 
     await page.setViewportSize({ width: 390, height: 780 });
     await page.waitForFunction(() => document.body.dataset.legalExtensions === "");

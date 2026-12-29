@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("legal documents use one editorial structure without a reading-guide navigation", async () => {
-  for (const [path, expectedSections] of [["terms/index.html",5],["privacy/index.html",11]]) {
+  for (const [path, expectedSections, expectedSubheadings, expectedLists, expectedItems] of [["terms/index.html",5,8,1,5],["privacy/index.html",5,11,4,21]]) {
     const html = await read(path);
     assert.match(html, /class="legal-header-actions"/);
     assert.doesNotMatch(html, /legal-navigation-cta|Create account/);
@@ -17,7 +17,10 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
-    if (path === "terms/index.html") assert.match(html, /<ol type="a">[\s\S]*?<\/ol>/, "Prohibited conduct uses alphabetic list markers");
+    assert.doesNotMatch(html, /<ul\\b/, "Legal documents do not use bullet lists");
+    assert.equal([...html.matchAll(/<ol type="a">/g)].length, expectedLists, path + " uses alphabetic ordered lists");
+    assert.equal([...html.matchAll(/<li>/g)].length, expectedItems, path + " preserves every list item");
+    assert.equal([...html.matchAll(/class="legal-subheading"/g)].length, expectedSubheadings, path + " has the expected lettered subsections");
     if (path === "terms/index.html") assert.equal([...html.matchAll(/class="legal-subheading"/g)].length, 8, "Terms use lettered subordinate headings");
     if (path === "terms/index.html") assert.match(html, /<h2>Products, plans and payments<\/h2>[\s\S]*?<h3 class="legal-subheading">A\.[\s\S]*?<h3 class="legal-subheading">B\./, "Related topics share a main section");
     assert.doesNotMatch(html, /legal-index|READING GUIDE|On this page/);

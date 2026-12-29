@@ -34,6 +34,19 @@ for (const file of brandPages) {
   if (/<span>Southstabr<\/span>/.test(html)) failures.push(file + ": wordmark remains in the icon-only header.");
   if ((file === "terms/index.html" || file === "privacy/index.html") && /class="eyebrow">Southstabr \//.test(html)) failures.push(file + ": obsolete legal eyebrow remains.");
 }
+for (const [file, expectedSections, expectedSubheadings, expectedLists] of [
+  ["terms/index.html", 5, 8, 1],
+  ["privacy/index.html", 5, 11, 4]
+]) {
+  const legalHtml = await readFile(file, "utf8");
+  const sections = [...legalHtml.matchAll(/<section\\s+id=/g)].length;
+  const headings = [...legalHtml.matchAll(/<h2>/g)].length;
+  const subheadings = [...legalHtml.matchAll(/class="legal-subheading"/g)].length;
+  const lists = [...legalHtml.matchAll(/<ol\\s+type="a">/g)].length;
+  if (sections !== expectedSections || headings !== expectedSections) failures.push(file + ": expected " + expectedSections + " main sections and headings.");
+  if (subheadings !== expectedSubheadings) failures.push(file + ": expected " + expectedSubheadings + " lettered subsections.");
+  if (/<ul\\b/.test(legalHtml) || lists !== expectedLists) failures.push(file + ": bullet lists remain or alphabetic lists are incomplete.");
+}
 for (const file of ["index.html", "terms/index.html", "privacy/index.html"]) {
   const html = await readFile(file, "utf8");
   for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
