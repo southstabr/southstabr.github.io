@@ -16,15 +16,16 @@ test("the five current plans remain in the public catalogue and only Essential i
  assert.match(indexSource,/WHERE p\.is_active=TRUE AND p\.code IN \('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly'\)/);
  assert.match(indexSource,/30 AS access_days,'one_time' AS payment_mode/);
 });
-test("the unified registration screen loads the server catalogue and offers only the verified Essential plan",()=>{
+test("the dedicated registration route loads the server catalogue and offers only the verified Essential plan",()=>{
  assert.match(authSource,/api\("\/plans"\)/);
  assert.match(authSource,/essential-monthly/);
- assert.match(authSource,/is_purchasable===true/);
+ assert.match(authSource,/item\\.is_purchasable\\s*===\\s*true/);
  assert.match(authSource,/Continue to secure payment/);
  assert.match(backendRegistrationSource,/plan\.is_purchasable/);
  assert.match(backendRegistrationSource,/plan\.code !== "essential-monthly"/);
  assert.match(renewalSource,/plan\.is_purchasable/);
  assert.match(renewalSource,/plan\.code !== "essential-monthly"/);
+ assert.match(registrationHtml,/data-auth-page="register"/);
  assert.match(registrationHtml,/id="auth-app"/);
  assert.match(registrationHtml,/assets\/js\/auth\/auth-app\.mjs/);
 });
