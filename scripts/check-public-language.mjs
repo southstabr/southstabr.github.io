@@ -8,10 +8,9 @@ const locales = { "pt-BR": pt, "es-AR": es, "en-CA": en };
 for (const [locale, catalog] of Object.entries(locales)) {
   const keys = Object.keys(catalog);
   if (keys.length !== 1 || keys[0] !== locale) failures.push(locale + ": catalogue contains another locale or has an invalid root.");
-  if (!catalog[locale]?.hub || !catalog[locale]?.dictionary || !catalog[locale]?.moneta) {
-    failures.push(locale + ": required product namespaces are missing.");
-  }
+  if (!catalog[locale]?.hub || !catalog[locale]?.dictionary || !catalog[locale]?.moneta) failures.push(locale + ": required product namespaces are missing.");
 }
+const ignored = new Set(["Southstabr","Southstabr Core","Personal Dictionary","Finance","Learning","Games","Stripe","BRL","LGPD","ANPD","Brazil","Essential","Premium","Plus","R$ 15,00","R$ 25,00","R$ 40,00","R$ 55,00","R$ 70,00","© 2026 Southstabr","© 2026 SOUTHSTABR"]);
 const required = [
   "Essential access lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends.",
   "The checkout does not authorise recurring charges or automatic renewal.",
@@ -19,29 +18,32 @@ const required = [
   "The operator's full legal name, business or service address, and official privacy contact have not yet been published. This information must be completed before this notice can be considered complete."
 ];
 for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
-  for (const key of required) {
-    if (typeof catalog[locale]?.hub?.[key] !== "string" || !catalog[locale].hub[key].trim()) {
-      failures.push(locale + ": missing critical legal translation: " + key);
-    }
-  }
+  for (const key of required) if (typeof catalog[locale]?.hub?.[key] !== "string" || !catalog[locale].hub[key].trim()) failures.push(locale + ": missing critical legal translation: " + key);
 }
-for (const file of ["index.html", "terms/index.html", "privacy/index.html", "account/index.html", "dashboard/index.html", "register/index.html", "renewal/index.html"]) {
+function decode(value) {
+  return value.replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+}
+function visibleText(html) {
+  const body = (html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i) || [null, html])[1];
+  const clean = body.replace(/<!--[\s\S]*?-->/g, "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, "");
+  return [...new Set([...clean.matchAll(/>([^<>]+)</g)].map(match => decode(match[1]).replace(/\s+/g, " ").trim()).filter(value => value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value) && !/^(?:\d+[\d\s.,:/-]*)+$/.test(value))];
+}
+const brandPages = ["index.html", "terms/index.html", "privacy/index.html", "account/index.html", "dashboard/index.html", "register/index.html", "renewal/index.html"];
+for (const file of brandPages) {
   const html = await readFile(file, "utf8");
   if (/<span>Southstabr<\/span>/.test(html)) failures.push(file + ": wordmark remains in the icon-only header.");
-  if (/class="eyebrow">Southstabr \/ (SERVICE AGREEMENT|DATA AND PRIVACY)/.test(html)) failures.push(file + ": obsolete legal eyebrow remains.");
+  if ((file === "terms/index.html" || file === "privacy/index.html") && /class="eyebrow">Southstabr \//.test(html)) failures.push(file + ": obsolete legal eyebrow remains.");
+}
+for (const file of ["index.html", "terms/index.html", "privacy/index.html"]) {
+  const html = await readFile(file, "utf8");
+  for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
+    const missing = visibleText(html).filter(value => typeof catalog[locale]?.hub?.[value] !== "string");
+    if (missing.length) failures.push(file + " (" + locale + "): missing " + missing.length + " visible text translations: " + missing.slice(0, 25).join(" | "));
+  }
 }
 const terms = await readFile("terms/index.html", "utf8");
-if (!terms.includes(required[0]) || !terms.includes(required[1]) || !terms.includes(required[2])) {
-  failures.push("Terms: source text for critical checkout translation checks has changed without updating the audit.");
-}
+if (!required.slice(0, 3).every(value => terms.includes(value))) failures.push("Terms: critical checkout source text changed without updating this audit.");
 const privacy = await readFile("privacy/index.html", "utf8");
-if (!privacy.includes(required[3])) failures.push("Privacy: controller disclosure source is missing or has changed without updating the audit.");
-
-console.log(JSON.stringify({
-  locales: Object.keys(locales),
-  isolatedCatalogueFiles: Object.keys(locales).length,
-  legalTranslationsVerified: required.length * 2,
-  publicPagesChecked: 3,
-  failures
-}, null, 2));
+if (!privacy.includes(required[3])) failures.push("Privacy: controller disclosure source text changed without updating this audit.");
+console.log(JSON.stringify({ locales: Object.keys(locales), translationPagesChecked: 3, brandPagesChecked: brandPages.length, criticalLegalTranslationsVerified: required.length * 2, failures }, null, 2));
 if (failures.length) process.exitCode = 1;
