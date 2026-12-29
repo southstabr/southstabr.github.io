@@ -109,12 +109,14 @@ try {
     await page.waitForFunction(() => document.documentElement.lang === "pt-BR");
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.ptHeading);
     await page.waitForFunction(expected => document.title === expected, documentSpec.ptTitle);
+    await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
 
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.esHeading);
     await page.waitForFunction(expected => document.title === expected, documentSpec.esTitle);
+    await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
 
     await page.setViewportSize({ width: 390, height: 780 });
     await page.waitForFunction(() => document.body.dataset.legalExtensions === "");
