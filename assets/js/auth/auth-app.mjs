@@ -2,7 +2,7 @@ import {coreRequest as api} from "../shared/core-api.js?v=southstabr-core-api-v2
 const root=document.querySelector("#auth-app"),path=location.pathname.replace(/\/+$/,"")||"/",params=new URLSearchParams(location.search);
 let plan=null,poll=null,polling=false,done=false,pollDelay=5000,pendingInvitationCode=params.get("code")||"";
 const el=(s)=>root.querySelector(s),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money=(c,currency="BRL")=>new Intl.NumberFormat(document.documentElement.lang||"en-CA",{style:"currency",currency}).format(Number(c||0)/100);
+const money=(c,currency="BRL")=>new Intl.NumberFormat(currency==="BRL"?"pt-BR":document.documentElement.lang||"en-CA",{style:"currency",currency}).format(Number(c||0)/100);
 const safeLink=v=>{try{const u=new URL(v);return u.protocol==="https:"&&["buy.stripe.com","checkout.stripe.com"].includes(u.hostname)}catch{return false}};
 const msg=(v="",kind="")=>{const n=el("[data-message]");if(n){n.textContent=v;n.dataset.kind=kind}};
 const loading=(f,on,label)=>{const b=f?.querySelector('button[type="submit"]');if(b){b.disabled=on;if(label)b.textContent=label}};
