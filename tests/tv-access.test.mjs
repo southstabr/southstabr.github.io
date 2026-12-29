@@ -10,7 +10,8 @@ const guardSource = await read("assets/js/shared/tv-access-guard.js");
 function runGuard({
   userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
   pathname = "/", width = 1920, height = 1080, maxTouchPoints = 0,
-  formFactors = null, language = "en-US", timeZone = "America/Fortaleza", cookie = ""
+  formFactors = null, language = "en-US", timeZone = "America/Fortaleza", cookie = "",
+  storage = {}, visualWidth = width, visualHeight = height, visualLeft = 0, visualTop = 0
 } = {}) {
   const attributes = {};
   const styleValues = {};
