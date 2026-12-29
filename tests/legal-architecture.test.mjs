@@ -22,7 +22,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /SOUTHSTABR|SOUTHSTAR HUB|\bHUB\b/);
     assert.equal([...html.matchAll(/<section\s+id=/g)].length, expectedSections, path + " preserves its full section structure");
     assert.match(html, /Southstabr Core/);
-    assert.match(html, /<span>Southstabr<\/span>/);
+    assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261228-r1"/);
   }
 });
@@ -73,7 +73,7 @@ test("the homepage keeps its composition while its dark canvas is absolute black
   const html = await read("index.html");
   const css = await read("assets/css/essential/home.css");
   assert.match(css, /--home-bg:#000000/);
-  assert.match(html, /<span>Southstabr<\/span>/);
+  assert.doesNotMatch(html, /<span>Southstabr<\/span>/);
   assert.doesNotMatch(html, /SOUTHSTABR/);
   assert.match(html, /class="home-hero"/);
   assert.match(html, /class="home-products"/);
