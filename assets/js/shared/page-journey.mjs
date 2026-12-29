@@ -1,5 +1,5 @@
-import { coreRequest, clearCoreIdentitySnapshot } from "./core-api.js?v=southstabr-session-routing-v2";
-import { resolvePostPolicyDestination } from "./auth-routing.js?v=southstabr-session-routing-v2";
+import { coreRequest, clearCoreIdentitySnapshot } from "./core-api.js?v=southstabr-session-routing-v3";
+import { resolvePostPolicyDestination } from "./auth-routing.js?v=southstabr-session-routing-v3";
 
 const sequence = new Map([["/", "/terms/"], ["/terms", "/privacy/"], ["/privacy", "/register/"]]);
 const markerKey = "southstabr.page-journey.v1";
