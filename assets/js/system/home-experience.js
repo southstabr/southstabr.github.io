@@ -21,7 +21,7 @@ if (page) {
   function setHomeAuthState(state) {
     if (!accountActions) return;
     accountActions.dataset.authState = state;
-    const guest = state === "unauthenticated";
+    const guest = ["unauthenticated", "expired"].includes(state);
     const authenticated = state === "authenticated";
     if (registerAction) registerAction.hidden = !guest;
     if (signInAction) signInAction.hidden = !guest;
@@ -65,7 +65,7 @@ if (page) {
     authRefresh = coreRequest("/auth/me").then(profile => {
       setHomeAuthState(hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated");
     }).catch(error => {
-      setHomeAuthState(Number(error?.status) === 401 ? "unauthenticated" : "unavailable");
+      setHomeAuthState(Number(error?.status) === 401 ? (error?.data?.error === "session_expired" ? "expired" : "unauthenticated") : "unavailable");
     }).finally(() => {
       authRefresh = null;
       if (authRefreshAgain) {
