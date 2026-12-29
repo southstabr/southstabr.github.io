@@ -958,7 +958,7 @@ try {
     const page = await openPage({ authenticated:true });
     await page.context().addCookies([{
       name:"__Host-southstar.preferences.v2",
-      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"})),
+      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"dark"})),
       url:origin,
       path:"/",
       expires:1893456000,
@@ -1178,7 +1178,7 @@ try {
     const page = await openPage({ authenticated: true });
     await page.context().addCookies([{
       name:"__Host-southstar.preferences.v2",
-      value:encodeURIComponent(JSON.stringify({v:2,language:"es-AR",theme:"dark",languageSource:"manual",themeSource:"manual"})),
+      value:encodeURIComponent(JSON.stringify({v:2,language:"es-AR",theme:"dark"})),
       url:origin,
       path:"/",
       expires:1893456000,
@@ -1266,7 +1266,7 @@ try {
     const page = await openPage({ authenticated: true });
     await page.context().addCookies([{
       name:"__Host-southstar.preferences.v2",
-      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"})),
+      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"dark"})),
       url:origin,
       path:"/",
       expires:1893456000,
@@ -1431,7 +1431,7 @@ try {
     const page = await openPage({ viewport:{width:1440,height:900} });
     await page.context().addCookies([{
       name:"__Host-southstar.preferences.v2",
-      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"light",languageSource:"manual",themeSource:"manual"})),
+      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"light"})),
       url:origin,
       path:"/",
       expires:1893456000,
