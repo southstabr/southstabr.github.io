@@ -35,7 +35,7 @@ export async function getSessionState(request) {
   if (typeof request !== "function") throw new TypeError("A session request function is required.");
   try {
     const profile = await request("/auth/me");
-    return hasAuthenticatedProfile(profile) ? "authenticated" : "unauthenticated";
+    return hasAuthenticatedProfile(profile) ? "authenticated" : "unavailable";
   } catch (error) {
     if (Number(error?.status) !== 401) return "unavailable";
     return error?.data?.error === "session_expired" || error?.code === "session_expired"
