@@ -342,6 +342,7 @@ jobs:
                 const markerFound = html.includes(marker);
                 const legalCssFound = /href=["'][^"']*\/assets\/css\/essential\/legal\.css\?v=[^"']+["']/.test(html);
                 const editorialCssFound = /href=["'][^"']*\/assets\/css\/essential\/page-journey\.css\?v=[^"']+["']/.test(html);
+                const legalBootstrapFound = !legalRoute || /<script[^>]+src=["'][^"']*\/assets\/js\/shared\/legal-first-paint\.js\?v=[^"']+["']/.test(html);
                 const globalCssFound = /href=["'][^"']*\/assets\/css\/global-compatibility\.css\?v=[^"']+["']/.test(html);
                 const globalRuntimeFound = /<script[^>]+src=["'][^"']*\/assets\/js\/global-compatibility\.js\?v=[^"']+["']/.test(html);
                 const sharedAssetsFound = globalCssFound && globalRuntimeFound;
@@ -354,6 +355,7 @@ jobs:
                   markerFound,
                   legalCssFound: legalRoute ? legalCssFound : "not-applicable",
                   editorialCssFound: legalRoute ? editorialCssFound : "not-applicable",
+                  legalBootstrapFound: legalRoute ? legalBootstrapFound : "not-applicable",
                   globalCssFound,
                   globalRuntimeFound,
                 };
