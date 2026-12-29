@@ -21,10 +21,18 @@ if (page) {
   function setHomeAuthState(state) {
     if (!accountActions) return;
     accountActions.dataset.authState = state;
-    const guest = ["unauthenticated", "expired"].includes(state);
+    const guest = state === "unauthenticated";
+    const expired = state === "expired";
     const authenticated = state === "authenticated";
     if (registerAction) registerAction.hidden = !guest;
-    if (signInAction) signInAction.hidden = !guest;
+    if (signInAction) {
+      signInAction.hidden = !(guest || expired);
+      signInAction.textContent = expired
+        ? (document.documentElement.lang.startsWith("pt") ? "Entrar novamente" :
+          document.documentElement.lang.startsWith("es") ? "Volver a iniciar sesión" : "Sign in again")
+        : (document.documentElement.lang.startsWith("pt") ? "Entrar" :
+          document.documentElement.lang.startsWith("es") ? "Iniciar sesión" : "Sign in");
+    }
     if (authenticated && !dashboardAction) {
       dashboardAction = document.createElement("a");
       dashboardAction.className = "button-text";
