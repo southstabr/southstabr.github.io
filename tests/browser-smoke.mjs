@@ -1380,11 +1380,12 @@ try {
       send("touchstart",720);send("touchmove",700);
     });
     await page.waitForFunction(()=>document.querySelector(".journey-indicator")?.classList.contains("is-visible"));
-    await page.waitForTimeout(1200);
+    await page.waitForFunction(()=>{
+      const value=Number(document.querySelector(".journey-indicator")?.getAttribute("aria-valuenow"));
+      return Number.isFinite(value)&&value>0&&value<40;
+    },null,{timeout:3000});
     assert.equal(new URL(page.url()).pathname,"/","A brief accidental pull must not navigate");
-    const earlyProgress=Number(await page.locator(".journey-indicator").getAttribute("aria-valuenow"));
-    assert.ok(earlyProgress>0&&earlyProgress<40,"The indicator advances gradually during the six-second hold");
-    await page.waitForURL("**/terms/",{timeout:8000},{waitUntil:"commit"});
+    await page.waitForURL("**/terms/",{timeout:8000,waitUntil:"commit"});
     await page.waitForFunction(()=>document.documentElement.dataset.journeyArrival==="true");
     assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms","The pull gesture opens the next document");
 
