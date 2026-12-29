@@ -89,6 +89,7 @@ try {
 
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined);
     const darkText = await page.locator(".legal-content p").first().evaluate(element => getComputedStyle(element).color);
     const darkBackground = await page.locator("body").evaluate(element => getComputedStyle(element).backgroundColor);
     assert.notEqual(darkText, "rgba(0, 0, 0, 0)", documentSpec.path + " must retain visible dark-theme body text");
@@ -100,6 +101,7 @@ try {
 
     await selector.evaluate(element => element.shadowRoot.querySelector("[data-theme-toggle]").click());
     await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+    await page.waitForFunction(() => document.documentElement.dataset.themeTransition === undefined);
     const lightBackground = await page.locator("body").evaluate(element => getComputedStyle(element).backgroundColor);
     assert.equal(lightBackground, "rgb(241, 242, 238)", documentSpec.path + " preserves the light theme");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
