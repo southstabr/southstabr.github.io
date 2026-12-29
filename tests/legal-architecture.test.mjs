@@ -47,7 +47,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261229-r2"/);
-    assert.match(html, /legal-first-paint\.js\?v=20261229-legal-first-paint-r2/);
+    assert.match(html, /legal-first-paint\.js\?v=southstabr-cookie-preferences-v1/);
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
 });
@@ -207,7 +207,12 @@ test("legal first-paint bootstrap resolves the saved locale without waiting for 
   const bootstrap = await read("assets/js/shared/legal-first-paint.js");
   const runtime = await read("assets/js/shared/language-runtime.js");
   assert.match(bootstrap, /document\.cookie/);
-  assert.match(bootstrap, /__Host-southstar\\.preferences\\.v2/);\n  assert.match(bootstrap, /Secure; SameSite=Lax/);\n  assert.doesNotMatch(runtime, /localStorage|coreRequest|\\/preferences\\/(?:language|theme)/);
+  assert.ok(bootstrap.includes("__Host-southstar.preferences.v2"));
+  assert.ok(bootstrap.includes("Secure; SameSite=Lax"));
+  assert.equal(runtime.includes("localStorage"), false);
+  assert.equal(runtime.includes("coreRequest"), false);
+  assert.equal(runtime.includes("/preferences/language"), false);
+  assert.equal(runtime.includes("/preferences/theme"), false);
   assert.match(bootstrap, /MutationObserver/);
   assert.match(bootstrap, /root\.lang = locale/);
   assert.match(bootstrap, /__SOUTHSTABR_LEGAL_BOOTSTRAP_SOURCES__/);
@@ -261,14 +266,19 @@ test("Core API consumers use the canonical module and retain the old module as a
     "assets/js/account.js",
     "assets/js/dashboard.js",
     "assets/js/renewal.js",
-    "assets/js/register/api.js",
-    "assets/js/shared/language-runtime.js"
+    "assets/js/register/api.js"
   ]) assert.match(await read(file), /core-api\.js/);
+  assert.match(await read("assets/js/shared/language-runtime.js"), /preferences-cookie\.js/);
 });
 
 test("the Core naming migration records persisted identifiers that must not be renamed blindly", async () => {
   const plan = await read("docs/architecture/southstabr-core-naming-migration.md");
-  for (const identifier of ["hubapi","__Host-southstar_hub_session","product code `HUB`","southstabr-hub","southstar."]) {
+  assert.ok(bootstrap.includes("__Host-southstar.preferences.v2"));
+  assert.ok(bootstrap.includes("Secure; SameSite=Lax"));
+  assert.equal(runtime.includes("localStorage"), false);
+  assert.equal(runtime.includes("coreRequest"), false);
+  assert.equal(runtime.includes("/preferences/language"), false);
+  assert.equal(runtime.includes("/preferences/theme"), false);
     assert.ok(plan.includes(identifier), "Migration plan must account for " + identifier);
   }
   assert.match(plan, /reversible transactional data migration/i);
