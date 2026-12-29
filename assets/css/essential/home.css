@@ -161,3 +161,7 @@ html[data-device-class="handheld"] .home-page .product-tile {
 
 /* The homepage owns its dark canvas; shared theme tokens must not tint it. */
 :root[data-theme="dark"] .home-page{background-color:#000000!important}
+
+:root[data-theme="dark"] body{
+  background:#000000!important;
+}
