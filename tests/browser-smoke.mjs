@@ -1156,6 +1156,22 @@ try {
     assert.equal(await page.locator(".legal-intro .lede").count(),1,"The introduction uses exactly one complete paragraph");
     assert.equal(await page.locator(".legal-intro .legal-note").count(),0,"The introduction has no detached note or artificial indentation");
     assert.equal(await page.locator(".legal-intro .legal-meta").count(),0,"Document revision details are included in the introductory paragraph");
+    const titleRhythm=await page.evaluate(()=>{
+      const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
+      const mainTitle=document.querySelector(".legal-intro h1").getBoundingClientRect();
+      const lede=document.querySelector(".legal-intro .lede").getBoundingClientRect();
+      const sections=[...document.querySelectorAll(".legal-content>section")];
+      return {
+        headerToTitle:mainTitle.top-masthead.bottom,
+        introToFirstChapter:sections[0].querySelector("h2").getBoundingClientRect().top-lede.bottom,
+        nextChapter:sections[1].querySelector("h2").getBoundingClientRect().top-sections[0].getBoundingClientRect().bottom,
+        titleBottomMargin:getComputedStyle(sections[0].querySelector("h2")).marginBottom
+      };
+    });
+    assert.ok(titleRhythm.headerToTitle<=32,"The main title sits close to the header");
+    assert.ok(titleRhythm.introToFirstChapter<=40,"The first chapter follows the introduction without a large blank gap");
+    assert.ok(titleRhythm.nextChapter<=32,"Later chapter titles keep a compact, consistent top gap");
+    assert.equal(titleRhythm.titleBottomMargin,"15px","The space beneath chapter titles remains unchanged");
 
     const noteLayout=await page.locator(".legal-note").evaluateAll(nodes=>nodes.map(node=>{
       const rect=node.getBoundingClientRect(),parent=node.parentElement.getBoundingClientRect(),style=getComputedStyle(node);
@@ -1228,6 +1244,21 @@ try {
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
     assert.equal(await page.locator("footer a[href='"+crossDocumentLink+"']").count(),1,"The other legal document remains available in the footer");
     await page.setViewportSize({width:390,height:780});
+    await page.waitForFunction(() => document.body.dataset.legalExtensions === "");
+    const mobileTitleRhythm=await page.evaluate(()=>{
+      const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
+      const mainTitle=document.querySelector(".legal-intro h1").getBoundingClientRect();
+      const lede=document.querySelector(".legal-intro .lede").getBoundingClientRect();
+      const sections=[...document.querySelectorAll(".legal-content>section")];
+      return {
+        headerToTitle:mainTitle.top-masthead.bottom,
+        introToFirstChapter:sections[0].querySelector("h2").getBoundingClientRect().top-lede.bottom,
+        nextChapter:sections[1].querySelector("h2").getBoundingClientRect().top-sections[0].getBoundingClientRect().bottom
+      };
+    });
+    assert.ok(mobileTitleRhythm.headerToTitle<=22,"The mobile main title sits just below the masthead");
+    assert.ok(mobileTitleRhythm.introToFirstChapter<=34,"The mobile first chapter has no oversized intro gap");
+    assert.ok(mobileTitleRhythm.nextChapter<=24,"Mobile chapter titles keep compact spacing");
     const mobileCallouts=await page.locator(".legal-note").evaluateAll(nodes=>nodes.map(node=>({width:node.getBoundingClientRect().width,parentWidth:node.parentElement.getBoundingClientRect().width})));
     for(const note of mobileCallouts)assert.ok(note.width/note.parentWidth>=.9,"Mobile callouts expand to a readable full-width layout");
 
