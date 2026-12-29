@@ -1088,6 +1088,7 @@ try {
     await invalidGuest.locator('input[name="termsAccepted"]').check();
     await invalidGuest.locator('input[name="privacyAccepted"]').check();
     await invalidGuest.locator('#guest-form button[type="submit"]').click();
+    await invalidGuest.waitForFunction(()=>/invalid or no longer available/i.test(document.querySelector("[data-message]")?.textContent||""));
     assert.equal(new URL(invalidGuest.url()).pathname,"/register/","An invalid invitation cannot complete guest registration");
     assert.equal(await invalidGuest.locator("#guest-form").count(),1);
     assert.equal(invalidGuest.invitationRegistrationCalls.length,1,"The backend performs the authoritative validation before creating any guest account");
