@@ -87,7 +87,7 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
 
   assert.match(css, /font-family:Georgia/);
   assert.match(css, /@media\(max-width:700px\)/);
-  assert.match(css, /legal-document\{width:calc\(100% - 36px\);padding:18px 0 64px/);
+  assert.match(css, /legal-document\{width:calc\(100% - 36px\);padding:18px 0 28px/);
   assert.match(css, /legal-intro\{padding-bottom:18px/);
   assert.match(css, /legal-content>section\{padding-top:10px/);
   assert.match(css, /legal-content>section\+section\{margin-top:10px/);
