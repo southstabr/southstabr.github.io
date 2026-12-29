@@ -178,9 +178,9 @@ html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot 
 .home-page .site-header,.legal-page .navigation,.access-page .access-header,.workspace-page .header-account{display:flex;align-items:center;gap:clamp(10px,1.8vw,22px)}
 .legal-page .navigation{flex-wrap:wrap}
 :root[data-theme="dark"] body,:root[data-theme="dark"] .home-page .site-header,:root[data-theme="dark"] .legal-page .sitebar,:root[data-theme="dark"] .access-page .access-header,:root[data-theme="dark"] .workspace-page .dashboard-header{background:var(--ss-canvas);color:var(--ss-ink)}
-:root[data-theme="dark"] .home-page .site-header{background:rgba(17,22,19,.94)}
-:root[data-theme="dark"] .legal-page .sitebar{background:rgba(17,22,19,.96)}
-:root[data-theme="dark"] .legal-page .notice{background:#25332a;color:#d5e0d7}
+:root[data-theme="dark"] .home-page .site-header{background:rgba(0,0,0,.96)}
+:root[data-theme="dark"] .legal-page .sitebar{background:rgba(0,0,0,.96)}
+:root[data-theme="dark"] .legal-page .notice{background:#101010;color:#d0d0d0;border-left-color:#aeb6c0}
 :root[data-theme="dark"] .legal-page .notice strong{color:#f0f4ef}
 :root[data-theme="dark"] .access-page input,:root[data-theme="dark"] .access-page select,:root[data-theme="dark"] .access-page textarea{border-color:var(--ss-line);background:#202923;color:var(--ss-ink)}
 :root[data-theme="dark"] .home-page .account-button,:root[data-theme="dark"] .home-page .button-light,:root[data-theme="dark"] .access-page .submit-button{background:var(--ss-ink);color:var(--ss-canvas);border-color:var(--ss-ink)}
@@ -222,10 +222,10 @@ html[data-device-class="handheld"] .access-page .register-panel .plan-card-foot 
 :root[data-theme="dark"] .access-page .stage-copy h2 span {
   color: #aebbb1;
 }
-:root[data-theme="dark"] .legal-page .notice { background: #202d25; }
+:root[data-theme="dark"] .legal-page .notice { background:#101010;border-left-color:#aeb6c0; }
 :root[data-theme="dark"] .legal-page .contents,
 :root[data-theme="dark"] .legal-page .meta,
-:root[data-theme="dark"] .legal-page section { border-color: rgba(224,236,226,.22); }
+:root[data-theme="dark"] .legal-page section { border-color: rgba(255,255,255,.16); }
 :root[data-theme="dark"] .access-page .terms-consent a { color: #edf2ed; }
 @media(max-width:700px){
   .legal-page .sitebar,.access-page .access-header { justify-content:space-between; }
