@@ -940,7 +940,7 @@ try {
       await page.evaluate(async()=>{
         const target=document.querySelector("footer a.footer-link")||document.querySelector("footer")||document.body;
         const bounds=target.getBoundingClientRect();
-        const x=Math.round(bounds.left+bounds.width/2), startY=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2)), distance=220, steps=52;
+        const x=Math.round(bounds.left+bounds.width/2), startY=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2)), distance=220, steps=45;
         const makeTouch=clientY=>new Touch({identifier:52,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
         const send=(type,clientY)=>{
           const touch=makeTouch(clientY);
@@ -949,7 +949,7 @@ try {
         send("touchstart",startY);
         for(let step=1;step<=steps;step++){
           send("touchmove",startY-distance*step/steps);
-          await new Promise(resolve=>setTimeout(resolve,50));
+          await new Promise(resolve=>setTimeout(resolve,40));
         }
         send("touchend",startY-distance);
       });
@@ -961,7 +961,8 @@ try {
       const started=Date.now();
       await swipeUpToNextPage();
       await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
-      assert.ok(Date.now()-started>=2400,"A deliberate upward gesture takes about two and a half seconds");
+      assert.ok(Date.now()-started>=1700,"A deliberate upward gesture completes after approximately 1.8 seconds");
+      assert.ok(Date.now()-started<5000,"A completed gesture does not wait for an additional pull");
       await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true");
       await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="page-journey-enter");
     }
@@ -1016,9 +1017,9 @@ try {
         target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[item],changedTouches:[item],bubbles:true,cancelable:true}));
       };
       send("touchstart",y);
-      for(let step=1;step<=52;step++){
-        send("touchmove",y-220*step/52);
-        await new Promise(resolve=>setTimeout(resolve,50));
+      for(let step=1;step<=45;step++){
+        send("touchmove",y-220*step/45);
+        await new Promise(resolve=>setTimeout(resolve,40));
       }
       send("touchend",y-220);
     });

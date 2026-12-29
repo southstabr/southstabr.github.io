@@ -5,10 +5,9 @@ const PAGE_SEQUENCE = new Map([
 ]);
 
 const STORAGE_KEY = "southstabr.public-page-journey.v2";
-const UPWARD_GESTURE_DURATION_MS = 2500;
-const MIN_UPWARD_DISTANCE_PX = 185;
+const UPWARD_GESTURE_DURATION_MS = 1800;
 const MAX_MOVEMENT_GAP_MS = 150;
-const MAX_COUNTED_INTERVAL_MS = 100;
+const MAX_COUNTED_INTERVAL_MS = MAX_MOVEMENT_GAP_MS;
 const EXIT_DURATION_MS = 480;
 const NAVIGATION_WATCHDOG_MS = 6500;
 const PREFLIGHT_TIMEOUT_MS = 6500;
@@ -281,13 +280,16 @@ if (nextPath) {
 
     if (event.cancelable) event.preventDefault();
 
+    // Continuous upward movement alone drives the completion clock.
+    // Do not gate 100% behind a second distance threshold: that made users
+    // perform an extra tug after the ring appeared full.
     const timeProgress = gesture.activeMovementMs / UPWARD_GESTURE_DURATION_MS;
-    const distanceProgress = gesture.upwardDistance / MIN_UPWARD_DISTANCE_PX;
     const progress = gesture.upwardDistance > 0
-      ? Math.max(0.008, Math.min(1, timeProgress, distanceProgress))
+      ? Math.max(0.008, Math.min(1, timeProgress))
       : 0;
     renderProgress(progress);
 
+    // Start navigation on the very same touchmove that fills the ring.
     if (progress >= 1) navigateForward();
   }, { capture: true, passive: false });
 
