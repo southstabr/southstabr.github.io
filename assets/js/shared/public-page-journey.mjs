@@ -287,10 +287,11 @@ if (nextPath) {
     // Keep a short velocity history even before the document boundary. This
     // lets a fast, full-page scroll influence the gesture as soon as the
     // finger continues upward at the bottom, rather than starting "blind".
+    let acceleration = 0;
     if (meaningfulUpwardMove && validInterval) {
       const instantaneousVelocity = (-deltaY / interval) * 1000 / viewportHeight;
       const previousVelocity = gesture.smoothedVelocity;
-      const acceleration = instantaneousVelocity - previousVelocity;
+      acceleration = instantaneousVelocity - previousVelocity;
       const blend = previousVelocity === 0 ? 1 : acceleration > 0 ? 0.78 : 0.24;
       gesture.smoothedVelocity += (instantaneousVelocity - previousVelocity) * blend;
       gesture.peakVelocity = Math.max(gesture.peakVelocity, instantaneousVelocity);
@@ -300,6 +301,10 @@ if (nextPath) {
 
     gesture.recentSamples = gesture.recentSamples.filter(sample => now - sample.at <= INTENT_SAMPLE_WINDOW_MS);
     gesture.recentDistance = gesture.recentSamples.reduce((sum, sample) => sum + sample.distance, 0);
+    gesture.peakVelocity = gesture.recentSamples.reduce(
+      (peak, sample) => Math.max(peak, sample.velocity),
+      0
+    );
 
     // The gesture only activates when upward movement continues at the
     // document boundary. Earlier scrolling is intent evidence, not progress.

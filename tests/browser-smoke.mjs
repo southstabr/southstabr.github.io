@@ -940,7 +940,7 @@ try {
       await page.evaluate(async()=>{
         const target=document.querySelector("footer a.footer-link")||document.querySelector("footer")||document.body;
         const bounds=target.getBoundingClientRect();
-        const x=Math.round(bounds.left+bounds.width/2), startY=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2)), distance=220, steps=45;
+        const x=Math.round(bounds.left+bounds.width/2), startY=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2)), distance=220, steps=50;
         const makeTouch=clientY=>new Touch({identifier:52,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
         const send=(type,clientY)=>{
           const touch=makeTouch(clientY);
