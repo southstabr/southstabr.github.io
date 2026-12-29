@@ -54,7 +54,7 @@ test("the language switcher is restricted to the intended Southstabr pages", () 
 
 test("the preference runtime has no account database or localStorage persistence path",async()=>{
   const runtime=await readFile(new URL("../../../assets/js/shared/language-runtime.js",import.meta.url),"utf8");
-  assert.doesNotMatch(runtime,/coreRequest|localStorage|preferredLanguage|preferredTheme|\\/preferences\\/(?:language|theme)/);
+  for (const forbidden of ["coreRequest","localStorage","preferredLanguage","preferredTheme","/preferences/language","/preferences/theme"]) assert.equal(runtime.includes(forbidden),false,forbidden);
   assert.match(runtime,/writeSharedPreferences/);
   assert.match(runtime,/subscribeSharedPreferenceChanges/);
 });
