@@ -246,6 +246,19 @@ if (nextPath) {
   }
   createArrow();
 
+  // The head bootstrap may have captured a fast first-load flick before this
+  // module was downloaded and executed. Consume that intent once the journey
+  // handlers and destination preflight are ready.
+  function consumeEarlyJourneyIntent() {
+    if (!window.__southstabrEarlyJourneyReady || navigating || !isAtDocumentEnd()) return;
+    window.__southstabrEarlyJourneyReady = false;
+    inertiaCandidate = null;
+    renderProgress(1);
+    navigateForward();
+  }
+  window.addEventListener("southstabr:early-journey-ready", consumeEarlyJourneyIntent);
+  consumeEarlyJourneyIntent();
+
   // Footer links are valid gesture surfaces. A vertical drag cancels their click
   // naturally through preventDefault(), while a tap with no drag remains a link.
   document.addEventListener("touchstart", event => {

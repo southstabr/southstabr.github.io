@@ -325,6 +325,7 @@ test("the public page journey is a silent upward gesture ending at registration"
   assert.ok(journey.includes("if (!movedDownward || !isAtDocumentEnd()) return;"), "Native inertial scrolling triggers the next page as it reaches the bottom");
   assert.ok(journey.includes("RAPID_ATTEMPT_THRESHOLD = 3"), "Three consecutive fast upward attempts are recognised as deliberate navigation");
   assert.ok(journey.includes("window.setTimeout(() => navigateForward(), 50)"), "The third rapid attempt completes the ring in approximately 50 milliseconds");
+  assert.ok(journey.includes("consumeEarlyJourneyIntent"), "A fast first-load scroll captured before module startup is consumed when the journey becomes ready");
   assert.ok(journey.includes("journey-indicator__ring"), "The gesture uses the original circular progress ring");
   assert.ok(journey.includes("Pull up to continue"), "The indicator includes concise adjacent guidance");
   assert.ok(styles.includes("conic-gradient"), "The ring fills smoothly as the gesture progresses");
