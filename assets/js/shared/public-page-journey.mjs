@@ -5,7 +5,7 @@ const PAGE_SEQUENCE = new Map([
 ]);
 
 const STORAGE_KEY = "southstabr.public-page-journey.v2";
-const UPWARD_GESTURE_DURATION_MS = 1800;
+const UPWARD_GESTURE_DURATION_MS = 1300;
 const MAX_MOVEMENT_GAP_MS = 150;
 const MAX_COUNTED_INTERVAL_MS = MAX_MOVEMENT_GAP_MS;
 const EXIT_DURATION_MS = 480;
@@ -318,7 +318,24 @@ if (nextPath) {
     }
   }, { capture: true });
 
-  if (root.dataset.pageJourneyArrival === "true" || navigationType() === "back_forward") {
+  // A successful forward transition leaves a short-lived handoff record.
+  // The destination consumes it once and animates its entire interface upward
+  // from below with a simultaneous fade-in.
+  let arrivedFromJourney = false;
+  try {
+    const handoff = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
+    if (
+      handoff &&
+      normalisePath(handoff.to) === currentPath &&
+      PAGE_SEQUENCE.get(normalisePath(handoff.from)) === currentPath &&
+      Date.now() - Number(handoff.at) < 15000
+    ) {
+      sessionStorage.removeItem(STORAGE_KEY);
+      arrivedFromJourney = true;
+    }
+  } catch {}
+
+  if (arrivedFromJourney || root.dataset.pageJourneyArrival === "true" || navigationType() === "back_forward") {
     showArrivalAnimation();
   }
 }

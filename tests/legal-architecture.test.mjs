@@ -287,20 +287,22 @@ test("the public page journey is a silent upward gesture ending at registration"
   const styles = await read("assets/css/essential/public-page-journey.css");
 
   for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
-    assert.ok(html.includes("public-page-journey.css?v=southstabr-circular-journey-v4"), path + " loads the circular journey indicator and transition styles");
-    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-circular-journey-v4"), path + " loads the gesture module");
+    assert.ok(html.includes("public-page-journey.css?v=southstabr-circular-journey-v5"), path + " loads the circular journey indicator and transition styles");
+    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-circular-journey-v5"), path + " loads the gesture module");
     assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
     assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
 
-  assert.ok(register.includes("public-page-journey.css?v=southstabr-circular-journey-v4"), "Registration receives the incoming-page animation");
+  assert.ok(register.includes("public-page-journey.css?v=southstabr-circular-journey-v5"), "Registration receives the incoming-page animation");
   assert.equal(register.includes("public-page-journey.mjs"), false, "Registration does not load the gesture module");
 
   assert.ok(journey.includes('["/", "/privacy/"]'), "The homepage continues to Privacy first");
   assert.ok(journey.includes('["/privacy", "/terms/"]'), "Privacy continues to Terms");
   assert.ok(journey.includes('["/terms", "/register/"]'), "Terms continues to registration");
-  assert.ok(journey.includes("UPWARD_GESTURE_DURATION_MS = 1800"), "The circular progress completes after 1.8 seconds of continuous upward movement");
+  assert.ok(journey.includes("UPWARD_GESTURE_DURATION_MS = 1300"), "The circular progress completes after 1.3 seconds of continuous upward movement");
   assert.ok(journey.includes("if (progress >= 1) navigateForward();"), "Navigation starts on the same movement event that fills the ring, without another pull");
+  assert.ok(journey.includes("arrivedFromJourney"), "The destination consumes the forward-navigation handoff");
+  assert.ok(journey.includes("sessionStorage.removeItem(STORAGE_KEY)"), "The destination consumes the handoff only once");
   assert.ok(journey.includes("MAX_COUNTED_INTERVAL_MS = MAX_MOVEMENT_GAP_MS"), "The final active movement interval is fully counted");
   assert.ok(journey.includes("touchmove"), "Progress is driven by moving touch input");
   assert.ok(journey.includes("const progress = gesture.upwardDistance > 0"), "Only actual upward movement can advance the gesture");
@@ -308,6 +310,9 @@ test("the public page journey is a silent upward gesture ending at registration"
   assert.ok(journey.includes("journey-indicator__ring"), "The gesture uses the original circular progress ring");
   assert.ok(journey.includes("Pull up to continue"), "The indicator includes concise adjacent guidance");
   assert.ok(styles.includes("conic-gradient"), "The ring fills smoothly as the gesture progresses");
+  assert.ok(styles.includes('body > *:not(script):not(style)'), "Every direct page interface element, including the indicator, participates in the exit and entrance transition");
+  assert.ok(styles.includes("opacity: 0 !important"), "The outgoing interface fades out while moving upward");
+  assert.ok(styles.includes("opacity: 0;"), "The incoming interface fades in while moving upward");
   assert.ok(journey.includes("touchend"), "Releasing early cancels rather than completes the gesture");
   assert.equal(journey.includes('closest("a,button'), false, "A gesture may begin on a footer link rather than being rejected");
   assert.ok(journey.includes("NAVIGATION_WATCHDOG_MS = 6500"), "A blocked navigation restores the original page");

@@ -68,36 +68,18 @@
 .legal-page .journey-indicator { color: var(--legal-accent, #426451); }
 :root[data-theme="dark"] .journey-indicator { box-shadow: 0 12px 34px rgba(255,255,255,.09); }
 
-html[data-page-journey-ready="true"] body.home-page > .site-header,
-html[data-page-journey-ready="true"] body.home-page > main,
-html[data-page-journey-ready="true"] body.home-page > .site-footer,
-html[data-page-journey-ready="true"] body.legal-page > .sitebar,
-html[data-page-journey-ready="true"] body.legal-page > main,
-html[data-page-journey-ready="true"] body.legal-page > footer,
-html[data-page-journey-ready="true"] body.access-page > .access-shell {
+html[data-page-journey-ready="true"] body > *:not(script):not(style) {
   transition: transform 480ms cubic-bezier(.68,0,.32,1), opacity 460ms ease;
 }
 
-html[data-page-journey-leaving="true"] body.home-page > .site-header,
-html[data-page-journey-leaving="true"] body.home-page > main,
-html[data-page-journey-leaving="true"] body.home-page > .site-footer,
-html[data-page-journey-leaving="true"] body.legal-page > .sitebar,
-html[data-page-journey-leaving="true"] body.legal-page > main,
-html[data-page-journey-leaving="true"] body.legal-page > footer,
-html[data-page-journey-leaving="true"] body.access-page > .access-shell {
+html[data-page-journey-leaving="true"] body > *:not(script):not(style) {
   transform: translate3d(0,-105vh,0) !important;
   opacity: 0 !important;
   pointer-events: none !important;
   will-change: transform, opacity;
 }
 
-html[data-page-journey-arrival="true"] body.home-page > .site-header,
-html[data-page-journey-arrival="true"] body.home-page > main,
-html[data-page-journey-arrival="true"] body.home-page > .site-footer,
-html[data-page-journey-arrival="true"] body.legal-page > .sitebar,
-html[data-page-journey-arrival="true"] body.legal-page > main,
-html[data-page-journey-arrival="true"] body.legal-page > footer,
-html[data-page-journey-arrival="true"] body.access-page > .access-shell {
+html[data-page-journey-arrival="true"] body > *:not(script):not(style) {
   animation: page-journey-enter 560ms cubic-bezier(.18,.72,.2,1) both;
 }
 
@@ -107,8 +89,7 @@ html[data-page-journey-arrival="true"] body.access-page > .access-shell {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .public-journey-arrow,
-  .public-journey-arrow path { transition: none !important; }
+  .journey-indicator { transition: none !important; }
   html[data-page-journey-ready="true"] body.home-page > .site-header,
   html[data-page-journey-ready="true"] body.home-page > main,
   html[data-page-journey-ready="true"] body.home-page > .site-footer,
