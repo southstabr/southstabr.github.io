@@ -28,9 +28,9 @@ const secureLocation = {hostname:"southstabr.github.io",protocol:"https:"};
 
 test("display preferences use one host-only, versioned, secure cookie",()=>{
   const document = mockDocument();
-  assert.equal(writeSharedPreferences({language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"},document,secureLocation),true);
+  assert.equal(writeSharedPreferences({language:"en-CA",theme:"dark"},document,secureLocation),true);
   assert.deepEqual(readSharedPreferences(document,secureLocation),{
-    language:"en-CA",theme:"dark",languageSource:"manual",themeSource:"manual"
+    language:"en-CA",theme:"dark"
   });
   const written = document.setCookies.find(value => value.startsWith("__Host-southstar.preferences.v2="));
   assert.ok(written,"The new preference cookie must be written");
@@ -46,7 +46,7 @@ test("changing one preference preserves the other and rejects unsupported values
   writeSharedPreferences({language:"pt-BR",theme:"dark"},document,secureLocation);
   writeSharedPreferences({language:"es-AR"},document,secureLocation);
   assert.deepEqual(readSharedPreferences(document,secureLocation),{
-    language:"es-AR",theme:"dark",languageSource:"detected",themeSource:"default"
+    language:"es-AR",theme:"dark"
   });
   assert.equal(writeSharedPreferences({language:"fr-FR",theme:"system"},document,secureLocation),true);
   assert.equal(readSharedPreferences(document,secureLocation).language,"es-AR");
@@ -57,7 +57,7 @@ test("legacy preference cookies migrate to the new host-only cookie",()=>{
   const legacy = encodeURIComponent(JSON.stringify({v:1,language:"pt-BR",theme:"dark",languageSource:"account-mirror",themeSource:"account"}));
   const document = mockDocument([["southstar.preferences.v1",legacy]]);
   const saved = readSharedPreferences(document,secureLocation);
-  assert.deepEqual(saved,{language:"pt-BR",theme:"dark",languageSource:"manual",themeSource:"manual"});
+  assert.deepEqual(saved,{language:"pt-BR",theme:"dark"});
   assert.ok(document.jar.has("__Host-southstar.preferences.v2"));
   assert.equal(document.jar.has("southstar.preferences.v1"),false);
 });
@@ -90,7 +90,7 @@ test("clearing the theme override preserves the language preference",()=>{
   writeSharedPreferences({language:"pt-BR",theme:"dark"},document,secureLocation);
   assert.equal(writeSharedPreferences({clearTheme:true},document,secureLocation),true);
   assert.deepEqual(readSharedPreferences(document,secureLocation),{
-    language:"pt-BR",theme:null,languageSource:"detected",themeSource:"default"
+    language:"pt-BR",theme:null
   });
 });
 
