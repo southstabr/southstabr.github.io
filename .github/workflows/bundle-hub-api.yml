@@ -145,7 +145,16 @@ jobs:
               db.accountsB?.state !== "connected" ||
               db.directory?.state !== "connected" ||
               activeShards!==3 ||
-              db.accountsC?.state!=="connected") {
+              db.accountsC?.state!=="connected" ||
+              db.accountsA?.accountIntegrityMigration!==true ||
+              db.accountsB?.accountIntegrityMigration!==true ||
+              db.accountsC?.accountIntegrityMigration!==true ||
+              db.accountsA?.familyMembershipRequired!==true ||
+              db.accountsB?.familyMembershipRequired!==true ||
+              db.accountsC?.familyMembershipRequired!==true ||
+              db.accountsA?.guestPermissionsConstrained!==true ||
+              db.accountsB?.guestPermissionsConstrained!==true ||
+              db.accountsC?.guestPermissionsConstrained!==true) {
             throw new Error("Core account shards or central directory are not ready: " + JSON.stringify({
               accountsA:db.accountsA?.state,
               accountsB:db.accountsB?.state,
@@ -506,6 +515,15 @@ jobs:
             entitlementFunctionB: db.accountsB?.entitlementFunctionExists,
             accountsC: db.accountsC?.state,
             entitlementFunctionC: db.accountsC?.entitlementFunctionExists,
+            accountIntegrityA: db.accountsA?.accountIntegrityMigration,
+            accountIntegrityB: db.accountsB?.accountIntegrityMigration,
+            accountIntegrityC: db.accountsC?.accountIntegrityMigration,
+            familyMembershipA: db.accountsA?.familyMembershipRequired,
+            familyMembershipB: db.accountsB?.familyMembershipRequired,
+            familyMembershipC: db.accountsC?.familyMembershipRequired,
+            guestPermissionsA: db.accountsA?.guestPermissionsConstrained,
+            guestPermissionsB: db.accountsB?.guestPermissionsConstrained,
+            guestPermissionsC: db.accountsC?.guestPermissionsConstrained,
             directory: db.directory?.state,
             activeShards: health.routing?.activeShards
           };
@@ -517,6 +535,9 @@ jobs:
               result.entitlementFunctionB !== true ||
               result.accountsC !== "connected" ||
               result.entitlementFunctionC !== true ||
+              result.accountIntegrityA !== true || result.accountIntegrityB !== true || result.accountIntegrityC !== true ||
+              result.familyMembershipA !== true || result.familyMembershipB !== true || result.familyMembershipC !== true ||
+              result.guestPermissionsA !== true || result.guestPermissionsB !== true || result.guestPermissionsC !== true ||
               result.directory !== "connected" ||
               result.activeShards !== 3) {
             throw new Error("Neon account routing is not healthy: " + JSON.stringify(result));
