@@ -241,7 +241,7 @@ test("every TV copy key has a translation in Portuguese, Spanish and Canadian En
   const script = await read("assets/js/shared/tv-experience.js");
   const keys = [...html.matchAll(/data-tv-copy="([^"]+)"/g)].map(match => match[1]);
   const localeStart = script.indexOf("var copy = {");
-  const namesStart = script.indexOf("\\n  var names =", localeStart);
+  const namesStart = script.indexOf("var names =", localeStart);
   assert.ok(localeStart >= 0 && namesStart > localeStart, "The dedicated TV locale map exists");
   const localeMap = script.slice(localeStart, namesStart);
   for (const locale of ["pt-BR", "es-AR", "en-CA"]) {
