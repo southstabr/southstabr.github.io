@@ -167,9 +167,9 @@ jobs:
           const expected = new Map([
             ["essential-monthly", { price: 1500, total: 4, individual: 4, exclusive: 0, guests: 0, purchasable: true }],
             ["plus-monthly", { price: 2500, total: 10, individual: 10, exclusive: 0, guests: 0, purchasable: false }],
-            ["premium-monthly", { price: 4000, total: 30, individual: 30, exclusive: 0, guests: 0, purchasable: false }],
-            ["family-premium-monthly", { price: 5500, total: 35, individual: 30, exclusive: 5, guests: 2, purchasable: false }],
-            ["family-advanced-monthly", { price: 7000, total: 35, individual: 30, exclusive: 5, guests: 4, purchasable: false }]
+            ["premium-monthly", { price: 4000, total: 20, individual: 20, exclusive: 0, guests: 0, purchasable: false }],
+            ["family-premium-monthly", { price: 5500, total: 25, individual: 20, exclusive: 5, guests: 2, purchasable: false }],
+            ["family-advanced-monthly", { price: 7000, total: 25, individual: 20, exclusive: 5, guests: 4, purchasable: false }]
           ]);
           if (!Array.isArray(catalogue.plans) || catalogue.plans.length !== expected.size) throw new Error("The live API did not return exactly five plans.");
           for (const plan of catalogue.plans) {
@@ -187,7 +187,7 @@ jobs:
               throw new Error("Live Family guest entitlement mismatch: " + plan.code);
             }
           }
-          console.log("Live Core API verified: five plans, only Essential purchasable, current prices, 4/10/30 individual area limits, 30+5 Family areas, and 2/4 additional guests.");
+          console.log("Live Core API verified: five plans, only Essential purchasable, current prices, 4/10/20 individual area limits, 20+5 Family areas, and 2/4 additional guests.");
           NODE
       - name: Smoke-test authenticated membership boundaries
         env:
