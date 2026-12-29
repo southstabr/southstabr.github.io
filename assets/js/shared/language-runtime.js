@@ -11,6 +11,7 @@ const ACCOUNT_OWNER_KEY = "southstar.account.preference-owner.v1";
 const catalogs = Object.create(null);
 const textSources = new WeakMap();
 const attributeSources = new WeakMap();
+const legalBootstrapSources = globalThis.window?.__SOUTHSTABR_LEGAL_BOOTSTRAP_SOURCES__ || null;
 let locale = "pt-BR", product = "hub", signedIn = null, signedInUserId = null, syncPending = false;
 let theme = "light", themeSyncPending = false, themeVersion = 0;
 let manualVersion = 0, observer = null, switcher = null, ready = null;
@@ -470,7 +471,11 @@ function translateText(node) {
   if (!node || excluded(node)) return;
   const current = node.nodeValue || "";
   let record = textSources.get(node);
-  if (!record) { record = {source:current,last:current}; textSources.set(node,record); }
+  if (!record) {
+    const bootstrapSource = legalBootstrapSources?.text?.get(node);
+    record = {source:typeof bootstrapSource === "string" ? bootstrapSource : current,last:current};
+    textSources.set(node,record);
+  }
   else if (current !== record.last && current !== record.source) record.source = current;
   const next = translate(record.source);
   if (next !== current) node.nodeValue = next;
@@ -484,7 +489,11 @@ function translateAttrs(element) {
     if (!element.hasAttribute?.(name)) continue;
     const current = element.getAttribute(name) || "";
     let record = records.get(name);
-    if (!record) { record = {source:current,last:current}; records.set(name,record); }
+    if (!record) {
+      const bootstrapSource = legalBootstrapSources?.attributes?.get(element)?.get(name);
+      record = {source:typeof bootstrapSource === "string" ? bootstrapSource : current,last:current};
+      records.set(name,record);
+    }
     else if (current !== record.last && current !== record.source) record.source = current;
     const next = translate(record.source);
     if (next !== current) element.setAttribute(name,next);
