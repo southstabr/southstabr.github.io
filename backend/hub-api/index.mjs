@@ -12,6 +12,7 @@ import { createPaymentStatusHandler } from "./modules/payment-status.mjs";
 import { createRenewalHandler } from "./modules/renewal-flow.mjs";
 import { createCommercialHandlers } from "./modules/commercial-operations.mjs";
 import { createFamilyManagementHandlers } from "./modules/family-management.mjs";
+import { createFriendManagementHandlers } from "./modules/friend-management.mjs";
 
 const scrypt = promisify(scryptCallback);
 const accountContext = new AsyncLocalStorage();
@@ -669,6 +670,7 @@ async function activeFamilyPlan(db, ownerUserId) {
 }
 
 const familyManagement=createFamilyManagementHandlers({pool,directoryPool,identity,refreshUserSession,bodyOf,json});
+const friendManagement=createFriendManagementHandlers({directoryPool,accountPools,identity,refreshUserSession,bodyOf,json});
 
 async function getFamilyOverview(req,origin) {
   const user=await identity(req);
@@ -1002,7 +1004,7 @@ async function plans(origin) {
   }
   if(!publicPlansPromise){
     publicPlansPromise=pool.query(
-      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE ORDER BY p.sort_order,p.billing_interval"
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,ARRAY(SELECT s.code FROM public.plan_system_access psa JOIN public.systems s ON s.id=psa.system_id WHERE psa.plan_id=p.id AND s.is_active=TRUE ORDER BY s.code) AS system_codes,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE ORDER BY p.sort_order,p.billing_interval"
     ).then(result=>result.rows);
   }
   try{
@@ -1358,7 +1360,9 @@ export default {
         const accountsC=await accountPools.C.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready")
             .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists,plansTableExists:result.rows[0].plans_table_exists,entitlementFunctionExists:result.rows[0].entitlement_function_exists,accountIntegrityMigration:result.rows[0].account_integrity_migration,familyMembershipRequired:result.rows[0].family_membership_required,guestPermissionsConstrained:result.rows[0].guest_permissions_constrained,profileIdentityReady:result.rows[0].profile_identity_ready}))
             .catch(()=>({state:"unavailable"}));
-        const stripeCheckoutConfigured=typeof STRIPE_PAYMENT_LINK==="string"&&/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK)&&/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID||"");
+        const legacyStripeCheckoutConfigured=typeof STRIPE_PAYMENT_LINK==="string"&&/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK)&&/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID||"");
+        const stripeApiConfigured=/^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
+        const stripeCheckoutConfigured=stripeApiConfigured||legacyStripeCheckoutConfigured;
         const stripeWebhookConfigured=typeof STRIPE_WEBHOOK_SECRET==="string"&&STRIPE_WEBHOOK_SECRET.startsWith("whsec_");
         const ok=stripeCheckoutConfigured&&stripeWebhookConfigured&&accountsA.state==="connected"&&accountsA.accountTableExists===true&&accountsA.plansTableExists===true&&accountsA.entitlementFunctionExists===true&&accountsA.accountIntegrityMigration===true&&accountsA.familyMembershipRequired===true&&accountsA.guestPermissionsConstrained===true&&accountsA.profileIdentityReady===true&&
           accountsB.state==="connected"&&accountsB.accountTableExists===true&&accountsB.plansTableExists===true&&accountsB.entitlementFunctionExists===true&&accountsB.accountIntegrityMigration===true&&accountsB.familyMembershipRequired===true&&accountsB.guestPermissionsConstrained===true&&accountsB.profileIdentityReady===true&&
@@ -1372,13 +1376,21 @@ export default {
           payments:"stripe",
           stripeCheckoutConfigured,
           stripeWebhookConfigured,
-          stripeApiConfigured: /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)
+          stripeApiConfigured
         },ok?200:503,origin);
       }
       if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
       if (req.method==="POST" && path==="/finance/token/verify") return await verifyFinanceToken(req,origin);
       if (req.method==="POST" && path==="/commercial/write-conflict") return await recordFinanceWriteConflict(req,origin);
       if (req.method==="GET" && path==="/account/family") return await getFamilyOverview(req,origin);
+      if (req.method==="GET" && path==="/account/friends") return await friendManagement.overview(req,origin);
+      if (req.method==="POST" && path==="/account/friends/requests") return await friendManagement.sendRequest(req,origin);
+      if (req.method==="POST" && path==="/account/friends/requests/accept") return await friendManagement.acceptRequest(req,origin);
+      if (req.method==="POST" && path==="/account/friends/requests/decline") return await friendManagement.declineRequest(req,origin);
+      if (req.method==="POST" && path==="/account/friends/requests/cancel") return await friendManagement.cancelRequest(req,origin);
+      if (req.method==="POST" && path==="/account/friends/favourites") return await friendManagement.setFavourite(req,origin);
+      if (req.method==="POST" && path==="/account/friends/remove") return await friendManagement.removeFriend(req,origin);
+      if (req.method==="POST" && path==="/account/profile/display-name") return await friendManagement.updateDisplayName(req,origin);
       if (req.method==="POST" && path==="/account/family/invitations") return await createFamilyInvitation(req,origin);
       if (req.method==="POST" && path==="/account/family/remove") return await revokeFamilyGuest(req,origin);
       if (req.method==="POST" && path==="/account/family/members/permissions") return await familyManagement.setGuestPermissions(req,origin);
