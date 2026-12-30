@@ -9,7 +9,7 @@ test("recurring subscription activation is restricted to the configured live Pay
   assert.match(source, /payment\.billing_mode === "stripe_subscription"/);
   assert.match(source, /payment\.stripe_recurring_price_id/);
   assert.match(source, /session\.mode === "subscription"/);
-  assert.match(source, /session\.subscription\.startsWith\("sub_\")/);
+  assert.ok(source.includes('session.subscription.startsWith("sub_")'));
   assert.match(source, /session\.client_reference_id === orderReference/);
   assert.match(source, /Number\(session\.amount_total\) === Number\(payment\.amount_cents\)/);
   assert.match(source, /provider_subscription_id=\$3/);
