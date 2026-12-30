@@ -349,7 +349,7 @@ function commercialRecord(title,detail,extra=""){
  return `<article class="account-row"><span><b>${escapeHTML(title)}</b><small>${escapeHTML(detail)}</small>${extra}</span></article>`;
 }
 async function loadCommercial(){
- const ids=["commercial-metrics","commercial-signals","commercial-occurrences","commercial-subscriptions","commercial-plan-changes","commercial-charges","commercial-policies","commercial-enforcement"];
+ const ids=["commercial-metrics","commercial-signals","commercial-sessions","commercial-occurrences","commercial-subscriptions","commercial-plan-changes","commercial-charges","commercial-policies","commercial-enforcement"];
  for(const id of ids)$("#"+id).innerHTML=`<div class="empty-loading">Loading live commercial records…</div>`;
  try{
   const data=await request("/admin/commercial");
@@ -359,7 +359,7 @@ async function loadCommercial(){
   $("#commercial-metrics").innerHTML=[
    ["SUBSCRIPTIONS",data.subscriptions.length,"Across ACCOUNTS A, B and C"],
    ["PLAN CHANGES",data.planChanges.length,"Requested and completed history"],
-   ["PENDING SIGNALS",pending.length,"Require owner evidence review"],
+   ["ACTIVE SESSIONS",data.sessions.length,"Authenticated sessions across all account shards"],
    ["OPEN CHARGES",openCharges.length,"Including unpaid penalties"]
   ].map(([label,value,sub])=>`<article class="metric-card"><span class="metric-label">${label}</span><strong class="metric-value">${number(value)}</strong><small class="metric-sub">${sub}</small></article>`).join("");
   $("#commercial-signals").innerHTML=data.signals.length?data.signals.map(item=>`<article class="contest-card"><div class="contest-top"><b>${escapeHTML(item.username||"Account")} · SHARD ${escapeHTML(item.shardId)}</b><span class="subtle-tag">${escapeHTML(item.review_status||"UNREVIEWED")}</span></div><div class="contest-meta">${escapeHTML(item.context?.operationType||"Database write")} · ${number(item.signal_count)} related attempts · ${escapeHTML(dateTime(item.last_seen_at))}</div><details class="contest-details"><summary>Protected evidence context</summary><pre>${escapeHTML(JSON.stringify(item.context||{},null,2))}</pre></details>${item.review_status==="pending"?`<label>Review note<input class="commercial-review-note" maxlength="1000" placeholder="At least 8 characters"></label><div class="contest-actions"><button class="decision-button reject" data-commercial-review="dismissed" data-event="${escapeHTML(item.id)}" data-shard="${escapeHTML(item.shardId)}">Dismiss signal</button><button class="decision-button accept" data-commercial-review="confirmed" data-event="${escapeHTML(item.id)}" data-shard="${escapeHTML(item.shardId)}">Confirm occurrence</button></div>`:""}</article>`).join(""):`<div class="empty-state">No cross-session write signals have been recorded.</div>`;
@@ -370,6 +370,12 @@ async function loadCommercial(){
    try{await post("/commercial/occurrences/review",{eventId:button.dataset.event,shardId:button.dataset.shard,decision:button.dataset.commercialReview,reason:note});showNotice("Session-conflict review recorded and audited.");await loadCommercial();}
    catch(error){showNotice(error.message||"The signal could not be reviewed.","error");button.disabled=false;}
   }));
+  const sessions=data.sessions||[];
+  $("#commercial-sessions").innerHTML=sessions.length?sessions.map(item=>{
+   const familyGuest=Boolean(item.family_owner_user_id);
+   const lastSeen=item.last_seen_at?dateTime(item.last_seen_at):"No recent activity";
+   return `<article class="account-row"><span><b>${escapeHTML(item.username||"Account")} · ${escapeHTML(item.account_type||"account")}</b><small>SHARD ${escapeHTML(item.shardId)} · SESSION ${escapeHTML(String(item.session_id).slice(0,8))} · ${familyGuest?"FAMILY GUEST / INDEPENDENT IDENTITY":"ACCOUNT OWNER"}</small><small>Started ${escapeHTML(dateTime(item.created_at))} · Last activity ${escapeHTML(lastSeen)} · Expires ${escapeHTML(dateTime(item.expires_at))}</small></span><span class="row-side">AUTHENTICATED</span></article>`;
+  }).join(""):`<div class="empty-state">No authenticated sessions are currently active.</div>`;
   const occurrences=data.occurrences||[];
   $("#commercial-occurrences").innerHTML=occurrences.length?occurrences.map(item=>{
    const restriction=data.restrictions.find(row=>row.source_occurrence_id===item.id&&row.state==="active");
