@@ -1391,6 +1391,7 @@ export default {
       if (req.method==="POST" && path==="/checkout/create") return await createCheckout(req,origin);
       if (req.method==="POST" && path==="/subscriptions/renew") return await createRenewalCheckout(req,origin);
       if (req.method==="POST" && path==="/subscriptions/checkout") return await commercialHandlers.createPlanCheckout(req,origin);
+      if (req.method==="POST" && path==="/subscriptions/change/preview") return await commercialHandlers.previewPlanChange(req,origin);
       if (req.method==="POST" && path==="/subscriptions/change") return await commercialHandlers.changePlan(req,origin);
       if (req.method==="POST" && path==="/commercial/occurrences/review") return await commercialHandlers.reviewOccurrence(req,origin);
       if (req.method==="POST" && path==="/commercial/occurrences/contest") return await commercialHandlers.submitOccurrenceContest(req,origin);
