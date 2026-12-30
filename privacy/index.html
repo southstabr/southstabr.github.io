@@ -23,24 +23,21 @@
 </script>
 <script>
 (() => {
-  // Capture a gesture that began before the journey module finished loading.
   const state = { ready: false, expiresAt: 0, fired: false };
   let touch = null;
-
+  const viewportHeight = () => Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
+  const pullThreshold = () => Math.max(42, Math.min(76, viewportHeight() * 0.085));
   const atBottom = () => {
     const scroller = document.scrollingElement || document.documentElement;
-    const viewportHeight = Math.max(1, window.innerHeight || scroller.clientHeight || 1);
-    const footer = typeof document.querySelector === "function" ? document.querySelector("footer, .site-footer") : null;
+    const height = viewportHeight();
+    const footer = document.querySelector("footer, .site-footer");
     if (footer) {
       const bounds = footer.getBoundingClientRect();
-      if (bounds.height > 0) return bounds.bottom <= viewportHeight + Math.max(24, viewportHeight * 0.035);
+      if (bounds.height > 0 && bounds.bottom <= height + Math.max(24, height * 0.035)) return true;
     }
-    const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
-    const layoutHeight = Math.max(1, scroller.clientHeight || viewportHeight);
-    const documentHeight = scroller.scrollHeight || 0;
-    return documentHeight - (scrollTop + layoutHeight) <= Math.max(32, layoutHeight * 0.035);
+    const top = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
+    return scroller.scrollHeight - (top + Math.max(1, scroller.clientHeight || height)) <= Math.max(32, height * 0.035);
   };
-
   const reset = () => {
     touch = null;
     state.ready = false;
@@ -48,45 +45,24 @@
     state.fired = false;
     window.__southstabrEarlyJourneyReady = false;
   };
-
-  const check = () => {
-    if (state.fired) {
-      if (performance.now() > state.expiresAt) reset();
-      return;
-    }
-    if (!state.ready) return;
-    if (performance.now() > state.expiresAt) {
-      reset();
-      return;
-    }
-    if (!atBottom()) return;
-
+  const fire = () => {
+    if (!state.ready || state.fired || !atBottom()) return;
     state.ready = false;
     state.fired = true;
     window.__southstabrEarlyJourneyReady = true;
     window.dispatchEvent(new Event("southstabr:early-journey-ready"));
   };
-
-  const isFormControl = target =>
-    typeof Element !== "undefined" &&
-    target instanceof Element &&
+  const isFormControl = target => target instanceof Element &&
     Boolean(target.closest("input,textarea,select,option,[contenteditable='true'],[role='slider']"));
 
   document.addEventListener("touchstart", event => {
     if (window.__southstabrJourneyModuleReady) return;
-    if (event.touches?.length !== 1 || isFormControl(event.target)) {
+    if (event.touches?.length !== 1 || isFormControl(event.target) || !atBottom()) {
       reset();
       return;
     }
-
-    const item = event.touches[0];
-    touch = {
-      x: item.clientX,
-      y: item.clientY,
-      at: performance.now(),
-      distance: 0,
-      peak: 0
-    };
+    const point = event.touches[0];
+    touch = { x: point.clientX, y: point.clientY, distance: 0 };
     state.ready = false;
     state.expiresAt = 0;
     state.fired = false;
@@ -99,55 +75,39 @@
       reset();
       return;
     }
-
-    const item = event.touches[0];
-    const now = performance.now();
-    const deltaX = item.clientX - touch.x;
-    const deltaY = item.clientY - touch.y;
-    const interval = now - touch.at;
-
-    if (Math.abs(deltaX) > Math.abs(deltaY) * 1.45 + 10 || deltaY > 2.5) {
+    const point = event.touches[0];
+    const deltaX = point.clientX - touch.x;
+    const deltaY = point.clientY - touch.y;
+    if (Math.abs(deltaX) > Math.abs(deltaY) * 1.35 + 8 || deltaY > 2.5) {
       reset();
       return;
     }
-
-    if (deltaY <= -1.25 && interval > 0 && interval <= 900) {
+    if (deltaY < -0.6) {
       touch.distance += -deltaY;
-      touch.peak = Math.max(
-        touch.peak,
-        (-deltaY / interval) * 1000 / Math.max(1, window.innerHeight || 1)
-      );
-      if (
-        touch.distance >= Math.max(1, window.innerHeight || 1) * 0.42 &&
-        touch.peak >= 0.85
-      ) {
+      if (touch.distance >= pullThreshold() && atBottom()) {
         state.ready = true;
-        state.expiresAt = now + 1700;
+        state.expiresAt = performance.now() + 3500;
+        fire();
       }
     }
-
-    touch.x = item.clientX;
-    touch.y = item.clientY;
-    touch.at = now;
-    check();
+    touch.x = point.clientX;
+    touch.y = point.clientY;
   }, { capture: true, passive: true });
 
   document.addEventListener("touchend", () => {
     if (!touch) return;
-    if (
-      touch.distance >= Math.max(1, window.innerHeight || 1) * 0.42 &&
-      touch.peak >= 0.85
-    ) {
+    if (touch.distance >= pullThreshold() && atBottom()) {
       state.ready = true;
-      state.expiresAt = performance.now() + 1700;
-      check();
+      state.expiresAt = performance.now() + 3500;
+      fire();
     }
     touch = null;
   }, { capture: true, passive: true });
 
   document.addEventListener("touchcancel", reset, { capture: true, passive: true });
-  window.addEventListener("scroll", check, { capture: true, passive: true });
-
+  window.addEventListener("scroll", () => {
+    if (state.ready && performance.now() <= state.expiresAt) fire();
+  }, { capture: true, passive: true });
   state.cancel = reset;
   window.__southstabrEarlyJourney = state;
 })();
@@ -258,16 +218,17 @@
 </script>
 <meta name="description" content="Southstabr Privacy Notice.">
 <title>Privacy Notice | Southstabr</title>
-<script src="/assets/js/shared/legal-first-paint.js?v=southstabr-family-disclosures-v14"></script>
+
 <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
 
 <link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstabr-context-routing-v10"></script>
+<script type="module" src="/assets/js/global-compatibility.js?v=southstabr-first-paint-r1"></script>
  <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v10">
  <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
  <link rel="stylesheet" href="/assets/css/essential/legal.css?v=20261229-legal-footer-tight-r11">
  <link rel="stylesheet" href="/assets/css/essential/public-page-journey.css?v=southstabr-circular-journey-v8">
  <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-legal-header-alignment-r1">
+<script src="/assets/js/shared/legal-first-paint.js?v=southstabr-first-paint-r1"></script>
 <script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261229-legal-centralizer-r6"></script>
 </head>
 <body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20261230-r5">
@@ -423,7 +384,7 @@
 </div>
 </main>
 <footer><span>© 2026 Southstabr</span><span><a href="/terms/">Terms of Service</a> · <a href="/account/">Account access</a></span></footer>
-<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-circular-journey-v8"></script>
+<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-bottom-pull-r1"></script>
 
 <script type="module" src="/assets/js/shared/public-plan-catalogue.mjs?v=20261230-live-plan-areas-r1"></script>
 </body>
