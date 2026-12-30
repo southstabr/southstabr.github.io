@@ -18,6 +18,16 @@ test("health checks ACCOUNTS A, B, C and DIRECTORY independently",()=>{
   assert.match(api,new RegExp(shard+"\\.stripePlanCatalogueReady===true"));
  }
  assert.match(api,/directory\.friendRelationshipsReady===true/);
+ for(const shard of ["accountsA","accountsB","accountsC"]){
+  assert.match(api,new RegExp(shard+"\\.keyedAreaEntitlementsReady===true"));
+  assert.match(api,new RegExp(shard+"\\.planAreaEntitlementsTable===true"));
+  assert.match(api,new RegExp(shard+"\\.membershipAreaPermissionsTable===true"));
+ }
+ assert.match(api,/directory\\.areaOperationsReady===true/);
+ assert.match(api,/directory\\.areaRegistryTable===true/);
+ assert.match(api,/directory\\.areaAccessAuditTable===true/);
+ assert.match(api,/directory\\.areaCapacityPoliciesReady===true/);
+ assert.match(api,/directory\\.areaCapacityPoliciesTable===true/);
  assert.doesNotMatch(api,/&&profileIdentityReady===true/);
  assert.match(api,/databases:\{accountsA,accountsB,accountsC,directory\}/);
 });
