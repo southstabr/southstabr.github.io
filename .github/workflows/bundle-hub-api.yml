@@ -276,8 +276,8 @@ jobs:
           }
 
           // A validly shaped request with a deliberately unknown plan must reach the
-          // backend plan gate, proving Stripe checkout configuration is available.
-          // The unknown plan is rejected before any user, subscription or payment is written.
+          // server-side plan gate and be rejected before a Stripe session is attempted.
+          // This request must not persist a user, subscription or payment.
           const checkoutConfiguration = await fetch(base + "/checkout/create", {
             method: "POST",
             headers,
@@ -292,7 +292,7 @@ jobs:
           });
           const checkoutConfigurationBody = await checkoutConfiguration.json();
           if (checkoutConfiguration.status !== 409 || checkoutConfigurationBody.error !== "plan_unavailable") {
-            throw new Error("Stripe checkout configuration did not reach the server-side Essential plan gate: " +
+            throw new Error("The server-side plan gate did not reject an unknown plan before payment: " +
               checkoutConfiguration.status + " " + JSON.stringify(checkoutConfigurationBody));
           }
 
@@ -320,7 +320,7 @@ jobs:
           const cookieHeaders = typeof logout.headers.getSetCookie === "function"
             ? logout.headers.getSetCookie().join(";")
             : (logout.headers.get("set-cookie") || "");
-          if (cookieHeaders && (!cookieHeaders.includes("HttpOnly") || !cookieHeaders.includes("Secure") || !cookieHeaders.includes("Max-Age=0"))) {
+          if (!cookieHeaders.includes("HttpOnly") || !cookieHeaders.includes("Secure") || !cookieHeaders.includes("Max-Age=0")) {
             throw new Error("Logout did not expire the secure HttpOnly session cookie.");
           }
 
