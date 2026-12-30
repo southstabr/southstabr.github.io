@@ -31,9 +31,9 @@ Independent account_charges distinguish plan_change_fee and penalty. plan_change
 ## Deployment
 The three account shards are active in the deployed Core API and were verified on 30 December 2026.
 
-1. ACCOUNTS A, B and C each report the same 24 account-schema migrations, 34 public tables, 328 columns, 402 constraints, 108 indexes, 3 triggers and 4 public-schema functions.
+1. ACCOUNTS A, B and C each report the same 24 account-schema migrations, 34 public tables, 328 columns, 404 constraints, 108 indexes, 7 triggers and 4 public-schema functions.
 2. DIRECTORY reports A, B and C as enabled. The live Core API health check reports all three account databases and DIRECTORY connected, with three active shards.
-3. The three shards have zero current account/session/family/payment rows. DIRECTORY has one historical registration reservation in `expired` status; it is not an active reservation and does not count as a pending registration.
+3. The three shards have zero current account/session/family/payment rows. DIRECTORY has one stale reservation row for shard A whose status remains `pending` even though its `expires_at` has elapsed. The allocator excludes it from live reservations by checking both status and expiry, so it does not consume capacity. The denormalised `shard_registry.reserved_count` currently still reports 1 for A and is advisory rather than an allocation input; it is refreshed when that shard is next allocated.
 4. Finance remains isolated in the single provisioned Cloudflare D1 database `southstabr_finance`; account, session and Family data remain in Neon. No additional D1 databases are defined by the current repository architecture.
 5. Stripe Payment Link and webhook configuration are present. Dynamic Checkout requires the separate server-side `STRIPE_SECRET_KEY`, which is not currently configured; production checkout must stay blocked rather than issue an unverified payment URL.
 6. Keep plan-change fees and warning/penalty enforcement disabled until the corresponding amounts, warning intervals and policy documents are approved, published and effective.

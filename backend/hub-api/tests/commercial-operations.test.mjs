@@ -106,7 +106,7 @@ test("penalties are calculated from the current monthly subscription, never a fi
   assert.match(block, /SELECT s\.id,s\.plan_id,s\.price_cents,s\.currency/);
   assert.match(block, /activePlan\.price_cents/);
   assert.doesNotMatch(block, /policy\.amount_cents/);
-  assert.match(block, /account_access_restrictions/);
+  assert.doesNotMatch(block, /account_access_restrictions/);
 });
 
 test("progression only accepts distinct reviewed database write conflicts and approved intervals", async () => {

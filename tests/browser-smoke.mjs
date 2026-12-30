@@ -815,8 +815,16 @@ try {
     assert.equal(await page.locator(".auth-experience").count(),1);
     assert.equal(await page.locator("#auth-username").count(),1);
     assert.equal(await page.locator("#auth-password").count(),1);
-    assert.equal(await page.locator("#register-form").count(),0,"Account never renders the registration form");
-    assert.equal(await page.locator('a[href="/register/"]').count(),1,"Create account navigates to the separate registration route");
+    assert.equal(await page.locator("#register-form").count(),0,"The registration form is not rendered before it is selected");
+    const createAccountLink=page.locator('a.auth-create-link[data-mode="register"][href="/account/?mode=register"]');
+    assert.equal(await createAccountLink.count(),1,"Create account switches to registration on the same authentication page");
+    await createAccountLink.click();
+    await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="register");
+    await page.locator("#register-form").waitFor();
+    assert.equal(await page.locator(".auth-experience").count(),1,"Registration replaces the sign-in form in the existing authentication shell");
+    await page.locator('a[data-mode="login"]').first().click();
+    await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="login"&&!document.querySelector("#register-form"));
+    await page.locator("#auth-username").waitFor();
     assert.deepEqual(page.preferenceCalls,[],"Sign-in does not call retired account preference endpoints");
 
     await page.setViewportSize({width:320,height:780});
