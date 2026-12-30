@@ -12,7 +12,7 @@ test("the independent owner console exposes cross-shard commercial control", asy
   assert.match(admin, /async function commercial\(req, origin\)/);
   assert.match(admin, /requireOwner\(req, origin\)/);
   assert.match(admin, /SELECT singleton,user_id,shard_id,status FROM public\.platform_administrator WHERE singleton=TRUE FOR UPDATE/);
-  assert.match(admin, /SELECT id FROM public\\.platform_admin_sessions WHERE user_id=\\$1 AND shard_id=\\$2 AND revoked_at IS NULL AND idle_expires_at>NOW\\(\\) AND absolute_expires_at>NOW\\(\\) LIMIT 1 FOR UPDATE/);
+  assert.ok(admin.includes("SELECT id FROM public.platform_admin_sessions WHERE user_id=$1 AND shard_id=$2 AND revoked_at IS NULL AND idle_expires_at>NOW() AND absolute_expires_at>NOW() LIMIT 1 FOR UPDATE"));
   assert.match(admin, /owner_session_in_use/);
   assert.match(admin, /Object\.entries\(accountPools\)/);
   assert.match(admin, /stripeCheckoutAvailable:Boolean\(stripeCheckoutAvailable\)/);
@@ -72,12 +72,4 @@ test("administrator identities are excluded from customer sessions and all custo
 });
 
 
-test("administrator identities are excluded from customer sessions and all customer password recovery paths", async () => {
-  const core = await read("../index.mjs");
-  assert.match(core, /if\(authenticatedUser\?\.role==="admin"\)return null/);
-  assert.match(core, /u\.role<>'admin'/);
-  assert.match(core, /if\(user\.role==="admin"\)[\s\S]*?owner_auth_required/);
-  assert.match(core, /if\(!user\|\|user\.role==="admin"\)return json\(\{error:"unauthorized"/);
-  assert.match(core, /SELECT id,username,role FROM public\.users WHERE username_normalized=/);
-  assert.match(core, /if\(!target\|\|target\.role==="admin"\)/);
-});
+
