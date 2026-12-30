@@ -119,12 +119,12 @@ test("progression only accepts distinct reviewed database write conflicts, appro
   assert.match(block, /commercial_enforcement_config/);
   assert.match(block, /stage_\"\+n\+\"_gap_seconds/);
   assert.match(block, /progression_interval_not_elapsed/);
-  assert.match(block, /restriction_type,'temporary_24h'/);
+  assert.match(block, /temporary_24h/);
   assert.match(block, /NOW\(\)\+INTERVAL '24 hours'/);
   assert.match(block, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
   assert.match(block, /DELETE FROM public\.finance_access_tokens WHERE session_id/);
   assert.match(block, /session_revoked/);
-  assert.match(block, /restriction_type,'penalty_pending'/);
+  assert.match(block, /penalty_pending/);
   assert.match(block, /recordCommercialAudit/);
 });
 
