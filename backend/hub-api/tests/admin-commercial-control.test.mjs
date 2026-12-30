@@ -14,6 +14,8 @@ test("the independent owner console exposes cross-shard commercial control", asy
   assert.match(admin, /Object\.entries\(accountPools\)/);
   assert.match(admin, /stripeCheckoutAvailable:Boolean\(stripeCheckoutAvailable\)/);
   assert.match(admin, /sessions:sessions\.rows/);
+  assert.match(admin, /effective_state/);
+  assert.match(admin, /expires_at<=NOW\(\)/);
   assert.match(admin, /pay\.provider_invoice_id/);
   assert.match(admin, /payments:all\("payments"\)/);
 
@@ -26,6 +28,8 @@ test("the independent owner console exposes cross-shard commercial control", asy
   assert.match(html, /id="commercial-enforcement-form"/);
   assert.match(ui, /request\("\/admin\/commercial"\)/);
   assert.match(ui, /data\.sessions/);
+  assert.match(ui, /effective_state==="expired"/);
+  assert.match(ui, /TEMPORARY RESTRICTION EXPIRED/);
   assert.match(ui, /data\.payments\.length/);
   assert.match(ui, /Open invoice/);
   assert.match(ui, /FAMILY GUEST \/ INDEPENDENT IDENTITY/);
