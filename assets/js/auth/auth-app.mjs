@@ -72,6 +72,14 @@ function handlePaymentVisibility() {
 
 document.addEventListener("visibilitychange", handlePaymentVisibility);
 
+function setAuthMode(mode) {
+  const query = new URLSearchParams(location.search);
+  if (mode) query.set("mode", mode);
+  else query.delete("mode");
+  const suffix = query.toString();
+  history.replaceState(history.state, "", "/account/" + (suffix ? "?" + suffix : ""));
+}
+
 function shell(content) {
   root.innerHTML =
     '<div class="auth-experience">' +
@@ -82,6 +90,8 @@ function shell(content) {
     control.addEventListener("click", event => {
       event.preventDefault();
       const mode = control.dataset.mode;
+      if (!["login", "register", "guest", "recover"].includes(mode)) return;
+      setAuthMode(mode);
       if (mode === "login") login();
       else if (mode === "register") register();
       else if (mode === "guest") guest();
@@ -818,6 +828,7 @@ function recover() {
         method: "POST",
         body: JSON.stringify({ username, recoveryCode, password, passwordConfirmation: confirmation })
       });
+      setAuthMode("login");
       login();
       setMessage("Password reset. Sign in with your new password.", "success");
     } catch (error) {
@@ -1095,11 +1106,12 @@ async function boot() {
     return;
   }
 
-  if (params.get("mode") === "guest" || params.has("code")) {
+  const requestedMode = params.get("mode");
+  if (requestedMode === "guest" || (!requestedMode && params.has("code"))) {
     guest();
-  } else if (params.get("mode") === "recover") {
+  } else if (requestedMode === "recover") {
     recover();
-  } else if (params.get("mode") === "register") {
+  } else if (requestedMode === "register") {
     register();
   } else {
     login();
