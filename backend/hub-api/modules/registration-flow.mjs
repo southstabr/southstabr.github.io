@@ -30,11 +30,11 @@ export function createRegistrationHandler(dependencies) {
     }
 
     const planResult = await pool.query(
-      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable FROM public.plans WHERE id=$1 LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.is_active !== true || plan.is_purchasable !== true ||
+    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || Number(plan.family_seats || 0) > 0 ||
         !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents)<100 ||
         plan.currency !== "BRL" || plan.billing_interval !== "monthly" ||
         (!dynamicCheckoutReady&&(plan.code!=="essential-monthly"||Number(plan.price_cents)!==1500))) {
