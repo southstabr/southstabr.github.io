@@ -23,6 +23,7 @@
 </script>
 <script>
 (() => {
+  // First-load gesture bridge for the public page sequence.
   const state = { ready: false, expiresAt: 0, fired: false };
   let touch = null;
   const viewportHeight = () => Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
@@ -30,7 +31,7 @@
   const atBottom = () => {
     const scroller = document.scrollingElement || document.documentElement;
     const height = viewportHeight();
-    const footer = document.querySelector("footer, .site-footer");
+    const footer = typeof document.querySelector === "function" ? document.querySelector("footer, .site-footer") : null;
     if (footer) {
       const bounds = footer.getBoundingClientRect();
       if (bounds.height > 0 && bounds.bottom <= height + Math.max(24, height * 0.035)) return true;
