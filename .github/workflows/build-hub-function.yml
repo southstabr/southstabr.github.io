@@ -69,7 +69,8 @@ jobs:
             tests/identity-cache-contract.test.mjs \
             tests/family-management-contract.test.mjs \
             tests/friend-management.test.mjs \
-            tests/plan-area-access.test.mjs
+            tests/plan-area-access.test.mjs \
+            tests/area-access-contract.test.mjs
       - name: Build the self-contained Neon Function
         working-directory: backend/hub-api
         run: |
