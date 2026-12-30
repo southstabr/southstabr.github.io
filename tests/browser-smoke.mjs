@@ -1251,7 +1251,16 @@ try {
     await resumedGuest.locator('input[name="termsAccepted"]').check();
     await resumedGuest.locator('input[name="privacyAccepted"]').check();
     await resumedGuest.locator('#guest-form button[type="submit"]').click();
-    await resumedGuest.waitForURL("**/dashboard/");
+    try {
+      await resumedGuest.waitForURL("**/dashboard/",{waitUntil:"domcontentloaded",timeout:10000});
+    } catch(error) {
+      throw new Error("Family guest resume did not reach Dashboard: "+JSON.stringify({
+        url:resumedGuest.url(),
+        verificationCalls:resumedGuest.invitationVerificationCalls,
+        registrationCalls:resumedGuest.invitationRegistrationCalls,
+        runtimeDiagnostics:resumedGuest.runtimeDiagnostics
+      })+"; "+error.message);
+    }
     assert.equal(resumedGuest.invitationVerificationCalls.length,1);
     assert.equal(resumedGuest.invitationRegistrationCalls.length,1,"The backend gets a chance to resume the original accepted account after the pre-check returns 404");
     assert.equal(resumedGuest.invitationRegistrationCalls[0].username,"browser-smoke-guest-resume");
