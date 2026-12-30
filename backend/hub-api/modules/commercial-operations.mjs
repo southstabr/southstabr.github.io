@@ -22,7 +22,7 @@ export function buildConcurrencySignal(conflict) {
 export function createCommercialHandlers(deps) {
   const { pool, directoryPool, identity, adminIdentity = identity, bodyOf, json, randomUUID, currentShardId,
     STRIPE_SECRET_KEY = "", stripeFetch = globalThis.fetch, commitDirectoryPayment, accountPools = null } = deps;
-  const stripeReady = () => /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY) && typeof stripeFetch === "function";
+  const stripeReady = () => /^(?:sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY) && typeof stripeFetch === "function";
 
   async function signedIn(req, origin) {
     const user = await identity(req);

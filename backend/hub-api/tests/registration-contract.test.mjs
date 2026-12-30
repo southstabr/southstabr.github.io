@@ -187,7 +187,7 @@ test("dynamic registration checkout prices the selected database plan and stores
  const handler=createRegistrationHandler({
   pool,bodyOf:async req=>req.body,json:(body,status=200,origin,headers={})=>({body,status,origin,headers}),
   usernameOf:value=>String(value||"").trim(),passwordHash:async()=>"digest",passwordMatches:async()=>false,randomUUID:()=>orderId,
-  STRIPE_PAYMENT_LINK:"",STRIPE_PAYMENT_LINK_ID:"",STRIPE_SECRET_KEY:"sk_test_example",
+  STRIPE_PAYMENT_LINK:"",STRIPE_PAYMENT_LINK_ID:"",STRIPE_SECRET_KEY:"rk_test_example",
   stripeFetch:async(url,options)=>{stripeRequest={url,options};return {ok:true,json:async()=>({id:"cs_test_session",url:"https://checkout.stripe.com/c/pay/cs_test_session"})};},
   AUDIT_SQL:{registrationCreated:"AUDIT_REGISTRATION_CREATED"},
   createPendingRegistrationSession:async()=>"pending-session-token",

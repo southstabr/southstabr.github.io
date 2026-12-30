@@ -24,7 +24,7 @@ export function createRegistrationHandler(dependencies) {
         !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
-    const dynamicCheckoutReady=/^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)&&typeof stripeFetch==="function";
+    const dynamicCheckoutReady=/^(?:sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)&&typeof stripeFetch==="function";
 
     const planResult = await pool.query(
       "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id,billing_mode,stripe_recurring_price_id FROM public.plans WHERE id=$1 LIMIT 1",
