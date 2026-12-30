@@ -80,22 +80,46 @@ function renderMembership(subscription){
  }
  heroPlan.textContent=subscription.plan_name||"SOUTHSTAR";heroPeriod.textContent=period.toUpperCase();
 }
-function configureSystem(cardId,statusId,systemCode,path,allowed){
+function configureSystem(cardId,statusId,systemCode,path,allowed,areaStates){
  const card=document.querySelector(cardId),status=document.querySelector(statusId);
  if(!card||!status)return;
+ const operational=areaStates.get(systemCode);
  const hasAccess=allowed.has(systemCode);
- status.textContent=hasAccess?"ACCESS INCLUDED":"PLAN ACCESS REQUIRED";
- if(!hasAccess){
+ const locale=String(document.documentElement.lang||"en-CA").toLowerCase();
+ const labels=locale.startsWith("pt")
+  ?{included:"ACESSO INCLUÍDO",plan:"NÃO INCLUÍDO NO PLANO",family:"DESATIVADO PELA FAMÍLIA",outage:"TEMPORARIAMENTE INDISPONÍVEL",unknown:"DISPONIBILIDADE NÃO VERIFICADA"}
+  :locale.startsWith("es")
+   ?{included:"ACCESO INCLUIDO",plan:"NO INCLUIDO EN EL PLAN",family:"DESACTIVADO POR LA FAMILIA",outage:"NO DISPONIBLE TEMPORALMENTE",unknown:"DISPONIBILIDAD SIN VERIFICAR"}
+   :{included:"ACCESS INCLUDED",plan:"NOT INCLUDED IN PLAN",family:"DISABLED BY FAMILY",outage:"TEMPORARILY UNAVAILABLE",unknown:"AVAILABILITY UNVERIFIED"};
+ let disabledReason="";
+ if(operational&&operational.familyAllowed===false)disabledReason=operational.statusMessage||labels.family;
+ else if(operational&&operational.available===false)disabledReason=operational.statusMessage||labels.outage;
+ else if(!operational&&hasAccess===false)disabledReason=labels.plan;
+ else if(!profileAreaStatusVerified&&hasAccess===false)disabledReason=labels.unknown;
+ status.textContent=operational?.familyAllowed===false?labels.family:
+  operational?.available===false?labels.outage:
+  hasAccess?labels.included:disabledReason||labels.plan;
+ const permitted=hasAccess&&(!operational||operational.available===true);
+ if(!permitted){
   card.classList.add("is-locked");
   card.setAttribute("aria-disabled","true");
   card.removeAttribute("href");
   card.tabIndex=-1;
+  if(disabledReason)card.title=disabledReason;
   return;
  }
+ card.classList.remove("is-locked");
+ card.removeAttribute("aria-disabled");
+ card.title=operational?.statusMessage||"";
  card.addEventListener("click",async event=>{
   event.preventDefault();
-  try{await api("/activity/access",{method:"POST",body:JSON.stringify({systemCode})});}
-  catch(error){console.warn("Could not record system access.",error.message);}
+  try{await api("/activity/access",{method:"POST",body:JSON.stringify({accessKey:operational?.access_key||"southstabr.area."+systemCode.toLowerCase()+".access",systemCode})});}
+  catch(error){
+   const unavailable=error.status===503||error.code==="area_temporarily_unavailable";
+   status.textContent=unavailable?labels.outage:(error.message||labels.plan);
+   card.classList.add("is-locked");card.setAttribute("aria-disabled","true");card.removeAttribute("href");card.tabIndex=-1;
+   return;
+  }
   window.location.assign(path);
  });
 }
@@ -578,10 +602,13 @@ function renderCommercial(data){
  }else if(admin){admin.hidden=true;admin.replaceChildren();}
 }
 
+let profileAreaStatusVerified=false;
 function renderSystems(profile){
  const allowed=new Set((profile.systems||[]).map(system=>system.code));
- configureSystem("#dictionary-card","#dictionary-status","DICTIONARY","/dictionary/",allowed);
- configureSystem("#finance-card","#finance-card-status","FINANCE","/moneta/",allowed);
+ const areaStates=new Map((profile.areaStatuses||[]).map(system=>[system.code,system]));
+ profileAreaStatusVerified=profile.areaAvailabilityVerified===true;
+ configureSystem("#dictionary-card","#dictionary-status","DICTIONARY","/dictionary/",allowed,areaStates);
+ configureSystem("#finance-card","#finance-card-status","FINANCE","/moneta/",allowed,areaStates);
 }
 let membershipCheckRunning=false;
 async function recheckMembership(){
