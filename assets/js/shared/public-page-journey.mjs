@@ -55,7 +55,7 @@ if (nextPath) {
   let preflightController = null;
   let rapidAttempts = [];
   let inertiaCandidate = null;
-  let lastScrollTop = Math.max(0, window.scrollY || 0, document.scrollingElement?.scrollTop || 0);
+  let lastScrollTop = Math.max(0, window.scrollY || 0, document.scrollingElement?.scrollTop || 0, document.querySelector("main")?.scrollTop || 0);
 
   root.dataset.pageJourneyReady = "true";
 
@@ -69,7 +69,20 @@ if (nextPath) {
     const footer = typeof document.querySelector === "function" ? document.querySelector("footer, .site-footer") : null;
     if (footer) {
       const bounds = footer.getBoundingClientRect();
-      if (bounds.height > 0) return bounds.bottom <= viewportHeight + Math.max(24, Math.round(viewportHeight * 0.035));
+      if (bounds.height > 0 && bounds.bottom <= viewportHeight + Math.max(24, Math.round(viewportHeight * 0.035))) return true;
+      let ancestor = footer.parentElement;
+      while (ancestor && ancestor !== document.documentElement) {
+        const style = getComputedStyle(ancestor);
+        if (/(auto|scroll|overlay)/.test(style.overflowY) && ancestor.scrollHeight > ancestor.clientHeight + 2 &&
+            ancestor.scrollHeight - (ancestor.scrollTop + ancestor.clientHeight) <= Math.max(32, Math.round(ancestor.clientHeight * 0.035))) return true;
+        ancestor = ancestor.parentElement;
+      }
+    }
+    const main = typeof document.querySelector === "function" ? document.querySelector("main") : null;
+    if (main && main.scrollHeight > main.clientHeight + 2) {
+      const style = getComputedStyle(main);
+      if (/(auto|scroll|overlay)/.test(style.overflowY) &&
+          main.scrollHeight - (main.scrollTop + main.clientHeight) <= Math.max(32, Math.round(main.clientHeight * 0.035))) return true;
     }
     const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
     const documentHeight = scroller.scrollHeight || 0;
@@ -466,7 +479,7 @@ if (nextPath) {
   }, { capture: true, passive: true });
 
   document.addEventListener("scroll", () => {
-    const currentScrollTop = Math.max(0, window.scrollY || 0, document.scrollingElement?.scrollTop || 0);
+    const currentScrollTop = Math.max(0, window.scrollY || 0, document.scrollingElement?.scrollTop || 0, document.querySelector("main")?.scrollTop || 0);
     const movedDownward = currentScrollTop > lastScrollTop + 1;
     lastScrollTop = currentScrollTop;
     if (!inertiaCandidate) return;
