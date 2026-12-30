@@ -84,7 +84,7 @@ export function createCommercialHandlers(deps) {
     const ownerRes = await pool.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
     const owner = ownerRes.rows[0]?.owner_user_id || user.id;
     const [plans, subs, charges, warnings, signals, changes] = await Promise.all([
-      pool.query("SELECT id,code,name,description,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats FROM public.plans WHERE is_active=TRUE ORDER BY sort_order,billing_interval"),
+      pool.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval",[user.role]),
       pool.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
       pool.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
       pool.query("SELECT w.id,w.warning_level,w.policy_version,w.state,w.issued_at,w.acknowledged_at,o.occurrence_number,o.status AS occurrence_status,o.detected_at FROM public.account_warnings w JOIN public.account_occurrences o ON o.id=w.occurrence_id WHERE w.owner_user_id=$1 ORDER BY w.issued_at DESC LIMIT 20", [owner]),
@@ -263,6 +263,76 @@ export function createCommercialHandlers(deps) {
     }catch(error){console.error("Policy publish failed",error.message);return json({error:"policy_publish_failed"},503,origin);}
   }
 
+  async function savePlan(req,origin){
+    const user=await admin(req,origin);if(user.response)return user.response;
+    const body=await bodyOf(req);
+    const planId=typeof body.planId==="string"?body.planId:"";
+    const code=typeof body.code==="string"?body.code.trim().toLowerCase():"";
+    const name=typeof body.name==="string"?body.name.trim():"";
+    const description=typeof body.description==="string"?body.description.trim().slice(0,2000):"";
+    const price=Number(body.priceCents);
+    const currency=typeof body.currency==="string"?body.currency:"BRL";
+    const interval=typeof body.billingInterval==="string"?body.billingInterval:"monthly";
+    const tier=typeof body.tierCode==="string"?body.tierCode:"";
+    const seats=Number(body.familySeats);
+    const sort=Number(body.sortOrder);
+    const active=body.isActive===true;
+    const purchasable=body.isPurchasable===true;
+    const supportedTiers=new Set(["essential","plus","premium","family-premium","family-advanced","family-ultimate"]);
+    if((planId&&!UUID.test(planId))||(!planId&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code))||
+      name.length<2||name.length>100||!Number.isSafeInteger(price)||price<100||
+      currency!=="BRL"||interval!=="monthly"||!supportedTiers.has(tier)||
+      !Number.isInteger(seats)||seats<0||seats>20||
+      !Number.isInteger(sort)||sort<0||sort>9999||
+      typeof body.isActive!=="boolean"||typeof body.isPurchasable!=="boolean"){
+      return json({error:"invalid_plan",message:"Use a unique plan code, name, BRL price, monthly interval, supported tier, 0–20 family seats and explicit availability settings."},400,origin);
+    }
+    if(purchasable&&!active)return json({error:"inactive_plan_cannot_be_sold",message:"An inactive plan cannot be enabled for purchase."},409,origin);
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      let existing=null;
+      if(planId){
+        const found=await client.query("SELECT id,code,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable FROM public.plans WHERE id=$1 FOR UPDATE",[planId]);
+        existing=found.rows[0]||null;
+        if(!existing){await client.query("ROLLBACK");return json({error:"plan_not_found"},404,origin);}
+      }else{
+        const collision=await client.query("SELECT id FROM public.plans WHERE code=$1 LIMIT 1",[code]);
+        if(collision.rowCount){await client.query("ROLLBACK");return json({error:"plan_code_conflict",message:"This plan code already exists."},409,origin);}
+      }
+      if(existing){
+        const entitlementShapeChanged=existing.tier_code!==tier||Number(existing.family_seats)!==seats;
+        const deactivating=existing.is_active&&!active;
+        if(entitlementShapeChanged||deactivating){
+          const attached=await client.query("SELECT id FROM public.subscriptions WHERE plan_id=$1 AND status='active' AND current_period_end>NOW() LIMIT 1",[planId]);
+          if(attached.rowCount){
+            await client.query("ROLLBACK");
+            return json({error:"plan_has_active_memberships",message:"This plan has active memberships. Its access tier, family-seat allowance and active status cannot be changed until those memberships have ended or been migrated."},409,origin);
+          }
+        }
+      }
+      const priceChanged=existing&&(Number(existing.price_cents)!==price||existing.currency!==currency||existing.billing_interval!==interval);
+      if((purchasable&&!stripeReady()&&!(existing?.is_purchasable&&!priceChanged))||(existing?.is_purchasable&&priceChanged&&!stripeReady())){
+        await client.query("ROLLBACK");
+        return json({error:"stripe_not_configured",message:"The Stripe API credential is required before enabling a new plan or changing the price of a plan already on sale."},409,origin);
+      }
+      let saved;
+      if(existing){
+        saved=await client.query("UPDATE public.plans SET name=$2,description=$3,price_cents=$4,currency=$5,billing_interval=$6,tier_code=$7,family_seats=$8,is_active=$9,is_purchasable=$10,sort_order=$11 WHERE id=$1 RETURNING id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order",
+          [planId,name,description||null,price,currency,interval,tier,seats,active,active&&purchasable,sort]);
+      }else{
+        saved=await client.query("INSERT INTO public.plans(code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order",
+          [code,name,description||null,price,currency,interval,tier,seats,active,active&&purchasable,sort]);
+      }
+      await client.query("COMMIT");
+      return json({ok:true,plan:saved.rows[0]},200,origin);
+    }catch(error){
+      await client.query("ROLLBACK").catch(()=>{});
+      console.error("Commercial plan save failed",error.message);
+      return json({error:"plan_save_failed",message:"The plan could not be saved. Existing subscriptions and payments were not changed."},503,origin);
+    }finally{client.release();}
+  }
+
   async function setPlanAvailability(req,origin){
     const user=await admin(req,origin);if(user.response)return user.response;
     const body=await bodyOf(req),id=typeof body.planId==="string"?body.planId:"";
@@ -324,7 +394,7 @@ export function createCommercialHandlers(deps) {
     }finally{client.release();}
   }
 
-  return { overview,createPlanCheckout,changePlan,reviewOccurrence,acknowledgeWarning,publishPolicy,setPlanAvailability,handleChargeWebhook };
+  return { overview,createPlanCheckout,changePlan,reviewOccurrence,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
 }
 
 export async function observeConcurrentSessions({pool,user,sessionId,now=new Date()}){

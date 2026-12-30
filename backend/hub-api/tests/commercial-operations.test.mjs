@@ -30,6 +30,14 @@ test("fee and penalty charging is gated by published effective policies",async()
  assert.match(source,/session\.metadata\?\.charge_id===charge\.id/);
  assert.match(source,/Number\(session\.amount_total\)===Number\(charge\.amount_cents\)/);
 });
+test("plan administration is role-gated and protects active entitlement structures",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ assert.match(source,/async function savePlan/);
+ assert.match(source,/supportedTiers/);
+ assert.match(source,/billingInterval/);
+ assert.match(source,/plan_has_active_memberships/);
+ assert.match(source,/return user\.role === "admin"/);
+});
 test("charge routing exists before Stripe can emit a payment webhook",async()=>{
  const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
  const start=source.indexOf("async function createChargeCheckout");

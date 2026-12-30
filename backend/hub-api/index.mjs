@@ -1322,6 +1322,7 @@ export default {
       if (req.method==="POST" && path==="/commercial/warnings/acknowledge") return await commercialHandlers.acknowledgeWarning(req,origin);
       if (req.method==="POST" && path==="/commercial/policies/publish") return await commercialHandlers.publishPolicy(req,origin);
       if (req.method==="POST" && path==="/commercial/plans/availability") return await commercialHandlers.setPlanAvailability(req,origin);
+      if (req.method==="POST" && path==="/commercial/plans/save") return await commercialHandlers.savePlan(req,origin);
       // Payment status is account-scoped; Stripe webhooks verify the raw signed body.
       if (req.method==="GET" && path==="/payments/current") return await currentPayment(req,origin);
       if (req.method==="POST" && path==="/webhooks/stripe") return await stripeWebhook(req);

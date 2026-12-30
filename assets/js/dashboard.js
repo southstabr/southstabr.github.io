@@ -173,6 +173,39 @@ async function loadCommercial(){
  try{renderCommercial(await api("/commercial/overview"));}
  catch(error){if(status)status.textContent=error.status===403?"Commercial information is not available for this account.":"Commercial information could not be loaded.";console.warn("Commercial dashboard unavailable.",error.message);}
 }
+function commercialPlanEditor(plan,onSaved){
+ const form=commercialNode("form","commercial-policy-form commercial-plan-editor"),existing=Boolean(plan?.id),fields={};
+ const values={code:plan?.code||"",name:plan?.name||"",description:plan?.description||"",priceCents:plan?.price_cents??1500,tierCode:plan?.tier_code||"essential",familySeats:plan?.family_seats??0,sortOrder:plan?.sort_order??100,isActive:plan?.is_active??true,isPurchasable:plan?.is_purchasable??false};
+ form.append(commercialNode("h4","",existing?"Edit plan":"Create plan"));
+ const add=(label,name,type,value,attrs={})=>{
+  const wrap=commercialNode("label","commercial-field-wrap");wrap.append(commercialNode("span","commercial-field-label",label));
+  const input=commercialNode(type==="select"?"select":"input","commercial-field");input.name=name;
+  if(type==="select"){for(const [v,t] of [["essential","Essential"],["plus","Plus"],["premium","Premium"],["family-premium","Family Premium"],["family-advanced","Family Advanced"],["family-ultimate","Family Ultimate"]]){const o=commercialNode("option","",t);o.value=v;input.append(o);}input.value=value;}
+  else{input.type=type;input.value=value??"";if(type==="checkbox")input.checked=Boolean(value);Object.assign(input,attrs);}
+  if(existing&&name==="code")input.disabled=true;fields[name]=input;wrap.append(input);form.append(wrap);
+ };
+ if(!existing)add("Unique plan code","code","text",values.code,{required:true,maxLength:64,pattern:"[a-z0-9]+(-[a-z0-9]+)*"});
+ add("Plan name","name","text",values.name,{required:true,minLength:2,maxLength:100});
+ add("Description","description","text",values.description,{maxLength:2000});
+ add("Monthly price (centavos)","priceCents","number",values.priceCents,{required:true,min:100,step:1});
+ add("Access tier","tierCode","select",values.tierCode);
+ add("Family seats","familySeats","number",values.familySeats,{required:true,min:0,max:20,step:1});
+ add("Display order","sortOrder","number",values.sortOrder,{required:true,min:0,max:9999,step:1});
+ add("Active plan","isActive","checkbox",values.isActive);
+ add("Available for purchase","isPurchasable","checkbox",values.isPurchasable);
+ const actions=commercialNode("div","commercial-actions"),save=commercialNode("button","commercial-button","Save plan"),close=commercialNode("button","commercial-button is-secondary","Close");
+ save.type="submit";close.type="button";close.addEventListener("click",()=>form.remove());actions.append(save,close);form.append(actions);
+ form.addEventListener("submit",async event=>{
+  event.preventDefault();save.disabled=true;
+  const body=Object.fromEntries(Object.entries(fields).map(([key,node])=>[key,node.type==="checkbox"?node.checked:node.value]));
+  body.priceCents=Number(fields.priceCents.value);body.familySeats=Number(fields.familySeats.value);body.sortOrder=Number(fields.sortOrder.value);
+  body.isActive=fields.isActive.checked;body.isPurchasable=fields.isPurchasable.checked;body.billingInterval="monthly";body.currency="BRL";
+  if(existing)body.planId=plan.id;
+  try{await commercialPost("/commercial/plans/save",body);await onSaved();form.remove();}
+  catch(error){const status=document.querySelector("#commercial-status");if(status)status.textContent=error.message||"The plan could not be saved.";save.disabled=false;}
+ });
+ return form;
+}
 function renderCommercial(data){
  const status=document.querySelector("#commercial-status"),current=document.querySelector("#commercial-current"),catalogue=document.querySelector("#commercial-catalogue"),charges=document.querySelector("#commercial-charges"),warnings=document.querySelector("#commercial-warnings"),admin=document.querySelector("#commercial-admin");
  if(!status||!current||!catalogue||!charges||!warnings)return;
@@ -185,7 +218,7 @@ function renderCommercial(data){
  catalogue.replaceChildren();const activePlanId=subscription?.plan_id||"";
  for(const plan of data.catalogue||[]){
   const card=commercialNode("article","commercial-plan-card"),top=commercialNode("div","commercial-plan-top");
-  top.append(commercialNode("strong","",plan.name),commercialNode("span",plan.is_purchasable?"commercial-state is-open":"commercial-state",plan.is_purchasable?"AVAILABLE":"NOT AVAILABLE"));
+  top.append(commercialNode("strong","",plan.name),commercialNode("span",plan.is_active&&plan.is_purchasable?"commercial-state is-open":"commercial-state",!plan.is_active?"INACTIVE":plan.is_purchasable?"AVAILABLE":"NOT AVAILABLE"));
   card.append(top,commercialNode("p","commercial-plan-price",commercialMoney(plan.price_cents,plan.currency)+" / month"));
   if(plan.description)card.append(commercialNode("p","commercial-detail",plan.description));
   const actions=commercialNode("div","commercial-actions");
@@ -195,9 +228,9 @@ function renderCommercial(data){
    actions.append(button);
   }
   if(data.account?.role==="admin"){
-   const toggle=commercialNode("button","commercial-button is-secondary",plan.is_purchasable?"Close sales":"Enable sales");toggle.type="button";
-   toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await commercialPost("/commercial/plans/availability",{planId:plan.id,isPurchasable:!plan.is_purchasable});await loadCommercial();}catch(error){status.textContent=error.message||"Plan availability could not be changed.";toggle.disabled=false;}});
-   actions.append(toggle);
+   const edit=commercialNode("button","commercial-button is-secondary","Edit plan");edit.type="button";
+   edit.addEventListener("click",()=>{const open=card.querySelector(".commercial-plan-editor");if(open){open.remove();return;}card.append(commercialPlanEditor(plan,loadCommercial));});
+   actions.append(edit);
   }
   card.append(actions);catalogue.append(card);
  }
@@ -217,6 +250,9 @@ function renderCommercial(data){
  }
  if(admin&&data.account?.role==="admin"){
   admin.hidden=false;admin.replaceChildren();admin.append(commercialNode("h3","","Administrator controls"),commercialNode("p","commercial-detail","Review concurrency signals manually. Device overlap is evidence to assess, not proof of account sharing."));
+  const addPlan=commercialNode("button","commercial-button is-secondary","Create a plan");addPlan.type="button";
+  addPlan.addEventListener("click",()=>{if(admin.querySelector(".commercial-new-plan"))return;const form=commercialPlanEditor(null,loadCommercial);form.classList.add("commercial-new-plan");admin.append(form);});
+  admin.append(addPlan);
   for(const signal of data.concurrencySignals||[]){
    const row=commercialNode("article","commercial-record");row.append(commercialNode("strong","","Concurrent-use signal"),commercialNode("span","commercial-detail",signal.deviceCount+" device fingerprints · "+signal.signalCount+" observations · "+signal.state));
    if(signal.state==="pending"){

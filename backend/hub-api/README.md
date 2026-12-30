@@ -49,6 +49,7 @@ If a second paid Checkout Session is associated with an already-approved order, 
 | POST | `/commercial/warnings/acknowledge` | Acknowledge an issued warning |
 | POST | `/commercial/policies/publish` | Administrator publishes a versioned commercial policy |
 | POST | `/commercial/plans/availability` | Administrator controls purchase availability |
+| POST | `/commercial/plans/save` | Administrator creates or edits a monthly plan without changing existing subscriptions |
 | POST | `/webhooks/stripe` | Verify and process Stripe Checkout events |
 | POST | `/access/check` | Central authorization decision for DICTIONARY and FINANCE |
 | POST | `/finance/token` | Issue a 120-second HS256 Finance token after checking the current Southstabr Core session and entitlement |

@@ -473,3 +473,9 @@
 .workspace-page .commercial-policy-form h4{grid-column:1/-1;margin:0 0 4px;color:var(--ss-ink);font-size:12px}
 .workspace-page .commercial-policy-form button{align-self:stretch}
 @media(max-width:600px){.workspace-page .commercial-columns{grid-template-columns:minmax(0,1fr)}.workspace-page .commercial-policy-form{grid-template-columns:minmax(0,1fr)}.workspace-page .commercial-policy-form h4{grid-column:auto}}
+
+.workspace-page .commercial-field-wrap{display:grid;gap:5px;min-width:0;color:var(--ss-muted);font-size:9px;line-height:1.4}
+.workspace-page .commercial-field-wrap input[type="checkbox"]{width:18px;height:18px;min-height:18px;justify-self:start;accent-color:var(--ss-ink)}
+.workspace-page .commercial-plan-editor{margin-top:12px}
+.workspace-page .commercial-plan-editor .commercial-field-wrap:has(input[type="checkbox"]){display:flex;align-items:center;gap:9px}
+.workspace-page .commercial-plan-editor .commercial-field-wrap:has(input[type="checkbox"]) .commercial-field{order:-1}
