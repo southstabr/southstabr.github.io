@@ -168,7 +168,7 @@ async function openPage({ authenticated = false, identityStatus = null, identity
       "access-control-allow-origin": origin,
       "access-control-allow-credentials": "true",
       "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
-      "access-control-allow-headers": "content-type, authorization",
+      "access-control-allow-headers": "content-type, authorization, x-device-id",
       "content-type": "application/json"
     };
     if (request.method() === "OPTIONS") {
