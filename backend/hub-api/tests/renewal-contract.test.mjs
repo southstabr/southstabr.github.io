@@ -16,7 +16,7 @@ test("renewal enforces the backend purchase gate and only renews Essential", () 
 test("renewal uses the Stripe client reference and manual 30-day billing", () => {
   assert.match(source, /buildStripePaymentLink\(STRIPE_PAYMENT_LINK, orderId\)/);
   assert.match(source, /provider_order_id/);
-  assert.match(source, /renewal: "manual"/);
+  assert.match(source, /renewal: plan\.billing_mode === "stripe_subscription" \? "automatic" : "manual"/);
   assert.match(source, /accessDays: 30/);
   assert.doesNotMatch(source, /INFINITEPAY|infinitepay/i);
 });
