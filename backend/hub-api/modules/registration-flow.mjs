@@ -37,7 +37,13 @@ export function createRegistrationHandler(dependencies) {
       return json({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
     }
     const staticPaymentLink = resolvePlanStripePaymentLink(plan.code, STRIPE_PAYMENT_LINKS, STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID);
-    if (!dynamicCheckoutReady && !staticPaymentLink) {
+    const recurringSubscriptionCheckout = plan.billing_mode === "stripe_subscription";
+    if (recurringSubscriptionCheckout &&
+        (typeof plan.stripe_recurring_price_id !== "string" || !/^price_[A-Za-z0-9]+$/.test(plan.stripe_recurring_price_id) || !staticPaymentLink)) {
+      return json({ error: "recurring_checkout_unavailable", message: "The recurring Stripe price and its plan-specific subscription Payment Link must both be configured before this plan can be sold." }, 503, origin);
+    }
+    const useDynamicCheckout = dynamicCheckoutReady && !recurringSubscriptionCheckout;
+    if (!useDynamicCheckout && !staticPaymentLink) {
       return json({ error: "payment_service_unavailable", message: "Secure checkout is not configured for this membership. No payment has been started." }, 503, origin);
     }
 
@@ -100,7 +106,7 @@ export function createRegistrationHandler(dependencies) {
         const pendingStaticCheckout = stripePaymentLinkMatchesCheckoutUrl(pending.checkout_url, staticPaymentLink, pending.provider_order_id);
         const checkoutUrl = pendingDynamicCheckout || pendingStaticCheckout
           ? pending.checkout_url
-          : dynamicCheckoutReady ? null : buildStripePaymentLink(staticPaymentLink.url, pending.provider_order_id);
+          : useDynamicCheckout ? null : buildStripePaymentLink(staticPaymentLink.url, pending.provider_order_id);
         if (checkoutUrl && checkoutUrl !== pending.checkout_url) {
           await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
         }
@@ -117,7 +123,7 @@ export function createRegistrationHandler(dependencies) {
         );
         const subscriptionId = subscriptionResult.rows[0].id;
         const orderId = randomUUID();
-        const checkoutUrl = dynamicCheckoutReady ? null : buildStripePaymentLink(staticPaymentLink.url, orderId);
+        const checkoutUrl = useDynamicCheckout ? null : buildStripePaymentLink(staticPaymentLink.url, orderId);
         const paymentResult = await client.query(
           "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_payment_id,provider_order_id,checkout_url,amount_cents",
           [createdUser.id, subscriptionId, "pending:" + orderId, orderId, checkoutUrl, plan.price_cents]
@@ -147,7 +153,7 @@ export function createRegistrationHandler(dependencies) {
       return json({ error: "account_routing_unavailable", message: "Your pending account was saved, but account routing could not be completed. Retry this registration before paying." }, 503, origin);
     }
 
-    if(dynamicCheckoutReady){
+    if(useDynamicCheckout){
       try{
         const reusableStaticCheckout = stripePaymentLinkMatchesCheckoutUrl(payment.checkout_url, staticPaymentLink, payment.provider_order_id);
         if(!reusableStaticCheckout&&!(payment.provider_payment_id?.startsWith("cs_")&&payment.checkout_url?.startsWith("https://checkout.stripe.com/"))){
@@ -195,7 +201,7 @@ export function createRegistrationHandler(dependencies) {
     return json({
       ok: true, status: "awaiting_payment", existingCheckout: reused,
       orderReference: payment.provider_order_id, checkoutUrl: payment.checkout_url,
-      amountCents: payment.amount_cents, currency: "BRL", accessDays: 30, renewal: "manual"
+      amountCents: payment.amount_cents, currency: "BRL", accessDays: 30, renewal: recurringSubscriptionCheckout ? "automatic" : "manual"
     }, reused ? 200 : 201, origin, {
       "Set-Cookie": buildSessionCookie(token, PENDING_SESSION_MAX_AGE)
     });
