@@ -9,7 +9,7 @@ const LANGUAGE_CATALOG_MODULES = Object.freeze({
   "en-CA": "./shared/language-catalog.en-CA.js?v=southstabr-first-paint-r1"
 });
 const storedPreferences = readSharedPreferences();
-const initialLocale = resolveInitialLanguage(storedPreferences?.language);
+const initialLocale = resolveInitialLanguage(storedPreferences?.language || (document.documentElement.dataset.tvMode === "true" ? document.documentElement.lang : null));
 const initialCatalogModule = await import(LANGUAGE_CATALOG_MODULES[initialLocale]);
 const initialCatalog = initialCatalogModule.LANGUAGE_CATALOG[initialLocale];
 const SOUTHSTAR_LANGUAGE_CATALOGS = Object.freeze({
