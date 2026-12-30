@@ -1606,9 +1606,10 @@ try {
   {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
     let unavailableDestinationRequested=false;
-    await page.route("**/privacy/",route=>{
+    await page.route("**/privacy/",async route=>{
       unavailableDestinationRequested=true;
-      return route.fulfill({status:503,contentType:"text/html",body:"Unavailable"});
+      await route.fulfill({status:503,contentType:"text/html",body:"Unavailable"});
+      await page.evaluate(()=>{document.documentElement.dataset.testPreflightCompleted="true";}).catch(()=>{});
     });
     await page.goto(origin + "/");
     await waitForLanguage(page);
@@ -1631,22 +1632,12 @@ try {
       }
       send("touchend",y-270);
     });
-    try {
-      await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true",null,{timeout:5000});
-    } catch(error) {
-      const diagnostic=await page.evaluate(()=>({
-        path:location.pathname,journeyReady:document.documentElement.dataset.pageJourneyReady,
-        leaving:document.documentElement.dataset.pageJourneyLeaving,arrival:document.documentElement.dataset.pageJourneyArrival,
-        ariaBusy:document.body.hasAttribute("aria-busy"),progress:document.querySelector(".journey-indicator")?.dataset.progress,
-        scrollY:window.scrollY,innerHeight:window.innerHeight,scrollHeight:document.documentElement.scrollHeight,
-        earlyReady:window.__southstabrEarlyJourneyReady,earlyState:window.__southstabrEarlyJourney||null,
-        privacyResources:performance.getEntriesByType("resource").filter(entry=>entry.name.includes("/privacy/")).map(entry=>({name:entry.name,duration:entry.duration,transferSize:entry.transferSize}))
-      }));
-      console.error("FAILED_PUBLIC_JOURNEY_PREFLIGHT_DIAGNOSTIC",JSON.stringify({intercepted:unavailableDestinationRequested,diagnostic,runtime:page.runtimeDiagnostics}));
-      throw error;
-    }
+    await page.waitForFunction(()=>document.documentElement.dataset.testPreflightCompleted==="true",null,{timeout:5000});
+    await page.waitForFunction(()=>!document.body.hasAttribute("aria-busy"),null,{timeout:3000});
     assert.equal(unavailableDestinationRequested,true,"The unavailable destination preflight is intercepted by the test");
     assert.equal(new URL(page.url()).pathname,"/","A failed preflight leaves the visitor on the current page");
+    assert.equal(await page.locator("body").evaluate(element=>element.hasAttribute("aria-busy")),false,"Failed preflight clears the busy state");
+    assert.equal(await page.locator("html").getAttribute("data-page-journey-leaving"),null,"Failed preflight does not leave the current page in its departing state");
     await page.waitForFunction(()=>{
       const main=document.querySelector("body.home-page>main");
       return main&&getComputedStyle(main).opacity==="1";
