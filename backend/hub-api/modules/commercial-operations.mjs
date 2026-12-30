@@ -278,7 +278,7 @@ export function createCommercialHandlers(deps) {
       };
       const savedCharge=await client.query(
         "INSERT INTO public.account_charges(owner_user_id,charge_type,status,provider,provider_order_id,idempotency_key,amount_cents,currency,metadata) VALUES($1,'plan_change_fee','draft','stripe',$2,$3,$4,$5,$6::jsonb) RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,metadata",
-        [user.id,order,"plan-change:"+savedReq.rows[0].id,amounts.feeAmountCents,target.currency,JSON.stringify(chargeMetadata)]);
+        [user.id,order,"plan-change:"+savedReq.rows[0].id,amounts.initialTotalCents,target.currency,JSON.stringify(chargeMetadata)]);
       charge=savedCharge.rows[0]; request={id:savedReq.rows[0].id,targetPlanName:target.name};
       await client.query("UPDATE public.plan_change_requests SET charge_id=$2 WHERE id=$1",[request.id,charge.id]);
       await client.query("COMMIT");
