@@ -854,7 +854,61 @@ export function createCommercialHandlers(deps) {
     const paymentIntent=await paymentIntentResponse.json().catch(()=>({}));
     if(!paymentIntentResponse.ok||paymentIntent.id!==paymentIntentId)throw new Error("Stripe PaymentIntent could not be verified for the refund event.");
     const chargeId=typeof paymentIntent.metadata?.charge_id==="string"?paymentIntent.metadata.charge_id:"";
-    if(!UUID.test(chargeId))return {ok:true,ignored:true,reason:"not_a_southstabr_commercial_charge"};
+    if(!UUID.test(chargeId)){
+      for(const [membershipShardId,membershipPool] of Object.entries(accountPools||{})){
+        const paymentLookup=await membershipPool.query(
+          "SELECT id,user_id,status,amount_cents,currency,provider_transaction_id,provider_paid_amount_cents FROM public.payments WHERE provider='stripe' AND provider_transaction_id=$1 LIMIT 1",
+          [paymentIntentId]
+        );
+        const payment=paymentLookup.rows[0];
+        if(!payment)continue;
+        const membershipClient=await membershipPool.connect();
+        try{
+          await membershipClient.query("BEGIN");
+          const locked=await membershipClient.query(
+            "SELECT id,status,amount_cents,currency,provider_transaction_id,provider_paid_amount_cents FROM public.payments WHERE id=$1 AND provider='stripe' AND provider_transaction_id=$2 FOR UPDATE",
+            [payment.id,paymentIntentId]
+          );
+          const current=locked.rows[0];
+          if(!current){await membershipClient.query("ROLLBACK");continue;}
+          const digest=hash(JSON.stringify(event));
+          const inserted=await membershipClient.query(
+            "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
+            [event.id,current.id,event.type,digest]
+          );
+          if(!inserted.rowCount){await membershipClient.query("COMMIT");return {ok:true,duplicate:true,paymentId:current.id,shard:membershipShardId};}
+          const eventRowId=inserted.rows[0].id;
+          const paidCents=Number(current.provider_paid_amount_cents||current.amount_cents);
+          const refundedCents=Number(refundObject.amount_refunded);
+          const currency=String(refundObject.currency||"").toUpperCase();
+          const valid=paymentIntent.status==="succeeded"&&paymentIntent.livemode===event.livemode&&
+            Number(paymentIntent.amount)===paidCents&&Number(refundObject.amount)===paidCents&&
+            currency===String(current.currency).trim().toUpperCase()&&Number.isSafeInteger(refundedCents)&&
+            refundedCents>0&&refundedCents<=paidCents;
+          const fullyRefunded=valid&&refundedCents>=paidCents;
+          const result={
+            paymentIntentId,providerChargeId:refundObject.id||null,
+            amountRefundedCents:Number.isFinite(refundedCents)?refundedCents:null,
+            originalAmountCents:paidCents,currency,fullyRefunded,requiresManualReview:true,
+            reason:valid?(fullyRefunded?"membership_payment_refunded":"membership_partial_refund_requires_review"):"membership_refund_validation_mismatch"
+          };
+          await membershipClient.query(
+            "UPDATE public.payments SET status=$2 WHERE id=$1 AND status<>'rejected'",
+            [current.id,fullyRefunded?"refunded":"disputed"]
+          );
+          await membershipClient.query(
+            "UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+            [eventRowId,JSON.stringify(result)]
+          );
+          await membershipClient.query("COMMIT");
+          return {ok:true,refunded:fullyRefunded,manualReview:true,paymentId:current.id,shard:membershipShardId,...result};
+        }catch(error){
+          await membershipClient.query("ROLLBACK").catch(()=>{});
+          throw error;
+        }finally{membershipClient.release();}
+      }
+      return {ok:true,ignored:true,reason:"payment_intent_not_mapped"};
+    }
     const directoryResult=await directoryPool.query(
       "SELECT shard_id FROM public.account_charge_directory WHERE provider='stripe' AND charge_id=$1 LIMIT 1",
       [chargeId]
