@@ -26,7 +26,7 @@
   <script>
 (() => {
   // First-load gesture bridge for the public page sequence.
-  const state = { ready: false, expiresAt: 0, fired: false };
+  const state = { ready: false, fired: false };
   let touch = null;
   const viewportHeight = () => Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
   const pullThreshold = () => Math.max(42, Math.min(76, viewportHeight() * 0.085));
@@ -44,7 +44,6 @@
   const reset = () => {
     touch = null;
     state.ready = false;
-    state.expiresAt = 0;
     state.fired = false;
     window.__southstabrEarlyJourneyReady = false;
   };
@@ -67,7 +66,6 @@
     const point = event.touches[0];
     touch = { x: point.clientX, y: point.clientY, distance: 0 };
     state.ready = false;
-    state.expiresAt = 0;
     state.fired = false;
     window.__southstabrEarlyJourneyReady = false;
   }, { capture: true, passive: true });
@@ -89,7 +87,6 @@
       touch.distance += -deltaY;
       if (touch.distance >= pullThreshold() && atBottom()) {
         state.ready = true;
-        state.expiresAt = performance.now() + 3500;
         fire();
       }
     }
@@ -101,7 +98,6 @@
     if (!touch) return;
     if (touch.distance >= pullThreshold() && atBottom()) {
       state.ready = true;
-      state.expiresAt = performance.now() + 3500;
       fire();
     }
     touch = null;
@@ -109,7 +105,7 @@
 
   document.addEventListener("touchcancel", reset, { capture: true, passive: true });
   window.addEventListener("scroll", () => {
-    if (state.ready && performance.now() <= state.expiresAt) fire();
+    if (state.ready) fire();
   }, { capture: true, passive: true });
   state.cancel = reset;
   window.__southstabrEarlyJourney = state;
@@ -653,7 +649,7 @@
   </footer>
 
   <script type="module" src="/assets/js/system/home-experience.js?v=southstabr-first-paint-r2"></script>
-<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-bottom-pull-r1"></script>
+<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-bottom-pull-r2"></script>
 
 </body>
 </html>
