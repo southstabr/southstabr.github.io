@@ -855,7 +855,7 @@ try {
     assert.equal(desktopAuth.columns,1,"Desktop sign-in keeps a centred single-column form");
 
     await page.goto(origin + "/register/");
-    await page.waitForURL("**/register/");
+    await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="register");
     await page.locator("#plan-select-form").waitFor();
     await page.locator('input[name="planChoice"]').first().waitFor();
     assert.equal(await page.locator('input[name="planChoice"]').count(),3,"The individual plan catalogue renders all three active choices");
@@ -863,7 +863,9 @@ try {
     await page.locator('#plan-select-form button[type="submit"]').click();
     await page.locator("#register-form").waitFor();
     await page.waitForFunction(()=>/(?:30 days|30 dias|30 días)/i.test(document.querySelector("#auth-plan small")?.textContent || ""));
-    assert.equal(new URL(page.url()).pathname,"/register/","Create account opens the dedicated registration URL");
+    const registrationUrl=new URL(page.url());
+    assert.equal(registrationUrl.pathname,"/account/","The registration compatibility route resolves to the unified account page");
+    assert.equal(registrationUrl.searchParams.get("mode"),"register","The unified account page opens in registration mode");
     assert.equal(await page.locator("#login-form").count(),0);
     assert.equal(await page.locator("#auth-confirmation").count(),1);
     assert.equal(await page.locator('input[name="termsAccepted"]').count(),1);
