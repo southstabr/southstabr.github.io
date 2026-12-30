@@ -454,15 +454,15 @@ export function createCommercialHandlers(deps) {
     }finally{client.release();}
     if(revokedSessionId){
       const revokedTokens=await targetPool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash",[revokedSessionId]).catch(()=>({rows:[]}));
-      await targetPool.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$1,$2,'session_revoked',$3::jsonb,'not_applicable')",
-        [revokedSessionUserId,revokedSessionId,JSON.stringify({occurrenceId:responseBody.occurrence.id,reason:"third_confirmed_concurrent_write"})]).catch(()=>{});
+      await targetPool.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'session_revoked',$4::jsonb,'not_applicable')",
+        [signalOwnerUserId,revokedSessionUserId,revokedSessionId,JSON.stringify({occurrenceId:responseBody.occurrence.id,reason:"third_confirmed_concurrent_write"})]).catch(()=>{});
       await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE session_id=$1",[revokedSessionId]).catch(()=>{});
       for(const token of revokedTokens.rows||[])await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[token.token_hash]).catch(()=>{});
     }
     if(charge){
       try{
-        const session=await createChargeCheckout(charge,{occurrence_id:responseBody.occurrence.id},targetPool,targetShardId);
         await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",[charge.owner_user_id,responseBody.occurrence.id]);
+        const session=await createChargeCheckout(charge,{occurrence_id:responseBody.occurrence.id},targetPool,targetShardId);
         responseBody.penalty.checkoutUrl=session.url;responseBody.penalty.amountCents=Number(charge.amount_cents);responseBody.penalty.currency=charge.currency;
       }catch(error){
         await targetPool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
@@ -562,8 +562,8 @@ export function createCommercialHandlers(deps) {
       return json({ok:true,status:"awaiting_payment",checkoutUrl:existingCheckout,reused:true,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},200,origin);
     }
     try{
-      const session=await createChargeCheckout(charge,{occurrence_id:occurrenceId,issued_by:user.id},targetPool,targetShardId);
       await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",[charge.owner_user_id,occurrenceId]);
+      const session=await createChargeCheckout(charge,{occurrence_id:occurrenceId,issued_by:user.id},targetPool,targetShardId);
       return json({ok:true,status:"awaiting_payment",checkoutUrl:session.url,chargeId:charge.id,reused:false,amountCents:Number(charge.amount_cents),currency:charge.currency},201,origin);
     }catch(error){
       await targetPool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
@@ -638,8 +638,8 @@ export function createCommercialHandlers(deps) {
       return json({ok:true,status:"awaiting_payment",checkoutUrl:existingCheckout,reused:true,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},200,origin);
     }
     try{
-      const session=await createChargeCheckout(charge,{occurrence_id:charge.related_occurrence_id,issued_by:user.id},pool,currentShardId());
       await pool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",[owner,charge.related_occurrence_id]);
+      const session=await createChargeCheckout(charge,{occurrence_id:charge.related_occurrence_id,issued_by:user.id},pool,currentShardId());
       return json({ok:true,status:"awaiting_payment",checkoutUrl:session.url,reused:false,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},201,origin);
     }catch(error){
       await pool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
