@@ -6017,6 +6017,7 @@ function createCommercialHandlers(deps) {
     if (!mapped.rowCount) throw new Error("Charge routing conflict.");
   }
   async function createChargeCheckout(charge, extra = {}) {
+    await routeCharge(charge);
     const session = await stripeCheckout(
       charge.provider_order_id,
       Number(charge.amount_cents),
@@ -6026,7 +6027,6 @@ function createCommercialHandlers(deps) {
       { charge_id: charge.id, charge_type: charge.charge_type, owner_user_id: charge.owner_user_id, ...extra },
       "southstabr-charge-" + charge.id
     );
-    await routeCharge(charge);
     await pool2.query(
       "UPDATE public.account_charges SET status='awaiting_payment',checkout_session_id=$2,checkout_url=$3,provider_customer_id=$4,updated_at=NOW() WHERE id=$1 AND status IN ('draft','awaiting_payment')",
       [charge.id, session.id, session.url, typeof session.customer === "string" ? session.customer : null]
@@ -6388,7 +6388,7 @@ function createCommercialHandlers(deps) {
   }
   return { overview, createPlanCheckout, changePlan, reviewOccurrence, acknowledgeWarning, publishPolicy, setPlanAvailability, handleChargeWebhook };
 }
-async function observeConcurrentSessions({ pool: pool2, user, sessionId }) {
+async function observeConcurrentSessions({ pool: pool2, user, sessionId, now = /* @__PURE__ */ new Date() }) {
   if (!user?.id || !sessionId) return null;
   const beat = await pool2.query("UPDATE public.sessions SET last_seen_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>NOW() AND last_seen_at<NOW()-INTERVAL '2 minutes' RETURNING device_key_hash", [sessionId, user.id]);
   if (!beat.rowCount || !beat.rows[0]?.device_key_hash) return null;
@@ -6396,16 +6396,20 @@ async function observeConcurrentSessions({ pool: pool2, user, sessionId }) {
   const signal = buildConcurrencySignal(active.rows);
   if (!signal) return null;
   const member = await pool2.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
-  const owner = member.rows[0]?.owner_user_id || user.id, context = {
+  const owner = member.rows[0]?.owner_user_id || user.id;
+  const signalWindow = now.toISOString().slice(0, 10);
+  const signalFingerprint = hash(signal.fingerprint + "|" + signalWindow);
+  const context = {
     deviceCount: signal.deviceCount,
     sessionCount: signal.sessionIds.length,
     confidence: "signal_only",
+    signalWindow,
     interpretation: "Multiple active device sessions were observed. This does not prove profile sharing.",
     observedDeviceHashes: signal.deviceHashes
   };
   const saved = await pool2.query(
     "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,device_key_hash,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) VALUES($1,$2,$3,$4,'concurrent_use_detected',$5::jsonb,$6,NOW(),1,'pending') ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='concurrent_use_detected' AND signal_fingerprint IS NOT NULL DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context RETURNING id,review_status,signal_count",
-    [owner, user.id, sessionId, beat.rows[0].device_key_hash, JSON.stringify(context), signal.fingerprint]
+    [owner, user.id, sessionId, beat.rows[0].device_key_hash, JSON.stringify(context), signalFingerprint]
   );
   return saved.rows[0] || null;
 }
