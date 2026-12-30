@@ -21,3 +21,5 @@ html[data-auth-presentation-profile="wide"] .auth-stage {
 html[data-auth-presentation-profile="wide"] .auth-card {
   width: min(100%, 480px);
 }
+
+html[data-auth-presentation-profile="wide"] .auth-card--plan-step { width:min(100%,760px); }
