@@ -116,7 +116,7 @@ export function createPaymentHandlers(dependencies) {
       typeof session.customer?.id==="string"?session.customer.id:"";
     // The event body is authenticated with Stripe's timestamped HMAC above.
     // The fixed Payment Link, live-mode flag, exact amount/currency, order reference,
-    // completed payment state and pending Essential order jointly identify this purchase.
+    // completed payment state and pending plan order jointly identify this purchase.
     const legacyPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID &&
       payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
     const apiCreatedCheckout = !session.payment_link &&
@@ -134,7 +134,7 @@ export function createPaymentHandlers(dependencies) {
       Number(session.amount_total) === Number(payment.amount_cents) &&
       paymentIntentId.startsWith("pi_");
     if (!validSession) {
-      await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
+      await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_plan_order" });
       return json({ ok: true, manualReview: true }, 200);
     }
     const client = await pool.connect();
