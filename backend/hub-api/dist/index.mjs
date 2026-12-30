@@ -5653,6 +5653,155 @@ function createPaymentHandlers(dependencies) {
       [eventRowId, status, JSON.stringify(result || {})]
     );
   }
+  async function handleRecurringInvoice(event, invoice) {
+    const subscriptionId = typeof invoice.subscription === "string" ? invoice.subscription : typeof invoice.subscription?.id === "string" ? invoice.subscription.id : "";
+    const invoiceId = typeof invoice.id === "string" ? invoice.id : "";
+    if (!subscriptionId.startsWith("sub_") || !invoiceId.startsWith("in_")) {
+      return { ok: true, ignored: true, reason: "invalid_recurring_invoice_reference" };
+    }
+    const lookup = await pool2.query(
+      "SELECT s.id,s.user_id,s.plan_id,s.status,s.price_cents,s.currency,s.provider_subscription_id,s.provider_customer_id,s.billing_mode,p.code AS plan_code,p.stripe_recurring_price_id FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.provider_subscription_id=$1 LIMIT 1",
+      [subscriptionId]
+    );
+    const subscription = lookup.rows[0] || null;
+    if (!subscription || subscription.billing_mode !== "stripe_subscription" || !subscription.stripe_recurring_price_id) {
+      return { ok: true, ignored: true, reason: "recurring_subscription_not_mapped" };
+    }
+    const eventHash = createHash2("sha256").update(JSON.stringify(event)).digest("hex");
+    const priorPayment = await pool2.query("SELECT id FROM public.payments WHERE provider_invoice_id=$1 LIMIT 1", [invoiceId]);
+    const eventInsert = await pool2.query(
+      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
+      [event.id, priorPayment.rows[0]?.id || null, event.type, eventHash]
+    );
+    if (!eventInsert.rowCount) return { ok: true, duplicate: true };
+    const eventRowId = eventInsert.rows[0].id;
+    const finish = (status, result, paymentId2 = null) => pool2.query(
+      "UPDATE public.payment_events SET payment_id=COALESCE($2,payment_id),processing_status=$3,processed_at=NOW(),result=$4::jsonb WHERE id=$1",
+      [eventRowId, paymentId2, status, JSON.stringify(result || {})]
+    );
+    if (invoice.billing_reason === "subscription_create") {
+      await finish("processed", { initialSubscriptionInvoice: true, coveredByCheckout: true });
+      return { ok: true, processed: true, initialSubscriptionInvoice: true };
+    }
+    const lines = Array.isArray(invoice.lines?.data) ? invoice.lines.data : [];
+    const recurringLines = lines.filter((line) => {
+      const priceId = line.price?.id || line.pricing?.price_details?.price;
+      return priceId === subscription.stripe_recurring_price_id && line.type === "subscription" && line.price?.recurring?.interval === "month";
+    });
+    const period = recurringLines[0]?.period || lines[0]?.period || {};
+    const periodStart = Number(period.start || invoice.period_start);
+    const periodEnd = Number(period.end || invoice.period_end);
+    const currency = String(invoice.currency || "").toUpperCase();
+    const expectedAmount = Number(subscription.price_cents);
+    const providerCustomerId = typeof invoice.customer === "string" ? invoice.customer : typeof invoice.customer?.id === "string" ? invoice.customer.id : null;
+    const lineAmount = recurringLines.reduce((sum, line) => sum + Number(line.amount || 0), 0);
+    const paid = event.type === "invoice.paid";
+    const invoiceAmount = Number(paid ? invoice.amount_paid : invoice.amount_due);
+    const valid = ["subscription_cycle", "subscription_update"].includes(invoice.billing_reason) && recurringLines.length === 1 && lines.length === 1 && Number.isSafeInteger(expectedAmount) && expectedAmount > 0 && Number.isSafeInteger(invoiceAmount) && invoiceAmount === expectedAmount && lineAmount === expectedAmount && currency === String(subscription.currency).trim().toUpperCase() && Number.isSafeInteger(periodStart) && Number.isSafeInteger(periodEnd) && periodEnd > periodStart && (!subscription.provider_customer_id || subscription.provider_customer_id === providerCustomerId);
+    if (!valid) {
+      await finish("manual_review", {
+        reason: "recurring_invoice_does_not_match_subscription",
+        billingReason: invoice.billing_reason || null,
+        amount: invoiceAmount,
+        currency,
+        expectedAmount,
+        recurringPriceId: subscription.stripe_recurring_price_id
+      });
+      return { ok: true, manualReview: true, reason: "recurring_invoice_mismatch" };
+    }
+    const client = await pool2.connect();
+    let paymentId = null;
+    let syncUserId = null;
+    try {
+      await client.query("BEGIN");
+      const locked = await client.query(
+        "SELECT s.id,s.user_id,s.status,s.price_cents,s.currency,s.provider_customer_id,s.provider_subscription_id,s.billing_mode,p.stripe_recurring_price_id FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.id=$1 FOR UPDATE OF s",
+        [subscription.id]
+      );
+      const current = locked.rows[0];
+      if (!current || current.billing_mode !== "stripe_subscription" || current.provider_subscription_id !== subscriptionId || current.stripe_recurring_price_id !== subscription.stripe_recurring_price_id || Number(current.price_cents) !== expectedAmount || current.provider_customer_id && current.provider_customer_id !== providerCustomerId) {
+        await client.query("ROLLBACK");
+        await finish("manual_review", { reason: "subscription_changed_during_invoice_processing" });
+        return { ok: true, manualReview: true };
+      }
+      const existing = await client.query(
+        "SELECT id,status FROM public.payments WHERE provider_invoice_id=$1 FOR UPDATE",
+        [invoiceId]
+      );
+      const paymentIntentId = typeof invoice.payment_intent === "string" ? invoice.payment_intent : typeof invoice.payment_intent?.id === "string" ? invoice.payment_intent.id : null;
+      const paidAt = Number(invoice.status_transitions?.paid_at || invoice.created || Math.floor(Date.now() / 1e3));
+      const invoiceUrl = typeof invoice.hosted_invoice_url === "string" ? invoice.hosted_invoice_url : null;
+      if (existing.rowCount) {
+        paymentId = existing.rows[0].id;
+        if (paid) {
+          await client.query(
+            "UPDATE public.payments SET status='approved',amount_cents=$2,currency=$3,provider_payment_id=$4,provider_transaction_id=$5,provider_paid_amount_cents=$2,payment_confirmed_at=to_timestamp($6),paid_at=to_timestamp($6),provider_receipt_url=COALESCE($7,provider_receipt_url) WHERE id=$1 AND provider_invoice_id=$8",
+            [paymentId, invoiceAmount, currency, invoiceId, paymentIntentId, paidAt, invoiceUrl, invoiceId]
+          );
+        } else {
+          await client.query(
+            "UPDATE public.payments SET status=CASE WHEN status='approved' THEN status ELSE 'pending_review' END,due_at=COALESCE(to_timestamp($2),due_at),provider_receipt_url=COALESCE($3,provider_receipt_url) WHERE id=$1 AND provider_invoice_id=$4",
+            [paymentId, Number(invoice.due_date || 0), invoiceUrl, invoiceId]
+          );
+        }
+      } else {
+        const inserted = await client.query(
+          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_invoice_id,provider_transaction_id,amount_cents,currency,status,due_at,paid_at,payment_confirmed_at,provider_paid_amount_cents,provider_receipt_url) VALUES($1,$2,'stripe',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id",
+          [
+            current.user_id,
+            current.id,
+            invoiceId,
+            invoiceId,
+            paymentIntentId,
+            invoiceAmount,
+            currency,
+            paid ? "approved" : "pending_review",
+            invoice.due_date ? new Date(Number(invoice.due_date) * 1e3).toISOString() : null,
+            paid ? new Date(paidAt * 1e3).toISOString() : null,
+            paid ? new Date(paidAt * 1e3).toISOString() : null,
+            paid ? invoiceAmount : null,
+            invoiceUrl
+          ]
+        );
+        paymentId = inserted.rows[0].id;
+      }
+      const periodStartIso = new Date(periodStart * 1e3).toISOString();
+      const periodEndIso = new Date(periodEnd * 1e3).toISOString();
+      const effectivePaid = paid || existing.rows[0]?.status === "approved";
+      await client.query(
+        "UPDATE public.subscriptions SET status=$2,current_period_start=$3,current_period_end=$4,next_billing_at=$4,provider_customer_id=COALESCE(provider_customer_id,$5),updated_at=NOW() WHERE id=$1",
+        [current.id, effectivePaid ? "active" : "past_due", periodStartIso, periodEndIso, providerCustomerId]
+      );
+      await client.query(
+        "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,$2,'subscription',$3,$4::jsonb)",
+        [
+          current.user_id,
+          paid ? "subscription_invoice_paid" : "subscription_invoice_payment_failed",
+          current.id,
+          JSON.stringify({ invoiceId, amountCents: invoiceAmount, currency, periodStart: periodStartIso, periodEnd: periodEndIso, paymentId })
+        ]
+      );
+      await finish("processed", { invoiceId, paid, amountCents: invoiceAmount, periodStart: periodStartIso, periodEnd: periodEndIso }, paymentId);
+      await client.query("COMMIT");
+      if (paid) syncUserId = current.user_id;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      await finish("failed", { reason: "recurring_invoice_database_processing_failed" }).catch(() => {
+      });
+      console.error("[hub-api] recurring Stripe invoice processing failed", error.message);
+      return { ok: false, error: "recurring_invoice_processing_failed" };
+    } finally {
+      client.release();
+    }
+    try {
+      if (syncUserId) await onPaymentConfirmed(syncUserId);
+    } catch (error) {
+      console.error("[hub-api] recurring subscription directory sync failed", error.message);
+      return { ok: false, error: "recurring_subscription_sync_failed" };
+    }
+    return { ok: true, processed: true, paid, paymentId };
+  }
   async function stripeWebhook2(req) {
     if (!STRIPE_WEBHOOK_SECRET2 || !STRIPE_PAYMENT_LINK_ID2 && !STRIPE_SECRET_KEY2) return json2({ error: "stripe_not_configured" }, 503);
     const rawBody = await req.text();
@@ -5670,9 +5819,13 @@ function createPaymentHandlers(dependencies) {
       return json2({ error: "invalid_event" }, 400);
     }
     if (!stripeEventMatchesConfiguredMode(event, STRIPE_SECRET_KEY2)) return json2({ ok: true, ignored: true, reason: "livemode_mismatch" }, 200);
-    const supported = /* @__PURE__ */ new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired", "charge.refunded"]);
+    const supported = /* @__PURE__ */ new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired", "charge.refunded", "invoice.paid", "invoice.payment_failed"]);
     if (!supported.has(event.type)) return json2({ ok: true, ignored: true }, 200);
     const session = event.data?.object || {};
+    if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
+      const recurring = await handleRecurringInvoice(event, session);
+      return json2(recurring, recurring?.ok === false ? 500 : 200);
+    }
     const chargeOutcome = await onChargeWebhook(event);
     if (chargeOutcome) return json2(chargeOutcome, 200);
     const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
