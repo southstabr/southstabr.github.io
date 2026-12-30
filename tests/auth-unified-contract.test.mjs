@@ -71,7 +71,7 @@ test("the account legal-only footer matches the homepage in the default, login a
   assert.doesNotMatch(footerElement, /star\.svg|footer-brand|©/i);
   assert.ok(account.indexOf('id="auth-app"') < account.indexOf('<footer id="site-footer"'));
   assert.ok(account.includes("access.css?v=20261230-account-legal-footer-r2"));
-  assert.ok(account.includes("auth-unified.css?v=20261230-account-legal-footer-r2"));
+  assert.ok(account.includes("auth-unified.css?v=southstabr-auth-first-paint-r2"));
 
   assert.ok(app.includes('const requestedMode = params.get("mode");'));
   assert.ok(app.includes('} else if (requestedMode === "register") {'));
