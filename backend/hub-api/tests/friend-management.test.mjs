@@ -23,6 +23,12 @@ test("friend invitations are distinct from Family invitations and require explic
  assert.match(moduleSource,/decision==="decline"/);
  assert.match(moduleSource,/decision==="cancel"/);
 });
+test("Friend feature is read from each account's active plan entitlement",()=>{
+ assert.match(moduleSource,/effectiveEntitlementUserId/);
+ assert.match(moduleSource,/social\.friends/);
+ assert.match(moduleSource,/friend_feature_not_included/);
+ assert.match(moduleSource,/subscription_has_valid_entitlement/);
+});
 test("friend count is capped at ten on both sides and concurrent accepts lock both identities",()=>{
  assert.match(moduleSource,/const FRIEND_LIMIT=10/);
  assert.match(moduleSource,/lockPeople\(client,\[row\.requester_user_id,row\.recipient_user_id\]\)/);
