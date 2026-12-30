@@ -19,7 +19,7 @@ export function createRegistrationHandler(dependencies) {
     const termsAccepted = body.termsAccepted === true;
     const privacyAccepted = body.privacyAccepted === true;
 
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 || password !== passwordConfirmation ||
+    if (!/^[A-Za-z0-9._-]{3,24}$/.test(username) || password.length < 10 || password.length > 64 || password !== passwordConfirmation ||
         !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
