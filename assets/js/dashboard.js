@@ -297,6 +297,11 @@ function renderCommercial(data){
    cancel.addEventListener("click",async()=>{cancel.disabled=true;try{await commercialPost("/subscriptions/change/cancel",{requestId:charge.metadata.planChangeRequestId});status.textContent="The pending plan change was cancelled. Your current plan remains unchanged.";await loadCommercial();}catch(error){status.textContent=error.message||"The plan change could not be cancelled.";cancel.disabled=false;}});
    row.append(cancel);
   }
+  if(charge.charge_type==="penalty"&&["failed","cancelled"].includes(charge.status)){
+   const retry=commercialNode("button","commercial-button is-secondary","Retry secure payment");retry.type="button";retry.disabled=!data.stripeCheckoutAvailable;
+   retry.addEventListener("click",async()=>{retry.disabled=true;try{const result=await commercialPost("/commercial/penalties/retry",{chargeId:charge.id});if(result.checkoutUrl)window.location.assign(result.checkoutUrl);else await loadCommercial();}catch(error){status.textContent=error.message||"The penalty payment could not be retried.";retry.disabled=!data.stripeCheckoutAvailable;}});
+   row.append(retry);
+  }
   charges.append(row);
  }
  warnings.replaceChildren();
