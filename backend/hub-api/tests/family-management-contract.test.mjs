@@ -60,3 +60,17 @@ test("Generated Family invitation links open the existing guest account flow",()
  assert.ok(authApp.includes('function guest()'));
  assert.ok(accountPage.includes('/assets/js/auth/auth-app.mjs'));
 });
+
+test("Family invitation revocation is atomic with its relationship audit event",()=>{
+ const start=api.indexOf("async function revokeFamilyInvitation");
+ const end=api.indexOf("async function verifyFamilyInvitation",start);
+ const source=api.slice(start,end);
+ assert.ok(start>=0&&end>start,"Family invitation revocation handler must exist");
+ assert.match(source,/await client\.query\("BEGIN"\)/);
+ assert.match(source,/FOR UPDATE/);
+ assert.match(source,/status='revoked'/);
+ assert.match(source,/account_relationship_history/);
+ assert.match(source,/'invitation_revoked'/);
+ assert.match(source,/await client\.query\("COMMIT"\)/);
+ assert.match(source,/revokeDirectoryInvitation/);
+});
