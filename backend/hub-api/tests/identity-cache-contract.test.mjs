@@ -50,9 +50,9 @@ test("new and legacy sessions repair a missing DIRECTORY route without overridin
   assert.match(directorySync,/account_count=account_count\+1/);
 });
 
-test("the customer sign-in page links to the separate owner Control entry point",async()=>{
+test("the customer sign-in page does not expose Control and still routes a verified owner response safely",async()=>{
   const auth = await readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
-  assert.doesNotMatch(auth,/href="\\/control\\/">Open Southstabr Control/);
+  assert.equal(auth.includes("Open Southstabr Control"),false);
   assert.match(auth,/api\("\/admin\/auth\/me"\)/);
   assert.match(auth,/result\.user\.role === "admin"/);
   assert.match(auth,/navigate\("\/control\/", true\)/);
