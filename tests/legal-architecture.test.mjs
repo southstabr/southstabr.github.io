@@ -28,7 +28,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     const intro = introStart >= 0 && introEnd >= 0 ? html.slice(introStart, introEnd) : "";
     assert.equal([...intro.matchAll(/<p class="lede">/g)].length, 1, path + " has one complete introductory paragraph");
     assert.doesNotMatch(intro, /class="legal-note"|class="legal-meta"/, path + " has no detached intro notes or metadata");
-    assert.match(intro, /fourth revision/);
+    assert.match(intro, /fifth revision/);
     assert.match(intro, /last updated on 30 December 2026/);
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
@@ -50,7 +50,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261230-r5"/);
-    assert.match(html, /legal-first-paint\.js\?v=southstabr-family-disclosures-v13/);
+    assert.match(html, /legal-first-paint\.js\?v=southstabr-family-disclosures-v14/);
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
 });
