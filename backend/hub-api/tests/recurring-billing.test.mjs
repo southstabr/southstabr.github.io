@@ -43,7 +43,7 @@ test("paid recurring invoices are idempotent and extend the existing subscriptio
 
 test("failed invoices set the subscription past due without erasing the invoice or inventing a payment", async () => {
   const source = await read("../modules/payment-flow.mjs");
-  assert.match(source, /paid\?"active":"past_due"/);
+  assert.match(source, /effectivePaid\?"active":"past_due"/);
   assert.match(source, /paid\?"approved":"pending_review"/);
   assert.match(source, /provider_receipt_url=COALESCE/);
   assert.match(source, /effectivePaid = paid \|\| existing\.rows\[0\]\?\.status === "approved"/);
