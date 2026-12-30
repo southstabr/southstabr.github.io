@@ -2,11 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [api,moduleSource,dashboard,html]=await Promise.all([
+const [api,moduleSource,dashboard,html,authApp]=await Promise.all([
  readFile(new URL("../index.mjs",import.meta.url),"utf8"),
  readFile(new URL("../modules/family-management.mjs",import.meta.url),"utf8"),
  readFile(new URL("../../../assets/js/dashboard.js",import.meta.url),"utf8"),
- readFile(new URL("../../../dashboard/index.html",import.meta.url),"utf8")
+ readFile(new URL("../../../dashboard/index.html",import.meta.url),"utf8"),
+ readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8")
 ]);
 
 test("Core exposes server-authoritative family lifecycle routes",()=>{
@@ -45,4 +46,11 @@ test("Dashboard exposes owner management and guest self-service controls",()=>{
  assert.ok(dashboard.includes("/account/family/remove"));
  assert.ok(dashboard.includes("/account/family/convert"));
  assert.ok(dashboard.includes('profile.user?.accountType!=="family_guest"'));
+});
+
+test("Generated Family invitation links open the existing guest account flow",()=>{
+ assert.ok(api.includes('/account/?mode=guest&code='));
+ assert.ok(authApp.includes('pendingInvitationCode = params.get("code")'));
+ assert.ok(authApp.includes('function guest()'));
+ assert.ok(html.includes('/assets/js/auth/auth-app.mjs'));
 });
