@@ -1382,7 +1382,7 @@ try {
             desktopRequested:root.dataset.desktopLayoutRequested,
             width:getComputedStyle(shell).width,
             cardWidth:experience.getBoundingClientRect().width/zoom,
-            headingSize:heading?Number.parseFloat(getComputedStyle(heading).fontSize):0,
+            headingSize:heading?Number.parseFloat(getComputedStyle(heading).fontSize)/zoom:0,
             viewportHeight,
             documentHeight:document.documentElement.scrollHeight,
             visibleHeight:window.innerHeight,
