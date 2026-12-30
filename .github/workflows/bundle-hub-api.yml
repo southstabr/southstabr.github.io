@@ -562,7 +562,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFile } from "node:fs/promises";
           const bundle = await readFile("dist/index.mjs", "utf8");
-          for (const marker of ["jsonb_object_agg", "public.plan_feature_values", "AS features", "entitlements: access.rows[0].features", "current_plan_price_cents"]) {
+          for (const marker of ["jsonb_object_agg", "public.plan_feature_values", "AS features", "entitlements: grants", "features: entitlement.rows[0].features", "current_plan_price_cents"]) {
             if (!bundle.includes(marker)) throw new Error("Plan entitlement response is missing: " + marker);
           }
           console.log("The deployable API returns database-backed plan features rather than browser-defined limits.");
