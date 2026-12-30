@@ -7728,7 +7728,7 @@ async function createFinanceToken(req, origin) {
 }
 async function getActiveAccountRestriction(userId) {
   const result = await pool.query(
-    "SELECT id,restriction_type,source_occurrence_id,applied_at,expires_at FROM public.account_access_restrictions WHERE owner_user_id=$1 AND state='active' AND applied_at<=NOW() AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY CASE restriction_type WHEN 'penalty_pending' THEN 0 ELSE 1 END,applied_at DESC LIMIT 1",
+    "SELECT id,restriction_type,source_occurrence_id,applied_at,expires_at FROM public.account_access_restrictions WHERE owner_user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND state='active' AND applied_at<=NOW() AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY CASE restriction_type WHEN 'penalty_pending' THEN 0 ELSE 1 END,applied_at DESC LIMIT 1",
     [userId]
   );
   const row = result.rows[0];
@@ -7759,6 +7759,11 @@ async function recordFinanceWriteConflict(req, origin) {
     [body.userId, [body.activeSessionId, body.requestingSessionId]]
   );
   if (sessions.rowCount !== 2) return json({ error: "sessions_not_active_or_not_same_account" }, 409, origin);
+  const membership = await pool.query(
+    "SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",
+    [body.userId]
+  );
+  const accountOwnerId = membership.rows[0]?.owner_user_id || body.userId;
   const fingerprint = digest([body.userId, ...[body.activeSessionId, body.requestingSessionId].sort(), ...[body.activeOperationId, body.operationId].sort()].join("|"));
   const context = {
     confidence: "confirmed_write_lock_conflict",
@@ -7772,8 +7777,8 @@ async function recordFinanceWriteConflict(req, origin) {
     explanation: "Two distinct active sessions attempted overlapping server-side database writes. Device count, open tabs and read-only requests were not used as evidence."
   };
   const saved = await pool.query(
-    "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) VALUES($1,$1,$2,'concurrent_write_detected',$3::jsonb,$4,NOW(),1,'pending') ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='concurrent_write_detected' AND signal_fingerprint IS NOT NULL DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context RETURNING id,review_status,signal_count",
-    [body.userId, body.requestingSessionId, JSON.stringify(context), fingerprint]
+    "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) VALUES($1,$2,$3,'concurrent_write_detected',$4::jsonb,$5,NOW(),1,'pending') ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='concurrent_write_detected' AND signal_fingerprint IS NOT NULL DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context RETURNING id,review_status,signal_count",
+    [accountOwnerId, body.userId, body.requestingSessionId, JSON.stringify(context), fingerprint]
   );
   return json({ ok: true, recorded: true, event: saved.rows[0] }, 202, origin);
 }
