@@ -774,18 +774,22 @@ async function verifyFamilyInvitation(req, origin) {
     return json({ valid: false, message: "This invitation link is invalid or incomplete." }, 400, origin);
   }
   const result = await pool.query(
-    "SELECT i.id,i.expires_at,u.username AS owner_username,p.name AS plan_name,p.family_seats FROM public.account_invitations i JOIN public.users u ON u.id=i.owner_user_id JOIN public.subscriptions sub ON sub.user_id=i.owner_user_id JOIN public.plans p ON p.id=sub.plan_id WHERE i.token_hash=$1 AND i.status='pending' AND i.expires_at>NOW() AND sub.status='active' AND sub.current_period_end>NOW() AND p.family_seats>0 AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    "SELECT i.id,i.expires_at,u.username AS owner_username,p.name AS plan_name,p.family_seats,(SELECT count(*)::int FROM public.account_memberships m WHERE m.owner_user_id=i.owner_user_id AND m.status='active') AS active_guests FROM public.account_invitations i JOIN public.users u ON u.id=i.owner_user_id JOIN public.subscriptions sub ON sub.user_id=i.owner_user_id JOIN public.plans p ON p.id=sub.plan_id WHERE i.token_hash=$1 AND i.status='pending' AND i.expires_at>NOW() AND sub.status='active' AND sub.current_period_end>NOW() AND p.family_seats>0 AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
     [digest(code)]
   );
   if (!result.rowCount) {
     return json({ valid: false, message: "This invitation has expired, been revoked or is no longer eligible." }, 404, origin);
+  }
+  if (Number(result.rows[0].active_guests) >= Number(result.rows[0].family_seats)) {
+    return json({ valid: false, message: "This Family membership has no free guest places." }, 409, origin);
   }
   return json({
     valid: true,
     ownerUsername: result.rows[0].owner_username,
     planName: result.rows[0].plan_name,
     expiresAt: result.rows[0].expires_at,
-    guestSeats: Number(result.rows[0].family_seats)
+    guestSeats: Number(result.rows[0].family_seats),
+    availableSeats: Number(result.rows[0].family_seats) - Number(result.rows[0].active_guests)
   }, 200, origin);
 }
 
