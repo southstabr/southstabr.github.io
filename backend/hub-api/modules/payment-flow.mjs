@@ -39,7 +39,7 @@ export function createPaymentHandlers(dependencies) {
       return json({ error: "invalid_event" }, 400);
     }
     if(!stripeEventMatchesConfiguredMode(event,STRIPE_SECRET_KEY)) return json({ok:true,ignored:true,reason:"livemode_mismatch"},200);
-    const supported = new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired"]);
+    const supported = new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired","charge.refunded"]);
     if (!supported.has(event.type)) return json({ ok: true, ignored: true }, 200);
     const session = event.data?.object || {};
     const chargeOutcome=await onChargeWebhook(event);
