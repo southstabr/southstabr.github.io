@@ -41,7 +41,7 @@ test("Control binds only the one existing active ADMIN and requires MFA before g
   assert.match(admin, /setupAvailable: !owner && candidates\.length === 1/);
   assert.match(admin, /matches\.length === 1 && allAdmins\.length === 1/);
   assert.match(admin, /candidate\.role === "admin" && candidate\.status === "active"/);
-  assert.match(admin, /VALUES\\(TRUE,\\$1,\\$2,'pending_mfa'\\)/);
+  assert.ok(admin.includes("VALUES(TRUE,$1,$2,'pending_mfa')"));
   assert.match(admin, /verifyTotp\(secret, body\.code\)/);
   assert.match(admin, /mfa\.rows\[0\]\?\.enabled_at/);
   assert.match(admin, /a\.status='active'/);
@@ -49,9 +49,9 @@ test("Control binds only the one existing active ADMIN and requires MFA before g
   assert.match(ui, /if \(data\.ownerConfigured\)/);
   assert.match(ui, /if \(data\.ownerPendingMfa\)/);
   assert.match(ui, /if \(data\.setupAvailable\)/);
-  assert.match(router, /path===\"\/admin\/auth\/bootstrap\"/);
-  assert.match(router, /path===\"\/admin\/auth\/activate-mfa\"/);
-  assert.match(router, /path===\"\/admin\/auth\/login\"/);
+  assert.ok(router.includes('path==="/admin/auth/bootstrap"'));
+  assert.ok(router.includes('path==="/admin/auth/activate-mfa"'));
+  assert.ok(router.includes('path==="/admin/auth/login"'));
 });
 
 test("the public Control entry point forwards to its private owner interface", async () => {
