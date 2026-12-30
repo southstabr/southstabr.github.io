@@ -292,7 +292,7 @@ async function register() {
       membershipType:"Membership type", checkoutError:"We couldn’t prepare secure checkout. No payment has been started.", title:"Choose your plan.", intro:"Select a membership to continue.",
       individual:"Individual", family:"Family", individualCount:"INDIVIDUAL PLANS",
       familyCount:"FAMILY PLANS", selected:"SELECTED PLAN", available:"AVAILABLE",
-      unavailable:"NOT AVAILABLE YET", unavailableMessage:"This plan is not available for purchase yet.",
+      unavailable:"NOT AVAILABLE YET", unavailableMessage:"This plan is not available for purchase yet.", morePlans:"More plans", noPurchasable:"No plans in this category are available for purchase yet.",
       continue:"Continue", loading:"Loading membership plans…", empty:"No membership plans are currently available.",
       catalogueError:"The membership catalogue could not be loaded. No payment has been started.",
       monthly:"per 30 days", term:"30 days · one-time payment · manual renewal",
@@ -318,7 +318,7 @@ async function register() {
       membershipType:"Tipo de assinatura", checkoutError:"Não foi possível preparar o pagamento seguro. Nenhuma cobrança foi iniciada.", title:"Escolha seu plano.", intro:"Selecione uma assinatura para continuar.",
       individual:"Individual", family:"Família", individualCount:"PLANOS INDIVIDUAIS",
       familyCount:"PLANOS FAMILIARES", selected:"PLANO SELECIONADO", available:"DISPONÍVEL",
-      unavailable:"AINDA INDISPONÍVEL", unavailableMessage:"Este plano ainda não está disponível para contratação.",
+      unavailable:"AINDA INDISPONÍVEL", unavailableMessage:"Este plano ainda não está disponível para contratação.", morePlans:"Mais planos", noPurchasable:"Ainda não há planos desta categoria disponíveis para contratação.",
       continue:"Continuar", loading:"Carregando planos…", empty:"Nenhum plano está disponível no momento.",
       catalogueError:"Não foi possível carregar os planos. Nenhum pagamento foi iniciado.",
       monthly:"a cada 30 dias", term:"30 dias · pagamento único · renovação manual",
@@ -344,7 +344,7 @@ async function register() {
       membershipType:"Tipo de membresía", checkoutError:"No pudimos preparar el pago seguro. No se inició ningún cobro.", title:"Elegí tu plan.", intro:"Elegí una membresía para continuar.",
       individual:"Individual", family:"Familia", individualCount:"PLANES INDIVIDUALES",
       familyCount:"PLANES FAMILIARES", selected:"PLAN SELECCIONADO", available:"DISPONIBLE",
-      unavailable:"AÚN NO DISPONIBLE", unavailableMessage:"Este plan todavía no está disponible para contratar.",
+      unavailable:"AÚN NO DISPONIBLE", unavailableMessage:"Este plan todavía no está disponible para contratar.", morePlans:"Más planes", noPurchasable:"Todavía no hay planes de esta categoría disponibles para contratar.",
       continue:"Continuar", loading:"Cargando planes…", empty:"No hay planes disponibles en este momento.",
       catalogueError:"No se pudo cargar el catálogo. No se inició ningún pago.",
       monthly:"cada 30 días", term:"30 días · pago único · renovación manual",
@@ -406,25 +406,39 @@ async function register() {
     const container = el("#auth-plan-options");
     if (!container) return;
 
-    container.innerHTML =
-      '<div class="auth-plan-grid">' + visiblePlans.map(item => {
-        const isSelected = selectedPlan?.id === item.id;
-        const isAvailable = purchasable(item);
-        return '<label class="auth-plan-choice' + (isSelected ? ' is-selected' : '') +
-          (isAvailable ? ' is-available' : ' is-unavailable') + '">' +
-          '<input type="radio" name="planChoice" value="' + escapeHTML(item.id) + '" ' +
-            (isSelected ? 'checked' : '') + ' aria-label="' + escapeHTML(planName(item)) + '">' +
-          '<span class="auth-plan-choice-copy">' +
-            '<span class="auth-plan-choice-topline"><strong>' + escapeHTML(planName(item)) + '</strong>' +
-              (!isAvailable ? '<span class="auth-plan-status">' + escapeHTML(t("unavailable")) + '</span>' : '') +
-            '</span>' +
-            '<span class="auth-plan-price">' + escapeHTML(money(item.price_cents, item.currency)) +
-              '<small>' + escapeHTML(t("monthly")) + '</small></span>' +
-            '<small class="auth-plan-description">' + escapeHTML(planDescription(item)) + '</small>' +
+    const planCard = item => {
+      const isSelected = selectedPlan?.id === item.id;
+      const isAvailable = purchasable(item);
+      return '<label class="auth-plan-choice' + (isSelected ? ' is-selected' : '') +
+        (isAvailable ? ' is-available' : ' is-unavailable') + '"' +
+        (!isAvailable ? ' aria-disabled="true"' : '') + '>' +
+        '<input type="radio" name="planChoice" value="' + escapeHTML(item.id) + '" ' +
+          (isSelected ? 'checked ' : '') + (!isAvailable ? 'disabled ' : '') +
+          'aria-label="' + escapeHTML(planName(item)) + '">' +
+        '<span class="auth-plan-choice-copy">' +
+          '<span class="auth-plan-choice-topline"><strong>' + escapeHTML(planName(item)) + '</strong>' +
+            (!isAvailable ? '<span class="auth-plan-status">' + escapeHTML(t("unavailable")) + '</span>' : '') +
           '</span>' +
-          '<span class="auth-plan-check" aria-hidden="true"></span>' +
-        '</label>';
-      }).join("") + '</div>';
+          '<span class="auth-plan-price">' + escapeHTML(money(item.price_cents, item.currency)) +
+            '<small>' + escapeHTML(t("monthly")) + '</small></span>' +
+          '<small class="auth-plan-description">' + escapeHTML(planDescription(item)) + '</small>' +
+        '</span>' +
+        '<span class="auth-plan-check" aria-hidden="true"></span>' +
+      '</label>';
+    };
+    const availablePlans = visiblePlans.filter(purchasable);
+    const unavailablePlans = visiblePlans.filter(item => !purchasable(item));
+    const availableMarkup = availablePlans.length
+      ? '<div class="auth-plan-grid">' + availablePlans.map(planCard).join("") + '</div>'
+      : '<p class="auth-plan-empty">' + escapeHTML(t("noPurchasable")) + '</p>';
+    const unavailableMarkup = unavailablePlans.length
+      ? '<details class="auth-plan-unavailable"><summary><span>' + escapeHTML(t("morePlans")) +
+        '</span><b>' + unavailablePlans.length + '</b></summary>' +
+        '<div class="auth-plan-grid auth-plan-grid--unavailable">' +
+          unavailablePlans.map(planCard).join("") +
+        '</div></details>'
+      : '';
+    container.innerHTML = availableMarkup + unavailableMarkup;
 
     const continueButton = el('#plan-select-form button[type="submit"]');
     if (continueButton) continueButton.disabled = !purchasable(selectedPlan);
