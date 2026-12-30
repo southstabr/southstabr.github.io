@@ -104,8 +104,10 @@ test("an early upward pull can finish after the main module starts and is dispat
   harness.setTime(80);
   harness.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 610 }] });
   harness.dispatch("touchend");
+  harness.setTime(6000);
+  assert.equal(harness.window.__southstabrEarlyJourneyReady, true, "A completed pull remains available when the main module takes more than five seconds to load");
   harness.scrollToBottom();
-  harness.setTime(120);
+  harness.setTime(6200);
   harness.scrollToBottom();
 
   assert.deepEqual(harness.emitted, ["southstabr:early-journey-ready"]);
@@ -200,7 +202,8 @@ test("the main controller shows the next-page cue at the boundary and uses a sho
   assert.match(journey, /function updateBoundaryIndicator\(\)/);
   assert.match(journey, /window\.requestAnimationFrame\(updateBoundaryIndicator\)/);
   assert.match(journey, /MIN_PULL_DISTANCE_PX = 42/);
-  assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_MIN|inertiaCandidate|rapidAttempts/);
+  assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_MIN|inertiaCandidate|rapidAttempts|earlyState\\?\\.expiresAt/);
+  assert.doesNotMatch(journey, /MIN_GESTURE_DURATION_MS|MIN_NORMALISED_VELOCITY|MAX_MOVEMENT_GAP_MS/);
 });
 
 test("touchcancel cancels an unfinished pull but does not invoke navigation", async () => {
