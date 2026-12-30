@@ -6116,6 +6116,7 @@ function createPaymentStatusHandler(dependencies) {
 }
 
 // modules/renewal-flow.mjs
+var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function createRenewalHandler(dependencies) {
   const {
     pool: pool2,
@@ -6125,6 +6126,7 @@ function createRenewalHandler(dependencies) {
     randomUUID: randomUUID2,
     STRIPE_PAYMENT_LINK: STRIPE_PAYMENT_LINK2,
     STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
+    STRIPE_PAYMENT_LINKS: STRIPE_PAYMENT_LINKS2 = {},
     AUDIT_SQL: AUDIT_SQL2,
     commitDirectoryPayment: commitDirectoryPayment2
   } = dependencies;
@@ -6133,29 +6135,42 @@ function createRenewalHandler(dependencies) {
     if (!user) return json2({ error: "unauthorized", message: "Sign in before renewing your membership." }, 401, origin);
     const body = await bodyOf2(req);
     const planId = typeof body.planId === "string" ? body.planId : "";
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(planId)) {
+    if (!UUID2.test(planId)) {
       return json2({ error: "invalid_plan", message: "Choose a membership that is currently available." }, 400, origin);
     }
-    if (!STRIPE_PAYMENT_LINK2 || !/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK2) || !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "")) {
-      return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
-    }
     const planResult = await pool2.query(
-      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,billing_mode FROM public.plans WHERE id=$1 LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,billing_mode,family_seats FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.code !== "essential-monthly" || plan.is_active !== true || plan.is_purchasable !== true || Number(plan.price_cents) !== 1500 || plan.currency !== "BRL" || plan.billing_interval !== "monthly") {
+    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents) < 100 || plan.currency !== "BRL" || plan.billing_interval !== "monthly") {
       return json2({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
     }
+    if (plan.billing_mode === "stripe_subscription") {
+      return json2({ error: "recurring_checkout_unavailable", message: "Automatic recurring billing is not enabled for this membership. No payment has been started." }, 503, origin);
+    }
+    const staticPaymentLink = resolvePlanStripePaymentLink(
+      plan.code,
+      STRIPE_PAYMENT_LINKS2,
+      STRIPE_PAYMENT_LINK2,
+      STRIPE_PAYMENT_LINK_ID2
+    );
+    if (!staticPaymentLink) {
+      return json2({ error: "payment_service_unavailable", message: "A verified plan-specific Stripe checkout is not configured. No payment has been started." }, 503, origin);
+    }
+    const familyPlan = Number(plan.family_seats || 0) > 0;
     const client = await pool2.connect();
     let payment = null;
     let reused = false;
     try {
       await client.query("BEGIN");
-      const lockedUser = await client.query("SELECT id,status FROM public.users WHERE id=$1 FOR UPDATE", [user.id]);
-      if (!lockedUser.rowCount || lockedUser.rows[0].status !== "active") {
+      const lockedUser = await client.query(
+        "SELECT id,status,account_type FROM public.users WHERE id=$1 FOR UPDATE",
+        [user.id]
+      );
+      if (!lockedUser.rowCount || lockedUser.rows[0].status !== "active" || lockedUser.rows[0].account_type === "family_guest" || familyPlan !== (lockedUser.rows[0].account_type === "family_owner")) {
         await client.query("ROLLBACK");
-        return json2({ error: "account_unavailable", message: "This account cannot start a renewal checkout." }, 409, origin);
+        return json2({ error: "account_unavailable", message: "This account type cannot renew the selected membership. Family memberships must be purchased by the Family owner." }, 409, origin);
       }
       const active = await client.query(
         "SELECT sub.id FROM public.subscriptions sub WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) LIMIT 1",
@@ -6163,7 +6178,7 @@ function createRenewalHandler(dependencies) {
       );
       if (active.rowCount) {
         await client.query("ROLLBACK");
-        return json2({ error: "membership_still_active", message: "Your current membership is still active. You can renew after its end date." }, 409, origin);
+        return json2({ error: "membership_still_active", message: "Your current membership is still active. Use the plan-change flow or renew after its end date." }, 409, origin);
       }
       const pendingResult = await client.query(
         "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 2 FOR UPDATE OF pay,sub",
@@ -6179,8 +6194,14 @@ function createRenewalHandler(dependencies) {
         return json2({ error: "checkout_plan_locked", message: "An existing payment is already associated with a different membership. Complete or resolve it before starting another checkout." }, 409, origin);
       }
       if (pending) {
-        const checkoutUrl = pending.checkout_url || buildStripePaymentLink(STRIPE_PAYMENT_LINK2, pending.provider_order_id);
-        if (!pending.checkout_url) await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
+        const checkoutUrl = stripePaymentLinkMatchesCheckoutUrl(
+          pending.checkout_url,
+          staticPaymentLink,
+          pending.provider_order_id
+        ) ? pending.checkout_url : buildStripePaymentLink(staticPaymentLink.url, pending.provider_order_id);
+        if (checkoutUrl !== pending.checkout_url) {
+          await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
+        }
         payment = {
           id: pending.id,
           user_id: user.id,
@@ -6194,12 +6215,12 @@ function createRenewalHandler(dependencies) {
         reused = true;
       } else {
         const subscriptionResult = await client.query(
-          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,cancel_at_period_end) VALUES($1,$2,'pending_review',$3,'BRL',FALSE) RETURNING id",
+          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,billing_interval,cancel_at_period_end,billing_mode) VALUES($1,$2,'pending_review',$3,'BRL','monthly',FALSE,'manual') RETURNING id",
           [user.id, plan.id, plan.price_cents]
         );
         const subscriptionId = subscriptionResult.rows[0].id;
         const orderId = randomUUID2();
-        const checkoutUrl = buildStripePaymentLink(STRIPE_PAYMENT_LINK2, orderId);
+        const checkoutUrl = buildStripePaymentLink(staticPaymentLink.url, orderId);
         const paymentResult = await client.query(
           "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_order_id,checkout_url,amount_cents",
           [user.id, subscriptionId, "pending:" + orderId, orderId, checkoutUrl, plan.price_cents]
@@ -6237,7 +6258,7 @@ function createRenewalHandler(dependencies) {
       amountCents: payment.amount_cents,
       currency: "BRL",
       accessDays: 30,
-      renewal: plan.billing_mode === "stripe_subscription" ? "automatic" : "manual"
+      renewal: "manual"
     }, reused ? 200 : 201, origin);
   };
 }
@@ -6314,7 +6335,7 @@ function progressiveOccurrenceAction(number) {
 }
 
 // modules/commercial-operations.mjs
-var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var SITE = "https://southstabr.github.io";
 var STRIPE = "https://api.stripe.com/v1";
 var POLICY_VERSION = "simultaneous-use-review-v1";
@@ -6498,7 +6519,7 @@ function createCommercialHandlers(deps) {
       const prev = await pool2.query("SELECT plan_id FROM public.subscriptions WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [user.id]);
       planId = prev.rows[0]?.plan_id || (await pool2.query("SELECT id FROM public.plans WHERE code='essential-monthly' AND is_active=TRUE AND is_purchasable=TRUE LIMIT 1")).rows[0]?.id || "";
     }
-    if (!UUID2.test(planId)) return json2({ error: "invalid_plan", message: "Choose an available plan." }, 400, origin);
+    if (!UUID3.test(planId)) return json2({ error: "invalid_plan", message: "Choose an available plan." }, 400, origin);
     const planRes = await pool2.query("SELECT id,code,name,price_cents,currency,is_active,is_purchasable FROM public.plans WHERE id=$1 LIMIT 1", [planId]);
     const plan = planRes.rows[0];
     if (!plan || !plan.is_active || !plan.is_purchasable || plan.currency !== "BRL" || !Number.isSafeInteger(Number(plan.price_cents))) return json2({ error: "plan_unavailable", message: "This plan is not approved for purchase." }, 409, origin);
@@ -6566,7 +6587,7 @@ function createCommercialHandlers(deps) {
     if (user.response) return user.response;
     const body = await bodyOf2(req), planId = typeof body.planId === "string" ? body.planId : "";
     const billingDay = Number(body.billingDay), billingTimezone = typeof body.billingTimezone === "string" ? body.billingTimezone : "";
-    if (!UUID2.test(planId)) return json2({ error: "invalid_plan", message: "Choose a valid destination plan." }, 400, origin);
+    if (!UUID3.test(planId)) return json2({ error: "invalid_plan", message: "Choose a valid destination plan." }, 400, origin);
     if (!Number.isInteger(billingDay) || billingDay < 1 || billingDay > 31 || !validTimeZone(billingTimezone))
       return json2({ error: "invalid_billing_schedule", message: "Choose a billing day from 1 to 31 and a valid time zone." }, 400, origin);
     const policyResult = await pool2.query("SELECT id,version,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='plan_change_fee' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1");
@@ -6616,7 +6637,7 @@ function createCommercialHandlers(deps) {
     if (!stripeReady()) return json2({ error: "stripe_not_configured", message: "Plan changes are unavailable until the server Stripe API key is configured." }, 503, origin);
     const body = await bodyOf2(req), planId = typeof body.planId === "string" ? body.planId : "";
     const billingDay = Number(body.billingDay), billingTimezone = typeof body.billingTimezone === "string" ? body.billingTimezone : "";
-    if (!UUID2.test(planId)) return json2({ error: "invalid_plan", message: "Choose a valid plan." }, 400, origin);
+    if (!UUID3.test(planId)) return json2({ error: "invalid_plan", message: "Choose a valid plan." }, 400, origin);
     if (!Number.isInteger(billingDay) || billingDay < 1 || billingDay > 31 || !validTimeZone(billingTimezone))
       return json2({ error: "invalid_billing_schedule", message: "Choose a billing day from 1 to 31 and a valid device time zone." }, 400, origin);
     const policyRes = await pool2.query("SELECT id,version,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='plan_change_fee' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1");
@@ -6727,7 +6748,7 @@ function createCommercialHandlers(deps) {
     const user = await signedIn(req, origin);
     if (user.response) return user.response;
     const body = await bodyOf2(req), requestId = typeof body.requestId === "string" ? body.requestId : "";
-    if (!UUID2.test(requestId)) return json2({ error: "invalid_request" }, 400, origin);
+    if (!UUID3.test(requestId)) return json2({ error: "invalid_request" }, 400, origin);
     const client = await pool2.connect();
     let sessionId = null, requestStatus = null;
     try {
@@ -6785,7 +6806,7 @@ function createCommercialHandlers(deps) {
     if (!targetPool) return json2({ error: "invalid_shard", message: "Choose a valid account shard for this review." }, 400, origin);
     const decision = ["confirmed", "dismissed"].includes(body.decision) ? body.decision : "";
     const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1e3) : "";
-    if (!UUID2.test(eventId) || !decision || reason.length < 8) return json2({ error: "invalid_review", message: "A valid write-conflict event, decision and review note of at least eight characters are required." }, 400, origin);
+    if (!UUID3.test(eventId) || !decision || reason.length < 8) return json2({ error: "invalid_review", message: "A valid write-conflict event, decision and review note of at least eight characters are required." }, 400, origin);
     const client = await targetPool.connect();
     let charge = null, responseBody = null, revokedSession = null, revokedFinanceTokenHashes = [];
     try {
@@ -6874,7 +6895,7 @@ function createCommercialHandlers(deps) {
         temporaryRestriction = restricted.rows[0] || null;
       }
       if (n === 3) {
-        const candidates = [...new Set([signal.session_id, signal.context?.requestingSessionId, signal.context?.activeSessionId].filter((value) => UUID2.test(String(value || ""))))];
+        const candidates = [...new Set([signal.session_id, signal.context?.requestingSessionId, signal.context?.activeSessionId].filter((value) => UUID3.test(String(value || ""))))];
         if (candidates.length) {
           const active = await client.query(
             "SELECT id FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at>NOW() ORDER BY CASE WHEN id=$3::uuid THEN 0 ELSE 1 END,last_seen_at DESC LIMIT 1 FOR UPDATE",
@@ -6965,7 +6986,7 @@ function createCommercialHandlers(deps) {
     const targetShardId = typeof body.shardId === "string" ? body.shardId : user.shardId || currentShardId2();
     const targetPool = accountPools2?.[targetShardId] || (targetShardId === currentShardId2() ? pool2 : null);
     const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1e3) : "";
-    if (!targetPool || !UUID2.test(occurrenceId) || reason.length < 8) return json2({ error: "invalid_penalty_request", message: "Choose a valid occurrence and shard and enter an issuance note of at least eight characters." }, 400, origin);
+    if (!targetPool || !UUID3.test(occurrenceId) || reason.length < 8) return json2({ error: "invalid_penalty_request", message: "Choose a valid occurrence and shard and enter an issuance note of at least eight characters." }, 400, origin);
     const client = await targetPool.connect();
     let charge = null, existingCheckout = null;
     try {
@@ -7084,7 +7105,7 @@ function createCommercialHandlers(deps) {
     if (user.response) return user.response;
     if (!stripeReady()) return json2({ error: "stripe_not_configured", message: "Secure penalty checkout is unavailable. No new payment was started." }, 503, origin);
     const body = await bodyOf2(req), chargeId = typeof body.chargeId === "string" ? body.chargeId : "";
-    if (!UUID2.test(chargeId)) return json2({ error: "invalid_penalty_charge", message: "Choose a valid penalty charge." }, 400, origin);
+    if (!UUID3.test(chargeId)) return json2({ error: "invalid_penalty_charge", message: "Choose a valid penalty charge." }, 400, origin);
     const ownerResult = await pool2.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
     const owner = ownerResult.rows[0]?.owner_user_id || user.id;
     const client = await pool2.connect();
@@ -7162,7 +7183,7 @@ function createCommercialHandlers(deps) {
     const user = await signedIn(req, origin);
     if (user.response) return user.response;
     const body = await bodyOf2(req), id = typeof body.warningId === "string" ? body.warningId : "";
-    if (!UUID2.test(id)) return json2({ error: "invalid_warning" }, 400, origin);
+    if (!UUID3.test(id)) return json2({ error: "invalid_warning" }, 400, origin);
     const r = await pool2.query("UPDATE public.account_warnings w SET state='acknowledged',acknowledged_at=NOW() FROM public.account_memberships m WHERE w.id=$1 AND w.state='issued' AND (w.owner_user_id=$2 OR (m.member_user_id=$2 AND m.owner_user_id=w.owner_user_id AND m.status='active')) RETURNING w.id,w.warning_level,w.state,w.acknowledged_at", [id, user.id]);
     if (!r.rowCount) return json2({ error: "warning_not_available" }, 404, origin);
     return json2({ ok: true, warning: r.rows[0] }, 200, origin);
@@ -7174,7 +7195,7 @@ function createCommercialHandlers(deps) {
     const accountOwner = membership.rows[0]?.owner_user_id || user.id;
     const body = await bodyOf2(req), occurrenceId = typeof body.occurrenceId === "string" ? body.occurrenceId : "";
     const reason = typeof body.reason === "string" ? body.reason.trim() : "";
-    if (!UUID2.test(occurrenceId) || reason.length < 10 || reason.length > 3e3)
+    if (!UUID3.test(occurrenceId) || reason.length < 10 || reason.length > 3e3)
       return json2({ error: "invalid_contest", message: "Choose an occurrence and provide a reason between 10 and 3,000 characters." }, 400, origin);
     const saved = await pool2.query(
       "INSERT INTO public.account_occurrence_contests(occurrence_id,owner_user_id,submitted_by_user_id,reason) SELECT o.id,o.owner_user_id,$3,$4 FROM public.account_occurrences o WHERE o.id=$1 AND o.owner_user_id=$2 AND o.status<>'void' ON CONFLICT DO NOTHING RETURNING id,occurrence_id,status,submitted_at",
@@ -7191,7 +7212,7 @@ function createCommercialHandlers(deps) {
     const targetPool = accountPools2?.[targetShardId] || (targetShardId === currentShardId2() ? pool2 : null);
     const decision = ["accepted", "rejected"].includes(body.decision) ? body.decision : "";
     const note = typeof body.note === "string" ? body.note.trim().slice(0, 1e3) : "";
-    if (!targetPool || !UUID2.test(contestId) || !decision || note.length < 8)
+    if (!targetPool || !UUID3.test(contestId) || !decision || note.length < 8)
       return json2({ error: "invalid_contest_review", message: "Choose a valid contest and shard and add a review note." }, 400, origin);
     const client = await targetPool.connect();
     try {
@@ -7253,7 +7274,7 @@ function createCommercialHandlers(deps) {
     const targetShardId = typeof body.shardId === "string" ? body.shardId : user.shardId || currentShardId2();
     const targetPool = accountPools2?.[targetShardId] || (targetShardId === currentShardId2() ? pool2 : null);
     const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1e3) : "";
-    if (!targetPool || !UUID2.test(occurrenceId) || reason.length < 8) return json2({ error: "invalid_occurrence_void", message: "Choose a valid occurrence and shard and provide an administrative reason of at least eight characters." }, 400, origin);
+    if (!targetPool || !UUID3.test(occurrenceId) || reason.length < 8) return json2({ error: "invalid_occurrence_void", message: "Choose a valid occurrence and shard and provide an administrative reason of at least eight characters." }, 400, origin);
     const client = await targetPool.connect();
     let checkoutSessionId = null, chargeStatus = null, refundReviewRequired = false;
     try {
@@ -7444,7 +7465,7 @@ function createCommercialHandlers(deps) {
     const includedAreas = Array.isArray(body.includedAreas) ? body.includedAreas : null;
     const supportedTiers = /* @__PURE__ */ new Set(["essential", "plus", "premium", "family-premium", "family-advanced", "family-ultimate"]);
     const familyTier = tier.startsWith("family-");
-    if (!UUID2.test(planId) || !requestedPlanId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || requestedPlanId && code.length > 0 && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || name.length < 2 || name.length > 100 || !Number.isSafeInteger(price) || price < 100 || currency !== "BRL" || interval !== "monthly" || !supportedTiers.has(tier) || !Number.isInteger(seats) || seats < 0 || seats > 20 || familyTier && seats < 1 || !familyTier && seats !== 0 || !Number.isInteger(sort) || sort < 0 || sort > 9999 || typeof body.isActive !== "boolean" || typeof body.isPurchasable !== "boolean" || !includedSystems || includedSystems.length > 100 || includedSystems.some((code2) => !/^[A-Z0-9_-]{2,30}$/.test(code2)) || includedAreas !== null && !includedAreas.every((area) => area && typeof area === "object" && typeof area.code === "string" && typeof area.accessKey === "string" && area.entitlements && typeof area.entitlements === "object" && !Array.isArray(area.entitlements) && JSON.stringify(area.entitlements).length <= 12e3))
+    if (!UUID3.test(planId) || !requestedPlanId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || requestedPlanId && code.length > 0 && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || name.length < 2 || name.length > 100 || !Number.isSafeInteger(price) || price < 100 || currency !== "BRL" || interval !== "monthly" || !supportedTiers.has(tier) || !Number.isInteger(seats) || seats < 0 || seats > 20 || familyTier && seats < 1 || !familyTier && seats !== 0 || !Number.isInteger(sort) || sort < 0 || sort > 9999 || typeof body.isActive !== "boolean" || typeof body.isPurchasable !== "boolean" || !includedSystems || includedSystems.length > 100 || includedSystems.some((code2) => !/^[A-Z0-9_-]{2,30}$/.test(code2)) || includedAreas !== null && !includedAreas.every((area) => area && typeof area === "object" && typeof area.code === "string" && typeof area.accessKey === "string" && area.entitlements && typeof area.entitlements === "object" && !Array.isArray(area.entitlements) && JSON.stringify(area.entitlements).length <= 12e3))
       return json2({ error: "invalid_plan", message: "Use a unique plan code, name, BRL price, monthly interval, supported tier, a valid family-seat allowance and explicit availability settings." }, 400, origin);
     if (purchasable && !active) return json2({ error: "inactive_plan_cannot_be_sold", message: "An inactive plan cannot be enabled for purchase." }, 409, origin);
     const targets = accountPools2 ? Object.entries(accountPools2) : [[currentShardId2(), pool2]], clients = [], committed = [];
@@ -7524,7 +7545,7 @@ function createCommercialHandlers(deps) {
     const user = await admin(req, origin);
     if (user.response) return user.response;
     const body = await bodyOf2(req), id = typeof body.planId === "string" ? body.planId : "";
-    if (!UUID2.test(id) || typeof body.isPurchasable !== "boolean") return json2({ error: "invalid_plan_update" }, 400, origin);
+    if (!UUID3.test(id) || typeof body.isPurchasable !== "boolean") return json2({ error: "invalid_plan_update" }, 400, origin);
     if (body.isPurchasable && !stripeReady()) return json2({ error: "stripe_not_configured", message: "Configure the server Stripe secret before enabling checkout." }, 409, origin);
     const targets = accountPools2 ? Object.entries(accountPools2) : [[currentShardId2(), pool2]];
     const results = await Promise.all(targets.map(async ([shardId, database]) => ({ shardId, result: await database.query("UPDATE public.plans SET is_purchasable=$2 WHERE id=$1 AND is_active=TRUE AND price_cents>=100 AND currency='BRL' RETURNING id,code,name,price_cents,currency,is_active,is_purchasable", [id, body.isPurchasable]) }))).catch(() => null);
@@ -7545,7 +7566,7 @@ function createCommercialHandlers(deps) {
     const paymentIntent = await paymentIntentResponse.json().catch(() => ({}));
     if (!paymentIntentResponse.ok || paymentIntent.id !== paymentIntentId) throw new Error("Stripe PaymentIntent could not be verified for the refund event.");
     const chargeId = typeof paymentIntent.metadata?.charge_id === "string" ? paymentIntent.metadata.charge_id : "";
-    if (!UUID2.test(chargeId)) {
+    if (!UUID3.test(chargeId)) {
       for (const [membershipShardId, membershipPool] of Object.entries(accountPools2 || {})) {
         const paymentLookup = await membershipPool.query(
           "SELECT id,user_id,status,amount_cents,currency,provider_transaction_id,provider_paid_amount_cents FROM public.payments WHERE provider='stripe' AND provider_transaction_id=$1 LIMIT 1",
@@ -7769,7 +7790,7 @@ function createCommercialHandlers(deps) {
       if (!["draft", "awaiting_payment", "failed"].includes(current.status)) return await manualReview("charge_not_payable", { chargeStatus: current.status });
       if (current.charge_type === "plan_change_fee") {
         const requestId = current.metadata?.planChangeRequestId, targetId = current.metadata?.requestedPlanId;
-        if (!UUID2.test(String(requestId || "")) || !UUID2.test(String(targetId || ""))) return await manualReview("plan_change_metadata_invalid");
+        if (!UUID3.test(String(requestId || "")) || !UUID3.test(String(targetId || ""))) return await manualReview("plan_change_metadata_invalid");
         const change = await client.query(
           "SELECT r.id,r.user_id,r.current_subscription_id,r.requested_plan_id,r.status,r.fee_amount_cents,r.initial_plan_amount_cents,r.initial_total_amount_cents,r.billing_day,r.billing_timezone,s.status AS subscription_status,(s.current_period_end>NOW()) AS subscription_period_active,s.currency AS current_currency,p.price_cents,p.currency,p.is_active,p.is_purchasable FROM public.plan_change_requests r JOIN public.subscriptions s ON s.id=r.current_subscription_id AND s.user_id=r.user_id JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.id=$1 AND r.charge_id=$2 FOR UPDATE OF r,s",
           [requestId, charge.id]
@@ -8033,7 +8054,7 @@ function createFamilyManagementHandlers({ pool: pool2, directoryPool: directoryP
 }
 
 // modules/friend-management.mjs
-var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+var UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var FRIEND_LIMIT = 10;
 var REQUEST_LIMIT = 10;
 function createFriendManagementHandlers({ directoryPool: directoryPool2, accountPools: accountPools2, identity: identity2, refreshUserSession: refreshUserSession2, effectiveEntitlementUserId: effectiveEntitlementUserId2, bodyOf: bodyOf2, json: json2 }) {
@@ -8058,7 +8079,7 @@ function createFriendManagementHandlers({ directoryPool: directoryPool2, account
   async function resolveTarget(identifier) {
     const value = typeof identifier === "string" ? identifier.trim() : "";
     if (!value || value.length > 100) return null;
-    if (UUID3.test(value)) {
+    if (UUID4.test(value)) {
       for (const database of Object.values(accountPools2 || {})) {
         if (!database) continue;
         const result2 = await database.query(
@@ -8230,7 +8251,7 @@ function createFriendManagementHandlers({ directoryPool: directoryPool2, account
     if (featureError) return featureError;
     const headers = await refreshUserSession2(req, user), body = await bodyOf2(req);
     const requestId = typeof body.requestId === "string" ? body.requestId : "";
-    if (!UUID3.test(requestId)) return json2({ error: "invalid_request" }, 400, origin, headers);
+    if (!UUID4.test(requestId)) return json2({ error: "invalid_request" }, 400, origin, headers);
     const client = await directoryPool2.connect();
     try {
       await client.query("BEGIN");
@@ -8301,7 +8322,7 @@ function createFriendManagementHandlers({ directoryPool: directoryPool2, account
     if (featureError) return featureError;
     const headers = await refreshUserSession2(req, user), body = await bodyOf2(req);
     const friendId = typeof body.friendUserId === "string" ? body.friendUserId : "";
-    if (!UUID3.test(friendId) || friendId === user.id || typeof body.isFavourite !== "boolean") return json2({ error: "invalid_favourite" }, 400, origin, headers);
+    if (!UUID4.test(friendId) || friendId === user.id || typeof body.isFavourite !== "boolean") return json2({ error: "invalid_favourite" }, 400, origin, headers);
     const client = await directoryPool2.connect();
     try {
       await client.query("BEGIN");
@@ -8330,7 +8351,7 @@ function createFriendManagementHandlers({ directoryPool: directoryPool2, account
     if (featureError) return featureError;
     const headers = await refreshUserSession2(req, user), body = await bodyOf2(req);
     const friendId = typeof body.friendUserId === "string" ? body.friendUserId : "";
-    if (!UUID3.test(friendId) || friendId === user.id) return json2({ error: "invalid_friend" }, 400, origin, headers);
+    if (!UUID4.test(friendId) || friendId === user.id) return json2({ error: "invalid_friend" }, 400, origin, headers);
     const client = await directoryPool2.connect();
     try {
       await client.query("BEGIN");
@@ -10324,6 +10345,7 @@ var createLegacyRenewalCheckout = createRenewalHandler({
   randomUUID,
   STRIPE_PAYMENT_LINK,
   STRIPE_PAYMENT_LINK_ID,
+  STRIPE_PAYMENT_LINKS,
   AUDIT_SQL,
   commitDirectoryPayment
 });
