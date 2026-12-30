@@ -43,3 +43,5 @@ html[data-auth-presentation-profile="tablet"] .auth-card {
   html[data-auth-presentation-profile="tablet"] .auth-message { min-height: 12px; }
   html[data-auth-presentation-profile="tablet"] .auth-footer { min-height: 36px; padding: 4px 0; }
 }
+
+html[data-auth-presentation-profile="tablet"] .auth-card--plan-step { width:100%; }
