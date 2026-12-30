@@ -77,6 +77,23 @@
       "southstar.preferences.pulse.v1"
     ]) localStorage.removeItem(key);
   } catch {}
+  const initialLocale = safe?.language || (() => {
+    const browserLanguages = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages : [navigator.language || ""];
+    for (const candidate of browserLanguages) {
+      const value = String(candidate || "").toLowerCase();
+      if (value.startsWith("pt")) return "pt-BR";
+      if (value.startsWith("es")) return "es-AR";
+      if (value.startsWith("en")) return "en-CA";
+    }
+    let zone = "";
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+    if (zone.startsWith("America/Argentina/")) return "es-AR";
+    if (zone.startsWith("America/")) return "pt-BR";
+    return "pt-BR";
+  })();
+  root.lang = initialLocale;
+  root.dataset.interfaceLanguage = initialLocale;
   const theme = safe?.theme || "light";
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
@@ -136,16 +153,27 @@
 <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
 <link rel="stylesheet" href="/assets/css/system/access.css?v=20261228-registration-neutral-v11">
 <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
-<link rel="stylesheet" href="/assets/css/system/auth-unified.css?v=20261230-accessibility-login-r3">
+<link rel="stylesheet" href="/assets/css/system/auth-unified.css?v=southstabr-auth-loading-skeleton-r1">
 <link rel="stylesheet" href="/assets/css/essential/public-page-journey.css?v=southstabr-upward-arrow-v2">
-<script type="module" src="/assets/js/global-compatibility.js?v=southstabr-owner-route-guard-v16"></script>
+<script type="module" src="/assets/js/global-compatibility.js?v=southstabr-first-paint-r1"></script>
 <script type="module" src="/assets/js/centralizer/auth-centralizer.mjs?v=20261230-auth-centralizer-r10"></script>
 <script type="module" src="/assets/js/auth/auth-app.mjs?v=20261230-owner-auth-r8"></script>
 </head>
 <body class="access-page auth-unified-page" data-auth-page="account">
 <main id="main" class="access-shell auth-shell">
 <header class="access-header"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="30" height="30"></a></header>
-<div id="auth-app" class="auth-app" aria-live="polite"><div class="auth-loading" role="status">Preparing secure account access…</div></div>
+<div id="auth-app" class="auth-app" aria-live="polite">
+  <div class="auth-loading" role="status" aria-label="Preparing secure account access">
+    <span class="auth-loading__mark" aria-hidden="true">✳</span>
+    <span class="auth-loading__eyebrow" aria-hidden="true"></span>
+    <span class="auth-loading__title" aria-hidden="true"></span>
+    <span class="auth-loading__line" aria-hidden="true"></span>
+    <span class="auth-loading__line auth-loading__line--short" aria-hidden="true"></span>
+    <span class="auth-loading__field" aria-hidden="true"></span>
+    <span class="auth-loading__field" aria-hidden="true"></span>
+    <span class="auth-loading__button" aria-hidden="true"></span>
+  </div>
+</div>
 <footer class="access-footer auth-footer"><a class="footer-brand" href="/"><img src="/assets/brand/star.svg" alt="" width="22" height="22"></a><span><a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></span><span>© <span id="year">2026</span> Southstabr</span></footer>
 </main>
 </body>
