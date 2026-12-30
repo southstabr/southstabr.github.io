@@ -1603,7 +1603,9 @@ try {
     await reachBottomAndSwipe("/terms/");
     assert.equal(await page.locator(".legal-page").getAttribute("data-legal-document"),"terms");
     await reachBottomAndSwipe("/register/");
-    assert.equal(await page.locator(".access-page").count(),1,"The final gesture opens account creation");
+    await page.waitForURL(url => url.pathname === "/account/" && url.searchParams.get("mode") === "register", { timeout: 9000, waitUntil: "commit" });
+    await page.locator("#plan-select-form").waitFor();
+    assert.equal(await page.locator("#auth-app").count(),1,"The final gesture opens the canonical account-creation form");
     assert.equal(await page.locator(".journey-indicator").count(),0,"Registration has no gesture indicator");
     assert.equal(await page.locator('script[src*="public-page-journey.mjs"]').count(),0,"Registration does not load the gesture module");
     assert.equal(await page.locator('[data-journey-continue],.journey-next-link,.journey-actions').count(),0,"Registration has no continuation control");
