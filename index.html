@@ -169,7 +169,7 @@
       "southstar.preferences.pulse.v1"
     ]) localStorage.removeItem(key);
   } catch {}
-  const initialLocale = safe?.language || (() => {
+  const initialLocale = safe?.language || (root.dataset.tvMode === "true" && ["pt-BR", "es-AR", "en-CA"].includes(root.lang) ? root.lang : (() => {
     const browserLanguages = Array.isArray(navigator.languages) && navigator.languages.length
       ? navigator.languages : [navigator.language || ""];
     for (const candidate of browserLanguages) {
@@ -183,7 +183,7 @@
     if (zone.startsWith("America/Argentina/")) return "es-AR";
     if (zone.startsWith("America/")) return "pt-BR";
     return "pt-BR";
-  })();
+  })());
   root.lang = initialLocale;
   root.dataset.interfaceLanguage = initialLocale;
   const theme = safe?.theme || "light";
@@ -264,7 +264,7 @@
       }, 4500);
     })();
   </script>
-  <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-first-paint-r1"></script>
+  <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-first-paint-r2"></script>
   <script type="module" src="/assets/js/main.js?v=southstar-startup-v2"></script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
