@@ -1268,7 +1268,7 @@ const createCheckout = createRegistrationHandler({
 
 const createLegacyRenewalCheckout = createRenewalHandler({
   pool,bodyOf,json,identity,randomUUID,STRIPE_PAYMENT_LINK,
-  STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,commitDirectoryPayment
+  STRIPE_PAYMENT_LINK_ID,STRIPE_PAYMENT_LINKS,AUDIT_SQL,commitDirectoryPayment
 });
 const adminControl = createAdminControlHandlers({
   directoryPool,accountPools,bodyOf,json,passwordMatches,AUTH_TOKEN_SECRET,clientAddress,
