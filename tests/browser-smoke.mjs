@@ -846,7 +846,7 @@ try {
     assert.equal(await page.locator('input[name="termsAccepted"]').count(),1);
     assert.equal(await page.locator('input[name="privacyAccepted"]').count(),1);
     assert.equal(await page.locator("#auth-plan").count(),1);
-    assert.match(await page.locator("#auth-plan strong").innerText(),/R\$\s?15/);
+    assert.match(await page.locator("#auth-plan .auth-plan-summary-price").innerText(),/R\$\s?15/);
     assert.equal(await page.locator('#register-form a[href="/terms/"]').count(),1);
     assert.equal(await page.locator('#register-form a[href="/privacy/"]').count(),1);
 
