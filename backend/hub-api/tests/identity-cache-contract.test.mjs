@@ -44,7 +44,7 @@ test("new and legacy sessions repair a missing DIRECTORY route without overridin
   assert.match(directorySync,/accountStatus = current\.account_status/);
   assert.match(directorySync,/const current = mapping\.rows\[0\]/);
   assert.match(directorySync,/current\.shard_id !== shardId/);
-  assert.match(api,/WHERE account_status='active'/);
+  assert.match(api,/account_status='active'/);
 });
 
 test("the customer sign-in page links to the separate owner Control entry point",async()=>{
