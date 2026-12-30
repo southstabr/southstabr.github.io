@@ -455,7 +455,7 @@ export function createCommercialHandlers(deps) {
     if(revokedSessionId){
       const revokedTokens=await targetPool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash",[revokedSessionId]).catch(()=>({rows:[]}));
       await targetPool.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'session_revoked',$4::jsonb,'not_applicable')",
-        [signalOwnerUserId,revokedSessionUserId,revokedSessionId,JSON.stringify({occurrenceId:responseBody.occurrence.id,reason:"third_confirmed_concurrent_write"})]).catch(()=>{});
+        [signal.owner_user_id,revokedSessionUserId,revokedSessionId,JSON.stringify({occurrenceId:responseBody.occurrence.id,reason:"third_confirmed_concurrent_write"})]).catch(()=>{});
       await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE session_id=$1",[revokedSessionId]).catch(()=>{});
       for(const token of revokedTokens.rows||[])await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[token.token_hash]).catch(()=>{});
     }
