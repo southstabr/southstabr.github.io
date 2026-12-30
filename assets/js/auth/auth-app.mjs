@@ -136,12 +136,23 @@ function login() {
   );
 
   const form = el("#login-form");
+  const usernameField = form.elements.username;
+  const passwordField = form.elements.password;
+  const usernameIsValid = () => /^[A-Za-z0-9._-]{3,50}$/.test(usernameField.value.trim());
+  const passwordIsValid = () => passwordField.value.length >= 1 && passwordField.value.length <= 128;
+  usernameField.addEventListener("input", () => usernameField.setAttribute("aria-invalid", String(!usernameIsValid())));
+  passwordField.addEventListener("input", () => passwordField.setAttribute("aria-invalid", String(!passwordIsValid())));
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    const username = form.elements.username.value.trim();
-    const password = form.elements.password.value;
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 1 || password.length > 128) {
+    const username = usernameField.value.trim();
+    const password = passwordField.value;
+    const validUsername = usernameIsValid();
+    const validPassword = passwordIsValid();
+    usernameField.setAttribute("aria-invalid", String(!validUsername));
+    passwordField.setAttribute("aria-invalid", String(!validPassword));
+    if (!validUsername || !validPassword) {
       setMessage("Check your username and password.", "error");
+      form.querySelector('[aria-invalid="true"]')?.focus();
       return;
     }
 
