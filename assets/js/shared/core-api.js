@@ -49,7 +49,11 @@ export async function coreRequest(path, options = {}) {
 
   const execute=async()=>{
     const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),5000);
+    let timedOut=false;
+    const timer=setTimeout(()=>{
+      timedOut=true;
+      controller.abort();
+    },12000);
     let response;
     try{
       const headers=new Headers(options.headers||{});
@@ -68,16 +72,31 @@ export async function coreRequest(path, options = {}) {
         headers,
         signal:options.signal||controller.signal
       });
+    }catch(error){
+      if(timedOut){
+        throw new CoreRequestError(
+          "Southstabr Core did not respond within 12 seconds. Check your connection and retry; the sign-in was not confirmed.",
+          0,
+          "request_timeout"
+        );
+      }
+      if(error?.name==="AbortError"){
+        throw new CoreRequestError("The request was cancelled before Southstabr Core confirmed it. Retry the request.",0,"request_aborted");
+      }
+      if(error instanceof TypeError){
+        throw new CoreRequestError("Southstabr Core could not be reached. Check your internet connection and retry.",0,"network_unavailable");
+      }
+      throw error;
     }finally{clearTimeout(timer);}
     let data = {};
     try { data = await response.json(); } catch {}
     if (!response.ok) {
-      throw new CoreRequestError(
-        data.message || "Southstabr Core could not complete the request.",
-        response.status,
-        data.error || "hub_request_failed",
-        data
-      );
+      const code=data.error||"hub_request_failed";
+      const genericServerFailure=response.status>=500&&(!data.message||/could not complete this request/i.test(data.message));
+      const message=genericServerFailure
+        ? "Southstabr Core returned a temporary service error (HTTP "+response.status+", "+code+"). Your sign-in was not confirmed; retry after the service recovers."
+        : data.message || "Southstabr Core could not complete the request.";
+      throw new CoreRequestError(message,response.status,code,data);
     }
     if(snapshotRequest){
       meSnapshot=copyJson(data);
