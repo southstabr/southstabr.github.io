@@ -19,7 +19,7 @@ test("an explicitly staged recurring plan uses its configured subscription Payme
       if (sql.startsWith("INSERT INTO public.users")) return { rows: [{ id: userId, username: "recurring-user", password_hash: "digest", status: "pending" }], rowCount: 1 };
       if (sql.startsWith("SELECT pay.id")) return { rows: [], rowCount: 0 };
       if (sql.startsWith("INSERT INTO public.subscriptions")) return { rows: [{ id: subscriptionId }], rowCount: 1 };
-      if (sql.startsWith("INSERT INTO public.payments")) return { rows: [{ id: paymentId, provider_payment_id: "pending:" + orderId, provider_order_id: orderId, checkout_url: null, amount_cents: 1500 }], rowCount: 1 };
+      if (sql.startsWith("INSERT INTO public.payments")) return { rows: [{ id: paymentId, provider_payment_id: "pending:" + orderId, provider_order_id: orderId, checkout_url: params[4], amount_cents: 1500 }], rowCount: 1 };
       return { rows: [], rowCount: 1 };
     },
     release() {}
