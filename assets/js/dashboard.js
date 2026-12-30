@@ -292,8 +292,8 @@ function renderCommercial(data){
   row.append(commercialNode("strong","",title),commercialNode("span","commercial-detail",amountText+" · "+charge.status));
   if(charge.created_at)row.append(commercialNode("time","commercial-detail",fmtTime(charge.created_at)));
   if(charge.checkout_url&&["awaiting_payment","overdue"].includes(charge.status)){const link=commercialNode("a","commercial-link","Open secure checkout");link.href=charge.checkout_url;link.rel="noopener noreferrer";link.target="_blank";row.append(link);}
-  if(charge.charge_type==="plan_change_fee"&&charge.status==="awaiting_payment"&&charge.metadata?.planChangeRequestId){
-   const cancel=commercialNode("button","commercial-button is-secondary","Cancel unpaid plan change");cancel.type="button";
+  if(charge.charge_type==="plan_change_fee"&&["awaiting_payment","failed"].includes(charge.status)&&charge.metadata?.planChangeRequestId){
+   const cancel=commercialNode("button","commercial-button is-secondary",charge.status==="failed"?"Clear failed plan change":"Cancel unpaid plan change");cancel.type="button";
    cancel.addEventListener("click",async()=>{cancel.disabled=true;try{await commercialPost("/subscriptions/change/cancel",{requestId:charge.metadata.planChangeRequestId});status.textContent="The pending plan change was cancelled. Your current plan remains unchanged.";await loadCommercial();}catch(error){status.textContent=error.message||"The plan change could not be cancelled.";cancel.disabled=false;}});
    row.append(cancel);
   }
