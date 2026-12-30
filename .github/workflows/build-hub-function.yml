@@ -39,42 +39,9 @@ jobs:
           find modules -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
           node --check ../finance-api/index.js
           node --check --input-type=module < ../../assets/js/dashboard.js
-      - name: Run backend contract tests
+      - name: Run the complete backend test suite
         working-directory: backend/hub-api
-        run: |
-          node --test \
-            tests/audit-sql.test.mjs \
-            tests/health-contract.test.mjs \
-            tests/account-integrity-migration.test.mjs \
-            tests/dashboard-profile-query-contract.test.mjs \
-            tests/account-recovery-contract.test.mjs \
-            tests/language-preference-contract.test.mjs \
-            tests/language-runtime.test.mjs \
-            tests/login-enumeration.test.mjs \
-            tests/payment-processing-contract.test.mjs \
-            tests/commercial-operations.test.mjs \
-            tests/admin-commercial-control.test.mjs \
-            tests/recurring-billing.test.mjs \
-            tests/recurring-registration.test.mjs \
-            tests/payment-provider-allowlist-contract.test.mjs \
-            tests/payment-status-contract.test.mjs \
-            tests/plan-catalogue.test.mjs \
-            tests/registration-contract.test.mjs \
-            tests/renewal-contract.test.mjs \
-            tests/security-identifiers.test.mjs \
-            tests/stripe-checkout.test.mjs \
-            tests/stripe-plan-checkout.test.mjs \
-            tests/session-cookie.test.mjs \
-            tests/session-lifetime-contract.test.mjs \
-            tests/subscription-entitlement.test.mjs \
-            tests/finance-token-contract.test.mjs \
-            tests/neon-pooler.test.mjs \
-            tests/public-plan-cache-contract.test.mjs \
-            tests/identity-cache-contract.test.mjs \
-            tests/family-management-contract.test.mjs \
-            tests/friend-management.test.mjs \
-            tests/plan-area-access.test.mjs \
-            tests/area-access-contract.test.mjs
+        run: npm test
       - name: Build the self-contained Neon Function
         working-directory: backend/hub-api
         run: |
