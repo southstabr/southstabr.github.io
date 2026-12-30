@@ -1650,6 +1650,12 @@ try {
       assert.ok(Date.now()-started<4000,"A completed gesture does not wait for an additional pull");
       await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true");
       await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="page-journey-enter");
+      await page.waitForFunction(()=>{
+        const elements=[...document.querySelectorAll("body > *:not(script):not(style)")];
+        const entrance=elements.flatMap(element=>element.getAnimations())
+          .filter(animation=>animation.animationName==="page-journey-enter");
+        return entrance.length>0 && entrance.every(animation=>animation.playState==="finished");
+      },null,{timeout:4000});
     }
 
     await reachBottomAndSwipe("/privacy/");
