@@ -308,6 +308,18 @@ async function waitForLanguage(page) {
   });
 }
 
+async function continuePastPolicyGate(page) {
+  const required = await page.locator("html").getAttribute("data-register-policy-review") === "required";
+  if (!required) return;
+  const gate = page.locator("#policy-entry-continue");
+  if (await gate.count() !== 1) {
+    throw new Error("A required registration policy review has no visible continuation control.");
+  }
+  await gate.waitFor({state:"visible"});
+  await gate.click();
+  await page.waitForFunction(() => document.documentElement.dataset.registerPolicyReview !== "required");
+}
+
 
 async function resizeAndWaitForHome(page, viewport) {
   const before = Number(await page.locator(".home-page").getAttribute("data-centralizer-revision") || 0);
