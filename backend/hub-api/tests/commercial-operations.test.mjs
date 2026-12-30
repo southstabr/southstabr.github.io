@@ -186,10 +186,9 @@ test("account restrictions follow the family subscription owner without merging 
   assert.match(source, /VALUES\(\$1,\$2,\$3,'concurrent_write_detected'/);
   assert.match(commercial, /WHERE o\.owner_user_id=\$1 AND o\.related_user_id=\$2/);
   assert.match(commercial, /UPDATE public\.sessions SET revoked_at=NOW\(\) WHERE id=\$1 AND user_id=\$2 AND revoked_at IS NULL/);
-  assert.match(commercial, /\[targetSession,signal\.user_id\]/);
   assert.match(commercial, /VALUES\(\$1,\$2,\$3,'penalty_created'/);
-  assert.match(commercial, /VALUES\(\$1,\$2,\$3,'session_revoked'/);
-  assert.match(commercial, /\[signal\.owner_user_id,revokedSessionUserId,revokedSessionId/);
+  assert.doesNotMatch(commercial, /temporary_24h|session_revoked|revokedSessionId/);
+  assert.doesNotMatch(commercial, /INSERT INTO public\\.account_access_restrictions/);
   assert.match(commercial, /signal\.session_id/);
 });
 
