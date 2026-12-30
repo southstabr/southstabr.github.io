@@ -222,6 +222,7 @@ test("penalty checkout retries use a new idempotency attempt and ignore stale we
   assert.match(commercial, /stale_checkout_attempt/);
   assert.match(commercial, /eventAttempt===expectedAttempt/);
   assert.match(commercial, /currentAttempt!==eventAttempt/);
+  assert.match(commercial, /Number\(prior\.amount_cents\)!==Number\(prior\.metadata\?\.monthlyPlanPriceCents\)/);
 });
 
 test("customers can retry only an existing unresolved penalty through the dashboard", async () => {
