@@ -33,7 +33,7 @@ test("an explicitly staged recurring plan uses its configured subscription Payme
           price_cents: 1500, currency: "BRL", billing_interval: "monthly",
           is_active: true, is_purchasable: true, family_seats: 0,
           stripe_product_id: "prod_essential", billing_mode: "stripe_subscription",
-          stripe_recurring_price_id: "price_recurring_essential"
+          stripe_recurring_price_id: "price_recurringessential"
         }], rowCount: 1 };
       }
       return { rows: [], rowCount: 1 };
