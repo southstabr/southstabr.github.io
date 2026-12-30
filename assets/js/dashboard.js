@@ -424,6 +424,52 @@ function renderCommercial(data){
   });
   admin.append(bulkForm);
 
+  const capacityForm=commercialNode("form","commercial-policy-form area-capacity-policy");
+  capacityForm.append(commercialNode("h5","","Automatic capacity-defence thresholds"));
+  capacityForm.append(commercialNode("p","commercial-detail","Thresholds are stored in DIRECTORY with hysteresis and cooldown. Automatic activation remains disabled until a trusted service-metrics source is connected."));
+  const capacityScope=commercialNode("select","commercial-field");
+  const globalScope=commercialNode("option","","All areas (global)");globalScope.value="*";capacityScope.append(globalScope);
+  for(const area of data.areaCatalog||[]){const option=commercialNode("option","",area.display_name+" · "+area.access_key);option.value=area.access_key;capacityScope.append(option);}
+  const capacityWindow=commercialNode("input","commercial-field");capacityWindow.type="number";capacityWindow.min=5;capacityWindow.max=3600;capacityWindow.step=1;capacityWindow.value=60;capacityWindow.required=true;
+  const triggerWindows=commercialNode("input","commercial-field");triggerWindows.type="number";triggerWindows.min=1;triggerWindows.max=20;triggerWindows.value=3;
+  const recoveryWindows=commercialNode("input","commercial-field");recoveryWindows.type="number";recoveryWindows.min=1;recoveryWindows.max=50;recoveryWindows.value=5;
+  const cooldown=commercialNode("input","commercial-field");cooldown.type="number";cooldown.min=0;cooldown.max=86400;cooldown.value=300;
+  const targetState=commercialNode("select","commercial-field");
+  for(const [value,label] of [["capacity_limited","Capacity defence"],["degraded","Degraded"],["maintenance","Maintenance"]]){const option=commercialNode("option","",label);option.value=value;targetState.append(option);}
+  const triggerPolicy=commercialNode("textarea","commercial-field");triggerPolicy.rows=4;triggerPolicy.spellcheck=false;
+  triggerPolicy.value=JSON.stringify({requests_per_minute:null,active_sessions:null,queue_depth:null,error_rate_percent:null},null,2);
+  const recoveryPolicy=commercialNode("textarea","commercial-field");recoveryPolicy.rows=4;recoveryPolicy.spellcheck=false;
+  recoveryPolicy.value=JSON.stringify({requests_per_minute:null,active_sessions:null,queue_depth:null,error_rate_percent:null},null,2);
+  const capacityPolicyMap=new Map((data.areaCapacityPolicies||[]).map(item=>[item.scope_key,item]));
+  const capacityLoad=()=>{
+   const policy=capacityPolicyMap.get(capacityScope.value);
+   capacityWindow.value=policy?.sample_window_seconds??60;
+   triggerWindows.value=policy?.consecutive_trigger_windows??3;
+   recoveryWindows.value=policy?.consecutive_recovery_windows??5;
+   cooldown.value=policy?.cooldown_seconds??300;
+   targetState.value=policy?.target_state||"capacity_limited";
+   triggerPolicy.value=JSON.stringify(policy?.trigger_policy||{requests_per_minute:null,active_sessions:null,queue_depth:null,error_rate_percent:null},null,2);
+   recoveryPolicy.value=JSON.stringify(policy?.recovery_policy||{requests_per_minute:null,active_sessions:null,queue_depth:null,error_rate_percent:null},null,2);
+  };
+  capacityScope.addEventListener("change",capacityLoad);capacityLoad();
+  const capFields=[["Scope",capacityScope],["Sample window (seconds)",capacityWindow],["Consecutive trigger windows",triggerWindows],["Consecutive recovery windows",recoveryWindows],["Cooldown (seconds)",cooldown],["Target operational state",targetState],["Trigger thresholds JSON",triggerPolicy],["Recovery thresholds JSON",recoveryPolicy]];
+  capacityForm.append(commercialNode("p","commercial-detail","Metric keys: requests_per_minute, active_sessions, queue_depth and error_rate_percent. Set unavailable metrics to null. Policies remain disabled until a trusted evaluator is integrated."));
+  for(const [label,input] of capFields){const wrap=commercialNode("label","commercial-field-wrap");wrap.append(commercialNode("span","commercial-field-label",label),input);capacityForm.append(wrap);}
+  const capSave=commercialNode("button","commercial-button is-secondary","Save capacity thresholds");capSave.type="submit";capacityForm.append(capSave);
+  capacityForm.addEventListener("submit",async event=>{
+   event.preventDefault();capSave.disabled=true;
+   try{
+    await commercialPost("/commercial/areas/capacity/save",{
+     scopeKey:capacityScope.value,enabled:false,sampleWindowSeconds:Number(capacityWindow.value),
+     triggerPolicy:JSON.parse(triggerPolicy.value),recoveryPolicy:JSON.parse(recoveryPolicy.value),
+     consecutiveTriggerWindows:Number(triggerWindows.value),consecutiveRecoveryWindows:Number(recoveryWindows.value),
+     cooldownSeconds:Number(cooldown.value),targetState:targetState.value
+    });
+    status.textContent="Capacity thresholds saved in DIRECTORY. Automatic activation is still disabled.";await loadCommercial();
+   }catch(error){status.textContent=error.message||"Capacity thresholds could not be saved.";capSave.disabled=false;}
+  });
+  admin.append(capacityForm);
+
   const createAreaForm=commercialNode("form","commercial-policy-form commercial-area-create");
   createAreaForm.append(commercialNode("h5","","Register a new product area"));
   const createFields={};
