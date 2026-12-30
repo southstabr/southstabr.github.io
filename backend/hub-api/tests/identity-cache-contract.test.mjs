@@ -34,3 +34,24 @@ test("the legacy browser module remains a compatibility re-export of Core",()=>{
   assert.match(compatibilityClient,/coreRequest as hubRequest/);
   assert.match(compatibilityClient,/\.\/core-api\.js/);
 });
+
+test("new and legacy sessions repair a missing DIRECTORY route without overriding a central block",()=>{
+  assert.match(api,/createAccountDirectorySynchronizer\(\{ directoryPool, accountPools \}\)/);
+  assert.match(api,/ensureAccountDirectoryMapping\(legacy\.rows\[0\]\.user_id,"A"\)/);
+  assert.match(api,/ensureAccountDirectoryMapping\(userId,shardId\)/);
+  assert.match(api,/mapping\.accountStatus!=="active"/);
+  assert.match(api,/accountStatus= current\.account_status|accountStatus = current\.account_status/);
+  assert.match(api,/WHERE account_status='active'/);
+});
+
+test("the customer sign-in page links to the separate owner Control entry point",async()=>{
+  const auth = await readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
+  assert.match(auth,/href="\/control\/">Open Southstabr Control/);
+});
+
+test("Core API distinguishes timeout, network and server failures",()=>{
+  assert.match(sharedClient,/},12000\)/);
+  assert.match(sharedClient,/request_timeout/);
+  assert.match(sharedClient,/network_unavailable/);
+  assert.match(sharedClient,/HTTP \+response\.status/);
+});
