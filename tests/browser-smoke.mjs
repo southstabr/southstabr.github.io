@@ -310,17 +310,26 @@ async function waitForLanguage(page) {
 
 async function scrollToDocumentEnd(page) {
   await page.evaluate(() => {
+    const footer = document.querySelector("footer");
+    if (footer) {
+      footer.scrollIntoView({ block: "end", inline: "nearest", behavior: "instant" });
+      return;
+    }
     const scroller = document.scrollingElement || document.documentElement;
-    const viewport = Math.max(1, scroller.clientHeight || window.innerHeight || 1);
-    const top = Math.max(0, (scroller.scrollHeight || 0) - viewport);
-    scroller.scrollTop = top;
-    window.scrollTo({ top, left: 0, behavior: "instant" });
+    scroller.scrollTop = scroller.scrollHeight;
+    window.scrollTo({ top: Number.MAX_SAFE_INTEGER, left: 0, behavior: "instant" });
   });
   await page.waitForFunction(() => {
+    const footer = document.querySelector("footer");
+    const viewport = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+    if (footer) {
+      const bounds = footer.getBoundingClientRect();
+      return bounds.height > 0 && bounds.bottom <= viewport + Math.max(24, Math.round(viewport * 0.035));
+    }
     const scroller = document.scrollingElement || document.documentElement;
-    const viewport = Math.max(1, scroller.clientHeight || window.innerHeight || 1);
+    const layoutHeight = Math.max(1, scroller.clientHeight || viewport);
     const top = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
-    return (scroller.scrollHeight || 0) - (top + viewport) <= Math.max(32, Math.round(viewport * 0.035));
+    return (scroller.scrollHeight || 0) - (top + layoutHeight) <= Math.max(32, Math.round(layoutHeight * 0.035));
   }, null, { timeout: 15000 });
 }
 
