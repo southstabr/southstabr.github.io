@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+const migration=await readFile(new URL("../migrations/2026_12_30_003_two_area_plan_access.sql",import.meta.url),"utf8");
+const commercial=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+const dashboard=await readFile(new URL("../../../assets/js/dashboard.js",import.meta.url),"utf8");
+const index=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
+
+test("all plans grant only Personal Dictionary and Finance until the administrator selects more areas",()=>{
+ for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly","family-ultimate-monthly"])assert.ok(migration.includes(code));
+ assert.match(migration,/s\.code IN \('DICTIONARY','FINANCE'\)/);
+ assert.match(migration,/areas\.total_limit',2/);
+ assert.match(migration,/areas\.individual_limit',2/);
+ assert.match(migration,/areas\.family_exclusive_limit',0/);
+});
+test("administrator chooses active product areas rather than a stale hard-coded area quota",()=>{
+ assert.match(commercial,/includedSystems/);
+ assert.match(commercial,/DELETE FROM public\.plan_system_access WHERE plan_id=\$1/);
+ assert.match(commercial,/INSERT INTO public\.plan_system_access/);
+ assert.match(commercial,/const areasLimit=includedSystems\.length/);
+ assert.match(commercial,/systemCatalog:/);
+ assert.match(dashboard,/Areas included in this plan/);
+ assert.match(dashboard,/includedInputs\.filter\(input=>input\.checked\)/);
+});
+test("public plan catalogue exposes the live product area list",()=>{
+ assert.match(index,/AS system_codes/);
+});
