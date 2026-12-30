@@ -6633,8 +6633,12 @@ function createCommercialHandlers(deps) {
     }
     const valid = stripeEventMatchesConfiguredMode({ livemode: session.livemode }, STRIPE_SECRET_KEY2) && session.id?.startsWith("cs_") && session.status === "complete" && session.mode === "payment" && session.payment_status === "paid" && session.client_reference_id === charge.provider_order_id && session.metadata?.charge_id === charge.id && Number(session.amount_total) === Number(charge.amount_cents) && String(session.currency || "").toUpperCase() === String(charge.currency).trim().toUpperCase();
     if (!valid) {
+      await pool2.query(
+        "UPDATE public.account_charges SET status='manual_review',checkout_session_id=$2,payment_intent_id=$3,provider_customer_id=$4,updated_at=NOW() WHERE id=$1 AND status IN ('draft','awaiting_payment','failed')",
+        [charge.id, session.id, typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id || null, typeof session.customer === "string" ? session.customer : session.customer?.id || null]
+      );
       await setEvent("manual_review", { reason: "checkout_session_mismatch" });
-      return { ok: true, manualReview: true };
+      return { ok: true, manualReview: true, charge: charge.id };
     }
     const client = await pool2.connect();
     try {
@@ -6651,25 +6655,59 @@ function createCommercialHandlers(deps) {
         await client.query("COMMIT");
         return { ok: true, alreadyPaid: true };
       }
-      if (!["draft", "awaiting_payment"].includes(current.status)) {
-        await client.query("UPDATE public.account_charge_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1", [eventId, JSON.stringify({ reason: "charge_not_payable" })]);
+      const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id || null;
+      const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id || null;
+      const manualReview = async (reason, extra = {}) => {
+        await client.query(
+          "UPDATE public.account_charges SET status='manual_review',checkout_session_id=$2,payment_intent_id=$3,provider_customer_id=$4,paid_at=COALESCE(paid_at,NOW()),updated_at=NOW() WHERE id=$1",
+          [charge.id, session.id, paymentIntentId, customerId]
+        );
+        await client.query(
+          "UPDATE public.account_charge_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+          [eventId, JSON.stringify({ reason, ...extra })]
+        );
         await client.query("COMMIT");
-        return { ok: true, manualReview: true };
-      }
-      await client.query(
-        "UPDATE public.account_charges SET status='paid',checkout_session_id=$2,payment_intent_id=$3,provider_customer_id=$4,paid_at=NOW(),updated_at=NOW() WHERE id=$1",
-        [charge.id, session.id, typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id || null, typeof session.customer === "string" ? session.customer : session.customer?.id || null]
-      );
+        return { ok: true, manualReview: true, charge: charge.id, reason };
+      };
+      if (!["draft", "awaiting_payment", "failed"].includes(current.status)) return await manualReview("charge_not_payable", { chargeStatus: current.status });
       if (current.charge_type === "plan_change_fee") {
         const requestId = current.metadata?.planChangeRequestId, targetId = current.metadata?.requestedPlanId;
-        if (!UUID2.test(String(requestId || "")) || !UUID2.test(String(targetId || ""))) throw new Error("Plan change metadata is invalid.");
-        const change = await client.query("SELECT r.id,r.current_subscription_id,r.requested_plan_id,r.status,p.price_cents,p.currency FROM public.plan_change_requests r JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.id=$1 AND r.charge_id=$2 FOR UPDATE OF r", [requestId, charge.id]);
-        if (!change.rowCount || change.rows[0].requested_plan_id !== targetId || change.rows[0].status !== "awaiting_payment") throw new Error("The paid plan-change request does not match.");
-        await client.query("UPDATE public.subscriptions SET plan_id=$2,price_cents=$3,currency=$4,updated_at=NOW() WHERE id=$1 AND status='active'", [change.rows[0].current_subscription_id, targetId, change.rows[0].price_cents, change.rows[0].currency]);
-        await client.query("UPDATE public.plan_change_requests SET status='completed',completed_at=NOW(),updated_at=NOW() WHERE id=$1", [requestId]);
+        if (!UUID2.test(String(requestId || "")) || !UUID2.test(String(targetId || ""))) return await manualReview("plan_change_metadata_invalid");
+        const change = await client.query("SELECT r.id,r.current_subscription_id,r.requested_plan_id,r.status,s.status AS subscription_status,(s.current_period_end>NOW()) AS subscription_period_active,p.price_cents,p.currency FROM public.plan_change_requests r JOIN public.subscriptions s ON s.id=r.current_subscription_id AND s.user_id=r.user_id JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.id=$1 AND r.charge_id=$2 FOR UPDATE OF r,s", [requestId, charge.id]);
+        if (!change.rowCount) {
+          await client.query("UPDATE public.plan_change_requests SET status='cancelled',updated_at=NOW() WHERE id=$1 AND charge_id=$2 AND status IN ('awaiting_payment','requested')", [requestId, charge.id]);
+          return await manualReview("plan_change_request_not_found");
+        }
+        const row = change.rows[0];
+        const eligible = row.requested_plan_id === targetId && row.status === "awaiting_payment" && row.subscription_status === "active" && row.subscription_period_active === true;
+        if (!eligible) {
+          const nextStatus = row.subscription_status === "expired" || row.subscription_period_active === false ? "expired" : "cancelled";
+          if (["awaiting_payment", "requested"].includes(row.status)) await client.query("UPDATE public.plan_change_requests SET status=$2,updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested')", [row.id, nextStatus]);
+          return await manualReview("plan_change_subscription_not_eligible", { requestStatus: row.status, subscriptionStatus: row.subscription_status });
+        }
+        const updatedSubscription = await client.query(
+          "UPDATE public.subscriptions SET plan_id=$2,price_cents=$3,currency=$4,updated_at=NOW() WHERE id=$1 AND status='active' AND current_period_end>NOW() RETURNING id",
+          [row.current_subscription_id, targetId, row.price_cents, row.currency]
+        );
+        if (!updatedSubscription.rowCount) {
+          await client.query("UPDATE public.plan_change_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status='awaiting_payment'", [requestId]);
+          return await manualReview("plan_change_subscription_changed");
+        }
+        const completed = await client.query("UPDATE public.plan_change_requests SET status='completed',completed_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='awaiting_payment' RETURNING id", [requestId]);
+        if (!completed.rowCount) throw new Error("Plan change request could not be completed after subscription update.");
       } else if (current.charge_type === "penalty" && current.related_occurrence_id) {
-        await client.query("UPDATE public.account_occurrences SET status='resolved',resolved_at=NOW() WHERE id=$1 AND status='penalty_pending'", [current.related_occurrence_id]);
+        const occurrence = await client.query("SELECT id,status FROM public.account_occurrences WHERE id=$1 AND owner_user_id=$2 FOR UPDATE", [current.related_occurrence_id, charge.owner_user_id]);
+        if (!occurrence.rowCount || occurrence.rows[0].status !== "penalty_pending") return await manualReview("penalty_occurrence_not_pending");
+        const resolved = await client.query("UPDATE public.account_occurrences SET status='resolved',resolved_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='penalty_pending' RETURNING id", [current.related_occurrence_id, charge.owner_user_id]);
+        if (!resolved.rowCount) return await manualReview("penalty_occurrence_state_changed");
+      } else if (current.charge_type !== "other") {
+        return await manualReview("unsupported_charge_type", { chargeType: current.charge_type });
       }
+      const paid = await client.query(
+        "UPDATE public.account_charges SET status='paid',checkout_session_id=$2,payment_intent_id=$3,provider_customer_id=$4,paid_at=NOW(),updated_at=NOW() WHERE id=$1 AND status IN ('draft','awaiting_payment','failed') RETURNING id",
+        [charge.id, session.id, paymentIntentId, customerId]
+      );
+      if (!paid.rowCount) throw new Error("Charge state changed before payment finalization.");
       await client.query("UPDATE public.account_charge_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1", [eventId, JSON.stringify({ chargePaid: true, checkoutSessionId: session.id })]);
       await client.query("COMMIT");
       return { ok: true, paid: true, charge: charge.id };
