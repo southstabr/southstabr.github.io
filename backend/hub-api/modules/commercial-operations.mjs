@@ -817,10 +817,11 @@ export function createCommercialHandlers(deps) {
         }
         const row=change.rows[0],fee=Number(row.fee_amount_cents),initialPlan=Number(row.initial_plan_amount_cents);
         const expectedTotal=initialPlan+fee;
-        const metadataValid=Number.isSafeInteger(fee)&&fee===Number(charge.amount_cents)&&Number.isSafeInteger(initialPlan)&&initialPlan===Number(row.price_cents)&&
-          Number(row.initial_total_amount_cents)===expectedTotal&&Number(current.metadata?.checkoutTotalAmountCents)===expectedTotal&&
-          Number(session.amount_total)===expectedTotal&&Number(session.metadata?.initial_plan_amount_cents)===initialPlan&&
-          Number(session.metadata?.change_fee_amount_cents)===fee;
+        const metadataValid=Number.isSafeInteger(fee)&&fee===Number(row.fee_amount_cents)&&Number.isSafeInteger(initialPlan)&&initialPlan===Number(row.price_cents)&&
+          Number(row.initial_total_amount_cents)===expectedTotal&&Number(charge.amount_cents)===expectedTotal&&
+          Number(current.metadata?.initialPlanAmountCents)===initialPlan&&Number(current.metadata?.feeAmountCents)===fee&&
+          Number(current.metadata?.checkoutTotalAmountCents)===expectedTotal&&Number(session.amount_total)===expectedTotal&&
+          Number(session.metadata?.initial_plan_amount_cents)===initialPlan&&Number(session.metadata?.change_fee_amount_cents)===fee;
         const eligible=metadataValid&&row.requested_plan_id===targetId&&["awaiting_payment","requested"].includes(row.status)&&
           row.subscription_status==="active"&&row.subscription_period_active===true&&row.is_active===true&&row.is_purchasable===true&&
           row.currency===row.current_currency&&Number.isInteger(Number(row.billing_day))&&validTimeZone(row.billing_timezone);
