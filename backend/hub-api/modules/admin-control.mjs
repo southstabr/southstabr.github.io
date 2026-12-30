@@ -410,10 +410,11 @@ export function createAdminControlHandlers(deps) {
     const auth = await requireOwner(req, origin);
     if (auth.response) return auth.response;
     const shards = await Promise.all(Object.entries(accountPools).map(async ([shardId, database]) => {
-      const [subscriptions, changes, charges, signals, occurrences, restrictions, policies, enforcement, sessions] = await Promise.all([
+      const [subscriptions, changes, charges, payments, signals, occurrences, restrictions, policies, enforcement, sessions] = await Promise.all([
         database.query("SELECT s.id,s.user_id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,s.billing_mode,s.provider_subscription_id,p.name AS plan_name,u.username FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id JOIN public.users u ON u.id=s.user_id ORDER BY s.created_at DESC LIMIT 150"),
         database.query("SELECT r.id,r.user_id,r.current_subscription_id,r.requested_plan_id,r.status,r.fee_amount_cents,r.fee_currency,r.initial_plan_amount_cents,r.initial_total_amount_cents,r.billing_day,r.billing_timezone,r.first_recurring_at,r.created_at,r.completed_at,p.name AS requested_plan_name,u.username FROM public.plan_change_requests r JOIN public.plans p ON p.id=r.requested_plan_id JOIN public.users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 150"),
         database.query("SELECT c.id,c.owner_user_id,c.charge_type,c.status,c.amount_cents,c.currency,c.provider,c.provider_order_id,c.checkout_url,c.created_at,c.paid_at,c.related_occurrence_id,c.metadata,u.username FROM public.account_charges c JOIN public.users u ON u.id=c.owner_user_id ORDER BY c.created_at DESC LIMIT 200"),
+        database.query("SELECT pay.id,pay.user_id,pay.subscription_id,pay.provider,pay.provider_payment_id,pay.provider_invoice_id,pay.provider_order_id,pay.amount_cents,pay.currency,pay.status,pay.due_at,pay.paid_at,pay.payment_confirmed_at,pay.created_at,pay.provider_receipt_url,u.username FROM public.payments pay JOIN public.users u ON u.id=pay.user_id ORDER BY pay.created_at DESC LIMIT 200"),
         database.query("SELECT e.id,e.owner_user_id,e.user_id,e.session_id,e.signal_fingerprint,e.review_status,e.signal_count,e.created_at,e.last_seen_at,e.context,u.username FROM public.account_session_events e LEFT JOIN public.users u ON u.id=e.owner_user_id WHERE e.event_type='concurrent_write_detected' ORDER BY e.last_seen_at DESC LIMIT 150"),
         database.query("SELECT o.id,o.owner_user_id,o.related_user_id,o.occurrence_number,o.occurrence_type,o.status,o.detected_at,o.resolved_at,o.review_note,o.context,u.username,c.id AS charge_id,c.status AS charge_status,c.amount_cents AS charge_amount_cents,c.currency AS charge_currency FROM public.account_occurrences o LEFT JOIN public.users u ON u.id=o.owner_user_id LEFT JOIN LATERAL (SELECT id,status,amount_cents,currency FROM public.account_charges WHERE related_occurrence_id=o.id AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1) c ON TRUE ORDER BY o.detected_at DESC LIMIT 150"),
         database.query("SELECT id,owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at,lifted_at FROM public.account_access_restrictions ORDER BY applied_at DESC LIMIT 150"),
@@ -421,7 +422,7 @@ export function createAdminControlHandlers(deps) {
         database.query("SELECT config_key,stage_2_gap_seconds,stage_3_gap_seconds,stage_4_gap_seconds,policy_document_url,effective_at,approved_by,updated_at FROM public.commercial_enforcement_config WHERE config_key='default' LIMIT 1"),
         database.query("SELECT s.id AS session_id,s.user_id,u.username,u.account_type,s.created_at,s.last_seen_at,s.expires_at,m.owner_user_id AS family_owner_user_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id LEFT JOIN public.account_memberships m ON m.member_user_id=s.user_id AND m.status='active' WHERE s.revoked_at IS NULL AND s.expires_at>NOW() ORDER BY s.last_seen_at DESC NULLS LAST LIMIT 250")
       ]);
-      return { shardId, subscriptions:subscriptions.rows, planChanges:changes.rows, charges:charges.rows, signals:signals.rows, occurrences:occurrences.rows, restrictions:restrictions.rows, policies:policies.rows, enforcement:enforcement.rows[0]||null, sessions:sessions.rows };
+      return { shardId, subscriptions:subscriptions.rows, planChanges:changes.rows, charges:charges.rows, payments:payments.rows, signals:signals.rows, occurrences:occurrences.rows, restrictions:restrictions.rows, policies:policies.rows, enforcement:enforcement.rows[0]||null, sessions:sessions.rows };
     }));
     const all = key => shards.flatMap(shard => shard[key].map(row => ({...row,shardId:shard.shardId})));
     const sortDate = key => (a,b) => new Date(b[key]||0)-new Date(a[key]||0);
@@ -429,6 +430,7 @@ export function createAdminControlHandlers(deps) {
       subscriptions:all("subscriptions").sort(sortDate("current_period_start")),
       planChanges:all("planChanges").sort(sortDate("created_at")),
       charges:all("charges").sort(sortDate("created_at")),
+      payments:all("payments").sort(sortDate("created_at")),
       signals:all("signals").sort(sortDate("last_seen_at")),
       occurrences:all("occurrences").sort(sortDate("detected_at")),
       restrictions:all("restrictions").sort(sortDate("applied_at")),
