@@ -37,7 +37,7 @@ function renderAccountContext(profile){
  const details=document.querySelector("#account-context-details");
  if(details){
   details.replaceChildren();
-  const values=[["ACCOUNT TYPE",typeLabel],["FAMILY OWNER",owner],["GUEST PLACES",type==="family_owner"?(account.guestCount||0)+" / "+(account.guestLimit||0):type==="family_guest"?"Managed by the family owner":"Not applicable"],["PERMISSIONS",Array.isArray(account.permissions)&&account.permissions.length?account.permissions.join(", "):type==="family_owner"?"Owner-managed":"Individual access"]];
+  const values=[["ACCOUNT TYPE",typeLabel],["FAMILY OWNER",owner],["GUEST PLACES · OWNER EXCLUDED",type==="family_owner"?(account.guestCount||0)+" / "+(account.guestLimit||0):type==="family_guest"?"Managed by the family owner":"Not applicable"],["PERMISSIONS",Array.isArray(account.permissions)&&account.permissions.length?account.permissions.join(", "):type==="family_owner"?"Owner-managed":"Individual access"]];
   for(const [label,value] of values){const item=document.createElement("div");item.className="account-context-item";const key=document.createElement("span");key.textContent=label;const content=document.createElement("strong");content.textContent=value;item.append(key,content);details.append(item);}
  }
  const state=document.querySelector("#account-commercial-state");
@@ -189,7 +189,7 @@ function commercialPlanEditor(plan,onSaved){
  add("Description","description","text",values.description,{maxLength:2000});
  add("Monthly price (centavos)","priceCents","number",values.priceCents,{required:true,min:100,step:1});
  add("Access tier","tierCode","select",values.tierCode);
- add("Family seats","familySeats","number",values.familySeats,{required:true,min:0,max:20,step:1});
+ add("Additional guest accounts (owner excluded)","familySeats","number",values.familySeats,{required:true,min:0,max:20,step:1});
  add("Display order","sortOrder","number",values.sortOrder,{required:true,min:0,max:9999,step:1});
  add("Active plan","isActive","checkbox",values.isActive);
  add("Available for purchase","isPurchasable","checkbox",values.isPurchasable);
@@ -459,7 +459,7 @@ const familyCopy={
   eyebrow:"FAMILY / MEMBERS & ACCESS",title:"Family management",ownerActive:"FAMILY PLAN ACTIVE",ownerInactive:"FAMILY ACCESS INACTIVE",
   ownerNoteActive:"Manage one-time invitations, member access and family relationships. The subscription stays with the primary account.",
   ownerNoteInactive:"Existing family records remain visible, but new invitations require an active Family plan.",
-  guestPlaces:"Guest places: {members} members + {invites} pending invitations / {total} total",
+  guestPlaces:"Guest places: {members} members + {invites} pending invitations / {total} guest places. The paying owner is not counted.",
   invitations:"Invitations",createInvitation:"Create one-time invitation",creating:"Creating…",createAnother:"Create another one-time invitation",
   invitationCreated:"One-time invitation created",copyInvitation:"Copy invitation",copied:"Copied",copyUnavailable:"Copy unavailable",
   activeFamilyRequired:"An active Family plan is required.",allReserved:"All guest places are occupied or reserved.",
@@ -482,7 +482,7 @@ const familyCopy={
   eyebrow:"FAMÍLIA / MEMBROS E ACESSO",title:"Gerenciamento familiar",ownerActive:"PLANO FAMILIAR ATIVO",ownerInactive:"ACESSO FAMILIAR INATIVO",
   ownerNoteActive:"Gerencie convites de uso único, acesso dos membros e vínculos familiares. A assinatura permanece na conta principal.",
   ownerNoteInactive:"Os vínculos familiares existentes continuam visíveis, mas novos convites exigem um plano Familiar ativo.",
-  guestPlaces:"Vagas para convidados: {members} membros + {invites} convites pendentes / {total} no total",
+  guestPlaces:"Vagas para convidados: {members} membros + {invites} convites pendentes / {total} vagas. A pessoa titular pagante não entra nessa contagem.",
   invitations:"Convites",createInvitation:"Criar convite de uso único",creating:"Criando…",createAnother:"Criar outro convite de uso único",
   invitationCreated:"Convite de uso único criado",copyInvitation:"Copiar convite",copied:"Copiado",copyUnavailable:"Cópia indisponível",
   activeFamilyRequired:"É necessário ter um plano Familiar ativo.",allReserved:"Todas as vagas para convidados estão ocupadas ou reservadas.",
@@ -505,7 +505,7 @@ const familyCopy={
   eyebrow:"FAMILIA / MIEMBROS Y ACCESO",title:"Administración familiar",ownerActive:"PLAN FAMILIAR ACTIVO",ownerInactive:"ACCESO FAMILIAR INACTIVO",
   ownerNoteActive:"Administrá las invitaciones de un solo uso, el acceso de los miembros y los vínculos familiares. La suscripción permanece en la cuenta principal.",
   ownerNoteInactive:"Los vínculos familiares existentes siguen visibles, pero las nuevas invitaciones requieren un plan Familiar activo.",
-  guestPlaces:"Cupos para invitados: {members} miembros + {invites} invitaciones pendientes / {total} en total",
+  guestPlaces:"Cupos para invitados: {members} miembros + {invites} invitaciones pendientes / {total} cupos. La persona titular que paga no se cuenta.",
   invitations:"Invitaciones",createInvitation:"Crear invitación de un solo uso",creating:"Creando…",createAnother:"Crear otra invitación de un solo uso",
   invitationCreated:"Invitación de un solo uso creada",copyInvitation:"Copiar invitación",copied:"Copiado",copyUnavailable:"No se pudo copiar",
   activeFamilyRequired:"Se necesita un plan Familiar activo.",allReserved:"Todos los cupos para invitados están ocupados o reservados.",
