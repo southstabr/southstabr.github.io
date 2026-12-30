@@ -191,6 +191,48 @@
 .access-page .access-footer .footer-brand { color: var(--ss-ink); font-size: 9px; }
 .access-page .access-footer .footer-brand img { width: 20px; height: 20px; }
 .access-page .access-footer a:not(.footer-brand) { color: var(--ss-muted); }
+.access-page .access-footer.site-footer {
+  min-height: 64px;
+  align-items: center;
+  padding: 14px clamp(16px, 5vw, 72px) max(14px, env(safe-area-inset-bottom));
+}
+.access-page .access-footer.site-footer .footer-links {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.access-page .access-footer.site-footer .footer-link {
+  min-width: 0;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  color: var(--ss-muted);
+  font: 600 12px/1.55 "Manrope", "Segoe UI", system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.access-page .access-footer.site-footer .footer-link:hover {
+  color: var(--ss-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.access-page .access-footer.site-footer .footer-link:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+@media (max-width: 700px) {
+  .access-page .access-footer.site-footer {
+    min-height: 0;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
+  .access-page .access-footer.site-footer .footer-links { gap: 8px 18px; }
+  .access-page .access-footer.site-footer .footer-link { font-size: 11px; }
+}
 
 /* Registration has a wider, task-specific composition. */
 .access-page .register-shell { width: min(calc(100% - 48px), 1240px); }
