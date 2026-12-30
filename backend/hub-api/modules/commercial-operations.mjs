@@ -529,7 +529,7 @@ export async function observeConcurrentSessions({pool,user,sessionId,now=new Dat
   const signal=buildConcurrencySignal(active.rows);if(!signal)return null;
   const member=await pool.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",[user.id]);
   const owner=member.rows[0]?.owner_user_id||user.id;
-  // One reviewable occurrence per owner, device-set and UTC day prevents a
+  // One reviewable occurrence per profile, owner, device-set and UTC day prevents a
   // confirmed signal from generating repeated warnings on every heartbeat.
   const signalWindow=now.toISOString().slice(0,10);
   const signalFingerprint=hash(user.id+"|"+signal.fingerprint+"|"+signalWindow);
