@@ -203,6 +203,13 @@ test("slow movement, tiny tremors, expired intent and form-control interaction d
   assert.deepEqual(form.emitted, []);
 });
 
+test("the main controller recognises the main scroll container as the page boundary", async () => {
+  const journey = await read("assets/js/shared/public-page-journey.mjs");
+  assert.match(journey, /const main = typeof document\.querySelector === "function" \? document\.querySelector\("main"\) : null/);
+  assert.match(journey, /main\.scrollHeight - \(main\.scrollTop \+ main\.clientHeight\)/);
+  assert.match(journey, /document\.querySelector\("main"\)\?\.scrollTop/);
+});
+
 test("the main controller treats touchcancel as cancellation, not as a completed flick", async () => {
   const journey = await read("assets/js/shared/public-page-journey.mjs");
   const cancelHandler = journey.match(/document\.addEventListener\("touchcancel", \(\) => \{([\s\S]*?)\}, \{ capture: true, passive: true \}\);/);
