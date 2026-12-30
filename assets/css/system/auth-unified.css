@@ -605,7 +605,8 @@ html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page .auth-sh
 .auth-unified-page .auth-experience:has(.auth-card--split) {
   display:block;
   width:min(100%, 940px);
-  min-height:clamp(620px, calc(100svh - 150px), 740px);
+  height:clamp(600px, calc(100svh - 154px), 720px);
+  min-height:600px;
   border:1px solid var(--ss-line);
   border-radius:16px;
   overflow:hidden;
@@ -621,6 +622,7 @@ html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page .auth-sh
   display:grid;
   grid-template-rows:minmax(0,3fr) minmax(0,2fr);
   width:100%;
+  height:100%;
   min-height:100%;
   margin:0;
 }
@@ -886,10 +888,13 @@ html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page .auth-sh
 }
 @media (max-width:600px) {
   .auth-unified-page .auth-experience:has(.auth-card--split) {
+    width:100%;
+    height:auto;
     min-height:0;
     border-radius:12px;
   }
-  .auth-card--split { grid-template-rows:auto auto; }
+  .auth-unified-page .auth-stage:has(.auth-card--split) { height:auto; }
+  .auth-card--split { grid-template-rows:auto auto; height:auto; min-height:0; }
   .auth-register-main { padding:22px 17px 24px; }
   .auth-step-meta { margin-bottom:11px; font-size:8px; }
   .auth-card--split h1 { font-size:27px; }
@@ -932,4 +937,57 @@ html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page .auth-sh
   .auth-register-form .auth-access-item { padding:8px 0 0; }
   .auth-register-form .auth-access-item + .auth-access-item { border-top:1px solid rgba(255,255,255,.13); }
   .auth-footer { gap:8px; }
+}
+
+
+/* The registration footer intentionally mirrors the legal-only home footer. */
+.auth-unified-page .site-footer {
+  flex:0 0 auto;
+  width:100vw;
+  min-height:64px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  margin-inline:calc(50% - 50vw);
+  padding:14px clamp(16px,5vw,72px) max(14px,env(safe-area-inset-bottom));
+  border-top:1px solid var(--ss-line);
+}
+.auth-unified-page .footer-links {
+  width:100%;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px 24px;
+}
+.auth-unified-page .footer-link {
+  min-width:0;
+  min-height:36px;
+  display:inline-flex;
+  align-items:center;
+  margin:0;
+  color:var(--ss-muted);
+  font:600 12px/1.55 var(--font);
+  text-decoration:none;
+  white-space:nowrap;
+}
+.auth-unified-page .footer-link:hover {
+  color:var(--ss-ink);
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+.auth-unified-page .footer-links a:focus-visible {
+  outline:2px solid var(--ss-ink);
+  outline-offset:4px;
+  border-radius:2px;
+}
+
+@media (max-width:700px) {
+  .auth-unified-page .site-footer {
+    min-height:0;
+    padding:12px 16px max(12px,env(safe-area-inset-bottom));
+  }
+  .auth-unified-page .footer-links { gap:8px 18px; }
+  .auth-unified-page .footer-link { font-size:11px; }
 }
