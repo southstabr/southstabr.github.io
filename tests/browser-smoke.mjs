@@ -1665,15 +1665,15 @@ try {
     const page = await openPage();
     await page.goto(origin + "/account/");
     await waitForLanguage(page);
-    await page.locator("#signin-username").fill("ab");
-    await page.locator("#signin-password").fill("short");
-    await page.locator("#signin-form button[type=submit]").click();
-    assert.equal(await page.locator("#signin-username").getAttribute("aria-invalid"), "true");
-    assert.equal(await page.locator("#signin-password").getAttribute("aria-invalid"), "true");
-    assert.match(await page.locator("#signin-message").textContent(), /username/i);
-    await page.locator("#signin-username").fill("browser-smoke");
-    await page.locator("#signin-password").fill("browser-smoke-password");
-    await page.locator("#signin-form button[type=submit]").click();
+    await page.locator("#auth-username").fill("ab");
+    await page.locator("#auth-password").fill("");
+    await page.locator("#login-form button[type=submit]").click();
+    assert.equal(await page.locator("#auth-username").getAttribute("aria-invalid"), "true");
+    assert.equal(await page.locator("#auth-password").getAttribute("aria-invalid"), "true");
+    assert.match(await page.locator("#login-form [data-message]").textContent(), /username/i);
+    await page.locator("#auth-username").fill("browser-smoke");
+    await page.locator("#auth-password").fill("browser-smoke-password");
+    await page.locator("#login-form button[type=submit]").click();
     try {
       await page.waitForURL("**/dashboard/",{waitUntil:"domcontentloaded"});
     } catch(error) {
