@@ -1339,7 +1339,7 @@ export default {
       if (!origin) return new Response(null,{status:403});
       return new Response(null,{status:204,headers:{
         "Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"GET, POST, PUT, DELETE, OPTIONS",
-        "Access-Control-Allow-Headers":"Content-Type, Authorization","Access-Control-Allow-Credentials":"true","Access-Control-Max-Age":"600","Vary":"Origin"
+        "Access-Control-Allow-Headers":"Content-Type, Authorization, X-Device-ID","Access-Control-Allow-Credentials":"true","Access-Control-Max-Age":"600","Vary":"Origin"
       }});
     }
     if (req.headers.has("origin") && !origin) return json({error:"origin_not_allowed"},403);
