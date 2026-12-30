@@ -13,6 +13,9 @@ test("recurring subscription activation is restricted to the configured live Pay
   assert.match(source, /session\.client_reference_id === orderReference/);
   assert.match(source, /Number\(session\.amount_total\) === Number\(payment\.amount_cents\)/);
   assert.match(source, /provider_subscription_id=\$3/);
+  assert.match(source, /configuredPlanPaymentLink\?\.id === session\.payment_link/);
+  assert.match(source, /sub\.billing_mode AS billing_mode/);
+
   assert.match(source, /billing_mode='stripe_subscription'/);
   assert.match(source, /ON CONFLICT\(provider,provider_customer_id\) DO NOTHING/);
 });
@@ -44,6 +47,11 @@ test("paid recurring invoices are idempotent and extend the existing subscriptio
 test("failed invoices set the subscription past due without erasing the invoice or inventing a payment", async () => {
   const source = await read("../modules/payment-flow.mjs");
   assert.match(source, /effectivePaid\?"active":"past_due"/);
+  const registration = await read("../modules/registration-flow.mjs");
+  assert.match(registration, /plan\.billing_mode === "stripe_subscription"/);
+  assert.match(registration, /useDynamicCheckout = dynamicCheckoutReady && !recurringSubscriptionCheckout/);
+  assert.match(registration, /billing_mode\) VALUES\(\$1,\$2,'pending_review'/);
+
   assert.match(source, /paid\?"approved":"pending_review"/);
   assert.match(source, /provider_receipt_url=COALESCE/);
   assert.match(source, /effectivePaid = paid \|\| existing\.rows\[0\]\?\.status === "approved"/);
