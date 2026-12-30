@@ -363,7 +363,7 @@ try {
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.ptHeading);
     await page.waitForFunction(expected => document.title === expected, documentSpec.ptTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
-    await page.waitForFunction(() => /segunda revisão/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
+    await page.waitForFunction(() => /quarta revisão/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
     await page.waitForFunction(() => /30 de dezembro de 2026/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, documentSpec.ptFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.ptFirstSubheading);
@@ -374,7 +374,7 @@ try {
     await page.waitForFunction(expected => document.querySelector("h1")?.textContent.trim() === expected, documentSpec.esHeading);
     await page.waitForFunction(expected => document.title === expected, documentSpec.esTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
-    await page.waitForFunction(() => /segunda revisión/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
+    await page.waitForFunction(() => /cuarta revisión/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
     await page.waitForFunction(() => /30 de diciembre de 2026/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, documentSpec.esFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.esFirstSubheading);
