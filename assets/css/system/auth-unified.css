@@ -1483,3 +1483,21 @@ html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item 
 html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item > a { font-size:10px; }
 html[data-device-class="handheld"] .auth-register-panel--form .auth-consents-legend { font-size:10px; }
 html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-outcome { font-size:9px;line-height:1.45; }
+
+
+/* Keep the entire registration shell at the physical handset width in desktop-site mode. */
+html[data-auth-presentation-profile="handheld"] body.auth-unified-page > main.auth-shell,
+html[data-device-class="handheld"] body.auth-unified-page > main.auth-shell {
+  width:min(calc(var(--adaptive-effective-width,390px) - 26px),520px)!important;
+  max-width:none!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  box-sizing:border-box!important;
+}
+html[data-auth-presentation-profile="handheld"] body.auth-unified-page > main.auth-shell > .auth-app,
+html[data-device-class="handheld"] body.auth-unified-page > main.auth-shell > .auth-app {
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
