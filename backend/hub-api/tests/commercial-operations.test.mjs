@@ -91,3 +91,11 @@ test("remote-shard administrator reviews retain verifiable actor context without
  assert.match(source,/reviewActor:\{adminShardId:currentShardId\(\),adminUserId:user\.id\}/);
  assert.match(source,/!occurrence\.reviewed_by&&!occurrence\.context\?\.reviewActor\?\.adminUserId/);
 });
+
+test("failed penalty checkout retries the same charge and keeps its Stripe idempotency identity",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ assert.match(source,/else if\(prior&&prior\.status==="failed"\)/);
+ assert.match(source,/UPDATE public\.account_charges SET status='draft',updated_at=NOW\(\) WHERE id=\$1 AND status='failed' RETURNING id/);
+ assert.match(source,/southstabr-charge-" \+ charge\.id/);
+ assert.doesNotMatch(source,/prior&&prior\.status==="failed"[\s\S]{0,500}randomUUID\(\),chargeId=randomUUID\(\)/);
+});
