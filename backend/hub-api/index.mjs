@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { Pool } from "@neondatabase/serverless";
 import { AUDIT_SQL } from "./modules/audit-sql.mjs";
 import { readSessionCookie, buildSessionCookie, clearSessionCookie } from "./modules/session-cookie.mjs";
-import { loginAttemptKey } from "./modules/security-identifiers.mjs";
+import { loginAttemptKey, deviceIdentityKey } from "./modules/security-identifiers.mjs";
 import { pooledNeonConnectionString } from "./modules/neon-pooler.mjs";
 import { createRegistrationHandler } from "./modules/registration-flow.mjs";
 import { createPaymentHandlers } from "./modules/payment-flow.mjs";
@@ -59,7 +59,7 @@ function json(body, status = 200, origin = null, extraHeaders = {}) {
     headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN;
     headers["Access-Control-Allow-Credentials"] = "true";
     headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Device-ID";
     headers["Access-Control-Max-Age"] = "600";
   }
   for (const [name, value] of Object.entries(extraHeaders)) {
@@ -118,7 +118,7 @@ function sessionDeviceContext(req) {
   const userAgent=String(req?.headers?.get("user-agent")||"").slice(0,512);
   const address=clientAddress(req);
   return {
-    deviceKeyHash:digest("device:"+userAgent+"|"+address),
+    deviceKeyHash:deviceIdentityKey(req?.headers?.get("x-device-id")),
     userAgentHash:digest(userAgent||"unknown"),
     clientIpHash:digest(address)
   };
