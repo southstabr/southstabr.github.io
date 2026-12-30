@@ -290,7 +290,7 @@ async function register() {
   const copy = {
     "en-CA": {
       kicker:"SOUTHSTABR CORE / MEMBERSHIP", membershipType:"Membership type", checkoutError:"We couldn’t prepare secure checkout. No payment has been started.", step1:"STEP 1 OF 2", step2:"STEP 2 OF 2",
-      title:"Choose your plan.", intro:"Choose the membership that fits the way you want to use Southstabr.",
+      title:"Choose your plan.", intro:"Select a membership to continue.",
       individual:"Individual", family:"Family", individualCount:"INDIVIDUAL PLANS",
       familyCount:"FAMILY PLANS", selected:"SELECTED PLAN", available:"AVAILABLE",
       unavailable:"NOT AVAILABLE YET", unavailableMessage:"This plan is not available for purchase yet.",
@@ -299,8 +299,8 @@ async function register() {
       monthly:"per 30 days", term:"30 days · one-time payment · manual renewal",
       individualDescription:"Individual access to {areas} areas.",
       familyDescription:"Shared access for the owner and up to {guests} invited {guestWord}.",
-      already:"Already have an account?", signIn:"Sign in", invitation:"I have a Family invitation",
-      createTitle:"Create your account.", createIntro:"Enter your details to prepare secure payment for this membership. Access begins only after payment is confirmed.",
+      already:"Already have an account?", signIn:"Sign in", familyPrompt:"Joining a Family account?", invitation:"I have a Family invitation",
+      createTitle:"Create your account.", createIntro:"Set up your login details.",
       change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
       password:"Password", passwordHint:"At least 10 characters", confirm:"Confirm password",
       confirmHint:"Re-enter your password", terms:"I agree to the", termsLink:"Terms of Service",
@@ -314,7 +314,7 @@ async function register() {
     },
     "pt-BR": {
       kicker:"SOUTHSTABR CORE / ASSINATURA", membershipType:"Tipo de assinatura", checkoutError:"Não foi possível preparar o pagamento seguro. Nenhuma cobrança foi iniciada.", step1:"ETAPA 1 DE 2", step2:"ETAPA 2 DE 2",
-      title:"Escolha seu plano.", intro:"Escolha a assinatura que melhor combina com a forma como você deseja usar a Southstabr.",
+      title:"Escolha seu plano.", intro:"Selecione uma assinatura para continuar.",
       individual:"Individual", family:"Família", individualCount:"PLANOS INDIVIDUAIS",
       familyCount:"PLANOS FAMILIARES", selected:"PLANO SELECIONADO", available:"DISPONÍVEL",
       unavailable:"AINDA INDISPONÍVEL", unavailableMessage:"Este plano ainda não está disponível para contratação.",
@@ -323,8 +323,8 @@ async function register() {
       monthly:"a cada 30 dias", term:"30 dias · pagamento único · renovação manual",
       individualDescription:"Acesso individual a {areas} áreas.",
       familyDescription:"Acesso compartilhado para o titular e até {guests} {guestWord}.",
-      already:"Já possui uma conta?", signIn:"Entrar", invitation:"Tenho um convite Família",
-      createTitle:"Crie sua conta.", createIntro:"Informe seus dados para preparar o pagamento seguro deste plano. O acesso começa somente após a confirmação do pagamento.",
+      already:"Já possui uma conta?", signIn:"Entrar", familyPrompt:"Vai entrar em uma Família?", invitation:"Tenho um convite Família",
+      createTitle:"Crie sua conta.", createIntro:"Defina seus dados de acesso.",
       change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
       password:"Senha", passwordHint:"Pelo menos 10 caracteres", confirm:"Confirmar senha",
       confirmHint:"Digite sua senha novamente", terms:"Concordo com os", termsLink:"Termos de Serviço",
@@ -338,7 +338,7 @@ async function register() {
     },
     "es-AR": {
       kicker:"SOUTHSTABR CORE / MEMBRESÍA", membershipType:"Tipo de membresía", checkoutError:"No pudimos preparar el pago seguro. No se inició ningún cobro.", step1:"PASO 1 DE 2", step2:"PASO 2 DE 2",
-      title:"Elegí tu plan.", intro:"Elegí la membresía que mejor se adapte a cómo querés usar Southstabr.",
+      title:"Elegí tu plan.", intro:"Elegí una membresía para continuar.",
       individual:"Individual", family:"Familia", individualCount:"PLANES INDIVIDUALES",
       familyCount:"PLANES FAMILIARES", selected:"PLAN SELECCIONADO", available:"DISPONIBLE",
       unavailable:"AÚN NO DISPONIBLE", unavailableMessage:"Este plan todavía no está disponible para contratar.",
@@ -347,8 +347,8 @@ async function register() {
       monthly:"cada 30 días", term:"30 días · pago único · renovación manual",
       individualDescription:"Acceso individual a {areas} áreas.",
       familyDescription:"Acceso compartido para el titular y hasta {guests} {guestWord}.",
-      already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", invitation:"Tengo una invitación familiar",
-      createTitle:"Creá tu cuenta.", createIntro:"Ingresá tus datos para preparar el pago seguro de esta membresía. El acceso comienza solo después de confirmar el pago.",
+      already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", familyPrompt:"¿Te sumás a una Familia?", invitation:"Tengo una invitación familiar",
+      createTitle:"Creá tu cuenta.", createIntro:"Configurá tus datos de acceso.",
       change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
       password:"Contraseña", passwordHint:"Al menos 10 caracteres", confirm:"Confirmar contraseña",
       confirmHint:"Volvé a ingresar tu contraseña", terms:"Acepto los", termsLink:"Términos del Servicio",
@@ -397,27 +397,24 @@ async function register() {
 
   function renderPlanCards() {
     const visiblePlans = cataloguePlans.filter(item => familyPlan(item) === (activeGroup === "family"));
-    const countLabel = activeGroup === "family" ? t("familyCount") : t("individualCount");
     const container = el("#auth-plan-options");
     if (!container) return;
 
     container.innerHTML =
-      '<div class="auth-plan-group-label">' + escapeHTML(countLabel) + '<span>' +
-        String(visiblePlans.length).padStart(2, "0") + '</span></div>' +
       '<div class="auth-plan-grid">' + visiblePlans.map(item => {
         const isSelected = selectedPlan?.id === item.id;
         const isAvailable = purchasable(item);
         return '<label class="auth-plan-choice' + (isSelected ? ' is-selected' : '') +
           (isAvailable ? ' is-available' : ' is-unavailable') + '">' +
           '<input type="radio" name="planChoice" value="' + escapeHTML(item.id) + '" ' +
-            (isSelected ? 'checked' : '') + ' aria-label="' + escapeHTML(item.name) + '">' +
+            (isSelected ? 'checked' : '') + ' aria-label="' + escapeHTML(planName(item)) + '">' +
           '<span class="auth-plan-choice-copy">' +
             '<span class="auth-plan-choice-topline"><strong>' + escapeHTML(planName(item)) + '</strong>' +
-              '<span class="auth-plan-status">' + escapeHTML(isAvailable ? t("available") : t("unavailable")) + '</span></span>' +
+              (!isAvailable ? '<span class="auth-plan-status">' + escapeHTML(t("unavailable")) + '</span>' : '') +
+            '</span>' +
             '<span class="auth-plan-price">' + escapeHTML(money(item.price_cents, item.currency)) +
               '<small>' + escapeHTML(t("monthly")) + '</small></span>' +
             '<small class="auth-plan-description">' + escapeHTML(planDescription(item)) + '</small>' +
-            '<span class="auth-plan-choice-term">' + escapeHTML(t("term")) + '</span>' +
           '</span>' +
           '<span class="auth-plan-check" aria-hidden="true"></span>' +
         '</label>';
@@ -442,34 +439,49 @@ async function register() {
     });
   }
 
+  function registrationAccessLinks() {
+    return '<div class="auth-access-links">' +
+      '<div class="auth-access-item">' +
+        '<span>' + escapeHTML(t("already")) + '</span>' +
+        '<a href="/account/">' + escapeHTML(t("signIn")) + ' <span aria-hidden="true">→</span></a>' +
+      '</div>' +
+      '<div class="auth-access-item">' +
+        '<span>' + escapeHTML(t("familyPrompt")) + '</span>' +
+        '<a href="/register/?mode=guest">' + escapeHTML(t("invitation")) + ' <span aria-hidden="true">→</span></a>' +
+      '</div>' +
+    '</div>';
+  }
+
   function showPlanSelection(loading = false, message = "") {
     shell(
-      '<section class="auth-card auth-card--register auth-card--plan-step">' +
-        '<div class="auth-kicker">' + escapeHTML(t("kicker")) + ' · ' + escapeHTML(t("step1")) + '</div>' +
-        '<h1>' + escapeHTML(t("title")) + '</h1>' +
-        '<p class="auth-intro">' + escapeHTML(t("intro")) + '</p>' +
-        '<form id="plan-select-form" novalidate>' +
-          '<div class="auth-plan-tabs" role="tablist" aria-label="' + escapeHTML(t("membershipType")) + '">' +
-            '<button type="button" role="tab" aria-selected="' + (activeGroup === "individual") +
-              '" class="auth-plan-tab' + (activeGroup === "individual" ? ' is-active' : '') +
-              '" data-plan-group="individual">' + escapeHTML(t("individual")) +
-              '<span>' + cataloguePlans.filter(item => !familyPlan(item)).length + '</span></button>' +
-            '<button type="button" role="tab" aria-selected="' + (activeGroup === "family") +
-              '" class="auth-plan-tab' + (activeGroup === "family" ? ' is-active' : '') +
-              '" data-plan-group="family">' + escapeHTML(t("family")) +
-              '<span>' + cataloguePlans.filter(familyPlan).length + '</span></button>' +
-          '</div>' +
-          '<div class="auth-plan-options" id="auth-plan-options">' +
-            (loading ? '<p class="auth-loading">' + escapeHTML(t("loading")) + '</p>' : '') +
-          '</div>' +
-          '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
-          '<button class="auth-primary" type="submit" disabled><span data-button-label>' +
-            escapeHTML(t("continue")) + '</span><span aria-hidden="true">→</span></button>' +
-        '</form>' +
-        '<div class="auth-switch-row"><span>' + escapeHTML(t("already")) + '</span>' +
-          '<a class="auth-create-link" href="/account/">' + escapeHTML(t("signIn")) + ' <span aria-hidden="true">→</span></a></div>' +
-        '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">' +
-          escapeHTML(t("invitation")) + '</a></div>' +
+      '<section class="auth-card auth-card--register auth-card--plan-step auth-card--split">' +
+        '<div class="auth-register-main">' +
+          '<div class="auth-step-meta"><span>' + escapeHTML(t("kicker")) + '</span><span>' + escapeHTML(t("step1")) + '</span></div>' +
+          '<h1>' + escapeHTML(t("title")) + '</h1>' +
+          '<p class="auth-intro">' + escapeHTML(t("intro")) + '</p>' +
+          '<form id="plan-select-form" novalidate>' +
+            '<div class="auth-plan-tabs" role="tablist" aria-label="' + escapeHTML(t("membershipType")) + '">' +
+              '<button type="button" role="tab" aria-selected="' + (activeGroup === "individual") +
+                '" class="auth-plan-tab' + (activeGroup === "individual" ? ' is-active' : '') +
+                '" data-plan-group="individual">' + escapeHTML(t("individual")) + '</button>' +
+              '<button type="button" role="tab" aria-selected="' + (activeGroup === "family") +
+                '" class="auth-plan-tab' + (activeGroup === "family" ? ' is-active' : '') +
+                '" data-plan-group="family">' + escapeHTML(t("family")) + '</button>' +
+            '</div>' +
+            '<div class="auth-plan-options" id="auth-plan-options">' +
+              (loading ? '<p class="auth-loading">' + escapeHTML(t("loading")) + '</p>' : '') +
+            '</div>' +
+            '<div class="auth-plan-actions">' +
+              '<span class="auth-billing-note">' + escapeHTML(t("term")) + '</span>' +
+              '<button class="auth-primary" type="submit" disabled><span data-button-label>' +
+                escapeHTML(t("continue")) + '</span><span aria-hidden="true">→</span></button>' +
+            '</div>' +
+            '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+          '</form>' +
+        '</div>' +
+        '<div class="auth-register-secondary">' +
+          registrationAccessLinks() +
+        '</div>' +
       '</section>'
     );
 
@@ -508,12 +520,18 @@ async function register() {
   }
 
   function registrationCredentials() {
-    return '<label for="auth-username">' + escapeHTML(t("username")) + '</label>' +
+    return '<div class="auth-field">' +
+      '<label for="auth-username">' + escapeHTML(t("username")) + '</label>' +
       '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="50" required placeholder="' + escapeHTML(t("usernameHint")) + '">' +
+      '</div>' +
+      '<div class="auth-field">' +
       '<label for="auth-password">' + escapeHTML(t("password")) + '</label>' +
       '<input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("passwordHint")) + '">' +
+      '</div>' +
+      '<div class="auth-field">' +
       '<label for="auth-confirmation">' + escapeHTML(t("confirm")) + '</label>' +
-      '<input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("confirmHint")) + '">';
+      '<input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("confirmHint")) + '">' +
+      '</div>';
   }
 
   function registrationConsents() {
@@ -527,28 +545,33 @@ async function register() {
 
   function showRegistrationDetails() {
     shell(
-      '<section class="auth-card auth-card--register auth-card--details-step">' +
-        '<div class="auth-kicker">' + escapeHTML(t("kicker")) + ' · ' + escapeHTML(t("step2")) + '</div>' +
-        '<h1>' + escapeHTML(t("createTitle")) + '</h1>' +
-        '<p class="auth-intro">' + escapeHTML(t("createIntro")) + '</p>' +
-        '<div class="auth-plan auth-plan-summary" id="auth-plan">' +
-          '<span>' + escapeHTML(t("selected")) + '</span>' +
-          '<strong class="auth-plan-summary-name">' + escapeHTML(planName(plan)) + '</strong>' +
-          '<b class="auth-plan-summary-price">' + escapeHTML(money(plan.price_cents, plan.currency)) + '</b>' +
-          '<small>' + escapeHTML(t("term")) + '</small>' +
-          '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
-        '</div>' +
-        '<form id="register-form" novalidate>' +
-          registrationCredentials() +
-          registrationConsents() +
-          '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(t("payment")) +
-            '</span><span aria-hidden="true">→</span></button>' +
-          '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+      '<section class="auth-card auth-card--register auth-card--details-step auth-card--split">' +
+        '<form id="register-form" class="auth-register-form" novalidate>' +
+          '<div class="auth-register-main">' +
+            '<div class="auth-step-meta"><span>' + escapeHTML(t("kicker")) + '</span><span>' + escapeHTML(t("step2")) + '</span></div>' +
+            '<h1>' + escapeHTML(t("createTitle")) + '</h1>' +
+            '<p class="auth-intro">' + escapeHTML(t("createIntro")) + '</p>' +
+            '<div class="auth-credentials">' + registrationCredentials() + '</div>' +
+          '</div>' +
+          '<div class="auth-register-secondary">' +
+            '<div class="auth-registration-lower-grid">' +
+              '<div class="auth-plan auth-plan-summary" id="auth-plan">' +
+                '<span>' + escapeHTML(t("selected")) + '</span>' +
+                '<strong class="auth-plan-summary-name">' + escapeHTML(planName(plan)) + '</strong>' +
+                '<b class="auth-plan-summary-price">' + escapeHTML(money(plan.price_cents, plan.currency)) + '</b>' +
+                '<small>' + escapeHTML(t("term")) + '</small>' +
+                '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
+              '</div>' +
+              '<div class="auth-registration-actions">' +
+                registrationConsents() +
+                '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(t("payment")) +
+                  '</span><span aria-hidden="true">→</span></button>' +
+                '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+              '</div>' +
+            '</div>' +
+            registrationAccessLinks() +
+          '</div>' +
         '</form>' +
-        '<div class="auth-switch-row"><span>' + escapeHTML(t("already")) + '</span>' +
-          '<a class="auth-create-link" href="/account/">' + escapeHTML(t("signIn")) + ' <span aria-hidden="true">→</span></a></div>' +
-        '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">' +
-          escapeHTML(t("invitation")) + '</a></div>' +
       '</section>'
     );
 
