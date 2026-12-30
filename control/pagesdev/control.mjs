@@ -349,7 +349,7 @@ function commercialRecord(title,detail,extra=""){
  return `<article class="account-row"><span><b>${escapeHTML(title)}</b><small>${escapeHTML(detail)}</small>${extra}</span></article>`;
 }
 async function loadCommercial(){
- const ids=["commercial-metrics","commercial-signals","commercial-sessions","commercial-occurrences","commercial-subscriptions","commercial-plan-changes","commercial-charges","commercial-policies","commercial-enforcement"];
+ const ids=["commercial-metrics","commercial-signals","commercial-sessions","commercial-occurrences","commercial-subscriptions","commercial-plan-changes","commercial-payments","commercial-charges","commercial-policies","commercial-enforcement"];
  for(const id of ids)$("#"+id).innerHTML=`<div class="empty-loading">Loading live commercial records…</div>`;
  try{
   const data=await request("/admin/commercial");
@@ -401,6 +401,13 @@ async function loadCommercial(){
   }));
   $("#commercial-subscriptions").innerHTML=data.subscriptions.length?data.subscriptions.map(item=>commercialRecord((item.username||"Account")+" · "+item.plan_name,item.status+" · "+commercialMoney(item.price_cents,item.currency)+" · "+item.shardId+" · ends "+dateTime(item.current_period_end)+(item.next_billing_at?" · next billing "+dateTime(item.next_billing_at):""))).join(""):`<div class="empty-state">No subscription records.</div>`;
   $("#commercial-plan-changes").innerHTML=data.planChanges.length?data.planChanges.map(item=>commercialRecord((item.username||"Account")+" · "+item.requested_plan_name,item.status+" · initial "+commercialMoney(item.initial_total_amount_cents,item.fee_currency)+" · fee "+commercialMoney(item.fee_amount_cents,item.fee_currency)+" · first recurring "+dateTime(item.first_recurring_at)+" · "+item.shardId)) .join(""):`<div class="empty-state">No plan-change requests.</div>`;
+  $("#commercial-payments").innerHTML=data.payments.length?data.payments.map(item=>{
+   const state=({approved:"Confirmed",paid:"Confirmed",pending_review:"Pending / awaiting payment",rejected:"Rejected",refunded:"Refunded",disputed:"Disputed",expired:"Expired"})[item.status]||item.status;
+   const reference=item.provider_invoice_id?"Invoice "+item.provider_invoice_id:item.provider_order_id?"Order "+item.provider_order_id:"Payment "+item.id;
+   const detail=state+" · "+commercialMoney(item.amount_cents,item.currency)+" · "+item.shardId+" · "+dateTime(item.payment_confirmed_at||item.paid_at||item.created_at)+(item.due_at?" · due "+dateTime(item.due_at):"");
+   const link=item.provider_receipt_url?`<a class="text-button" href="${escapeHTML(item.provider_receipt_url)}" target="_blank" rel="noopener noreferrer">${item.status==="pending_review"?"Open invoice":"Open receipt"} ↗</a>`:"";
+   return commercialRecord((item.username||"Account")+" · "+reference,detail,link);
+  }).join(""):`<div class="empty-state">No membership payment records.</div>`;
   $("#commercial-charges").innerHTML=data.charges.length?data.charges.map(item=>commercialRecord((item.username||"Account")+" · "+item.charge_type,item.status+" · "+commercialMoney(item.amount_cents,item.currency)+" · "+item.shardId+" · "+dateTime(item.created_at),item.checkout_url&&item.status==="awaiting_payment"?`<a class="text-button" href="${escapeHTML(item.checkout_url)}" target="_blank" rel="noopener noreferrer">Open checkout ↗</a>`:"")).join(""):`<div class="empty-state">No additional charges or penalties.</div>`;
   $("#commercial-policies").innerHTML=data.policies.length?data.policies.map(item=>commercialRecord(item.policy_code+" · "+item.version,item.shardId+" · "+(item.enabled?"Published":"Draft / disabled")+" · "+(item.policy_document_url||"No policy URL")+" · effective "+dateTime(item.effective_at))).join(""):`<div class="empty-state">No commercial policy records.</div>`;
   $("#commercial-enforcement").innerHTML=(data.enforcement||[]).map(item=>commercialRecord(item.shardId,item.config_key?(item.stage_2_gap_seconds+"s / "+item.stage_3_gap_seconds+"s / "+item.stage_4_gap_seconds+"s · "+(item.policy_document_url||"No policy URL")+" · effective "+dateTime(item.effective_at)):"No approved interval configuration")).join("");
