@@ -72,7 +72,19 @@ export function createFamilyManagementHandlers({pool,directoryPool,identity,refr
     const headers=await refreshUserSession(req,owner);
     const body=await bodyOf(req);
     const membershipId=typeof body.membershipId==="string"?body.membershipId.trim():"";
-    if(!/^[0-9a-f-]{36}$/i.test(membershipId)||typeof body.productAccess!=="boolean")return json({error:"invalid_permission_request"},400,origin,headers);
+    const hasProductAccess=Object.prototype.hasOwnProperty.call(body,"productAccess");
+    const hasAreaPermissions=Array.isArray(body.areaPermissions);
+    const areaPermissions=hasAreaPermissions?body.areaPermissions:[];
+    const accessKeyPattern=/^southstabr\.area\.[a-z0-9_]+\.access$/;
+    if(!/^[0-9a-f-]{36}$/i.test(membershipId)||
+      (hasProductAccess&&typeof body.productAccess!=="boolean")||
+      (!hasProductAccess&&!hasAreaPermissions)||areaPermissions.length>100||
+      areaPermissions.some(item=>!item||typeof item!=="object"||
+        typeof item.accessKey!=="string"||!accessKeyPattern.test(item.accessKey)||
+        !["inherit","allow","deny","custom"].includes(item.decision)||
+        (item.settings!==undefined&&(!item.settings||typeof item.settings!=="object"||Array.isArray(item.settings)||JSON.stringify(item.settings).length>8000)))){
+      return json({error:"invalid_permission_request"},400,origin,headers);
+    }
     const client=await pool.connect();
     try {
       await client.query("BEGIN");
@@ -86,19 +98,42 @@ export function createFamilyManagementHandlers({pool,directoryPool,identity,refr
         await client.query("ROLLBACK");
         return json({error:"guest_not_found"},404,origin,headers);
       }
-      const permissions=body.productAccess?["product_access"]:[];
-      const old=Array.isArray(current.rows[0].permissions)?current.rows[0].permissions:[];
-      if(old.length===permissions.length&&old.every(item=>permissions.includes(item))) {
-        await client.query("COMMIT");
-        return json({ok:true,unchanged:true,permissions},200,origin,headers);
+      let permissions=Array.isArray(current.rows[0].permissions)?current.rows[0].permissions:[];
+      if(hasProductAccess)permissions=body.productAccess?["product_access"]:[];
+      if(hasProductAccess){
+        await client.query("UPDATE public.account_memberships SET permissions=$1::jsonb WHERE id=$2 AND owner_user_id=$3 AND status='active'",[JSON.stringify(permissions),membershipId,owner.id]);
       }
-      await client.query("UPDATE public.account_memberships SET permissions=$1::jsonb WHERE id=$2 AND owner_user_id=$3 AND status='active'",[JSON.stringify(permissions),membershipId,owner.id]);
+      if(hasAreaPermissions){
+        const included=await client.query(
+          "SELECT pae.access_key FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key JOIN public.subscriptions sub ON sub.plan_id=pae.plan_id WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) AND s.is_active=TRUE AND pae.enabled=TRUE",
+          [owner.id]
+        );
+        const allowedKeys=new Set(included.rows.map(row=>row.access_key));
+        if(areaPermissions.some(item=>!allowedKeys.has(item.accessKey))){
+          await client.query("ROLLBACK");
+          return json({error:"area_not_in_family_plan",message:"A Family owner can only manage area keys included in the active Family plan."},409,origin,headers);
+        }
+        for(const item of areaPermissions){
+          if(item.decision==="inherit"){
+            await client.query("DELETE FROM public.account_membership_area_permissions WHERE membership_id=$1 AND access_key=$2",[membershipId,item.accessKey]);
+          }else{
+            const settings=item.settings&&typeof item.settings==="object"?item.settings:{};
+            await client.query(
+              "INSERT INTO public.account_membership_area_permissions(membership_id,access_key,decision,settings,updated_by,updated_at) VALUES($1,$2,$3,$4::jsonb,$5,NOW()) ON CONFLICT(membership_id,access_key) DO UPDATE SET decision=EXCLUDED.decision,settings=EXCLUDED.settings,updated_by=EXCLUDED.updated_by,updated_at=NOW()",
+              [membershipId,item.accessKey,item.decision,JSON.stringify(settings),owner.id]
+            );
+          }
+        }
+      }
+      const action=hasAreaPermissions&&!hasProductAccess?"guest_area_permissions_updated":
+        hasProductAccess&&!body.productAccess?"guest_suspended":
+        hasProductAccess&&body.productAccess?"guest_restored":"guest_area_permissions_updated";
       await client.query(
-        "INSERT INTO public.account_relationship_history(family_id,owner_user_id,member_user_id,actor_user_id,action,details) VALUES($1,$2,$3,$2,$4,jsonb_build_object('membershipId',$5::text,'permissions',$6::jsonb))",
-        [current.rows[0].family_id,owner.id,current.rows[0].member_user_id,body.productAccess?"guest_restored":"guest_suspended",membershipId,JSON.stringify(permissions)]
+        "INSERT INTO public.account_relationship_history(family_id,owner_user_id,member_user_id,actor_user_id,action,details) VALUES($1,$2,$3,$2,$4,$5::jsonb)",
+        [current.rows[0].family_id,owner.id,current.rows[0].member_user_id,action,JSON.stringify({membershipId,permissions,areaPermissions})]
       );
       await client.query("COMMIT");
-      return json({ok:true,permissions,cacheInvalidated:true},200,origin,headers);
+      return json({ok:true,permissions,areaPermissions,cacheInvalidated:true},200,origin,headers);
     } catch(error) {
       await client.query("ROLLBACK").catch(()=>{});
       throw error;
