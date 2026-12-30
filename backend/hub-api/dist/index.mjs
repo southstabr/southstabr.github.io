@@ -6176,7 +6176,7 @@ function createCommercialHandlers(deps) {
     const ownerRes = await pool2.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
     const owner = ownerRes.rows[0]?.owner_user_id || user.id;
     const [plans2, subs, charges, warnings, signals, changes, restrictions, contests, occurrences] = await Promise.all([
-      pool2.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval", [user.role]),
+      pool2.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order,ARRAY(SELECT system.code FROM public.plan_system_access psa JOIN public.systems system ON system.id=psa.system_id WHERE psa.plan_id=public.plans.id AND system.is_active=TRUE ORDER BY system.code) AS system_codes FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval", [user.role]),
       pool2.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
       pool2.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,checkout_session_id,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
       pool2.query("SELECT w.id,w.warning_level,w.policy_version,w.state,w.issued_at,w.acknowledged_at,o.occurrence_number,o.status AS occurrence_status,o.detected_at FROM public.account_warnings w JOIN public.account_occurrences o ON o.id=w.occurrence_id WHERE w.owner_user_id=$1 ORDER BY w.issued_at DESC LIMIT 20", [owner]),
@@ -6207,6 +6207,7 @@ function createCommercialHandlers(deps) {
       })),
       planChanges: changes.rows,
       stripeCheckoutAvailable: stripeReady(),
+      systemCatalog: (await pool2.query("SELECT code,name FROM public.systems WHERE is_active=TRUE ORDER BY name")).rows,
       adminQueue: user.role === "admin" && accountPools2 ? {
         signals: (await Promise.all(Object.entries(accountPools2).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
@@ -7015,9 +7016,10 @@ function createCommercialHandlers(deps) {
     const currency = typeof body.currency === "string" ? body.currency : "BRL", interval = typeof body.billingInterval === "string" ? body.billingInterval : "monthly";
     const tier = typeof body.tierCode === "string" ? body.tierCode : "", seats = Number(body.familySeats), sort = Number(body.sortOrder);
     const active = body.isActive === true, purchasable = body.isPurchasable === true;
+    const includedSystems = Array.isArray(body.includedSystems) ? [...new Set(body.includedSystems.filter((value) => typeof value === "string").map((value) => value.trim().toUpperCase()))] : null;
     const supportedTiers = /* @__PURE__ */ new Set(["essential", "plus", "premium", "family-premium", "family-advanced", "family-ultimate"]);
     const familyTier = tier.startsWith("family-");
-    if (!UUID2.test(planId) || !requestedPlanId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || requestedPlanId && code.length > 0 && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || name.length < 2 || name.length > 100 || !Number.isSafeInteger(price) || price < 100 || currency !== "BRL" || interval !== "monthly" || !supportedTiers.has(tier) || !Number.isInteger(seats) || seats < 0 || seats > 20 || familyTier && seats < 1 || !familyTier && seats !== 0 || !Number.isInteger(sort) || sort < 0 || sort > 9999 || typeof body.isActive !== "boolean" || typeof body.isPurchasable !== "boolean")
+    if (!UUID2.test(planId) || !requestedPlanId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || requestedPlanId && code.length > 0 && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || name.length < 2 || name.length > 100 || !Number.isSafeInteger(price) || price < 100 || currency !== "BRL" || interval !== "monthly" || !supportedTiers.has(tier) || !Number.isInteger(seats) || seats < 0 || seats > 20 || familyTier && seats < 1 || !familyTier && seats !== 0 || !Number.isInteger(sort) || sort < 0 || sort > 9999 || typeof body.isActive !== "boolean" || typeof body.isPurchasable !== "boolean" || !includedSystems || includedSystems.length > 100 || includedSystems.some((code2) => !/^[A-Z0-9_-]{2,30}$/.test(code2)))
       return json2({ error: "invalid_plan", message: "Use a unique plan code, name, BRL price, monthly interval, supported tier, a valid family-seat allowance and explicit availability settings." }, 400, origin);
     if (purchasable && !active) return json2({ error: "inactive_plan_cannot_be_sold", message: "An inactive plan cannot be enabled for purchase." }, 409, origin);
     const targets = accountPools2 ? Object.entries(accountPools2) : [[currentShardId2(), pool2]], clients = [], committed = [];
@@ -7052,9 +7054,13 @@ function createCommercialHandlers(deps) {
           [planId, code, name, description || null, price, currency, interval, tier, seats, active, active && purchasable, sort]
         );
         savedPlan = saved.rows[0];
-        const individualLimit = { essential: 4, plus: 10, premium: 20, "family-premium": 20, "family-advanced": 20, "family-ultimate": 20 }[tier];
-        const familyExclusiveLimit = familyTier ? 5 : 0, totalLimit = familyTier ? 25 : individualLimit;
-        const featureRows = [["areas.total_limit", totalLimit], ["areas.individual_limit", individualLimit], ["areas.family_exclusive_limit", familyExclusiveLimit]];
+        const activeSystems = await client.query("SELECT id,code FROM public.systems WHERE is_active=TRUE ORDER BY code");
+        const systemMap = new Map(activeSystems.rows.map((row) => [row.code, row.id]));
+        if (includedSystems.some((code2) => !systemMap.has(code2))) throw Object.assign(new Error("One or more selected products are not active on every account shard."), { code: "plan_system_mismatch" });
+        await client.query("DELETE FROM public.plan_system_access WHERE plan_id=$1", [planId]);
+        for (const code2 of includedSystems) await client.query("INSERT INTO public.plan_system_access(plan_id,system_id) VALUES($1,$2)", [planId, systemMap.get(code2)]);
+        const areasLimit = includedSystems.length;
+        const featureRows = [["areas.total_limit", areasLimit], ["areas.individual_limit", areasLimit], ["areas.family_exclusive_limit", 0]];
         if (familyTier) featureRows.push(["family.extra_guest_accounts", seats]);
         for (const [featureCode, featureValue] of featureRows) await client.query(
           "INSERT INTO public.plan_feature_values(plan_id,product_code,feature_code,feature_value,updated_at) VALUES($1,'CORE',$2,$3::jsonb,NOW()) ON CONFLICT(plan_id,product_code,feature_code) DO UPDATE SET feature_value=EXCLUDED.feature_value,updated_at=NOW()",
@@ -7073,7 +7079,7 @@ function createCommercialHandlers(deps) {
       if (committed.length) await Promise.all(committed.map((shardId) => (accountPools2?.[shardId] || pool2).query("UPDATE public.plans SET is_purchasable=FALSE WHERE id=$1", [planId]).catch(() => {
       })));
       console.error("Commercial plan save failed", error.message);
-      const conflict = ["plan_code_conflict", "plan_code_immutable", "plan_shard_mismatch", "plan_has_active_memberships"].includes(error.code);
+      const conflict = ["plan_code_conflict", "plan_code_immutable", "plan_shard_mismatch", "plan_has_active_memberships", "plan_system_mismatch"].includes(error.code);
       return json2({ error: error.code || "plan_save_failed", message: error.message || "The plan could not be saved on every account shard." }, conflict ? 409 : error.code === "stripe_not_configured" ? 409 : 503, origin);
     } finally {
       for (const entry of clients) entry.client.release();
