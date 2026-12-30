@@ -106,10 +106,11 @@ test("penalties are calculated from the current monthly subscription, never a fi
   assert.match(block, /SELECT s\.id,s\.plan_id,s\.price_cents,s\.currency/);
   assert.match(block, /activePlan\.price_cents/);
   assert.doesNotMatch(block, /policy\.amount_cents/);
-  assert.doesNotMatch(block, /account_access_restrictions/);
+  assert.match(block, /account_access_restrictions/);
+  assert.match(block, /recordCommercialAudit/);
 });
 
-test("progression only accepts distinct reviewed database write conflicts and approved intervals", async () => {
+test("progression only accepts distinct reviewed database write conflicts, approved intervals and staged effects", async () => {
   const source = await read("../modules/commercial-operations.mjs");
   const start = source.indexOf("async function reviewOccurrence");
   const end = source.indexOf("async function createPenaltyCheckout", start);
@@ -118,9 +119,13 @@ test("progression only accepts distinct reviewed database write conflicts and ap
   assert.match(block, /commercial_enforcement_config/);
   assert.match(block, /stage_\"\+n\+\"_gap_seconds/);
   assert.match(block, /progression_interval_not_elapsed/);
-  assert.doesNotMatch(block, /temporary_24h/);
-  assert.doesNotMatch(block, /revokedSessionId/);
-  assert.doesNotMatch(block, /account_access_restrictions/);
+  assert.match(block, /restriction_type='temporary_24h'/);
+  assert.match(block, /NOW\(\)\+INTERVAL '24 hours'/);
+  assert.match(block, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
+  assert.match(block, /DELETE FROM public\.finance_access_tokens WHERE session_id/);
+  assert.match(block, /session_revoked/);
+  assert.match(block, /restriction_type='penalty_pending'/);
+  assert.match(block, /recordCommercialAudit/);
 });
 
 test("contest and enforcement controls are exposed as server-side routes", async () => {
@@ -177,7 +182,7 @@ test("cross-shard plan and policy administration remains mirrored", async () => 
   assert.match(source, /const reviewerId=targetShardId===currentShardId\(\)\?user\.id:null/);
 });
 
-test("family ownership remains isolated while commercial warnings avoid automatic restrictions", async () => {
+test("family ownership remains isolated and staged enforcement follows independently confirmed occurrences", async () => {
   const source = await read("../index.mjs");
   const commercial = await read("../modules/commercial-operations.mjs");
   assert.match(source, /WHERE owner_user_id=COALESCE\(\(SELECT owner_user_id FROM public\.account_memberships WHERE member_user_id=\$1 AND status='active' LIMIT 1\),\$1\)/);
@@ -186,8 +191,9 @@ test("family ownership remains isolated while commercial warnings avoid automati
   assert.match(source, /VALUES\(\$1,\$2,\$3,'concurrent_write_detected'/);
   assert.match(commercial, /WHERE o\.owner_user_id=\$1 AND o\.related_user_id=\$2/);
   assert.match(commercial, /VALUES\(\$1,\$2,\$3,'penalty_created'/);
-  assert.doesNotMatch(commercial, /temporary_24h|session_revoked|revokedSessionId/);
-  assert.doesNotMatch(commercial, /INSERT INTO public\.account_access_restrictions/);
+  assert.match(commercial, /temporary_24h/);
+  assert.match(commercial, /session_revoked/);
+  assert.match(commercial, /INSERT INTO public\.account_access_restrictions/);
   assert.match(commercial, /signal\.session_id/);
 });
 
@@ -254,6 +260,28 @@ test("Stripe refunds are verified, routed to the originating shard, and recorded
   assert.match(paymentFlow, /\"charge\.refunded\"/);
 });
 
+
+
+test("Plan Control reads the existing payment ledger and renders historical plan changes without new financial entries", async () => {
+  const commercial = await read("../modules/commercial-operations.mjs");
+  const dashboard = await read("../../../assets/js/dashboard.js");
+  assert.match(commercial, /FROM public\.payments WHERE user_id=\$1 ORDER BY COALESCE\(payment_confirmed_at,paid_at,created_at\)/);
+  assert.match(commercial, /payments:payments\.rows/);
+  assert.match(commercial, /FROM public\.plan_change_requests/);
+  assert.match(dashboard, /commercial-payments/);
+  assert.match(dashboard, /commercial-plan-history/);
+  assert.match(dashboard, /Automatic recurring collection is not currently configured/);
+});
+
+test("stage-two and stage-four restrictions are server-owned and lifted by verified payment or accepted contest", async () => {
+  const commercial = await read("../modules/commercial-operations.mjs");
+  const index = await read("../index.mjs");
+  assert.match(commercial, /NOW\(\)\+INTERVAL '24 hours'/);
+  assert.match(commercial, /ON CONFLICT\(source_occurrence_id,restriction_type\) DO NOTHING/);
+  assert.match(commercial, /SET state='lifted',lifted_at=NOW\(\) WHERE source_occurrence_id=\$1 AND state='active'/);
+  assert.match(commercial, /SET state='lifted',lifted_at=NOW\(\) WHERE source_occurrence_id=\$1 AND restriction_type='penalty_pending'/);
+  assert.match(index, /getActiveAccountRestriction/);
+});
 
 test("signed write-conflict requests accept real millisecond timestamps and reject control characters", async () => {
   const index = await read("../index.mjs");

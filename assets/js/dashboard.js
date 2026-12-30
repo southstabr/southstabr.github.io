@@ -268,14 +268,19 @@ function commercialPlanEditor(plan,onSaved,systemCatalog=[],areaCatalog=[]){
 }
 
 function renderCommercial(data){
- const status=document.querySelector("#commercial-status"),current=document.querySelector("#commercial-current"),catalogue=document.querySelector("#commercial-catalogue"),charges=document.querySelector("#commercial-charges"),warnings=document.querySelector("#commercial-warnings"),admin=document.querySelector("#commercial-admin");
- if(!status||!current||!catalogue||!charges||!warnings)return;
+ const status=document.querySelector("#commercial-status"),current=document.querySelector("#commercial-current"),catalogue=document.querySelector("#commercial-catalogue"),payments=document.querySelector("#commercial-payments"),history=document.querySelector("#commercial-plan-history"),charges=document.querySelector("#commercial-charges"),warnings=document.querySelector("#commercial-warnings"),admin=document.querySelector("#commercial-admin");
+ if(!status||!current||!catalogue||!payments||!history||!charges||!warnings)return;
  const subscription=data.subscription;
- status.textContent=data.stripeCheckoutAvailable?"Commercial records are connected. Checkout availability follows each plan and its published policy.":"The catalogue and account history are available. Secure Stripe API checkout is not configured; no new payment can be started through it.";
+ const activeRestriction=(data.restrictions||[]).find(item=>item.state==="active"&&(!item.expires_at||new Date(item.expires_at)>new Date()));
+ status.textContent=activeRestriction
+  ?"Your dashboard remains available. Contracted areas are restricted while this account resolves "+(activeRestriction.restriction_type==="penalty_pending"?"an unpaid contractual charge.":"a temporary 24-hour restriction.")
+  :data.stripeCheckoutAvailable?"Plan records are connected. Secure checkout is available only where a plan and its published policy allow it.":"Plan records and history are available. Secure Stripe API checkout is not configured; no new payment can be started.";
  current.replaceChildren();
  if(subscription){
   const card=commercialNode("article","commercial-summary-card");card.append(commercialNode("span","commercial-kicker","CURRENT MEMBERSHIP"),commercialNode("strong","commercial-value",subscription.plan_name||"Southstabr plan"),commercialNode("span","commercial-detail",commercialMoney(subscription.price_cents,subscription.currency)+" · "+(subscription.status||"unknown")),commercialNode("span","commercial-detail","Access ends "+fmtDate(subscription.current_period_end)));
-  if(subscription.next_billing_at)card.append(commercialNode("span","commercial-detail","Next monthly payment · "+fmtDate(subscription.next_billing_at)+(subscription.billing_day?" · day "+subscription.billing_day:"")+(subscription.billing_timezone?" ("+subscription.billing_timezone+")":"")));
+  if(subscription.next_billing_at)card.append(commercialNode("span","commercial-detail","Next scheduled billing date · "+fmtDate(subscription.next_billing_at)+(subscription.billing_day?" · day "+subscription.billing_day:"")+(subscription.billing_timezone?" ("+subscription.billing_timezone+")":"")+" · payment must be initiated manually"));
+  const lastPayment=(data.payments||[]).find(item=>item.status==="approved"||item.status==="paid");
+  if(lastPayment)card.append(commercialNode("span","commercial-detail","Last confirmed payment · "+commercialMoney(lastPayment.amount_cents,lastPayment.currency)+" · "+fmtDate(lastPayment.payment_confirmed_at||lastPayment.paid_at||lastPayment.created_at)));
   current.append(card);
  }else current.append(commercialNode("p","commercial-empty","No membership subscription is recorded for this account."));
  catalogue.replaceChildren();const activePlanId=subscription?.plan_id||"";
@@ -316,8 +321,9 @@ function renderCommercial(data){
       commercialNode("span","commercial-detail","New monthly price · "+commercialMoney(preview.requestedPlan.monthlyPriceCents,preview.requestedPlan.currency)),
       commercialNode("span","commercial-detail","Plan-change fee (50%) · "+commercialMoney(preview.feeAmountCents,preview.requestedPlan.currency)),
       commercialNode("span","commercial-detail","Initial payment · "+commercialMoney(preview.initialTotalCents,preview.requestedPlan.currency)),
-      commercialNode("span","commercial-detail","Estimated first regular monthly payment · "+fmtDate(preview.firstRecurringAt)+" · day "+preview.billingDay+" ("+preview.billingTimezone+")"),
-      commercialNode("span","commercial-detail","The final date is confirmed when the initial payment settles. No monthly payment is scheduled for the intervening month. The plan-change fee is separate from the recurring membership price.")
+      commercialNode("span","commercial-detail","First scheduled monthly billing date · "+fmtDate(preview.firstRecurringAt)+" · day "+preview.billingDay+" ("+preview.billingTimezone+")"),
+      commercialNode("span","commercial-detail","The final date is confirmed when the initial payment settles. The following calendar month has no recurring monthly charge. The initial payment includes the destination plan and its separate 50% change fee."),
+      commercialNode("span","commercial-detail","Automatic recurring collection is not currently configured. The scheduled billing date is a reminder for a new payment, not an authorisation for automatic bank debit.")
      );
      if(!preview.checkoutAvailable)panel.append(commercialNode("p","commercial-detail","Secure checkout is not configured. No payment has been started."));
      const previewActions=commercialNode("div","commercial-actions");
@@ -344,7 +350,30 @@ function renderCommercial(data){
   }
   card.append(actions);catalogue.append(card);
  }
- charges.replaceChildren();if(!(data.charges||[]).length)charges.append(commercialNode("p","commercial-empty","No additional charges recorded."));
+ payments.replaceChildren();
+ if(!(data.payments||[]).length)payments.append(commercialNode("p","commercial-empty","No membership payments recorded."));
+ for(const payment of data.payments||[]){
+  const row=commercialNode("article","commercial-record");
+  const label=payment.status==="approved"||payment.status==="paid"?"Confirmed membership payment":payment.status==="pending"?"Payment awaiting confirmation":"Membership payment · "+String(payment.status||"unknown");
+  row.append(commercialNode("strong","",label),commercialNode("span","commercial-detail",commercialMoney(payment.amount_cents,payment.currency)+" · "+(payment.provider||"Payment provider")));
+  if(payment.payment_confirmed_at||payment.paid_at||payment.created_at)row.append(commercialNode("time","commercial-detail",fmtTime(payment.payment_confirmed_at||payment.paid_at||payment.created_at)));
+  if(payment.provider_receipt_url){const receipt=commercialNode("a","commercial-link","Open payment receipt");receipt.href=payment.provider_receipt_url;receipt.target="_blank";receipt.rel="noopener noreferrer";row.append(receipt);}
+  payments.append(row);
+ }
+ history.replaceChildren();
+ if(!(data.planChanges||[]).length)history.append(commercialNode("p","commercial-empty","No plan changes recorded."));
+ for(const change of data.planChanges||[]){
+  const row=commercialNode("article","commercial-record");
+  const state=({requested:"Requested",awaiting_confirmation:"Awaiting confirmation",awaiting_payment:"Awaiting payment",completed:"Completed",cancelled:"Cancelled",expired:"Expired"})[change.status]||change.status;
+  row.append(commercialNode("strong","",change.requested_plan_name+" · "+state));
+  if(Number.isSafeInteger(Number(change.initial_plan_amount_cents))&&Number(change.initial_plan_amount_cents)>0&&Number.isSafeInteger(Number(change.fee_amount_cents))&&Number.isSafeInteger(Number(change.initial_total_amount_cents))){
+   row.append(commercialNode("span","commercial-detail","Initial plan "+commercialMoney(change.initial_plan_amount_cents,change.fee_currency)+" + 50% fee "+commercialMoney(change.fee_amount_cents,change.fee_currency)+" = "+commercialMoney(change.initial_total_amount_cents,change.fee_currency)));
+  }else if(change.fee_amount_cents)row.append(commercialNode("span","commercial-detail","Change fee · "+commercialMoney(change.fee_amount_cents,change.fee_currency)));
+  if(change.first_recurring_at)row.append(commercialNode("span","commercial-detail","First scheduled billing date · "+fmtDate(change.first_recurring_at)+" · day "+change.billing_day));
+  row.append(commercialNode("time","commercial-detail",fmtTime(change.completed_at||change.created_at)));
+  history.append(row);
+ }
+ charges.replaceChildren();if(!(data.charges||[]).length)charges.append(commercialNode("p","commercial-empty","No additional charges or penalties recorded."));
  for(const charge of data.charges||[]){
   const row=commercialNode("article","commercial-record"),isPlanChange=charge.charge_type==="plan_change_fee",title=isPlanChange?"Plan change payment":charge.charge_type==="penalty"?"Account policy charge":"Additional charge";
   const planAmount=Number(charge.metadata?.initialPlanAmountCents),feeAmount=Number(charge.metadata?.feeAmountCents),totalAmount=Number(charge.metadata?.checkoutTotalAmountCents);
@@ -373,7 +402,10 @@ function renderCommercial(data){
  warnings.replaceChildren();
  for(const restriction of data.restrictions||[]){
   if(restriction.state==="active"&&(!restriction.expires_at||new Date(restriction.expires_at)>new Date())){
-   warnings.append(commercialNode("article","commercial-record","Access restriction · "+restriction.restriction_type+" · "+(restriction.expires_at?"Until "+fmtDate(restriction.expires_at):"Pending payment")));
+   const detail=restriction.restriction_type==="temporary_24h"
+    ?"Contracted areas are temporarily restricted for 24 hours."
+    :"Contracted areas remain restricted until the penalty is confirmed as paid or the contest is accepted.";
+   warnings.append(commercialNode("article","commercial-record",detail+" · "+(restriction.expires_at?"Until "+fmtDate(restriction.expires_at):"Payment pending")));
   }
  }
  if(!(data.warnings||[]).length&&!(data.occurrences||[]).length)warnings.append(commercialNode("p","commercial-empty","No warnings or recorded occurrences."));
