@@ -289,7 +289,10 @@ function renderCommercial(data){
   const amountText=hasPlanBreakdown
    ?"Plan "+commercialMoney(planAmount,charge.currency)+" + fee "+commercialMoney(feeAmount,charge.currency)+" = "+commercialMoney(totalAmount,charge.currency)
    :commercialMoney(charge.amount_cents,charge.currency);
-  row.append(commercialNode("strong","",title),commercialNode("span","commercial-detail",amountText+" · "+charge.status));
+  const chargeStatusLabel=({draft:"Preparing payment",awaiting_payment:"Awaiting payment",paid:"Paid",failed:"Payment failed",cancelled:"Cancelled",refunded:"Refunded",manual_review:"Under review",overdue:"Overdue"})[charge.status]||charge.status;
+  row.append(commercialNode("strong","",title),commercialNode("span","commercial-detail",amountText+" · "+chargeStatusLabel));
+  if(charge.status==="refunded"&&charge.metadata?.refund?.requiresManualReview)row.append(commercialNode("span","commercial-detail","Refund recorded. The related plan or access state requires manual review."));
+  else if(charge.status==="manual_review")row.append(commercialNode("span","commercial-detail","This payment or refund is under review. No plan or access change is applied automatically."));
   if(charge.created_at)row.append(commercialNode("time","commercial-detail",fmtTime(charge.created_at)));
   if(charge.checkout_url&&["awaiting_payment","overdue"].includes(charge.status)){const link=commercialNode("a","commercial-link","Open secure checkout");link.href=charge.checkout_url;link.rel="noopener noreferrer";link.target="_blank";row.append(link);}
   if(charge.charge_type==="plan_change_fee"&&["awaiting_payment","failed"].includes(charge.status)&&charge.metadata?.planChangeRequestId){
