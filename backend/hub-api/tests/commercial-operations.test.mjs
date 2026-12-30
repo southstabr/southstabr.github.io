@@ -96,6 +96,8 @@ test("plan-change webhook validates the full amount and records separate charge 
   assert.match(source, /INSERT INTO public\.payments\(user_id,subscription_id,provider,provider_payment_id,amount_cents/);
   assert.match(source, /UPDATE public\.subscriptions SET plan_id=.*next_billing_at/s);
   assert.match(source, /firstRecurringAt=calculateFirstRecurringDate/);
+  assert.match(source, /Number\(event\.created\)>0&&Number\.isSafeInteger\(Number\(event\.created\)\)/);
+  assert.match(source, /stripe_event_timestamp_invalid/);
 });
 
 test("penalties are calculated from the current monthly subscription, never a fixed policy amount", async () => {
