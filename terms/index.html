@@ -303,17 +303,17 @@
 <p>Features, supported devices, capacity and plan entitlements are determined by the live product and the plan catalogue returned by Southstabr Core. A marketing description, illustration or preview does not override the entitlement actually recorded for the account. If a product is not available to your account, do not assume that purchasing a different plan will make an unfinished feature operational.</p>
 <p>We may update, maintain or temporarily restrict a feature to address faults, security risks or infrastructure limits. We do not promise uninterrupted access. If Southstabr Core cannot verify your session or entitlement, it may withhold access until it can obtain an authoritative result. A temporary connection error does not, by itself, cancel a paid membership.</p>
 </div>
-<p>The registration page displays the five current memberships from the Southstabr Core catalogue. Essential is the only plan currently available for purchase; Plus, Premium, Family Premium and Family Advanced remain visible but blocked. Southstabr Core database is the source of truth for plan prices, purchase availability and entitlements.</p>
+<p data-legal-plan-intro></p>
 <p>Selecting a plan is not a payment and does not activate paid access. Registration creates a pending account and payment record. Access becomes active only after Southstabr Core verifies a paid Stripe Checkout Session through a signed webhook and records the confirmed entitlement.</p>
 <p>A plan change or a new catalogue price applies to a future checkout unless Southstabr Core explicitly records a different agreement. The price, currency and plan attached to an existing payment record are not silently replaced by a later marketing-page change.</p>
-<div class="plan-reference-grid" aria-label="Current five-plan catalogue">
-<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Essential</h3><strong>R$ 15,00 <small>/ 30 days</small></strong><p>4 Southstabr areas. No invited guest accounts. Available now. One-time payment.</p></article>
-<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Plus</h3><strong>R$ 25,00 <small>/ 30 days</small></strong><p>10 Southstabr areas. No invited guest accounts. Not currently available for purchase.</p></article>
-<article class="plan-reference-card"><span>INDIVIDUAL</span><h3>Premium</h3><strong>R$ 40,00 <small>/ 30 days</small></strong><p>20 individual Southstabr areas. No invited guest accounts. Not currently available for purchase.</p></article>
-<article class="plan-reference-card"><span>FAMILY</span><h3>Family Premium</h3><strong>R$ 55,00 <small>/ 30 days</small></strong><p>25 areas, including 5 Family-exclusive areas; owner plus 2 invited guests. Not currently available for purchase.</p></article>
-<article class="plan-reference-card"><span>FAMILY</span><h3>Family Advanced</h3><strong>R$ 70,00 <small>/ 30 days</small></strong><p>25 areas, including 5 Family-exclusive areas; owner plus 4 invited guests. Not currently available for purchase.</p></article>
+<div class="plan-reference-grid" aria-label="Current plan catalogue" data-public-plan-catalogue>
+<article class="plan-reference-card" data-plan-code="essential-monthly"><span></span><h3></h3><strong></strong><p></p></article>
+<article class="plan-reference-card" data-plan-code="plus-monthly"><span></span><h3></h3><strong></strong><p></p></article>
+<article class="plan-reference-card" data-plan-code="premium-monthly"><span></span><h3></h3><strong></strong><p></p></article>
+<article class="plan-reference-card" data-plan-code="family-premium-monthly"><span></span><h3></h3><strong></strong><p></p></article>
+<article class="plan-reference-card" data-plan-code="family-advanced-monthly"><span></span><h3></h3><strong></strong><p></p></article>
 </div>
-<p class="legal-note"><strong>Catalogue:</strong> Essential is the only plan currently available. Plus, Premium, Family Premium and Family Advanced remain blocked; Family Ultimate is retired. Prices are in BRL. The 30-day term does not mean automatic renewal.</p>
+<p class="legal-note" data-legal-plan-disclosure></p>
 <p><strong>Proposed Essential availability rule:</strong> Southstabr intends to make the R$15 Essential plan unavailable for a later purchase when an account records no meaningful activity within the Essential service for six consecutive months. What qualifies as activity, how it is measured and how advance notice is given still need to be formally defined and implemented. This rule is not currently active; it does not cancel a paid period or delete an account or its personal information.</p>
 <p>A Family plan may include a defined number of additional guest places. The exact number and included features are those returned by Southstabr Core for that plan. A plan owner must use the supported invitation process; purchasing a Family plan alone does not create or automatically invite another account.</p>
 <p>Each invited person uses their own credentials. A guest's access depends on an accepted invitation and the owner's eligible membership. A guest does not own the subscription or control the owner's payment method. The owner's membership does not automatically grant either person access to the other's private product content.</p>
@@ -322,8 +322,8 @@
 <p>Invitations, guest management and Family-only features are subject to the controls actually available in Southstabr Core. Where a control is not yet released, this document does not promise that it is operational. If an eligible membership expires or is no longer valid, access granted solely through that membership may end; this does not automatically mean the guest's separate account has been deleted.</p>
 <div class="legal-subsection">
 <h3 class="legal-subheading">B. Checkout, payment and renewals</h3>
-<p>Online checkout for Essential is provided by Stripe through a Payment Link. The current offer is a one-time R$ 15.00 payment for 30 days of access. Stripe processes payment credentials in its checkout. Southstabr Core stores the order reference, Checkout Session and Payment Intent references, amount, currency, status and confirmation timestamps needed to reconcile the purchase. Southstabr Core does not store your full card number or card security code.</p>
-<p>Each pending account is tied to its Stripe Checkout Session through a unique client reference. Southstabr Core verifies the raw signed Stripe webhook, live-mode status, expected Payment Link, BRL currency and exact R$ 15.00 amount before activating the membership. A browser return URL, checkout screenshot or payer message is not proof of payment. If Stripe has not confirmed the payment, access remains pending.</p>
+<p data-legal-checkout-disclosure></p>
+<p data-legal-checkout-disclosure></p>
 <p>Essential access lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends. <strong class="legal-critical">The checkout does not authorise recurring charges or automatic renewal.</strong> The monthly catalogue interval describes a 30-day membership period, not a recurring card debit.</p>
 <p>If a payment is pending, do not pay again until the existing checkout has been checked. A second paid Checkout Session tied to the same order is held for manual review and does not create a second access period.</p>
 <p>Refunds, cancellation and withdrawal rights depend on the transaction and mandatory Brazilian law, including consumer rules that may apply to distance purchases. These Terms do not replace those rights. Keep the provider receipt and order reference if you need to ask about a charge.</p>
@@ -341,7 +341,7 @@
 <p>If the customer does not pay or does not confirm the fee, the requested plan change is not completed. The previous plan and its existing conditions remain in place. <strong>Not paying a plan-change fee is not a penalty and does not create a separate fine.</strong></p>
 <p>The fee calculation, eligible changes and any amounts will be disclosed in the commercial interface before this feature is made available. No fee amount is established by these Terms alone.</p>
 <h3 class="legal-subheading-extra">C. Payment processing and availability</h3>
-<p>Stripe is the current checkout provider for new Essential registrations. Future independent charges may use Stripe Checkout and the payment methods enabled for the relevant currency and account configuration. Pix may be offered where it is available and configured for that checkout. The availability of Pix or another method is not guaranteed for every transaction. Southstabr does not initiate direct bank-account debits. When additional fees or penalties are enabled, they are presented as separate payment requests and must be paid using the methods shown at checkout.</p>
+<p data-legal-checkout-disclosure></p>
 <p>Additional charge categories, including plan-change fees and penalties, are being prepared technically and are not currently operational. A checkout being created or opened is not proof of payment. Southstabr Core must verify the provider's payment confirmation before recording a charge as paid or applying a plan change that depends on it.</p>
 
 </section>
@@ -409,5 +409,6 @@
 <footer><span>© 2026 Southstabr</span><span><a href="/privacy/">Privacy Notice</a> · <a href="/account/">Account access</a></span></footer>
 <script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-circular-journey-v7"></script>
 
+<script type="module" src="/assets/js/shared/public-plan-catalogue.mjs?v=20261230-live-plan-areas-r1"></script>
 </body>
 </html>
