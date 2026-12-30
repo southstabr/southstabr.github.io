@@ -173,8 +173,8 @@ async function loadCommercial(){
  try{renderCommercial(await api("/commercial/overview"));}
  catch(error){if(status)status.textContent=error.status===403?"Commercial information is not available for this account.":"Commercial information could not be loaded.";console.warn("Commercial dashboard unavailable.",error.message);}
 }
-function commercialPlanEditor(plan,onSaved,systemCatalog=[]){
- const form=commercialNode("form","commercial-policy-form commercial-plan-editor"),existing=Boolean(plan?.id),fields={},includedInputs=[];
+function commercialPlanEditor(plan,onSaved,systemCatalog=[],areaCatalog=[]){
+ const form=commercialNode("form","commercial-policy-form commercial-plan-editor"),existing=Boolean(plan?.id),fields={},includedRows=[];
  const values={code:plan?.code||"",name:plan?.name||"",description:plan?.description||"",priceCents:plan?.price_cents??1500,tierCode:plan?.tier_code||"essential",familySeats:plan?.family_seats??0,sortOrder:plan?.sort_order??100,isActive:plan?.is_active??true,isPurchasable:plan?.is_purchasable??false};
  form.append(commercialNode("h4","",existing?"Edit plan":"Create plan"));
  const add=(label,name,type,value,attrs={})=>{
@@ -194,14 +194,27 @@ function commercialPlanEditor(plan,onSaved,systemCatalog=[]){
  add("Active plan","isActive","checkbox",values.isActive);
  add("Available for purchase","isPurchasable","checkbox",values.isPurchasable);
  const accessField=commercialNode("fieldset","commercial-system-access");
- accessField.append(commercialNode("legend","","Areas included in this plan"));
- const selectedSystems=new Set(Array.isArray(plan?.system_codes)?plan.system_codes:(systemCatalog||[]).map(item=>item.code));
+ accessField.append(commercialNode("legend","","Area access keys included in this plan"));
+ const existingAreas=new Map((plan?.area_entitlements||[]).map(item=>[item.code,item]));
+ const selectedSystems=new Set(Array.isArray(plan?.system_codes)?plan.system_codes:[]);
  for(const system of systemCatalog||[]){
-  const label=commercialNode("label","commercial-field-wrap commercial-system-option");
-  const input=commercialNode("input","");input.type="checkbox";input.value=system.code;input.checked=selectedSystems.has(system.code);includedInputs.push(input);
-  label.append(input,commercialNode("span","",system.name+" ("+system.code+")"));accessField.append(label);
+  const area=existingAreas.get(system.code);
+  const row=commercialNode("div","commercial-area-entitlement-editor");
+  const label=commercialNode("label","commercial-system-option");
+  const input=commercialNode("input","");input.type="checkbox";input.value=system.code;input.checked=selectedSystems.has(system.code);
+  const copy=commercialNode("div","commercial-area-entitlement-copy");
+  copy.append(commercialNode("strong","",system.name+" ("+system.code+")"),commercialNode("code","",system.access_key||"Missing access key"));
+  if(system.description)copy.append(commercialNode("small","",system.description));
+  label.append(input,copy);
+  const configLabel=commercialNode("label","commercial-field-wrap commercial-area-config");
+  configLabel.append(commercialNode("span","commercial-field-label","Structured entitlements JSON"));
+  const config=commercialNode("textarea","commercial-field commercial-area-entitlements");
+  config.rows=3;config.spellcheck=false;config.value=JSON.stringify(area?.entitlements||system.entitlement_template||{capabilities:["read","write"],limits:{},features:{}},null,2);
+  configLabel.append(config);row.append(label,configLabel);accessField.append(row);
+  includedRows.push({input,system,config});
  }
- if(!systemCatalog.length)accessField.append(commercialNode("p","commercial-detail","No active product areas are registered yet."));
+ if(!systemCatalog.length)accessField.append(commercialNode("p","commercial-detail","No registered product areas are available."));
+ accessField.append(commercialNode("p","commercial-detail","Each selected area grants its stable access key. The JSON can hold capabilities, limits and feature-specific settings; guest restrictions are applied on top of this plan entitlement."));
  form.append(accessField);
  const actions=commercialNode("div","commercial-actions"),save=commercialNode("button","commercial-button","Save plan"),close=commercialNode("button","commercial-button is-secondary","Close");
  save.type="submit";close.type="button";close.addEventListener("click",()=>form.remove());actions.append(save,close);form.append(actions);
@@ -209,13 +222,27 @@ function commercialPlanEditor(plan,onSaved,systemCatalog=[]){
   event.preventDefault();save.disabled=true;
   const body=Object.fromEntries(Object.entries(fields).map(([key,node])=>[key,node.type==="checkbox"?node.checked:node.value]));
   body.priceCents=Number(fields.priceCents.value);body.familySeats=Number(fields.familySeats.value);body.sortOrder=Number(fields.sortOrder.value);
-  body.isActive=fields.isActive.checked;body.isPurchasable=fields.isPurchasable.checked;body.includedSystems=includedInputs.filter(input=>input.checked).map(input=>input.value);body.billingInterval="monthly";body.currency="BRL";
+  body.isActive=fields.isActive.checked;body.isPurchasable=fields.isPurchasable.checked;
+  body.includedSystems=includedRows.filter(item=>item.input.checked).map(item=>item.system.code);
+  try{
+   body.includedAreas=includedRows.filter(item=>item.input.checked).map(item=>{
+    let entitlements;
+    try{entitlements=JSON.parse(item.config.value);}catch{throw new Error("Entitlements JSON is invalid for "+item.system.name+".");}
+    if(!entitlements||typeof entitlements!=="object"||Array.isArray(entitlements))throw new Error("Entitlements for "+item.system.name+" must be a JSON object.");
+    return {code:item.system.code,accessKey:item.system.access_key,entitlements};
+   });
+  }catch(error){
+   const status=document.querySelector("#commercial-status");if(status)status.textContent=error.message;
+   save.disabled=false;return;
+  }
+  body.billingInterval="monthly";body.currency="BRL";
   if(existing)body.planId=plan.id;
   try{await commercialPost("/commercial/plans/save",body);await onSaved();form.remove();}
   catch(error){const status=document.querySelector("#commercial-status");if(status)status.textContent=error.message||"The plan could not be saved.";save.disabled=false;}
  });
  return form;
 }
+
 function renderCommercial(data){
  const status=document.querySelector("#commercial-status"),current=document.querySelector("#commercial-current"),catalogue=document.querySelector("#commercial-catalogue"),charges=document.querySelector("#commercial-charges"),warnings=document.querySelector("#commercial-warnings"),admin=document.querySelector("#commercial-admin");
  if(!status||!current||!catalogue||!charges||!warnings)return;
@@ -288,7 +315,7 @@ function renderCommercial(data){
   }
   if(data.account?.role==="admin"){
    const edit=commercialNode("button","commercial-button is-secondary","Edit plan");edit.type="button";
-   edit.addEventListener("click",()=>{const open=card.querySelector(".commercial-plan-editor");if(open){open.remove();return;}card.append(commercialPlanEditor(plan,loadCommercial,data.systemCatalog||[]));});
+   edit.addEventListener("click",()=>{const open=card.querySelector(".commercial-plan-editor");if(open){open.remove();return;}card.append(commercialPlanEditor(plan,loadCommercial,data.systemCatalog||[],data.areaCatalog||[]));});
    actions.append(edit);
   }
   card.append(actions);catalogue.append(card);
@@ -350,7 +377,7 @@ function renderCommercial(data){
  if(admin&&data.account?.role==="admin"){
   admin.hidden=false;admin.replaceChildren();admin.append(commercialNode("h3","","Administrator controls"),commercialNode("p","commercial-detail","Review concurrency signals manually. Device overlap is evidence to assess, not proof of account sharing."));
   const addPlan=commercialNode("button","commercial-button is-secondary","Create a plan");addPlan.type="button";
-  addPlan.addEventListener("click",()=>{if(admin.querySelector(".commercial-new-plan"))return;const form=commercialPlanEditor(null,loadCommercial,data.systemCatalog||[]);form.classList.add("commercial-new-plan");admin.append(form);});
+  addPlan.addEventListener("click",()=>{if(admin.querySelector(".commercial-new-plan"))return;const form=commercialPlanEditor(null,loadCommercial,data.systemCatalog||[],data.areaCatalog||[]);form.classList.add("commercial-new-plan");admin.append(form);});
   admin.append(addPlan);
   const adminQueue=data.adminQueue||{signals:[],penaltyReviews:[],policies:[]};
   admin.append(commercialNode("h4","","Pending reviews across all account shards"));
