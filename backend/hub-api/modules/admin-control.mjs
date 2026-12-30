@@ -184,6 +184,34 @@ export function createAdminControlHandlers(deps) {
     const uri = "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Southstabr%20Control&algorithm=SHA1&digits=6&period=30";
     return json({ ok: true, mfaSetupRequired: true, secret, otpauthUri: uri, message: "Save this authenticator secret. It is shown only during initial owner enrolment." }, 201, origin);
   }
+  async function mfaSetup(req, origin) {
+    const body = await bodyOf(req, 8000);
+    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const key = attemptKey(username, req);
+    if (await blocked(key)) return json({ error: "too_many_attempts", message: "Too many MFA setup attempts. Try again in 15 minutes." }, 429, origin);
+    const owner = await readOwner();
+    if (!owner || owner.status !== "pending_mfa") {
+      return json({ error: "owner_setup_unavailable", message: "No pending owner MFA enrolment is available." }, 409, origin);
+    }
+    const database = accountPools[owner.shard_id];
+    const result = await database.query("SELECT id,username,password_hash,role,status FROM public.users WHERE id=$1 AND username_normalized=$2 LIMIT 1", [owner.user_id, username]);
+    const user = result.rows[0];
+    const mfa = await directoryPool.query("SELECT secret_ciphertext,secret_iv,secret_tag FROM public.platform_admin_mfa WHERE user_id=$1 AND shard_id=$2 LIMIT 1", [owner.user_id, owner.shard_id]);
+    if (!user || user.role !== "admin" || user.status !== "active" || !await passwordMatches(password, user.password_hash) || !mfa.rowCount) {
+      await failed(key);
+      return json({ error: "owner_setup_invalid", message: "The administrator credentials are invalid." }, 403, origin);
+    }
+    try {
+      const secret = decryptSecret(mfa.rows[0]);
+      const label = encodeURIComponent("Southstabr Control:" + user.username);
+      const otpauthUri = "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Southstabr%20Control&algorithm=SHA1&digits=6&period=30";
+      await success(key);
+      return json({ ok: true, secret, otpauthUri }, 200, origin);
+    } catch {
+      return json({ error: "mfa_secret_unavailable" }, 503, origin);
+    }
+  }
   async function activateMfa(req, origin) {
     const body = await bodyOf(req, 8000);
     const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
@@ -385,5 +413,5 @@ export function createAdminControlHandlers(deps) {
     return json({ ok: true, events: result.rows }, 200, origin);
   }
 
-  return { status, bootstrap, activateMfa, login, me, logout, identity, overview, contests, accounts, plans, areas, audit };
+  return { status, bootstrap, mfaSetup, activateMfa, login, me, logout, identity, overview, contests, accounts, plans, areas, audit };
 }
