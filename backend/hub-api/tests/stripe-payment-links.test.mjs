@@ -11,8 +11,8 @@ const links = {
   "essential-monthly": { id: "plink_essential", url: "https://buy.stripe.com/essential" },
   "plus-monthly": { id: "plink_plus", url: "https://buy.stripe.com/plus" },
   "premium-monthly": { id: "plink_premium", url: "https://buy.stripe.com/premium" },
-  "family-premium-monthly": { id: "plink_family_premium", url: "https://buy.stripe.com/family-premium" },
-  "family-advanced-monthly": { id: "plink_family_advanced", url: "https://buy.stripe.com/family-advanced" }
+  "family-premium-monthly": { id: "plink_familypremium", url: "https://buy.stripe.com/familypremium" },
+  "family-advanced-monthly": { id: "plink_familyadvanced", url: "https://buy.stripe.com/familyadvanced" }
 };
 
 test("all five supported monthly plans require distinct verified Stripe Payment Links", () => {
@@ -29,7 +29,7 @@ test("Payment Link parsing rejects non-Stripe hosts, query strings and duplicate
     "essential-monthly": links["essential-monthly"],
     "plus-monthly": { id: "plink_plus", url: "https://example.com/plus" },
     "premium-monthly": { id: "plink_plus", url: "https://buy.stripe.com/premium" },
-    "family-premium-monthly": { id: "plink_family_premium", url: "https://buy.stripe.com/family-premium?bad=1" }
+    "family-premium-monthly": { id: "plink_familypremium", url: "https://buy.stripe.com/familypremium?bad=1" }
   });
   assert.deepEqual(Object.keys(parsed), ["essential-monthly"]);
 });
