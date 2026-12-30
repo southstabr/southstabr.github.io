@@ -20,7 +20,7 @@ export function buildConcurrencySignal(conflict) {
 }
 
 export function createCommercialHandlers(deps) {
-  const { pool, directoryPool, identity, bodyOf, json, randomUUID, currentShardId,
+  const { pool, directoryPool, identity, adminIdentity = identity, bodyOf, json, randomUUID, currentShardId,
     STRIPE_SECRET_KEY = "", stripeFetch = globalThis.fetch, commitDirectoryPayment, accountPools = null } = deps;
   const stripeReady = () => /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY) && typeof stripeFetch === "function";
 
@@ -29,9 +29,10 @@ export function createCommercialHandlers(deps) {
     return user || { response: json({ error: "unauthorized", message: "Sign in to manage your membership." }, 401, origin) };
   }
   async function admin(req, origin) {
-    const user = await signedIn(req, origin);
-    if (user.response) return user;
-    return user.role === "admin" ? user : { response: json({ error: "forbidden", message: "Administrator access is required." }, 403, origin) };
+    const user = await adminIdentity(req);
+    return user && user.role === "admin"
+      ? user
+      : { response: json({ error: "admin_unauthorized", message: "A verified Southstabr Control owner session is required." }, 401, origin) };
   }
   async function recordCommercialAudit(client, actorUserId, eventType, entityType, entityId, details) {
     await client.query(
@@ -363,9 +364,9 @@ export function createCommercialHandlers(deps) {
   async function reviewOccurrence(req,origin){
     const user=await admin(req,origin);if(user.response)return user.response;
     const body=await bodyOf(req),eventId=typeof body.eventId==="string"?body.eventId:"";
-    const targetShardId=typeof body.shardId==="string"?body.shardId:currentShardId();
+    const targetShardId=typeof body.shardId==="string"?body.shardId:(user.shardId||currentShardId());
     const targetPool=accountPools?.[targetShardId]||(targetShardId===currentShardId()?pool:null);
-    const reviewerId=targetShardId===currentShardId()?user.id:null;
+    const reviewerId=targetShardId===(user.shardId||currentShardId())?user.id:null;
     if(!targetPool)return json({error:"invalid_shard",message:"Choose a valid account shard for this review."},400,origin);
     const decision=["confirmed","dismissed"].includes(body.decision)?body.decision:"";
     const reason=typeof body.reason==="string"?body.reason.trim().slice(0,1000):"";
@@ -509,7 +510,7 @@ export function createCommercialHandlers(deps) {
     const user=await admin(req,origin);if(user.response)return user.response;
     if(!stripeReady())return json({error:"stripe_not_configured",message:"The Stripe API key is missing. The confirmed occurrence remains in the review queue; no payment was started."},503,origin);
     const body=await bodyOf(req),occurrenceId=typeof body.occurrenceId==="string"?body.occurrenceId:"";
-    const targetShardId=typeof body.shardId==="string"?body.shardId:currentShardId();
+    const targetShardId=typeof body.shardId==="string"?body.shardId:(user.shardId||currentShardId());
     const targetPool=accountPools?.[targetShardId]||(targetShardId===currentShardId()?pool:null);
     const reason=typeof body.reason==="string"?body.reason.trim().slice(0,1000):"";
     if(!targetPool||!UUID.test(occurrenceId)||reason.length<8)return json({error:"invalid_penalty_request",message:"Choose a valid occurrence and shard and enter an issuance note of at least eight characters."},400,origin);
@@ -726,7 +727,7 @@ export function createCommercialHandlers(deps) {
       const contest=saved.rows[0];
       if(!contest||contest.status!=="pending"){await client.query("ROLLBACK");return json({error:"contest_not_pending"},409,origin);}
       await client.query("UPDATE public.account_occurrence_contests SET status=$2,resolution_note=$3,reviewed_by=$4,reviewer_shard_id=$5,reviewed_at=NOW() WHERE id=$1",
-        [contestId,decision,note,targetShardId===currentShardId()?user.id:null,targetShardId]);
+        [contestId,decision,note,targetShardId===(user.shardId||currentShardId())?user.id:null,user.shardId||currentShardId()]);
       if(decision==="accepted"){
         await client.query("UPDATE public.account_occurrences SET status='void',resolved_at=NOW(),review_note=left(concat_ws(E'\\n',NULLIF(review_note,''),'Contest accepted: '||$2),2000) WHERE id=$1 AND owner_user_id=$3",
           [contest.occurrence_id,note,contest.owner_user_id]);
@@ -739,7 +740,14 @@ export function createCommercialHandlers(deps) {
         adminUserId:user.id,adminShardId:currentShardId(),occurrenceId:contest.occurrence_id,decision,reason:note
       });
       await client.query("COMMIT");
-      return json({ok:true,contest:{id:contestId,status:decision},accessRestored:decision==="accepted"},200,origin);
+      let auditRecorded = true;
+      try {
+        await directoryPool.query(
+          "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,$2,'occurrence_contest',$3,$4,$5::jsonb,$6::jsonb,'success',$7)",
+          [user.id,"contest_review_"+decision,contestId,note,JSON.stringify({status:"pending",shardId:targetShardId}),JSON.stringify({status:decision,accessRestored:decision==="accepted"}),origin]
+        );
+      } catch { auditRecorded = false; }
+      return json({ok:true,contest:{id:contestId,status:decision},accessRestored:decision==="accepted",auditRecorded},200,origin);
     }catch(error){
       await client.query("ROLLBACK").catch(()=>{});console.error("Occurrence contest review failed",error.message);
       return json({error:"contest_review_failed"},503,origin);
