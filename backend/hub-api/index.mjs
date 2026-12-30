@@ -1409,13 +1409,13 @@ async function me(req, origin) {
        FROM public.subscriptions sub
        JOIN public.plan_area_entitlements pae ON pae.plan_id=sub.plan_id AND pae.enabled=TRUE
        JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key
-       LEFT JOIN public.account_memberships membership ON membership.member_user_id=$1 AND membership.status='active'
+       LEFT JOIN public.account_memberships membership ON membership.member_user_id=$1
        LEFT JOIN public.account_membership_area_permissions area_permission ON area_permission.membership_id=membership.id AND area_permission.access_key=s.access_key
        WHERE sub.user_id=(SELECT user_id FROM owner)
          AND sub.status='active'
          AND public.subscription_has_valid_entitlement(sub.id)
          AND sub.current_period_end>NOW() AND s.is_active=TRUE
-         AND (membership.id IS NULL OR (membership.permissions @> '["product_access"]'::jsonb AND COALESCE(area_permission.decision,'inherit')<>'deny'))
+         AND (membership.id IS NULL OR (membership.status='active' AND membership.permissions @> '["product_access"]'::jsonb AND COALESCE(area_permission.decision,'inherit')<>'deny'))
        GROUP BY s.code,s.name,s.access_key,pae.entitlements
      ),
      pending_row AS (
@@ -1470,24 +1470,26 @@ async function me(req, origin) {
   const pendingCheckout=row.pending_checkout||null;
   const accessStatus=hasAccess?"active":pendingCheckout?"payment_pending":"renewal_due";
   let availableSystems=[];
+  let areaStatuses=[];
   let areaAvailabilityVerified=false;
   const candidateSystems=hasAccess?(Array.isArray(row.systems)?row.systems:[]):[];
   try{
     const keys=candidateSystems.map(item=>item.access_key).filter(Boolean);
     const operational=keys.length?await directoryPool.query(
-      "SELECT access_key,operational_state,status_message,retry_after,access_policy FROM public.area_access_registry WHERE access_key=ANY($1::text[])",
+      "SELECT access_key,operational_state,status_message,reason_code,retry_after,access_policy FROM public.area_access_registry WHERE access_key=ANY($1::text[])",
       [keys]
     ):{rows:[]};
     const statusByKey=new Map(operational.rows.map(item=>[item.access_key,item]));
-    availableSystems=candidateSystems.filter(item=>{
+    areaStatuses=candidateSystems.map(item=>{
       const state=statusByKey.get(item.access_key);
-      return state&&["available","degraded"].includes(state.operational_state)&&state.access_policy?.allow_new_sessions===true;
-    }).map(item=>{
-      const state=statusByKey.get(item.access_key);
-      return {...item,operationalState:state.operational_state,statusMessage:state.status_message||null,retryAfter:state.retry_after||null};
+      const policy=state?.access_policy||{};
+      const available=Boolean(state&&["available","degraded"].includes(state.operational_state)&&policy.allow_new_sessions===true);
+      return {...item,available,operationalState:state?.operational_state||"unknown",statusMessage:state?.status_message||null,reasonCode:state?.reason_code||"area_registry_unavailable",retryAfter:state?.retry_after||null};
     });
+    availableSystems=areaStatuses.filter(item=>item.available);
     areaAvailabilityVerified=true;
   }catch(error){
+    areaStatuses=candidateSystems.map(item=>({...item,available:false,operationalState:"unknown",reasonCode:"area_registry_unavailable",statusMessage:"Area availability could not be verified."}));
     console.error("[southstabr-core-api] area availability could not be loaded",error.message);
   }
   return json({
@@ -1509,6 +1511,7 @@ async function me(req, origin) {
     subscription:row.subscription||null,
     pendingCheckout,
     systems:availableSystems,
+    areaStatuses,
     areaAvailabilityVerified,
     recentActivity:row.recent_activity||[]
   },200,origin,sessionHeaders);
