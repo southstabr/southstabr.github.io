@@ -29,6 +29,6 @@ test("the shared runtime persists display preferences only through cookies",asyn
   assert.ok(cookie.includes("__Host-southstar.preferences.v2"));
   assert.ok(cookie.includes("BroadcastChannel"));
   assert.equal(cookie.includes("localStorage.setItem"),false);
-  assert.ok(dashboard.includes("core-api.js?v=southstabr-core-api-v2"));
-  assert.ok(account.includes("core-api.js?v=southstabr-core-api-v2"));
+  assert.ok(dashboard.includes("core-api.js?v=southstabr-core-api-v4"));
+  assert.ok(account.includes("core-api.js?v=southstabr-core-api-v4"));
 });
