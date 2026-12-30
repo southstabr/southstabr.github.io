@@ -19,6 +19,6 @@ test("backend documentation records the five-plan purchase gate and historical p
   assert.match(readme, /five current plans/i);
   assert.match(readme, /only plan currently available/i);
   assert.match(readme, /Historical payment rows/);
-  assert.match(readme, /amount, currency, plan, provider references or confirmation timestamps/);
+  assert.match(readme, /amount, currency, plan, provider references and confirmation timestamps/);
   assert.doesNotMatch(readme, /InfinitePay/i);
 });

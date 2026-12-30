@@ -48,7 +48,8 @@ test("the sign-in page does not redirect or replace its form during initial load
 test("the dashboard keeps its authored welcome copy after account data loads", () => {
   assert.ok(!dashboardScript.includes('document.querySelector("#welcome-title").innerHTML'));
   assert.ok(!dashboardScript.includes('document.querySelector("#welcome-time").textContent'));
-  assert.ok(dashboardScript.includes('document.querySelector("#header-username").textContent'));
+  assert.ok(dashboardScript.includes('const headerUsername=document.querySelector("#header-username");'));
+  assert.ok(dashboardScript.includes('if(headerUsername)headerUsername.textContent=username.toUpperCase();'));
 });
 
 test("responsive layout is decided by CSS media queries before JavaScript runs", () => {
