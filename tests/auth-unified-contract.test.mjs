@@ -161,7 +161,7 @@ test("desktop-site handset sizing uses the physical viewport height without a bl
   assert.ok(handheld.includes('.auth-register-panel--form'));
   assert.ok(handheld.includes('.auth-register-panel--plan-picker .auth-plan-grid'));
   assert.ok(centralizer.includes("Math.min(layoutWidth, physicalWidth)"));
-  assert.ok(catalogue.includes("auth-handheld.css?v=20261230-auth-centralizer-r8"));
+  assert.ok(catalogue.includes("auth-handheld.css?v=20261230-auth-centralizer-r9"));
 });
 
 test("Family invitation acceptance verifies the invitation and records explicit legal consent", () => {
