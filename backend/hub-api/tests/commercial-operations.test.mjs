@@ -234,6 +234,8 @@ test("customers can retry only an existing unresolved penalty through the dashbo
   assert.match(commercial, /WHERE id=\$1 AND owner_user_id=\$2 AND charge_type='penalty'/);
   assert.match(commercial, /status IN \('failed','cancelled'\)/);
   assert.match(commercial, /occurrenceResult\.rows\[0\]\.status!==\"penalty_pending\"/);
+  assert.match(commercial, /policy\.version!==current\.metadata\?\.policyVersion/);
+  assert.match(commercial, /policy\.policy_document_url!==current\.metadata\?\.policyDocumentUrl/);
   assert.match(commercial, /retryPenaltyCheckout,acknowledgeWarning/);
   assert.match(dashboard, /Retry secure payment/);
   assert.match(dashboard, /commercialPost\(\"\/commercial\/penalties\/retry\"/);
