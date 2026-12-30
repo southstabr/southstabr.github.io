@@ -1382,7 +1382,7 @@ try {
             desktopRequested:root.dataset.desktopLayoutRequested,
             width:getComputedStyle(shell).width,
             cardWidth:experience.getBoundingClientRect().width/zoom,
-            headingSize:heading?Number.parseFloat(getComputedStyle(heading).fontSize)/zoom:0,
+            headingSize:heading?heading.getBoundingClientRect().height/zoom:0,
             viewportHeight,
             documentHeight:document.documentElement.scrollHeight,
             visibleHeight:window.innerHeight,
@@ -1401,7 +1401,7 @@ try {
       assert.ok(Math.abs(normalRoute.state.cardWidth-desktopRoute.state.cardWidth)<2,
         route.name+" keeps the same card width in both browser modes: "+JSON.stringify({normal:normalRoute.state,desktop:desktopRoute.state}));
       assert.ok(Math.abs(normalRoute.state.headingSize-desktopRoute.state.headingSize)<1,
-        route.name+" keeps the same typography in both browser modes");
+        route.name+" keeps the same rendered heading height in both browser modes: "+JSON.stringify({normal:normalRoute.state,desktop:desktopRoute.state}));
       assert.equal(normalRoute.state.horizontalOverflow,false,route.name+" has no horizontal overflow in normal mode");
       assert.equal(desktopRoute.state.horizontalOverflow,false,route.name+" has no horizontal overflow in desktop-site mode");
       assert.ok(desktopRoute.state.scrollGap<=2,
