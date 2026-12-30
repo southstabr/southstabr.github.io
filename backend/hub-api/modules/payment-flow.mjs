@@ -276,12 +276,9 @@ export function createPaymentHandlers(dependencies) {
     const configuredPlanPaymentLink = resolvePlanStripePaymentLink(
       payment.plan_code, STRIPE_PAYMENT_LINKS, STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID
     );
-    const mappedOneTimePaymentLink = Boolean(configuredPlanPaymentLink) &&
+    const legacyPaymentLink = Boolean(configuredPlanPaymentLink) &&
       session.payment_link === configuredPlanPaymentLink.id &&
       payment.billing_mode !== "stripe_subscription";
-    const legacyPaymentLink = mappedOneTimePaymentLink &&
-      payment.plan_code === "essential-monthly" &&
-      Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
     const recurringPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID &&
       payment.plan_code === "essential-monthly" && payment.billing_mode === "stripe_subscription" &&
       typeof payment.stripe_recurring_price_id === "string" && payment.stripe_recurring_price_id.startsWith("price_") &&
@@ -298,7 +295,7 @@ export function createPaymentHandlers(dependencies) {
       String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() &&
       Number(session.amount_total) === Number(payment.amount_cents);
     const validSession = validPaymentFields && (
-      (mappedOneTimePaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_")) ||
+      (legacyPaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_")) ||
       (apiCreatedCheckout && session.mode === "payment" && paymentIntentId.startsWith("pi_")) ||
       (recurringPaymentLink && session.mode === "subscription")
     );
