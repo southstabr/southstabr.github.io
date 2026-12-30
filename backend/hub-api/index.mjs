@@ -1643,6 +1643,9 @@ export default {
       if (req.method==="POST" && path==="/admin/auth/logout") return await adminControl.logout(req,origin);
       if (req.method==="GET" && path==="/admin/overview") return await adminControl.overview(req,origin);
       if (req.method==="GET" && path==="/admin/contests") return await adminControl.contests(req,origin);
+      if (req.method==="GET" && path==="/admin/accounts") return await adminControl.accounts(req,origin);
+      if (req.method==="GET" && path==="/admin/plans") return await adminControl.plans(req,origin);
+      if (req.method==="GET" && path==="/admin/areas") return await adminControl.areas(req,origin);
       if (req.method==="POST" && path==="/admin/contests/review") return await commercialHandlers.reviewContest(req,origin);
       if (req.method==="GET" && path==="/admin/audit") return await adminControl.audit(req,origin);
       if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
