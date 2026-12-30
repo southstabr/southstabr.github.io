@@ -847,7 +847,7 @@ export function createCommercialHandlers(deps) {
     const paymentIntentId=typeof refundObject.payment_intent==="string"?refundObject.payment_intent:
       typeof refundObject.payment_intent?.id==="string"?refundObject.payment_intent.id:"";
     if(!paymentIntentId)return {ok:true,ignored:true,reason:"refund_missing_payment_intent"};
-    if(!stripeReady())return {ok:true,ignored:true,reason:"commercial_checkout_not_configured"};
+    if(!stripeReady())throw new Error("Stripe API credentials are required to reconcile refund events.");
     const paymentIntentResponse=await stripeFetch("https://api.stripe.com/v1/payment_intents/"+encodeURIComponent(paymentIntentId),{
       headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY}
     });
