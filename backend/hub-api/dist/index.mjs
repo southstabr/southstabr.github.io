@@ -6410,7 +6410,14 @@ function createCommercialHandlers(deps) {
         return json2({ error: "penalty_charge_already_resolved", message: "A charge for this occurrence already exists in a non-retryable state." }, 409, origin);
       }
       if (prior && ["draft", "awaiting_payment"].includes(prior.status)) charge = prior;
-      else {
+      else if (prior && prior.status === "failed") {
+        const retry = await client.query(
+          "UPDATE public.account_charges SET status='draft',updated_at=NOW() WHERE id=$1 AND status='failed' RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,checkout_url",
+          [prior.id]
+        );
+        charge = retry.rows[0] || null;
+        if (!charge) throw Object.assign(new Error("The previous penalty charge is being processed and cannot be retried yet."), { code: "penalty_retry_conflict" });
+      } else {
         const order = randomUUID2(), chargeId = randomUUID2();
         const inserted = await client.query(
           "INSERT INTO public.account_charges(id,owner_user_id,charge_type,status,provider,provider_order_id,idempotency_key,amount_cents,currency,related_occurrence_id,metadata) VALUES($1,$2,'penalty','draft','stripe',$3,$4,$5,$6,$7,$8::jsonb) RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,checkout_url",
