@@ -138,6 +138,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.CORE_API_URL;
+          const origin = "https://southstabr.github.io";
           const healthResponse = await fetch(base + "/health");
           if (!healthResponse.ok) throw new Error("Core health check failed: " + healthResponse.status);
           const health = await healthResponse.json();
@@ -172,7 +173,13 @@ jobs:
             }));
           }
           console.log("Core routing verified: ACCOUNTS A, B, C and DIRECTORY are connected; active shards: " + activeShards + ".");
-          console.log("Stripe checkout URL, Payment Link ID and signed-webhook secret are configured.");
+          if (typeof health.stripeApiConfigured !== "boolean") {
+            throw new Error("Core health must explicitly report whether the dynamic Stripe API key is configured.");
+          }
+          console.log("Stripe static Payment Link and signed webhook are configured; dynamic Checkout API key configured: " + health.stripeApiConfigured + ".");
+          if (!health.stripeApiConfigured) {
+            console.warn("Dynamic Checkout remains blocked until STRIPE_SECRET_KEY is securely configured in Neon.");
+          }
           console.log("Data boundaries verified: Neon stores identity and membership; Finance uses Cloudflare D1; Personal Dictionary remains browser-local.");
           const financeBase = "https://finance-api.southstabr-api.workers.dev";
           const financeHealthResponse = await fetch(financeBase + "/health", { cache:"no-store" });
@@ -181,7 +188,7 @@ jobs:
           if (financeHealth.ok !== true || financeHealth.database !== "connected") {
             throw new Error("Finance D1 is not connected: " + JSON.stringify(financeHealth));
           }
-          const financePreflight = await fetch(financeBase + "/v1/finance/backup?currency=BRL", {
+          const financePreflight = await fetch(financeBase + "/v1/finance/backups?currency=BRL", {
             method:"OPTIONS",
             headers:{
               "Origin":origin,
