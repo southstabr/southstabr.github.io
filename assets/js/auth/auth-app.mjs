@@ -375,6 +375,12 @@ async function register() {
     return Number.isFinite(number) && number >= 0 ? number : fallback;
   };
   const planDescription = item => {
+    const translated = item.localized_descriptions?.[locale] ||
+      item.translations?.[locale]?.description;
+    if (typeof translated === "string" && translated.trim()) return translated.trim();
+    if (locale === "en-CA" && typeof item.description === "string" && item.description.trim()) {
+      return item.description.trim();
+    }
     if (familyPlan(item)) {
       const guests = Math.max(1, Number(item.family_seats) || 1);
       const guestWord = locale === "pt-BR"
