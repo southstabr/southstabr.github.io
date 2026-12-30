@@ -50,7 +50,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261230-r5"/);
-    assert.match(html, /legal-first-paint\\.js\\?v=southstabr-first-paint-r1/);
+    assert.ok(html.includes("legal-first-paint.js?v=southstabr-first-paint-r1"), path + " loads the first-paint locale bootstrap");
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
 });
@@ -288,7 +288,7 @@ test("the public page journey uses an immediate boundary cue and one deliberate 
 
   for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
     assert.match(html, /public-page-journey\\.css\\?v=southstabr-circular-journey-v\\d+/, path + " loads the circular journey indicator and transition styles");
-    assert.match(html, /public-page-journey\\.mjs\\?v=southstabr-bottom-pull-r1/, path + " loads the current gesture controller");
+    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-bottom-pull-r1"), path + " loads the current gesture controller");
     assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
     assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
