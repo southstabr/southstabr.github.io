@@ -12,6 +12,12 @@ test("health checks ACCOUNTS A, B, C and DIRECTORY independently",()=>{
  assert.match(api,/accountsA\.profileIdentityReady===true/);
  assert.match(api,/accountsB\.profileIdentityReady===true/);
  assert.match(api,/accountsC\.profileIdentityReady===true/);
+ for(const shard of ["accountsA","accountsB","accountsC"]){
+  assert.match(api,new RegExp(shard+"\\.planAreaAccessReady===true"));
+  assert.match(api,new RegExp(shard+"\\.socialEntitlementsReady===true"));
+  assert.match(api,new RegExp(shard+"\\.stripePlanCatalogueReady===true"));
+ }
+ assert.match(api,/directory\.friendRelationshipsReady===true/);
  assert.doesNotMatch(api,/&&profileIdentityReady===true/);
  assert.match(api,/databases:\{accountsA,accountsB,accountsC,directory\}/);
 });
