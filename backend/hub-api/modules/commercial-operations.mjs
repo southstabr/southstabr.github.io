@@ -843,9 +843,80 @@ export function createCommercialHandlers(deps) {
     return json({ok:true,plan:results[0].result.rows[0],shards:results.map(entry=>entry.shardId)},200,origin);
   }
 
+  async function handleChargeRefundWebhook(event,refundObject){
+    const paymentIntentId=typeof refundObject.payment_intent==="string"?refundObject.payment_intent:"";
+    if(!paymentIntentId)throw new Error("Refund event is missing its PaymentIntent reference.");
+    if(!stripeReady())throw new Error("Stripe API credentials are required to verify a commercial refund.");
+    const paymentIntentResponse=await stripeFetch("https://api.stripe.com/v1/payment_intents/"+encodeURIComponent(paymentIntentId),{
+      headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY}
+    });
+    const paymentIntent=await paymentIntentResponse.json().catch(()=>({}));
+    if(!paymentIntentResponse.ok||paymentIntent.id!==paymentIntentId)throw new Error("Stripe PaymentIntent could not be verified for the refund event.");
+    const chargeId=typeof paymentIntent.metadata?.charge_id==="string"?paymentIntent.metadata.charge_id:"";
+    if(!UUID.test(chargeId))throw new Error("The refund PaymentIntent does not contain a valid Southstabr charge reference.");
+    const directoryResult=await directoryPool.query(
+      "SELECT shard_id FROM public.account_charge_directory WHERE provider='stripe' AND charge_id=$1 LIMIT 1",
+      [chargeId]
+    );
+    const shardId=directoryResult.rows[0]?.shard_id;
+    const targetPool=shardId&&accountPools?.[shardId]?accountPools[shardId]:(shardId===currentShardId()?pool:null);
+    if(!targetPool)throw new Error("The refund charge could not be routed to its account shard.");
+    const client=await targetPool.connect();
+    try{
+      await client.query("BEGIN");
+      const chargeResult=await client.query(
+        "SELECT id,owner_user_id,charge_type,status,amount_cents,currency,related_occurrence_id,payment_intent_id,metadata FROM public.account_charges WHERE id=$1 AND provider='stripe' AND payment_intent_id=$2 FOR UPDATE",
+        [chargeId,paymentIntentId]
+      );
+      const charge=chargeResult.rows[0];
+      if(!charge)throw new Error("The refund PaymentIntent does not match an issued Southstabr charge.");
+      const digest=hash(JSON.stringify(event));
+      const inserted=await client.query(
+        "INSERT INTO public.account_charge_events(provider,provider_event_id,event_type,charge_id,payload_sha256,processing_status) VALUES('stripe',$1,$2,$3,$4,'received') ON CONFLICT(provider,provider_event_id) DO UPDATE SET processing_status='received',payload_sha256=EXCLUDED.payload_sha256,received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE public.account_charge_events.processing_status IN ('received','failed') RETURNING id",
+        [event.id,event.type,charge.id,digest]
+      );
+      if(!inserted.rowCount){
+        await client.query("COMMIT");
+        return {ok:true,duplicate:true,charge:charge.id};
+      }
+      const eventRowId=inserted.rows[0].id;
+      const totalCents=Number(refundObject.amount);
+      const refundedCents=Number(refundObject.amount_refunded);
+      const currency=String(refundObject.currency||"").toUpperCase();
+      const valid=paymentIntent.status==="succeeded"&&paymentIntent.livemode===event.livemode&&
+        Number(paymentIntent.amount)===Number(charge.amount_cents)&&totalCents===Number(charge.amount_cents)&&
+        currency===String(charge.currency).trim().toUpperCase()&&Number.isSafeInteger(refundedCents)&&
+        refundedCents>0&&refundedCents<=Number(charge.amount_cents);
+      const fullyRefunded=valid&&refundedCents>=Number(charge.amount_cents);
+      const refundIds=Array.isArray(refundObject.refunds?.data)?refundObject.refunds.data.map(item=>item?.id).filter(id=>typeof id==="string").slice(0,20):[];
+      const result={
+        paymentIntentId,providerChargeId:refundObject.id||null,refundIds,
+        amountRefundedCents:Number.isFinite(refundedCents)?refundedCents:null,
+        originalAmountCents:Number(charge.amount_cents),currency,
+        fullyRefunded,reason:valid?(fullyRefunded?"full_refund_recorded":"partial_refund_requires_review"):"refund_validation_mismatch"
+      };
+      const nextStatus=valid&&fullyRefunded?"refunded":"manual_review";
+      await client.query(
+        "UPDATE public.account_charges SET status=$2,metadata=metadata||$3::jsonb,updated_at=NOW() WHERE id=$1",
+        [charge.id,nextStatus,JSON.stringify({refund:{...result,eventId:event.id,receivedAt:new Date().toISOString()}})]
+      );
+      await client.query(
+        "UPDATE public.account_charge_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
+        [eventRowId,nextStatus==="refunded"?"processed":"manual_review",JSON.stringify(result)]
+      );
+      await client.query("COMMIT");
+      return {ok:true,refunded:nextStatus==="refunded",manualReview:nextStatus==="manual_review",charge:charge.id,...result};
+    }catch(error){
+      await client.query("ROLLBACK").catch(()=>{});
+      throw error;
+    }finally{client.release();}
+  }
+
   async function handleChargeWebhook(event){
     if(!stripeEventMatchesConfiguredMode(event,STRIPE_SECRET_KEY))return {ok:true,ignored:true,reason:"livemode_mismatch"};
-    const session=event?.data?.object||{},order=typeof session.client_reference_id==="string"?session.client_reference_id:"";
+    const session=event?.data?.object||{};
+    if(event?.type==="charge.refunded")return await handleChargeRefundWebhook(event,session);
+    const order=typeof session.client_reference_id==="string"?session.client_reference_id:"";
     const allowed=["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired"];
     if(!order||!allowed.includes(event?.type))return null;
     const lookup=await pool.query("SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,related_occurrence_id,checkout_session_id,metadata FROM public.account_charges WHERE provider='stripe' AND provider_order_id=$1 LIMIT 1",[order]);
