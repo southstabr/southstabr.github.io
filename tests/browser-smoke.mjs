@@ -2199,178 +2199,39 @@ try {
     await page.close();
   }
 
-  // Registration presents one plan at a time, keeps all five visible, and blocks the four unavailable memberships.
+  // The unified catalogue separates purchasable individual plans from unavailable plans and Family plans.
   {
-    const page = await openPage({ viewport:{width:1440,height:900} });
-    await page.context().addCookies([{
-      name:"__Host-southstar.preferences.v2",
-      value:encodeURIComponent(JSON.stringify({v:2,language:"en-CA",theme:"light"})),
-      url:origin + "/",
-
-      expires:1893456000,
-      httpOnly:false,
-      secure:true,
-      sameSite:"Lax"
-    }]);
-    await page.goto(origin + "/register/");
-    await waitForLanguage(page);
-    await continuePastPolicyGate(page);
-    await page.locator(".plan-card").first().waitFor();
-
-    assert.equal(await page.locator(".plan-card").count(),1,"Only one membership card is rendered at a time");
-    assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),"essential-monthly","Essential is selected automatically");
-    assert.equal(await page.locator(".plan-card").getAttribute("data-plan-id"),"browser-smoke-essential");
-    assert.equal(await page.locator(".plan-card").getAttribute("data-plan-index"),"0");
-    assert.equal(await page.locator(".plan-card-title").textContent(),"Essential");
-    assert.match(await page.locator(".plan-card-price strong").textContent(),/15/,"The live first plan price remains R$ 15,00");
-    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-essential","The first live UUID is selected without user interaction");
-    assert.equal(await page.locator("#plan-position").textContent(),"01 / 05");
-    assert.equal(await page.locator("#previous-plan").isDisabled(),true,"Previous is disabled at the first plan");
-    assert.equal(await page.locator("#next-plan").isEnabled(),true);
-    assert.equal(await page.locator("#continue-to-account").isEnabled(),true,"Essential can be explicitly confirmed");
-    assert.equal(await page.locator("#register-submit").isDisabled(),true,"Payment cannot start on the selection step");
-    assert.equal(await page.locator("#registration-account-step").isHidden(),true);
-    assert.equal(await page.locator(".rank-stars .rank-star").count(),1,"The first plan displays exactly one rank star");
-    assert.equal(await page.locator(".rank-stars").getAttribute("data-star-count"),"1");
-    assert.equal(await page.locator(".space-comet").count(),0,"No comet runs on initial page load");
-    const spatialBounds=await page.locator(".plan-space").evaluate(element=>{
-      const frame=element.parentElement.getBoundingClientRect(),space=element.getBoundingClientRect();
-      return {
-        leftInside:space.left>=frame.left-1,
-        rightInside:space.right<=frame.right+1,
-        topInside:space.top>=frame.top-1,
-        bottomInside:space.bottom<=frame.bottom+1,
-        overflow:getComputedStyle(element).overflowX
-      };
-    });
-    assert.equal(spatialBounds.leftInside&&spatialBounds.rightInside&&spatialBounds.topInside&&spatialBounds.bottomInside,true,"The spatial field is clipped to the plan art window");
-    assert.ok(["clip","hidden"].includes(spatialBounds.overflow),"The spatial window clips stars and comet tails at its border");
-
-    assert.equal(await page.locator(".site-header").count(),0,"Registration does not reuse the landing-page header");
-    const switcher=page.locator(".language-switcher-host");
-    assert.equal(await switcher.count(),1,"Registration retains the shared language and theme controls");
-    const headerPosition=await switcher.evaluate(element=>{
-      const rect=element.getBoundingClientRect(),parent=element.parentElement;
-      const header=parent.getBoundingClientRect(),style=getComputedStyle(parent);
-      return rect.right>=header.right-parseFloat(style.paddingRight||"0")-8;
-    });
-    assert.equal(headerPosition,true,"Registration preference controls align to the top-right");
-
-    const lightInk=await page.locator(".plan-space").evaluate(element=>getComputedStyle(element).color);
-    await switcher.evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
-    await page.waitForFunction(()=>document.documentElement.dataset.theme==="dark" && document.documentElement.dataset.themeTransition===undefined);
-    const darkInk=await page.locator(".plan-space").evaluate(element=>getComputedStyle(element).color);
-    assert.notEqual(darkInk,lightInk,"The spatial field changes its star and comet colour with the theme");
-    assert.equal(darkInk,await page.locator(".plan-space").evaluate(element=>getComputedStyle(element).getPropertyValue("color").trim()));
-    await switcher.evaluate(element=>element.shadowRoot.querySelector("[data-theme-toggle]").click());
-    await page.waitForFunction(()=>document.documentElement.dataset.theme==="light" && document.documentElement.dataset.themeTransition===undefined);
-
-    const planCodes=["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly"];
-     const planIds=["browser-smoke-essential","browser-smoke-plus","browser-smoke-premium","browser-smoke-family-premium","browser-smoke-family-advanced"];
-    const waitForPlan=async index=>{
-      await page.waitForFunction(i=>document.querySelector(".plan-card")?.dataset.planIndex===String(i),index);
-      await page.waitForFunction(()=>!document.querySelector("#plan-grid")?.hasAttribute("aria-busy"));
-    };
-
-    // Move forward through every catalogue entry. Each move must run exactly one transition.
-    for(let index=1;index<5;index++){
-      await page.locator("#next-plan").click();
-      assert.equal(await page.locator("#next-plan").isDisabled(),true,"Navigation is locked during the transition");
-      assert.equal(await page.locator("#continue-to-account").isDisabled(),true,"A plan cannot be confirmed mid-transition");
-      await page.locator(".plan-card.is-transitioning.is-sweeping-next").waitFor();
-      await waitForPlan(index);
-      assert.equal(await page.locator(".plan-card").count(),1);
-      assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),planCodes[index]);
-      assert.equal(await page.locator(".plan-card").getAttribute("data-plan-id"),planIds[index]);
-      assert.equal(await page.locator("#register-plan").inputValue(),"","A blocked plan never populates the submitted plan ID");
-       assert.equal(await page.locator("#continue-to-account").isDisabled(),true,"The four unavailable plans cannot be confirmed");
-       const expectedStars=planCodes[index].startsWith("family-")?index-2:1;
-      assert.equal(await page.locator(".rank-stars .rank-star").count(),expectedStars,"The individual marker and Family constellation match the selected plan category");
-      assert.equal(await page.locator(".rank-stars").getAttribute("data-star-count"),String(expectedStars));
-      assert.equal(await page.locator("#plan-position").textContent(),String(index+1).padStart(2,"0")+" / 05");
-      await page.locator(".space-comet").waitFor({state:"detached"});
-    }
-    assert.equal(await page.locator("#next-plan").isDisabled(),true,"Next is disabled at the fifth plan");
-    assert.equal(await page.locator("#previous-plan").isEnabled(),true);
-    assert.equal(await page.locator(".rank-stars .rank-star").count(),2,"Family Advanced uses the two-star constellation");
-
-    // Move backwards through all plans, including the inverse comet transition.
-    for(let index=3;index>=0;index--){
-      await page.locator("#previous-plan").click();
-      await page.locator(".plan-card.is-transitioning.is-sweeping-previous").waitFor();
-      await waitForPlan(index);
-      assert.equal(await page.locator(".plan-card").getAttribute("data-plan-code"),planCodes[index]);
-      assert.equal(await page.locator(".plan-card").getAttribute("data-plan-id"),planIds[index]);
-      const expectedStars=planCodes[index].startsWith("family-")?index-2:1;
-      assert.equal(await page.locator(".rank-stars .rank-star").count(),expectedStars,"Reverse navigation restores the correct star count");
-      await page.locator(".space-comet").waitFor({state:"detached"});
-    }
-    assert.equal(await page.locator("#previous-plan").isDisabled(),true,"Previous is disabled at the first plan");
-    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-essential");
-    assert.equal(await page.locator(".space-comet").count(),0,"The comet is absent while the selected plan remains unchanged");
-    assert.equal(page.checkoutRequests?.length||0,0,"Browsing plans never creates a checkout");
-
-    // Reduced-motion users receive a short card change without the comet flight.
-    await page.emulateMedia({reducedMotion:"reduce"});
-    await page.locator("#next-plan").click();
-    await waitForPlan(1);
-    assert.equal(await page.locator(".space-comet").count(),0,"Reduced motion disables the comet and its trail");
-    assert.equal(await page.locator(".rank-stars .rank-star").count(),1,"Plus keeps the single-star marker under reduced motion");
-    assert.equal(await page.locator("#continue-to-account").isDisabled(),true,"Plus remains blocked under reduced motion");
-    await page.locator("#previous-plan").click();
-    await waitForPlan(0);
-    assert.equal(await page.locator("#continue-to-account").isEnabled(),true,"Returning to Essential restores the confirmation action");
-    await page.emulateMedia({reducedMotion:"no-preference"});
-
-    // Verify the explicit confirmation step and the real selected plan ID sent to Southstabr Core.
-    await page.locator("#continue-to-account").click();
-    await page.waitForFunction(()=>!document.querySelector("#registration-account-step").hidden);
-    assert.equal(await page.locator("#registration-plans-step").isHidden(),true);
-    assert.equal(await page.locator("#registration-preview-name").textContent(),"Essential");
-    assert.equal(await page.locator("#registration-preview-price").textContent(),await page.locator(".plan-card-price strong").textContent());
-    assert.equal(await page.locator("#registration-preview-image").getAttribute("src"),"/assets/plans/essential.svg");
-    assert.equal(await page.locator("#register-plan").inputValue(),"browser-smoke-essential");
-    assert.equal(await page.locator("#register-submit").isEnabled(),true,"Checkout is available only after confirming a plan and opening the account step");
-    assert.equal(page.checkoutRequests?.length||0,0,"Confirm plan only opens the account step and does not start payment");
-    await page.locator("#register-username").fill("new-account");
-    await page.locator("#register-password").fill("strong-password-123");
-    await page.locator("#register-password-confirmation").fill("strong-password-123");
-    await page.locator("#terms-accepted").check();
-    const checkoutRequestPromise=page.waitForRequest(request=>request.url().includes("/checkout/create")&&request.method()==="POST");
-    await page.locator("#register-submit").click();
-    const checkoutRequest=await checkoutRequestPromise;
-    assert.equal(checkoutRequest.postDataJSON().planId,"browser-smoke-essential","The checkout receives the selected plan UUID, not its name or array position");
-    assert.equal(page.checkoutRequests.length,1,"Exactly one checkout is created by the final account submission, never by plan navigation or confirmation");
-    assert.equal(page.checkoutRequests[0].planId,"browser-smoke-essential");
-    await page.close();
-  }
-
-  // The single-plan spatial selector keeps its geometry on a phone requesting the desktop website.
-  {
-    const page=await openPage({viewport:{width:980,height:844},hasTouch:true});
-    await page.addInitScript(()=>{
-      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"});
-      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
-      Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
-    });
+    const page=await openPage({viewport:{width:1440,height:900}});
     await page.goto(origin+"/register/");
     await waitForLanguage(page);
-    await continuePastPolicyGate(page);
-    await page.locator(".plan-card").waitFor();
-    const profile=await page.locator("html").evaluate(element=>({device:element.dataset.deviceClass,mode:element.dataset.mobileBrowserMode}));
-    assert.equal(profile.device,"handheld");
-    assert.equal(profile.mode,"handheld-stable");
-    assert.equal(await page.locator(".plan-card").count(),1);
-    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true);
-    const card=await page.locator(".plan-select").evaluate(element=>({
-      columns:getComputedStyle(element).gridTemplateColumns.split(" ").length,
-      width:element.getBoundingClientRect().width,
-      layoutWidth:document.documentElement.clientWidth,
-      screenWidth:screen.width
-    }));
-    assert.equal(card.columns,1,"Desktop-requested phones use the stacked spatial card layout");
-    const renderedWidth=card.width*(card.screenWidth/card.layoutWidth);
-    assert.ok(renderedWidth<=card.screenWidth+1,"The scaled plan card remains inside the phone's physical screen width");
+    await page.locator("#plan-select-form").waitFor();
+    await page.locator('input[name="planChoice"][value="browser-smoke-essential"]').waitFor();
+
+    assert.equal(await page.locator('[data-plan-group="individual"]').getAttribute("aria-selected"),"true");
+    assert.equal(await page.locator("#auth-plan-options .auth-plan-choice").count(),3,
+      "The Individual catalogue contains Essential, Plus and Premium");
+    assert.equal(await page.locator("#auth-plan-options .auth-plan-choice.is-available").count(),1,
+      "Only the approved Essential individual plan can be purchased");
+    assert.equal(await page.locator("#auth-plan-options .auth-plan-choice.is-unavailable").count(),2,
+      "Plus and Premium remain visible but unavailable");
+
+    await page.locator('[data-plan-group="family"]').click();
+    await page.locator("#auth-plan-options .auth-plan-choice").first().waitFor();
+    assert.equal(await page.locator('[data-plan-group="family"]').getAttribute("aria-selected"),"true");
+    assert.equal(await page.locator("#auth-plan-options .auth-plan-choice").count(),2,
+      "Both Family plans are listed in the Family category");
+    assert.equal(await page.locator("#auth-plan-options .auth-plan-choice.is-available").count(),0,
+      "Family plans cannot be purchased while commercial approval is pending");
+    assert.equal(await page.locator("#auth-plan-options .auth-plan-choice.is-unavailable").count(),2);
+    assert.equal(await page.locator('#plan-select-form button[type="submit"]').isDisabled(),true,
+      "No Family checkout can begin while its plans are unavailable");
+    assert.equal(page.checkoutRequests.length,0,"Browsing the Family catalogue never initiates payment");
+
+    await page.locator('[data-plan-group="individual"]').click();
+    const essential=page.locator('input[name="planChoice"][value="browser-smoke-essential"]');
+    await essential.check();
+    assert.equal(await page.locator('#plan-select-form button[type="submit"]').isEnabled(),true);
+    assert.equal(page.checkoutRequests.length,0,"Selecting a plan does not initiate payment");
     await page.close();
   }
 
@@ -2534,25 +2395,6 @@ try {
     assert.equal(densitySnapshot.documentWidth<=densitySnapshot.viewportWidth+1,true);
     await highDensityPhone.close();
 
-    const register=await openPage({viewport:{width:980,height:844},hasTouch:true});
-    await register.addInitScript(() => {
-      Object.defineProperty(navigator,"userAgent",{configurable:true,get:()=>"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"});
-      Object.defineProperty(navigator,"maxTouchPoints",{configurable:true,get:()=>5});
-      Object.defineProperty(screen,"width",{configurable:true,get:()=>390});
-      Object.defineProperty(screen,"height",{configurable:true,get:()=>844});
-    });
-    await register.goto(origin+"/register/");
-    await register.waitForFunction(() => Boolean(window.SouthstarLanguage?.ready));
-    await continuePastPolicyGate(register);
-    await register.locator(".plan-card").first().waitFor();
-    const compactPlan=register.locator(".plan-card").first();
-    assert.equal(await compactPlan.locator(".plan-help-button").count(),0,"Desktop-requested phones use the same integrated plan cards");
-    assert.equal(await compactPlan.locator(".plan-card-desc").isVisible(),true,"Plan descriptions remain visible in the compact card");
-    await compactPlan.locator(".plan-select").click();
-    await register.locator("#continue-to-account").click();
-    assert.equal(await register.locator(".registration-grid").evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(" ").length),1,"Registration uses the handheld composition in desktop browser mode");
-    assert.equal(await register.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),true,"Desktop-requested registration has no horizontal overflow");
-    await register.close();
   }
 
 
