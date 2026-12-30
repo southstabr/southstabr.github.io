@@ -196,7 +196,7 @@ if (nextPath) {
       sessionStorage.removeItem(STORAGE_KEY);
     } catch {}
 
-    renderProgress(0);
+    updateBoundaryIndicator();
     if (animate) showArrivalAnimation();
   }
 
