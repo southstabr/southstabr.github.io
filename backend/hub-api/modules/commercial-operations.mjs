@@ -337,7 +337,7 @@ export function createCommercialHandlers(deps) {
       await client.query("ROLLBACK").catch(()=>{});console.error("Plan-change cancellation failed",error.message);
       return json({error:"plan_change_cancel_failed"},503,origin);
     }finally{client.release();}
-    let checkoutExpired=false;
+    let checkoutExpired=!sessionId;
     if(sessionId&&stripeReady()){
       try{
         const result=await stripeFetch(STRIPE+"/checkout/sessions/"+encodeURIComponent(sessionId)+"/expire",{
