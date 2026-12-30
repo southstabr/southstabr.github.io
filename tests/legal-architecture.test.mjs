@@ -50,8 +50,10 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261230-r5"/);
-    assert.ok(html.includes("legal-first-paint.js?v=southstabr-first-paint-r1"), path + " loads the first-paint locale bootstrap");
-    assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
+    assert.ok(html.includes("legal-first-paint.js?v=southstabr-first-paint-r1"), path + " loads the deferred first-paint locale bootstrap");
+    assert.match(html, /<script defer src="[^"]*legal-first-paint\\.js/);
+    assert.match(html, /data-first-paint-controls/);
+    assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The deferred locale bootstrap is scheduled before the shared runtime");
   }
 });
 
@@ -84,6 +86,8 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.equal(css.includes(".legal-page .legal-meta{"), false);
   assert.equal(css.includes(".legal-intro .legal-note"), false);
   assert.equal(css.includes(".legal-page .legal-sources"), false, "Legal references remain a plain editorial list rather than a decorative card");
+  assert.ok(css.includes(".legal-controls-placeholder__theme"), "The legal header reserves its final theme-control footprint on first paint");
+  assert.ok(css.includes(".legal-controls-placeholder__language"), "The legal header reserves its final language-control footprint on first paint");
   assert.doesNotMatch(css, /--legal-note-bg|--legal-note-line/);
   assert.ok(!css.includes("border-left:2px solid var(--legal-decoration)"));
 
