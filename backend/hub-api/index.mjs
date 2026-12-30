@@ -15,6 +15,7 @@ import { createFamilyManagementHandlers } from "./modules/family-management.mjs"
 import { createFriendManagementHandlers } from "./modules/friend-management.mjs";
 import { createAreaOperationsHandlers } from "./modules/area-operations.mjs";
 import { createAdminControlHandlers } from "./modules/admin-control.mjs";
+import { createAccountDirectorySynchronizer } from "./modules/account-directory-sync.mjs";
 import { parseStripePaymentLinks, hasCompleteStripePaymentLinks } from "./modules/stripe-payment-links.mjs";
 
 const scrypt = promisify(scryptCallback);
@@ -31,6 +32,7 @@ const accountPools=Object.freeze({
   C:createDatabasePool(process.env.ACCOUNTS_C_DATABASE_URL,"ACCOUNTS C")
 });
 const directoryPool=createDatabasePool(process.env.DIRECTORY_DATABASE_URL,"DIRECTORY");
+const { ensureAccountDirectoryMapping } = createAccountDirectorySynchronizer({ directoryPool, accountPools });
 const pool=new Proxy(Object.create(null),{
   get(_target,property) {
     const shardId=accountContext.getStore()?.shardId||"A";
@@ -320,11 +322,8 @@ async function resolveRequestShard(req,path) {
       [digest(token)]
     );
     if(legacy.rowCount){
-      const legacyAccount=await directoryPool.query(
-        "SELECT account_status FROM public.account_directory WHERE user_id=$1 LIMIT 1",
-        [legacy.rows[0].user_id]
-      );
-      if(legacyAccount.rowCount&&legacyAccount.rows[0].account_status!=="active")return {shardId:"A",reservationId:null};
+      const legacyAccount=await ensureAccountDirectoryMapping(legacy.rows[0].user_id,"A");
+      if(legacyAccount.accountStatus!=="active")return {shardId:"A",reservationId:null};
       await directoryPool.query(
         "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at) VALUES($1,$2,'A',$3) ON CONFLICT(token_hash) DO NOTHING",
         [digest(token),legacy.rows[0].user_id,legacy.rows[0].expires_at]
@@ -335,8 +334,12 @@ async function resolveRequestShard(req,path) {
   }
   return {shardId:"A",reservationId:null};
 }
-async function mapDirectorySession(token,userId,expiresAt,sessionId) {
+async function mapDirectorySession(token,userId,expiresAt,sessionId,allowPending=false) {
   const shardId=currentShardId();
+  const mapping=await ensureAccountDirectoryMapping(userId,shardId);
+  if(mapping.accountStatus!=="active"&&!(allowPending&&mapping.accountStatus==="pending")){
+    throw new Error("This account is not active in the central DIRECTORY. Sign-in was stopped safely.");
+  }
   await directoryPool.query(
     "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at,session_id) VALUES($1,$2,$3,$4,$5) ON CONFLICT(token_hash) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,session_id=EXCLUDED.session_id,revoked_at=NULL",
     [digest(token),userId,shardId,expiresAt,sessionId]
@@ -453,7 +456,12 @@ async function createPendingRegistrationSession(userId,req) {
     "INSERT INTO public.sessions(user_id,token_hash,expires_at,device_key_hash,user_agent_hash,client_ip_hash,last_seen_at) VALUES($1,$2,NOW()+INTERVAL '48 hours',$3,$4,$5,NOW()) RETURNING id,expires_at",
     [userId,digest(token),device.deviceKeyHash,device.userAgentHash,device.clientIpHash]
   );
-  await mapDirectorySession(token,userId,saved.rows[0].expires_at,saved.rows[0].id);
+  try {
+    await mapDirectorySession(token,userId,saved.rows[0].expires_at,saved.rows[0].id,true);
+  } catch(error) {
+    await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1",[saved.rows[0].id]).catch(()=>{});
+    throw error;
+  }
   return token;
 }
 
