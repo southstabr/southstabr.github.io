@@ -9,8 +9,11 @@ const authSource=await readFile(new URL("../../../assets/js/auth/auth-app.mjs",i
 const backendRegistrationSource=await readFile(new URL("../modules/registration-flow.mjs",import.meta.url),"utf8");
 const renewalSource=await readFile(new URL("../modules/renewal-flow.mjs",import.meta.url),"utf8");
 const registrationHtml=await readFile(new URL("../../../register/index.html",import.meta.url),"utf8");
-test("the five current plans remain seeded and initial sales remain limited to Essential",()=>{
- for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly"])assert.ok(planSeedSource.includes(code),"missing plan seed "+code);
+test("the plan catalogue remains database-backed and only approved plans can be sold",()=>{
+ assert.match(planSeedSource,/INSERT INTO public\.plans/);
+ assert.match(planSeedSource,/INSERT INTO public\.plan_feature_values/);
+ assert.match(planSeedSource,/family\.extra_guest_accounts/);
+ assert.match(migrationSource,/code IN \('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly','family-ultimate-monthly'\)/);
  assert.match(migrationSource,/is_purchasable = \(code = 'essential-monthly'\)/);
  assert.match(migrationSource,/family-ultimate-monthly/);
  assert.match(indexSource,/p\.is_purchasable/);
