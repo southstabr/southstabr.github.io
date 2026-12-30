@@ -30,10 +30,10 @@ test("an account login repairs a missing DIRECTORY mapping before a persistent s
 test("the customer login page hides Control and keeps administrator sessions out of the customer dashboard", async () => {
   const auth = await read("../../../assets/js/auth/auth-app.mjs");
   assert.equal(auth.includes("Open Southstabr Control"), false);
-  assert.match(auth, /if \\(result\\.user\\.role === "admin"\\)/);
-  assert.match(auth, /api\\("\\/auth\\/logout", \\{ method: "POST" \\}\\)/);
-  assert.match(auth, /navigate\\("\\/control\\/", true\\)/);
-  assert.match(auth, /navigate\\("\\/dashboard\\/", true\\)/);
+  assert.ok(auth.includes('if (result.user.role === "admin")'));
+  assert.ok(auth.includes('api("/auth/logout", { method: "POST" })'));
+  assert.ok(auth.includes('navigate("/control/", true)'));
+  assert.ok(auth.includes('navigate("/dashboard/", true)'));
   assert.ok(auth.includes('api("/admin/auth/me")'));
 });
 
