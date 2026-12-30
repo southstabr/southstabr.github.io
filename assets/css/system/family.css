@@ -26,3 +26,25 @@
 .family-history-row strong{color:var(--ss-ink);font-size:11px;font-weight:600;text-transform:capitalize}
 .family-history-row time{color:var(--ss-muted);font:9px var(--mono);white-space:nowrap}
 @media(max-width:700px){.family-member-row,.family-invite-row{align-items:flex-start;flex-direction:column}.family-member-actions{justify-content:flex-start;width:100%}.family-management-panel .family-state{text-align:left}}
+
+/* Public profile and friendship controls remain separate from Family invitations. */
+.friend-management-panel .friend-profile-identity{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;padding:13px;border:1px solid var(--ss-line);border-radius:9px}
+.friend-section-label{color:var(--ss-muted);font:8px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.friend-profile-id{color:var(--ss-ink);font:10px var(--mono);overflow-wrap:anywhere;flex:1 1 220px}
+.friend-management-panel .friend-profile-form,.friend-management-panel .friend-request-form{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
+.friend-input-label{display:grid;gap:6px;flex:1 1 220px;color:var(--ss-muted);font-size:10px}
+.friend-management-panel .friend-input{box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:9px 11px;border:1px solid var(--ss-line);border-radius:7px;background:transparent;color:var(--ss-ink);font:11px var(--font)}
+.friend-management-panel .friend-input::placeholder{color:var(--ss-muted)}
+.friend-management-panel .friend-list-section{margin-top:22px}
+.friend-management-panel .friend-list-section h3{margin:0 0 10px;color:var(--ss-ink);font-size:13px}
+.friend-management-panel .friend-row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px 0;border-top:1px solid var(--ss-line)}
+.friend-management-panel .friend-row-details{display:grid;gap:4px;flex:1 1 180px;min-width:0}
+.friend-management-panel .friend-row-details strong,.friend-management-panel .friend-row>strong{color:var(--ss-ink);font-size:11px;overflow-wrap:anywhere}
+.friend-management-panel .friend-row-details span{color:var(--ss-muted);font:9px var(--mono)}
+.friend-management-panel .friend-action,.friend-management-panel .family-action{min-height:34px}
+.friend-management-panel .friend-remove-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--ss-muted);font-size:10px}
+.commercial-system-access{grid-column:1/-1;min-width:0;margin:5px 0 0;padding:12px;border:1px solid var(--ss-line);border-radius:8px}
+.commercial-system-access legend{padding:0 5px;color:var(--ss-ink);font-size:11px;font-weight:650}
+.commercial-system-option{display:inline-flex!important;align-items:center;gap:8px;margin:6px 14px 6px 0;color:var(--ss-ink)!important;font-size:10px}
+.commercial-system-option input{width:17px;height:17px;accent-color:var(--ss-ink)}
+@media(max-width:520px){.friend-management-panel .friend-profile-form,.friend-management-panel .friend-request-form{align-items:stretch;flex-direction:column}.friend-management-panel .friend-profile-identity{align-items:flex-start;flex-direction:column}.friend-management-panel .friend-profile-id{flex-basis:auto}}
