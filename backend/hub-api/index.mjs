@@ -558,7 +558,7 @@ async function createFinanceToken(req,origin) {
 
 async function getActiveAccountRestriction(userId) {
   const result=await pool.query(
-    "SELECT id,restriction_type,source_occurrence_id,applied_at,expires_at FROM public.account_access_restrictions WHERE owner_user_id=$1 AND state='active' AND applied_at<=NOW() AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY CASE restriction_type WHEN 'penalty_pending' THEN 0 ELSE 1 END,applied_at DESC LIMIT 1",
+    "SELECT id,restriction_type,source_occurrence_id,applied_at,expires_at FROM public.account_access_restrictions WHERE owner_user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND state='active' AND applied_at<=NOW() AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY CASE restriction_type WHEN 'penalty_pending' THEN 0 ELSE 1 END,applied_at DESC LIMIT 1",
     [userId]
   );
   const row=result.rows[0];
