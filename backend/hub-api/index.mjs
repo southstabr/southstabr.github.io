@@ -1067,7 +1067,7 @@ async function login(req, origin) {
   }
 
   const result = await pool.query(
-    "SELECT id,username,password_hash,role,status FROM public.users WHERE LOWER(username)=LOWER($1) LIMIT 1",
+    "SELECT id,username,password_hash,role,status,account_type FROM public.users WHERE LOWER(username)=LOWER($1) LIMIT 1",
     [username]
   );
   const user = result.rows[0];
