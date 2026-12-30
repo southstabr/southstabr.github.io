@@ -95,14 +95,38 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
-          for (const path of ["/health", "/plans"]) {
+          for (const path of ["/health", "/plans", "/areas/status"]) {
             const response = await fetch(base + path, { headers: { "Cache-Control": "no-store" } });
             const body = await response.text();
-            console.log("LIVE_Core_CHECK", path, response.status, body.slice(0, 1400));
+            console.log("LIVE_Core_CHECK", path, response.status, body.slice(0, 1800));
             if (!response.ok) throw new Error("Live Core endpoint failed: " + path + " (" + response.status + ")");
+            const data = JSON.parse(body);
+            if (path === "/health") {
+              if (data.ok !== true || data.databases?.directory?.areaOperationsReady !== true ||
+                  data.databases?.directory?.areaCapacityPoliciesReady !== true ||
+                  ["accountsA","accountsB","accountsC"].some(shard =>
+                    data.databases?.[shard]?.keyedAreaEntitlementsReady !== true ||
+                    data.databases?.[shard]?.planAreaEntitlementsTable !== true ||
+                    data.databases?.[shard]?.membershipAreaPermissionsTable !== true)) {
+                throw new Error("Live Core keyed area readiness is incomplete.");
+              }
+            }
             if (path === "/plans") {
-              const data = JSON.parse(body);
               if (!Array.isArray(data.plans) || data.plans.length === 0) throw new Error("Live Core plan catalogue is empty.");
+              const expected = ["southstabr.area.finance.access","southstabr.area.personal_dictionary.access"];
+              for (const plan of data.plans.filter(item => item.is_active === true)) {
+                const keys = (plan.systems || []).map(area => area.access_key).sort();
+                if (keys.length !== 2 || JSON.stringify(keys) !== JSON.stringify(expected)) {
+                  throw new Error("Plan " + plan.code + " does not grant exactly the two configured area keys.");
+                }
+              }
+            }
+            if (path === "/areas/status") {
+              const keys = (data.areas || []).map(area => area.access_key);
+              if (!keys.includes("southstabr.area.finance.access") ||
+                  !keys.includes("southstabr.area.personal_dictionary.access")) {
+                throw new Error("Live Core area operations registry is missing one of the current product keys.");
+              }
             }
           }
           NODE
