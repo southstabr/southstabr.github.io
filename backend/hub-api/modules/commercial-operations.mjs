@@ -604,11 +604,12 @@ export function createCommercialHandlers(deps) {
       }
       const policyId=typeof current.metadata?.policyId==="string"?current.metadata.policyId:"";
       const policyResult=await client.query(
-        "SELECT id,policy_document_url,currency FROM public.commercial_policies WHERE id=$1 AND policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() LIMIT 1 FOR SHARE",
+        "SELECT id,version,policy_document_url,currency FROM public.commercial_policies WHERE id=$1 AND policy_code='simultaneous_use_penalty' LIMIT 1 FOR SHARE",
         [policyId]
       );
       const policy=policyResult.rows[0];
-      if(!policy||!policy.policy_document_url||policy.currency!==current.currency||
+      if(!policy||!policy.policy_document_url||policy.version!==current.metadata?.policyVersion||
+        policy.policy_document_url!==current.metadata?.policyDocumentUrl||policy.currency!==current.currency||
         Number(current.amount_cents)<100||Number(current.metadata?.monthlyPlanPriceCents)!==Number(current.amount_cents)){
         await client.query("ROLLBACK");
         return json({error:"penalty_policy_unavailable",message:"The approved penalty policy or original monthly amount could not be verified. No payment was started."},409,origin);
