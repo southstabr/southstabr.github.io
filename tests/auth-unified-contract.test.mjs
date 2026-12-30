@@ -38,7 +38,7 @@ test("all authentication views are rendered in place on the account page", () =>
   assert.ok(app.includes('data-mode="login"'));
   assert.ok(app.includes('data-mode="guest"'));
   assert.ok(app.includes('data-mode="recover"'));
-  assert.doesNotMatch(app, /Administrator\\?/);
+  assert.doesNotMatch(app, /Administrator\?/);
   assert.doesNotMatch(app, /Open Southstabr Control/);
   assert.ok(app.includes('api("/admin/auth/me")'));
   assert.ok(app.includes("redirectActiveOwnerSession"));
