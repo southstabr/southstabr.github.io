@@ -461,6 +461,7 @@ function mountSwitcher() {
       trigger.setAttribute("aria-expanded","false");
     }
   });
+  host.querySelector("[data-first-paint-controls]")?.remove();
   host.append(switcher);
   updateSwitcher();
 }
