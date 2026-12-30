@@ -379,6 +379,117 @@ function renderCommercial(data){
   const addPlan=commercialNode("button","commercial-button is-secondary","Create a plan");addPlan.type="button";
   addPlan.addEventListener("click",()=>{if(admin.querySelector(".commercial-new-plan"))return;const form=commercialPlanEditor(null,loadCommercial,data.systemCatalog||[],data.areaCatalog||[]);form.classList.add("commercial-new-plan");admin.append(form);});
   admin.append(addPlan);
+
+  admin.append(commercialNode("h4","","Area keys, metadata and operational state"));
+  admin.append(commercialNode("p","commercial-detail","Every product area has one stable access key. Plans grant selected keys; Family owners can deny individual keys for guests. Operational status is global and overrides every plan without deleting its entitlement."));
+  const bulkForm=commercialNode("form","commercial-policy-form area-bulk-operations");
+  bulkForm.append(commercialNode("h5","","Global capacity and availability control"));
+  const bulkState=commercialNode("select","commercial-field");
+  for(const [value,label] of [["available","Available"],["degraded","Degraded · read-only by default"],["maintenance","Maintenance"],["offline","Offline"],["capacity_limited","Capacity defence · suspend all areas"]]){
+   const option=commercialNode("option","",label);option.value=value;bulkState.append(option);
+  }
+  const bulkMessage=commercialNode("input","commercial-field");bulkMessage.type="text";bulkMessage.maxLength=500;bulkMessage.placeholder="Status message shown to users";
+  const bulkApply=commercialNode("button","commercial-button is-secondary","Apply to all areas");bulkApply.type="submit";
+  bulkForm.append(commercialNode("label","commercial-field-wrap"),bulkState,bulkMessage,bulkApply);
+  bulkForm.addEventListener("submit",async event=>{
+   event.preventDefault();bulkApply.disabled=true;
+   try{
+    await commercialPost("/commercial/areas/operations",{scope:"all",operationalState:bulkState.value,statusMessage:bulkMessage.value.trim(),reasonCode:bulkState.value==="capacity_limited"?"capacity_defence":"global_admin_override"});
+    status.textContent="Global area operation state was updated across every plan.";await loadCommercial();
+   }catch(error){status.textContent=error.message||"Global area operation state could not be updated.";bulkApply.disabled=false;}
+  });
+  admin.append(bulkForm);
+
+  const createAreaForm=commercialNode("form","commercial-policy-form commercial-area-create");
+  createAreaForm.append(commercialNode("h5","","Register a new product area"));
+  const createFields={};
+  const addAreaField=(label,key,type,value,attrs={})=>{
+   const wrap=commercialNode("label","commercial-field-wrap");wrap.append(commercialNode("span","commercial-field-label",label));
+   const input=commercialNode(type==="textarea"?"textarea":"input","commercial-field");input.value=value||"";
+   if(type!=="textarea")input.type=type;else input.rows=3;
+   Object.assign(input,attrs);createFields[key]=input;wrap.append(input);createAreaForm.append(wrap);
+  };
+  addAreaField("System code","systemCode","text","",{required:true,maxLength:30,pattern:"[A-Z0-9_-]{2,30}",placeholder:"READING"});
+  addAreaField("Stable access key","accessKey","text","",{required:true,maxLength:100,pattern:"southstabr\\.area\\.[a-z0-9_]+\\.access",placeholder:"southstabr.area.reading.access"});
+  addAreaField("Display name","displayName","text","",{required:true,minLength:2,maxLength:100,placeholder:"Reading"});
+  addAreaField("Description","description","text","",{maxLength:2000,placeholder:"What this area provides"});
+  addAreaField("Area metadata JSON","metadata","textarea",'{"category":"learning","supports":[]}',{spellcheck:false});
+  addAreaField("Default entitlement template JSON","entitlementTemplate","textarea",'{"capabilities":["read","write"],"limits":{},"features":{}}',{spellcheck:false});
+  const createAreaButton=commercialNode("button","commercial-button","Register area");createAreaButton.type="submit";createAreaForm.append(createAreaButton);
+  createAreaForm.addEventListener("submit",async event=>{
+   event.preventDefault();createAreaButton.disabled=true;
+   try{
+    const metadata=JSON.parse(createFields.metadata.value),entitlementTemplate=JSON.parse(createFields.entitlementTemplate.value);
+    await commercialPost("/commercial/areas/save",{
+     systemCode:createFields.systemCode.value.trim().toUpperCase(),
+     accessKey:createFields.accessKey.value.trim(),
+     displayName:createFields.displayName.value.trim(),
+     description:createFields.description.value.trim(),
+     metadata,entitlementTemplate,operationalState:"available",
+     accessPolicy:{allow_new_sessions:true,allow_reads:true,allow_writes:true}
+    });
+    status.textContent="Area registered across all account shards and central DIRECTORY.";await loadCommercial();
+   }catch(error){status.textContent=error.message||"Area registration failed.";createAreaButton.disabled=false;}
+  });
+  admin.append(createAreaForm);
+
+  for(const area of data.areaCatalog||[]){
+   const system=(data.systemCatalog||[]).find(item=>item.access_key===area.access_key)||{};
+   const card=commercialNode("article","commercial-area-admin-card");
+   const heading=commercialNode("div","commercial-area-admin-heading");
+   heading.append(commercialNode("strong","",area.display_name),commercialNode("span","commercial-state",area.operational_state.toUpperCase()));
+   card.append(heading,commercialNode("code","commercial-detail",area.access_key));
+   const nameInput=commercialNode("input","commercial-field");nameInput.value=area.display_name;nameInput.maxLength=100;
+   const descInput=commercialNode("textarea","commercial-field");descInput.rows=2;descInput.value=area.description||"";
+   const metadataInput=commercialNode("textarea","commercial-field");metadataInput.rows=4;metadataInput.spellcheck=false;metadataInput.value=JSON.stringify(area.metadata||{},null,2);
+   const templateInput=commercialNode("textarea","commercial-field");templateInput.rows=4;templateInput.spellcheck=false;templateInput.value=JSON.stringify(system.entitlement_template||{capabilities:["read","write"],limits:{},features:{}},null,2);
+   const stateSelect=commercialNode("select","commercial-field");
+   for(const value of ["available","degraded","maintenance","offline","capacity_limited"]){const option=commercialNode("option","",value.replaceAll("_"," "));option.value=value;stateSelect.append(option);}
+   stateSelect.value=area.operational_state;
+   const stateMessage=commercialNode("input","commercial-field");stateMessage.value=area.status_message||"";stateMessage.maxLength=500;stateMessage.placeholder="Temporary service message";
+   const retryInput=commercialNode("input","commercial-field");retryInput.type="datetime-local";
+   retryInput.value=area.retry_after?new Date(area.retry_after).toISOString().slice(0,16):"";
+   const accessPolicy=area.access_policy||{};
+   const checks={};
+   const policyField=commercialNode("fieldset","commercial-area-policy");
+   policyField.append(commercialNode("legend","","Operational policy"));
+   for(const [key,label] of [["allow_new_sessions","Allow new sessions"],["allow_reads","Allow reads"],["allow_writes","Allow writes"]]){
+    const line=commercialNode("label","commercial-system-option"),input=commercialNode("input","");input.type="checkbox";input.checked=accessPolicy[key]===true;checks[key]=input;line.append(input,commercialNode("span","",label));policyField.append(line);
+   }
+   const fields=[[ "Display name",nameInput ],["Description",descInput],["Area metadata JSON",metadataInput],["Default entitlement JSON",templateInput],["Operational status",stateSelect],["Status message",stateMessage],["Retry after",retryInput]];
+   for(const [label,input] of fields){const wrap=commercialNode("label","commercial-field-wrap");wrap.append(commercialNode("span","commercial-field-label",label),input);card.append(wrap);}
+   card.append(policyField);
+   const saveArea=commercialNode("button","commercial-button is-secondary","Save area settings");saveArea.type="button";
+   saveArea.addEventListener("click",async()=>{
+    saveArea.disabled=true;
+    try{
+     const metadata=JSON.parse(metadataInput.value),entitlementTemplate=JSON.parse(templateInput.value);
+     await commercialPost("/commercial/areas/save",{
+      systemCode:area.system_code,accessKey:area.access_key,displayName:nameInput.value.trim(),
+      description:descInput.value.trim(),metadata,entitlementTemplate,operationalState:stateSelect.value,
+      statusMessage:stateMessage.value.trim(),reasonCode:"admin_configuration",
+      retryAfter:retryInput.value?new Date(retryInput.value).toISOString():null,
+      accessPolicy:Object.fromEntries(Object.entries(checks).map(([key,input])=>[key,input.checked]))
+     });
+     status.textContent="Area settings and structured defaults were saved.";await loadCommercial();
+    }catch(error){status.textContent=error.message||"Area settings could not be saved.";saveArea.disabled=false;}
+   });
+   const statusOnly=commercialNode("button","commercial-button is-secondary","Apply status only");statusOnly.type="button";
+   statusOnly.addEventListener("click",async()=>{
+    statusOnly.disabled=true;
+    try{
+     await commercialPost("/commercial/areas/operations",{
+      scope:"area",accessKey:area.access_key,operationalState:stateSelect.value,
+      statusMessage:stateMessage.value.trim(),reasonCode:stateSelect.value==="capacity_limited"?"capacity_defence":"area_admin_override",
+      retryAfter:retryInput.value?new Date(retryInput.value).toISOString():null,
+      accessPolicy:Object.fromEntries(Object.entries(checks).map(([key,input])=>[key,input.checked]))
+     });
+     status.textContent="Area operational state was applied globally.";await loadCommercial();
+    }catch(error){status.textContent=error.message||"Area status could not be updated.";statusOnly.disabled=false;}
+   });
+   card.append(saveArea,statusOnly);admin.append(card);
+  }
+
   const adminQueue=data.adminQueue||{signals:[],penaltyReviews:[],policies:[]};
   admin.append(commercialNode("h4","","Pending reviews across all account shards"));
   if(!adminQueue.signals.length)admin.append(commercialNode("p","commercial-empty","No pending concurrent-use signals require review."));
