@@ -532,7 +532,7 @@ export async function observeConcurrentSessions({pool,user,sessionId,now=new Dat
   // One reviewable occurrence per owner, device-set and UTC day prevents a
   // confirmed signal from generating repeated warnings on every heartbeat.
   const signalWindow=now.toISOString().slice(0,10);
-  const signalFingerprint=hash(signal.fingerprint+"|"+signalWindow);
+  const signalFingerprint=hash(user.id+"|"+signal.fingerprint+"|"+signalWindow);
   const context={deviceCount:signal.deviceCount,sessionCount:signal.sessionIds.length,confidence:"signal_only",signalWindow,
     interpretation:"Multiple active device sessions were observed. This does not prove profile sharing.",observedDeviceHashes:signal.deviceHashes};
   const saved=await pool.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,device_key_hash,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) VALUES($1,$2,$3,$4,'concurrent_use_detected',$5::jsonb,$6,NOW(),1,'pending') ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='concurrent_use_detected' AND signal_fingerprint IS NOT NULL DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context RETURNING id,review_status,signal_count",
