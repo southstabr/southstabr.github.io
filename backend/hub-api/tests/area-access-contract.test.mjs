@@ -49,7 +49,7 @@ test("central operational registry overrides all plan grants and records an audi
  for(const state of ["available","degraded","maintenance","offline","capacity_limited"])assert.ok(directoryMigration.includes("'"+state+"'"));
  assert.match(directoryMigration,/CREATE TABLE IF NOT EXISTS public\.area_access_audit/);
  assert.match(capacityMigration,/CREATE TABLE IF NOT EXISTS public\.area_capacity_policies/);
- assert.match(capacityMigration,/enabled,FALSE/);
+ assert.ok(capacityMigration.includes("VALUES('*',FALSE"));
  assert.match(capacityMigration,/consecutive_trigger_windows/);
  assert.match(areaModule,/scope==="all"/);
  assert.match(areaModule,/capacity_defence/);
