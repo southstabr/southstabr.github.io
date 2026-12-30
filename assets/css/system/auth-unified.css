@@ -1305,3 +1305,57 @@ html[data-auth-presentation-profile="tablet"] .auth-register-panel--form .auth-c
   .auth-register-panel--form .auth-access-item > span { font-size:8px; }
   .auth-register-panel--form .auth-access-item > a { font-size:10px; }
 }
+
+
+/* Fit the plan picker cleanly inside compact phone viewports. */
+@media (max-width:600px) {
+  .auth-app { place-items:start center;padding:5px 0 8px; }
+  .auth-unified-page .auth-experience:has(.auth-register-layout) {
+    width:100%;height:auto;min-height:0;
+  }
+  .auth-unified-page .auth-stage:has(.auth-register-layout) {
+    height:auto;min-height:0;padding:0;
+  }
+  .auth-register-layout--plans { height:auto;min-height:0;gap:8px; }
+  .auth-register-panel--plan-picker { min-height:0;padding:11px 12px;overflow:visible; }
+  .auth-register-panel--plan-picker h1 { margin:0 0 8px;font-size:22px;line-height:1.08; }
+  .auth-register-panel--plan-picker .auth-plan-tabs {
+    gap:3px;margin:7px 0;padding:2px;border-radius:8px;
+  }
+  .auth-register-panel--plan-picker .auth-plan-tab { min-height:31px;padding:6px 8px;font-size:10px; }
+  .auth-register-panel--plan-picker .auth-plan-options { margin:0 0 6px; }
+  .auth-register-panel--plan-picker .auth-plan-grid { grid-template-columns:minmax(0,1fr);gap:6px; }
+  .auth-register-panel--plan-picker .auth-plan-choice {
+    min-height:0;padding:8px 9px;grid-template-columns:15px minmax(0,1fr);
+    gap:8px;border-radius:8px;
+  }
+  .auth-register-panel--plan-picker .auth-plan-choice input[type="radio"] {
+    width:15px;min-width:15px;height:15px;min-height:15px;margin-top:2px;
+  }
+  .auth-register-panel--plan-picker .auth-plan-choice-copy { gap:4px; }
+  .auth-register-panel--plan-picker .auth-plan-choice-topline { gap:4px; }
+  .auth-register-panel--plan-picker .auth-plan-choice-topline strong { font-size:11px; }
+  .auth-register-panel--plan-picker .auth-plan-status { min-height:16px;padding:2px 5px;font-size:7px; }
+  .auth-register-panel--plan-picker .auth-plan-price { gap:3px;font-size:16px; }
+  .auth-register-panel--plan-picker .auth-plan-price small { font-size:8px; }
+  .auth-register-panel--plan-picker .auth-plan-description { font-size:8px;line-height:1.3; }
+  .auth-register-panel--plan-picker .auth-plan-actions {
+    grid-template-columns:minmax(0,1fr) minmax(112px,124px);
+    align-items:center;gap:8px;margin-top:7px;
+  }
+  .auth-register-panel--plan-picker .auth-billing-note { font-size:8px;line-height:1.3; }
+  .auth-register-panel--plan-picker .auth-primary { min-height:40px;padding:8px 10px;font-size:10px; }
+  .auth-register-panel--plan-picker .auth-message { min-height:10px;margin-top:3px; }
+  .auth-register-panel--alternatives { min-height:0;padding:8px 11px;overflow:visible; }
+  .auth-register-panel--alternatives .auth-access-links {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;
+  }
+  .auth-register-panel--alternatives .auth-access-item {
+    min-height:0;padding:0;gap:2px;
+  }
+  .auth-register-panel--alternatives .auth-access-item + .auth-access-item {
+    padding-left:8px;border-left:1px solid rgba(255,255,255,.16);border-top:0;
+  }
+  .auth-register-panel--alternatives .auth-access-item > span { font-size:7px;line-height:1.2; }
+  .auth-register-panel--alternatives .auth-access-item > a { font-size:9px;line-height:1.25; }
+}
