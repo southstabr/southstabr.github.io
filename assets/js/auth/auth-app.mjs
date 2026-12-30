@@ -538,7 +538,7 @@ async function register() {
   function showRegistrationDetails() {
     shell(
       '<div class="auth-register-layout auth-register-layout--details">' +
-        '<section class="auth-register-panel auth-register-panel--selected-plan">' +
+        '<section id="auth-plan" class="auth-register-panel auth-register-panel--selected-plan">' +
           '<div class="auth-selected-plan-copy">' +
             '<span class="auth-selected-plan-label">' + escapeHTML(t("selected")) + '</span>' +
             '<strong class="auth-plan-summary-name">' + escapeHTML(planName(plan)) + '</strong>' +
