@@ -301,8 +301,12 @@ async function register() {
       already:"Already have an account?", signIn:"Sign in", familyPrompt:"Joining a Family account?", invitation:"I have a Family invitation",
       createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
       password:"Password", passwordHint:"At least 10 characters", confirm:"Confirm password",
-      confirmHint:"Re-enter your password", terms:"I agree to the", termsLink:"Terms of Service",
-      privacy:"I acknowledge the", privacyLink:"Privacy Notice", payment:"Continue to secure payment",
+      confirmHint:"Re-enter your password", terms:"I have read and agree to the", termsLink:"Terms of Service",
+      privacy:"I have read and acknowledge the", privacyLink:"Privacy Notice",
+      termsConsentHint:"The terms that govern your Southstabr membership and account.",
+      privacyConsentHint:"How your personal information is collected, used and protected.",
+      consentOutcome:"Your account will be created only after payment is confirmed and will be governed by the Terms of Service.",
+      payment:"Continue to secure payment",
       chooseError:"Choose a plan before continuing.", unavailableError:"This plan is not available for purchase yet.",
       credentialsError:"Check your username and password requirements.",
       mismatch:"Your password confirmation does not match.",
@@ -323,8 +327,12 @@ async function register() {
       already:"Já possui uma conta?", signIn:"Entrar", familyPrompt:"Vai entrar em uma Família?", invitation:"Tenho um convite Família",
       createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
       password:"Senha", passwordHint:"Pelo menos 10 caracteres", confirm:"Confirmar senha",
-      confirmHint:"Digite sua senha novamente", terms:"Concordo com os", termsLink:"Termos de Serviço",
-      privacy:"Reconheço o", privacyLink:"Aviso de Privacidade", payment:"Continuar para o pagamento seguro",
+      confirmHint:"Digite sua senha novamente", terms:"Li e concordo com os", termsLink:"Termos de Serviço",
+      privacy:"Li e reconheço o", privacyLink:"Aviso de Privacidade",
+      termsConsentHint:"As regras que regem sua assinatura e sua conta Southstabr.",
+      privacyConsentHint:"Como seus dados pessoais são coletados, utilizados e protegidos.",
+      consentOutcome:"Sua conta será criada somente após a confirmação do pagamento e estará sujeita aos Termos de Serviço.",
+      payment:"Continuar para o pagamento seguro",
       chooseError:"Escolha um plano antes de continuar.", unavailableError:"Este plano ainda não está disponível para contratação.",
       credentialsError:"Verifique os requisitos do nome de usuário e da senha.",
       mismatch:"A confirmação da senha não corresponde.",
@@ -345,8 +353,12 @@ async function register() {
       already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", familyPrompt:"¿Te sumás a una Familia?", invitation:"Tengo una invitación familiar",
       createTitle:"Creá tu cuenta.", change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
       password:"Contraseña", passwordHint:"Al menos 10 caracteres", confirm:"Confirmar contraseña",
-      confirmHint:"Volvé a ingresar tu contraseña", terms:"Acepto los", termsLink:"Términos del Servicio",
-      privacy:"Reconozco el", privacyLink:"Aviso de Privacidad", payment:"Continuar al pago seguro",
+      confirmHint:"Volvé a ingresar tu contraseña", terms:"Leí y acepto los", termsLink:"Términos del Servicio",
+      privacy:"Leí y reconozco el", privacyLink:"Aviso de Privacidad",
+      termsConsentHint:"Las reglas que rigen tu membresía y tu cuenta de Southstabr.",
+      privacyConsentHint:"Cómo se recopilan, utilizan y protegen tus datos personales.",
+      consentOutcome:"Tu cuenta se creará únicamente después de confirmar el pago y estará sujeta a los Términos del Servicio.",
+      payment:"Continuar al pago seguro",
       chooseError:"Elegí un plan antes de continuar.", unavailableError:"Este plan todavía no está disponible para contratar.",
       credentialsError:"Revisá los requisitos del nombre de usuario y la contraseña.",
       mismatch:"La confirmación de contraseña no coincide.",
@@ -527,12 +539,24 @@ async function register() {
   }
 
   function registrationConsents() {
-    return '<div class="auth-consents">' +
-      '<label><input name="termsAccepted" type="checkbox" required><span>' + escapeHTML(t("terms")) +
-        ' <a href="/terms/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("termsLink")) + '</a>.</span></label>' +
-      '<label><input name="privacyAccepted" type="checkbox" required><span>' + escapeHTML(t("privacy")) +
-        ' <a href="/privacy/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("privacyLink")) + '</a>.</span></label>' +
-      '</div>';
+    return '<fieldset class="auth-consents auth-consents--registration">' +
+      '<legend class="auth-consents-legend">Legal confirmation</legend>' +
+      '<label class="auth-consent-row">' +
+        '<input name="termsAccepted" type="checkbox" required>' +
+        '<span class="auth-consent-copy"><strong>' + escapeHTML(t("terms")) +
+          ' <a href="/terms/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("termsLink")) + '</a></strong>' +
+          '<small>' + escapeHTML(t("termsConsentHint")) + '</small></span>' +
+        '<span class="auth-consent-mark" aria-hidden="true"></span>' +
+      '</label>' +
+      '<label class="auth-consent-row">' +
+        '<input name="privacyAccepted" type="checkbox" required>' +
+        '<span class="auth-consent-copy"><strong>' + escapeHTML(t("privacy")) +
+          ' <a href="/privacy/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("privacyLink")) + '</a></strong>' +
+          '<small>' + escapeHTML(t("privacyConsentHint")) + '</small></span>' +
+        '<span class="auth-consent-mark" aria-hidden="true"></span>' +
+      '</label>' +
+      '<p class="auth-consent-outcome">' + escapeHTML(t("consentOutcome")) + '</p>' +
+    '</fieldset>';
   }
 
   function showRegistrationDetails() {
