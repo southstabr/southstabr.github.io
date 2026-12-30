@@ -10,7 +10,7 @@ test("registration persists user, subscription and Stripe payment in one transac
  assert.match(source,/username_normalized/);
  assert.match(source,/'pending','customer'/);
  assert.match(source,/password !== passwordConfirmation/);
- assert.match(source,/legal-20261229-r3/);
+ assert.match(source,/legal-20261230-r4/);
  assert.match(source,/INSERT INTO public\.subscriptions/);
  assert.match(source,/INSERT INTO public\.payments/);
  assert.match(source,/AUDIT_SQL\.registrationCreated/);
