@@ -885,6 +885,7 @@ try {
         cardHeight:Math.round(card.height),
         stageHeight:Math.round(stage.height),
         availablePlanCount:document.querySelectorAll("#auth-plan-options .auth-plan-choice.is-available").length,
+        unavailablePlanCount:document.querySelectorAll("#auth-plan-options .auth-plan-choice.is-unavailable").length,
         unavailableDisclosureOpen:document.querySelector("#auth-plan-options .auth-plan-unavailable")?.open??false
       };
     });
@@ -892,6 +893,8 @@ try {
     assert.equal(compactRegister.overflowY,false,`The compact registration form fits a 320×780 phone viewport: ${JSON.stringify(compactRegister)}`);
     assert.ok(compactRegister.availablePlanCount>=1,"The compact plan picker retains at least one purchasable plan.");
     assert.equal(compactRegister.unavailableDisclosureOpen,false,"Unavailable plans remain collapsed in the compact layout.");
+    assert.ok(compactRegister.unavailablePlanCount>=1,"Unavailable plans remain discoverable in the collapsed section.");
+    assert.equal(await registerPage.locator("#auth-plan-options .auth-plan-choice.is-unavailable input").first().isDisabled(),true,"Unavailable plans cannot be selected.");
     assert.equal(compactRegister.storyCount,0,"Registration does not render the removed black brand panel");
     await registerPage.setViewportSize({width:1280,height:800});
     await registerPage.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="wide");
