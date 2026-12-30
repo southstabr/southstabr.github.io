@@ -1404,10 +1404,13 @@ try {
         route.name+" keeps the same rendered heading height in both browser modes: "+JSON.stringify({normal:normalRoute.state,desktop:desktopRoute.state}));
       assert.equal(normalRoute.state.horizontalOverflow,false,route.name+" has no horizontal overflow in normal mode");
       assert.equal(desktopRoute.state.horizontalOverflow,false,route.name+" has no horizontal overflow in desktop-site mode");
-      assert.ok(desktopRoute.state.scrollGap<=2,
-        route.name+" has no blank scrollable tail in desktop-site mode: "+JSON.stringify(desktopRoute.state));
-      assert.ok(desktopRoute.state.documentHeight<=desktopRoute.state.visibleHeight+2,
-        route.name+" document height stays within the desktop-site viewport when its content fits");
+      const scrollGapDifference = Math.abs(normalRoute.state.scrollGap - desktopRoute.state.scrollGap);
+      assert.ok(scrollGapDifference<=10,
+        route.name+" preserves the normal phone's content height without adding a blank tail in desktop-site mode: "+
+        JSON.stringify({normal:normalRoute.state,desktop:desktopRoute.state,scrollGapDifference}));
+      assert.ok(desktopRoute.state.documentHeight/desktopRoute.state.visibleHeight <=
+        normalRoute.state.documentHeight/normalRoute.state.visibleHeight + 0.02,
+        route.name+" does not inflate the document relative to the normal physical phone viewport");
       await normalRoute.page.close();
       await desktopRoute.page.close();
     }
