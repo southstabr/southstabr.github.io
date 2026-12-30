@@ -299,12 +299,13 @@ async function register() {
       individualDescription:"Individual access to {areas} areas.",
       familyDescription:"Shared access for the owner and up to {guests} invited {guestWord}.",
       already:"Already have an account?", signIn:"Sign in", familyPrompt:"Joining a Family account?", invitation:"I have a Family invitation",
-      createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
-      password:"Password", passwordHint:"At least 10 characters", confirm:"Confirm password",
+      createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–24 letters, numbers, . _ -",
+      password:"Password", passwordHint:"10–64 characters", confirm:"Confirm password",
       confirmHint:"Re-enter your password", terms:"I have read and agree to the", termsLink:"Terms of Service",
       privacy:"I have read and understand the", privacyLink:"Privacy Notice",
-      consentHeading:"Review and confirm",
-      consentOutcome:"Your account will be created only after payment is confirmed and will be subject to the Terms of Service you accepted.",
+      consentHeading:"Review & accept",
+      consentRequired:"2 required",
+      consentOutcome:"After payment confirmation, your account will be created and governed by the Terms of Service.",
       payment:"Continue to secure payment",
       chooseError:"Choose a plan before continuing.", unavailableError:"This plan is not available for purchase yet.",
       credentialsError:"Check your username and password requirements.",
@@ -324,12 +325,13 @@ async function register() {
       individualDescription:"Acesso individual a {areas} áreas.",
       familyDescription:"Acesso compartilhado para o titular e até {guests} {guestWord}.",
       already:"Já possui uma conta?", signIn:"Entrar", familyPrompt:"Vai entrar em uma Família?", invitation:"Tenho um convite Família",
-      createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
-      password:"Senha", passwordHint:"Pelo menos 10 caracteres", confirm:"Confirmar senha",
+      createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–24 letras, números, . _ -",
+      password:"Senha", passwordHint:"De 10 a 64 caracteres", confirm:"Confirmar senha",
       confirmHint:"Digite sua senha novamente", terms:"Li e concordo com os", termsLink:"Termos de Serviço",
       privacy:"Li e compreendo o", privacyLink:"Aviso de Privacidade",
-      consentHeading:"Leia e confirme",
-      consentOutcome:"Após a confirmação do pagamento, sua conta será criada e ficará sujeita aos Termos de Serviço aceitos.",
+      consentHeading:"Leia e aceite",
+      consentRequired:"2 obrigatórios",
+      consentOutcome:"Após a confirmação do pagamento, sua conta será criada e regida pelos Termos de Serviço.",
       payment:"Continuar para o pagamento seguro",
       chooseError:"Escolha um plano antes de continuar.", unavailableError:"Este plano ainda não está disponível para contratação.",
       credentialsError:"Verifique os requisitos do nome de usuário e da senha.",
@@ -349,12 +351,13 @@ async function register() {
       individualDescription:"Acceso individual a {areas} áreas.",
       familyDescription:"Acceso compartido para el titular y hasta {guests} {guestWord}.",
       already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", familyPrompt:"¿Te sumás a una Familia?", invitation:"Tengo una invitación familiar",
-      createTitle:"Creá tu cuenta.", change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
-      password:"Contraseña", passwordHint:"Al menos 10 caracteres", confirm:"Confirmar contraseña",
+      createTitle:"Creá tu cuenta.", change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–24 letras, números, . _ -",
+      password:"Contraseña", passwordHint:"De 10 a 64 caracteres", confirm:"Confirmar contraseña",
       confirmHint:"Volvé a ingresar tu contraseña", terms:"Leí y acepto los", termsLink:"Términos del Servicio",
       privacy:"Leí y comprendo el", privacyLink:"Aviso de Privacidad",
-      consentHeading:"Leé y confirmá",
-      consentOutcome:"Una vez confirmado el pago, se creará tu cuenta y quedará sujeta a los Términos del Servicio aceptados.",
+      consentHeading:"Leé y aceptá",
+      consentRequired:"2 obligatorios",
+      consentOutcome:"Una vez confirmado el pago, se creará tu cuenta y se regirá por los Términos del Servicio.",
       payment:"Continuar al pago seguro",
       chooseError:"Elegí un plan antes de continuar.", unavailableError:"Este plan todavía no está disponible para contratar.",
       credentialsError:"Revisá los requisitos del nombre de usuario y la contraseña.",
@@ -443,16 +446,16 @@ async function register() {
   }
 
   function registrationAccessLinks() {
-    return '<div class="auth-access-links">' +
+    return '<nav class="auth-access-links" aria-label="Account access">' +
       '<div class="auth-access-item">' +
         '<span>' + escapeHTML(t("already")) + '</span>' +
-        '<a href="/account/">' + escapeHTML(t("signIn")) + ' <span aria-hidden="true">→</span></a>' +
+        '<a href="/account/">' + escapeHTML(t("signIn")) + '</a>' +
       '</div>' +
       '<div class="auth-access-item">' +
         '<span>' + escapeHTML(t("familyPrompt")) + '</span>' +
-        '<a href="/register/?mode=guest">' + escapeHTML(t("invitation")) + ' <span aria-hidden="true">→</span></a>' +
+        '<a href="/register/?mode=guest">' + escapeHTML(t("invitation")) + '</a>' +
       '</div>' +
-    '</div>';
+    '</nav>';
   }
 
   function showPlanSelection(loading = false, message = "") {
@@ -523,21 +526,24 @@ async function register() {
   function registrationCredentials() {
     return '<div class="auth-field">' +
       '<label for="auth-username">' + escapeHTML(t("username")) + '</label>' +
-      '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="50" required placeholder="' + escapeHTML(t("usernameHint")) + '">' +
+      '<input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" pattern="[A-Za-z0-9._-]{3,24}" required placeholder="' + escapeHTML(t("usernameHint")) + '">' +
       '</div>' +
       '<div class="auth-field">' +
       '<label for="auth-password">' + escapeHTML(t("password")) + '</label>' +
-      '<input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("passwordHint")) + '">' +
+      '<input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="64" required placeholder="' + escapeHTML(t("passwordHint")) + '">' +
       '</div>' +
       '<div class="auth-field">' +
       '<label for="auth-confirmation">' + escapeHTML(t("confirm")) + '</label>' +
-      '<input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("confirmHint")) + '">' +
+      '<input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="64" required placeholder="' + escapeHTML(t("confirmHint")) + '">' +
       '</div>';
   }
 
   function registrationConsents() {
     return '<fieldset class="auth-consents auth-consents--registration">' +
-      '<legend class="auth-consents-legend">' + escapeHTML(t("consentHeading")) + '</legend>' +
+      '<legend class="auth-consents-legend">' +
+        '<span>' + escapeHTML(t("consentHeading")) + '</span>' +
+        '<span class="auth-consents-required">' + escapeHTML(t("consentRequired")) + '</span>' +
+      '</legend>' +
       '<label class="auth-consent-row">' +
         '<input id="auth-terms-consent" name="termsAccepted" type="checkbox" required aria-describedby="auth-consent-outcome">' +
         '<span class="auth-consent-copy">' + escapeHTML(t("terms")) +
@@ -548,7 +554,10 @@ async function register() {
         '<span class="auth-consent-copy">' + escapeHTML(t("privacy")) +
           ' <a href="/privacy/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("privacyLink")) + '</a>.</span>' +
       '</label>' +
-      '<p id="auth-consent-outcome" class="auth-consent-outcome">' + escapeHTML(t("consentOutcome")) + '</p>' +
+      '<p id="auth-consent-outcome" class="auth-consent-outcome">' +
+        '<span class="auth-consent-note-mark" aria-hidden="true"></span>' +
+        '<span>' + escapeHTML(t("consentOutcome")) + '</span>' +
+      '</p>' +
     '</fieldset>';
   }
 
@@ -556,16 +565,18 @@ async function register() {
     shell(
       '<div class="auth-register-layout auth-register-layout--details">' +
         '<section id="auth-plan" class="auth-register-panel auth-register-panel--selected-plan">' +
+          '<div class="auth-selected-plan-heading">' +
+            '<h1 class="auth-register-heading">' + escapeHTML(t("createTitle")) + '</h1>' +
+            '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
+          '</div>' +
           '<div class="auth-selected-plan-copy">' +
             '<span class="auth-selected-plan-label">' + escapeHTML(t("selected")) + '</span>' +
             '<strong class="auth-plan-summary-name">' + escapeHTML(planName(plan)) + '</strong>' +
             '<b class="auth-plan-summary-price">' + escapeHTML(money(plan.price_cents, plan.currency)) + '</b>' +
             '<small>' + escapeHTML(t("term")) + '</small>' +
           '</div>' +
-          '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
         '</section>' +
         '<form id="register-form" class="auth-register-panel auth-register-panel--form" novalidate>' +
-          '<h1>' + escapeHTML(t("createTitle")) + '</h1>' +
           '<div class="auth-credentials">' + registrationCredentials() + '</div>' +
           registrationConsents() +
           '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(t("payment")) +
@@ -593,8 +604,8 @@ async function register() {
         setMessage(t("planError"), "error");
         return;
       }
-      if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
-          password.length < 10 || password.length > 128 || password !== confirmation) {
+      if (!/^[A-Za-z0-9._-]{3,24}$/.test(username) ||
+          password.length < 10 || password.length > 64 || password !== confirmation) {
         setMessage(password !== confirmation ? t("mismatch") : t("credentialsError"), "error");
         return;
       }
