@@ -21,7 +21,7 @@ if (page) {
   function setHomeAuthState(state) {
     if (!accountActions) return;
     accountActions.dataset.authState = state;
-    const guest = state === "unauthenticated";
+    const guest = state === "unauthenticated" || state === "unavailable";
     const expired = state === "expired";
     const authenticated = state === "authenticated";
     if (registerAction) registerAction.hidden = !guest;
