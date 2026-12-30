@@ -8650,16 +8650,41 @@ async function revokeFamilyInvitation(req, origin) {
   if (!user) return json({ error: "unauthorized" }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   const body = await bodyOf(req);
-  const invitationId = typeof body.invitationId === "string" ? body.invitationId : "";
-  if (!invitationId) return json({ error: "invalid_invitation" }, 400, origin, sessionHeaders);
-  const result = await pool.query(
-    "UPDATE public.account_invitations SET status='revoked',revoked_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='pending' RETURNING id,token_hash",
-    [invitationId, user.id]
-  );
-  if (!result.rowCount) return json({ error: "invitation_not_found", message: "This invitation is no longer available." }, 404, origin, sessionHeaders);
+  const invitationId = typeof body.invitationId === "string" ? body.invitationId.trim() : "";
+  if (!/^[0-9a-f-]{36}$/i.test(invitationId)) return json({ error: "invalid_invitation" }, 400, origin, sessionHeaders);
+  const client = await pool.connect();
+  let invitation;
+  try {
+    await client.query("BEGIN");
+    const selected = await client.query(
+      "SELECT id,owner_user_id,token_hash FROM public.account_invitations WHERE id=$1 AND owner_user_id=$2 AND status='pending' FOR UPDATE",
+      [invitationId, user.id]
+    );
+    if (!selected.rowCount) {
+      await client.query("ROLLBACK");
+      return json({ error: "invitation_not_found", message: "This invitation is no longer available." }, 404, origin, sessionHeaders);
+    }
+    invitation = selected.rows[0];
+    await client.query(
+      "UPDATE public.account_invitations SET status='revoked',revoked_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='pending'",
+      [invitation.id, user.id]
+    );
+    const history = await client.query(
+      "INSERT INTO public.account_relationship_history(family_id,owner_user_id,actor_user_id,action,details) SELECT id,owner_user_id,owner_user_id,'invitation_revoked',jsonb_build_object('invitationId',$2::text) FROM public.account_families WHERE owner_user_id=$1 RETURNING id",
+      [user.id, invitation.id]
+    );
+    if (!history.rowCount) throw Object.assign(new Error("The Family record required for the invitation audit was not found."), { status: 409 });
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {
+    });
+    throw error;
+  } finally {
+    client.release();
+  }
   let directoryCleanupPending = false;
   try {
-    await revokeDirectoryInvitation(result.rows[0].token_hash);
+    await revokeDirectoryInvitation(invitation.token_hash);
   } catch (error) {
     directoryCleanupPending = true;
     console.error("[southstabr-core-api] invitation directory cleanup pending", error.message);
