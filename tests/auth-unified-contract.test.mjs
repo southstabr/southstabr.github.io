@@ -30,7 +30,6 @@ test("all authentication views are rendered in place on the account page", () =>
   }
   assert.ok(css.includes(".access-controls-placeholder__theme"));
   assert.ok(css.includes(".access-controls-placeholder__language"));
-  }
   assert.ok(account.includes("<title>Sign in | Southstabr Core</title>"));
   assert.ok(register.includes("<title>Create an account | Southstabr Core</title>"));
   assert.ok(app.includes('data-mode="register"'));
