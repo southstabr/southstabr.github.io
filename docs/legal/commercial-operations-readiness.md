@@ -44,27 +44,20 @@ Do not activate either policy using example values or this internal note as the 
 This snapshot is an operational observation, not a legal approval or a guarantee of future state.
 
 - ACCOUNTS A, B and C contain the same six plan rows, with the same identifiers and entitlement values. Plan changes and commercial policy versions are mirrored across the three shards.
-- The three account databases currently report zero users and zero administrator roles. The administrator dashboard and review controls are implemented, but no administrator can sign in until the service owner registers an account through the normal flow and deliberately receives the administrator role after identity verification.
+- The three account databases currently report zero users and zero administrator roles. Legacy commercial review controls exist inside the customer dashboard and their backend checks the `admin` role, but there is no independent owner application, owner authentication, MFA, or globally unique owner identity yet. No administrator can sign in.
 - Both commercial policy rows remain `draft-unpublished`, with no amount, no customer-facing policy URL, and `enabled=false`. This is intentional. There is no approved plan-change fee or simultaneous-use penalty to publish in this release.
 - The active Neon Core API deployment has the Stripe webhook signing secret and legacy Payment Link configuration, but its environment does not contain `STRIPE_SECRET_KEY`. Dynamic Checkout Session creation, new independent charges, and sale-enabling changes therefore remain fail-closed. Do not add this key to Git, browser code, logs or chat.
 - The API source and the active Neon deployment are separate release states. A successful GitHub Pages deployment does not prove the latest Core API bundle was deployed to Neon.
 
-## First administrator provisioning
+## Administrator provisioning — legacy procedure withdrawn
 
-Do not create an anonymous or guessed administrator. First register the service owner's actual account through the public registration flow and verify control of that account through the service's normal identity process. Then, while connected to the intended ACCOUNTS shard, run a reviewed one-time update:
+The one-time SQL promotion procedure that previously appeared in this document is **withdrawn and must not be used**. It promoted a normal customer row in a single account shard and did not guarantee one administrator across ACCOUNTS A, B and C. It also made the owner a customer identity, contrary to the revised owner-account requirement.
 
-```sql
-BEGIN;
-UPDATE public.users
-SET role='admin', updated_at=NOW()
-WHERE username_normalized=lower(trim('<VERIFIED_OWNER_USERNAME>'))
-  AND status='active'
-  AND role='customer';
--- Verify exactly one row was updated before committing.
-COMMIT;
-```
+Do not register a customer and then set `users.role='admin'`. Do not manually promote any account in one or more shards. Do not create an administrator through a public route, and do not rely on a frontend check or a per-shard unique index as a global singleton guarantee.
 
-Replace the placeholder with the verified owner username before running it. If the update affects zero or more than one row, roll back and investigate. Do not grant administrator access to a guest or unverified account. No such update has been performed by this release.
+The revised design requires one owner identity in a central, globally serialized identity store, a database-enforced singleton invariant, a separate administrative authentication and session boundary, mandatory MFA, a protected one-time bootstrap/recovery procedure, and server-side authorization on every administrative endpoint. The owner must not consume a customer subscription, customer seat, product entitlement, or commercial metric. The implementation must be deployed and tested before any owner credential is provisioned.
+
+As of this snapshot there are no account rows from which to verify an owner identity, no global owner identity record, no configured independent owner MFA, and no official custom domain/DNS zone connected for the requested administrative subdomain. No owner account has been created or promoted by this release.
 
 ## Cross-shard administration and policies
 
