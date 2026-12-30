@@ -5435,7 +5435,7 @@ function createRegistrationHandler(dependencies) {
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || Number(plan.family_seats || 0) > 0 || !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents) < 100 || plan.currency !== "BRL" || plan.billing_interval !== "monthly" || !dynamicCheckoutReady && (plan.code !== "essential-monthly" || Number(plan.price_cents) !== 1500)) {
+    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents) < 100 || plan.currency !== "BRL" || plan.billing_interval !== "monthly" || !dynamicCheckoutReady && (plan.code !== "essential-monthly" || Number(plan.price_cents) !== 1500)) {
       return json2({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
     }
     const normalized = username.toLowerCase();
@@ -5460,11 +5460,15 @@ function createRegistrationHandler(dependencies) {
         createdUser = row;
       } else {
         const inserted = await client.query(
-          "INSERT INTO public.users(username,username_normalized,password_hash,status,role) VALUES($1,$2,$3,'pending','customer') RETURNING id,username,password_hash,status",
-          [username, normalized, passwordDigest]
+          "INSERT INTO public.users(username,username_normalized,password_hash,status,role,account_type) VALUES($1,$2,$3,'pending','customer',$4) RETURNING id,username,password_hash,status",
+          [username, normalized, passwordDigest, Number(plan.family_seats || 0) > 0 ? "family_owner" : "individual"]
         );
         createdUser = inserted.rows[0];
       }
+      await client.query(
+        "UPDATE public.users SET account_type=$2,updated_at=NOW() WHERE id=$1 AND status='pending'",
+        [createdUser.id, Number(plan.family_seats || 0) > 0 ? "family_owner" : "individual"]
+      );
       await client.query(
         "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261230-r4','legal-20261230-r4',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
@@ -7557,6 +7561,294 @@ function createFamilyManagementHandlers({ pool: pool2, directoryPool: directoryP
   return { removeGuest, setGuestPermissions, leaveFamily };
 }
 
+// modules/friend-management.mjs
+var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+var FRIEND_LIMIT = 10;
+var REQUEST_LIMIT = 10;
+function createFriendManagementHandlers({ directoryPool: directoryPool2, accountPools: accountPools2, identity: identity2, refreshUserSession: refreshUserSession2, bodyOf: bodyOf2, json: json2 }) {
+  const accountDatabase = (shardId) => accountPools2?.[shardId] || null;
+  async function publicAccount(userId) {
+    const route = await directoryPool2.query(
+      "SELECT shard_id,account_status FROM public.account_directory WHERE user_id=$1 LIMIT 1",
+      [userId]
+    );
+    const row = route.rows[0];
+    if (!row || row.account_status !== "active") return null;
+    const database = accountDatabase(row.shard_id);
+    if (!database) return null;
+    const profile = await database.query(
+      "SELECT u.id,u.username,u.status,ap.public_profile_id,ap.display_name FROM public.users u JOIN public.account_profiles ap ON ap.user_id=u.id WHERE u.id=$1 LIMIT 1",
+      [userId]
+    );
+    const item = profile.rows[0];
+    if (!item || item.status !== "active") return null;
+    return { id: item.id, username: item.username, publicProfileId: item.public_profile_id, displayName: item.display_name || item.username };
+  }
+  async function resolveTarget(identifier) {
+    const value = typeof identifier === "string" ? identifier.trim() : "";
+    if (!value || value.length > 100) return null;
+    if (UUID3.test(value)) {
+      for (const database of Object.values(accountPools2 || {})) {
+        if (!database) continue;
+        const result2 = await database.query(
+          "SELECT u.id FROM public.account_profiles ap JOIN public.users u ON u.id=ap.user_id WHERE ap.public_profile_id=$1 AND u.status='active' LIMIT 1",
+          [value]
+        );
+        if (result2.rowCount) return publicAccount(result2.rows[0].id);
+      }
+      return null;
+    }
+    const username = value.replace(/^@/, "").toLowerCase();
+    if (!/^[a-z0-9._-]{3,50}$/.test(username)) return null;
+    const result = await directoryPool2.query(
+      "SELECT user_id FROM public.account_directory WHERE username_normalized=$1 AND account_status='active' LIMIT 1",
+      [username]
+    );
+    return result.rows[0] ? publicAccount(result.rows[0].user_id) : null;
+  }
+  async function lockPeople(client, userIds) {
+    const ids = [...new Set(userIds)].sort();
+    const locked = await client.query(
+      "SELECT user_id,account_status FROM public.account_directory WHERE user_id=ANY($1::uuid[]) ORDER BY user_id FOR UPDATE",
+      [ids]
+    );
+    if (locked.rowCount !== ids.length || locked.rows.some((row) => row.account_status !== "active")) return false;
+    return true;
+  }
+  async function countFriends(client, userId) {
+    const result = await client.query(
+      "SELECT count(*)::int AS total FROM public.account_friendships WHERE user_low_id=$1 OR user_high_id=$1",
+      [userId]
+    );
+    return Number(result.rows[0]?.total || 0);
+  }
+  async function overview(req, origin) {
+    const user = await identity2(req);
+    if (!user) return json2({ error: "unauthorized" }, 401, origin);
+    const headers = await refreshUserSession2(req, user);
+    const [me2, friendships, incoming, outgoing] = await Promise.all([
+      publicAccount(user.id),
+      directoryPool2.query("SELECT user_low_id,user_high_id,created_at FROM public.account_friendships WHERE user_low_id=$1 OR user_high_id=$1 ORDER BY created_at DESC", [user.id]),
+      directoryPool2.query("SELECT id,requester_user_id,created_at FROM public.account_friend_requests WHERE recipient_user_id=$1 AND status='pending' ORDER BY created_at DESC", [user.id]),
+      directoryPool2.query("SELECT id,recipient_user_id,created_at FROM public.account_friend_requests WHERE requester_user_id=$1 AND status='pending' ORDER BY created_at DESC", [user.id])
+    ]);
+    if (!me2) return json2({ error: "profile_unavailable" }, 503, origin, headers);
+    const friendIds = friendships.rows.map((row) => row.user_low_id === user.id ? row.user_high_id : row.user_low_id);
+    const [profiles, favouriteRows] = await Promise.all([
+      Promise.all(friendIds.map((id) => publicAccount(id))),
+      directoryPool2.query("SELECT friend_user_id FROM public.account_friend_favourites WHERE user_id=$1", [user.id])
+    ]);
+    const favourites = new Set(favouriteRows.rows.map((row) => row.friend_user_id));
+    const friends = profiles.filter(Boolean).map((profile) => ({ ...profile, isFavourite: favourites.has(profile.id) }));
+    const [incomingProfiles, outgoingProfiles] = await Promise.all([
+      Promise.all(incoming.rows.map((row) => publicAccount(row.requester_user_id))),
+      Promise.all(outgoing.rows.map((row) => publicAccount(row.recipient_user_id)))
+    ]);
+    return json2({
+      ok: true,
+      profile: { id: me2.publicProfileId, displayName: me2.displayName, username: me2.username },
+      friendLimit: FRIEND_LIMIT,
+      friendCount: friends.length,
+      friends,
+      incoming: incoming.rows.map((row, index) => ({ id: row.id, createdAt: row.created_at, profile: incomingProfiles[index] })).filter((row) => row.profile),
+      outgoing: outgoing.rows.map((row, index) => ({ id: row.id, createdAt: row.created_at, profile: outgoingProfiles[index] })).filter((row) => row.profile)
+    }, 200, origin, headers);
+  }
+  async function updateDisplayName(req, origin) {
+    const user = await identity2(req);
+    if (!user) return json2({ error: "unauthorized" }, 401, origin);
+    const headers = await refreshUserSession2(req, user);
+    const body = await bodyOf2(req);
+    const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
+    if (displayName.length > 80) return json2({ error: "invalid_display_name", message: "Your public display name must be 80 characters or fewer." }, 400, origin, headers);
+    const route = await directoryPool2.query("SELECT shard_id FROM public.account_directory WHERE user_id=$1 AND account_status='active'", [user.id]);
+    const database = accountDatabase(route.rows[0]?.shard_id);
+    if (!database) return json2({ error: "profile_unavailable" }, 503, origin, headers);
+    const saved = await database.query(
+      "UPDATE public.account_profiles SET display_name=$2,updated_at=NOW() WHERE user_id=$1 RETURNING public_profile_id,display_name",
+      [user.id, displayName || null]
+    );
+    if (!saved.rowCount) return json2({ error: "profile_unavailable" }, 503, origin, headers);
+    return json2({ ok: true, profile: { id: saved.rows[0].public_profile_id, displayName: saved.rows[0].display_name || user.username } }, 200, origin, headers);
+  }
+  async function sendRequest(req, origin) {
+    const user = await identity2(req);
+    if (!user) return json2({ error: "unauthorized" }, 401, origin);
+    const headers = await refreshUserSession2(req, user), body = await bodyOf2(req);
+    const target = await resolveTarget(body.profileId || body.username);
+    if (!target) return json2({ error: "profile_not_found", message: "No active Southstabr profile matched that username or profile ID." }, 404, origin, headers);
+    if (target.id === user.id) return json2({ error: "cannot_add_self" }, 409, origin, headers);
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      if (!await lockPeople(client, [user.id, target.id])) {
+        await client.query("ROLLBACK");
+        return json2({ error: "account_unavailable" }, 409, origin, headers);
+      }
+      if (await countFriends(client, user.id) >= FRIEND_LIMIT) {
+        await client.query("ROLLBACK");
+        return json2({ error: "friend_limit_reached", friendLimit: FRIEND_LIMIT }, 409, origin, headers);
+      }
+      const existing = await client.query(
+        "SELECT user_low_id,user_high_id FROM public.account_friendships WHERE user_low_id=$1 AND user_high_id=$2 OR user_low_id=$2 AND user_high_id=$1 LIMIT 1",
+        user.id < target.id ? [user.id, target.id] : [target.id, user.id]
+      );
+      if (existing.rowCount) {
+        await client.query("ROLLBACK");
+        return json2({ error: "already_friends" }, 409, origin, headers);
+      }
+      const pending = await client.query(
+        "SELECT id,requester_user_id,recipient_user_id FROM public.account_friend_requests WHERE status='pending' AND ((requester_user_id=$1 AND recipient_user_id=$2) OR (requester_user_id=$2 AND recipient_user_id=$1)) LIMIT 1",
+        [user.id, target.id]
+      );
+      if (pending.rowCount) {
+        await client.query("ROLLBACK");
+        return json2({ error: pending.rows[0].recipient_user_id === user.id ? "incoming_request_exists" : "request_already_pending", requestId: pending.rows[0].id }, 409, origin, headers);
+      }
+      const count = await client.query("SELECT count(*)::int AS total FROM public.account_friend_requests WHERE requester_user_id=$1 AND status='pending'", [user.id]);
+      if (Number(count.rows[0]?.total || 0) >= REQUEST_LIMIT) {
+        await client.query("ROLLBACK");
+        return json2({ error: "pending_request_limit", requestLimit: REQUEST_LIMIT }, 409, origin, headers);
+      }
+      const saved = await client.query(
+        "INSERT INTO public.account_friend_requests(requester_user_id,recipient_user_id,status) VALUES($1,$2,'pending') RETURNING id,created_at",
+        [user.id, target.id]
+      );
+      await client.query("COMMIT");
+      return json2({ ok: true, request: { id: saved.rows[0].id, createdAt: saved.rows[0].created_at, profile: target } }, 201, origin, headers);
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      if (error.code === "23505") return json2({ error: "request_already_pending" }, 409, origin, headers);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  async function respondRequest(req, origin, decision) {
+    const user = await identity2(req);
+    if (!user) return json2({ error: "unauthorized" }, 401, origin);
+    const headers = await refreshUserSession2(req, user), body = await bodyOf2(req);
+    const requestId = typeof body.requestId === "string" ? body.requestId : "";
+    if (!UUID3.test(requestId)) return json2({ error: "invalid_request" }, 400, origin, headers);
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      const request = await client.query(
+        "SELECT id,requester_user_id,recipient_user_id,status FROM public.account_friend_requests WHERE id=$1 FOR UPDATE",
+        [requestId]
+      );
+      const row = request.rows[0];
+      if (!row || row.status !== "pending") {
+        await client.query("ROLLBACK");
+        return json2({ error: "request_not_pending" }, 409, origin, headers);
+      }
+      const isRecipient = row.recipient_user_id === user.id, isRequester = row.requester_user_id === user.id;
+      if ((decision === "accept" || decision === "decline") && !isRecipient || decision === "cancel" && !isRequester) {
+        await client.query("ROLLBACK");
+        return json2({ error: "forbidden" }, 403, origin, headers);
+      }
+      if (decision === "accept") {
+        if (!await lockPeople(client, [row.requester_user_id, row.recipient_user_id])) {
+          await client.query("ROLLBACK");
+          return json2({ error: "account_unavailable" }, 409, origin, headers);
+        }
+        const [requesterCount, recipientCount] = await Promise.all([
+          countFriends(client, row.requester_user_id),
+          countFriends(client, row.recipient_user_id)
+        ]);
+        if (requesterCount >= FRIEND_LIMIT || recipientCount >= FRIEND_LIMIT) {
+          await client.query("ROLLBACK");
+          return json2({ error: "friend_limit_reached", friendLimit: FRIEND_LIMIT, requesterCount, recipientCount }, 409, origin, headers);
+        }
+        const [low, high] = [row.requester_user_id, row.recipient_user_id].sort();
+        await client.query(
+          "INSERT INTO public.account_friendships(user_low_id,user_high_id,accepted_request_id) VALUES($1,$2,$3) ON CONFLICT(user_low_id,user_high_id) DO NOTHING",
+          [low, high, row.id]
+        );
+        await client.query(
+          "INSERT INTO public.account_friend_favourites(user_id,friend_user_id) VALUES($1,$2),($2,$1) ON CONFLICT DO NOTHING",
+          [row.requester_user_id, row.recipient_user_id]
+        );
+        await client.query("UPDATE public.account_friend_requests SET status='accepted',responded_at=NOW() WHERE id=$1 AND status='pending'", [row.id]);
+      } else {
+        await client.query("UPDATE public.account_friend_requests SET status=$2,responded_at=NOW() WHERE id=$1 AND status='pending'", [row.id, decision === "decline" ? "declined" : "cancelled"]);
+      }
+      await client.query("COMMIT");
+      return json2({ ok: true, status: decision === "accept" ? "accepted" : decision === "decline" ? "declined" : "cancelled" }, 200, origin, headers);
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  async function setFavourite(req, origin) {
+    const user = await identity2(req);
+    if (!user) return json2({ error: "unauthorized" }, 401, origin);
+    const headers = await refreshUserSession2(req, user), body = await bodyOf2(req);
+    const friendId = typeof body.friendUserId === "string" ? body.friendUserId : "";
+    if (!UUID3.test(friendId) || friendId === user.id || typeof body.isFavourite !== "boolean") return json2({ error: "invalid_favourite" }, 400, origin, headers);
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      const [low, high] = [user.id, friendId].sort();
+      const edge = await client.query("SELECT 1 FROM public.account_friendships WHERE user_low_id=$1 AND user_high_id=$2 LIMIT 1", [low, high]);
+      if (!edge.rowCount) {
+        await client.query("ROLLBACK");
+        return json2({ error: "friendship_required" }, 409, origin, headers);
+      }
+      if (body.isFavourite) await client.query("INSERT INTO public.account_friend_favourites(user_id,friend_user_id) VALUES($1,$2) ON CONFLICT DO NOTHING", [user.id, friendId]);
+      else await client.query("DELETE FROM public.account_friend_favourites WHERE user_id=$1 AND friend_user_id=$2", [user.id, friendId]);
+      await client.query("COMMIT");
+      return json2({ ok: true, isFavourite: body.isFavourite }, 200, origin, headers);
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  async function removeFriend(req, origin) {
+    const user = await identity2(req);
+    if (!user) return json2({ error: "unauthorized" }, 401, origin);
+    const headers = await refreshUserSession2(req, user), body = await bodyOf2(req);
+    const friendId = typeof body.friendUserId === "string" ? body.friendUserId : "";
+    if (!UUID3.test(friendId) || friendId === user.id) return json2({ error: "invalid_friend" }, 400, origin, headers);
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      const [low, high] = [user.id, friendId].sort();
+      const removed = await client.query("DELETE FROM public.account_friendships WHERE user_low_id=$1 AND user_high_id=$2 RETURNING user_low_id", [low, high]);
+      if (!removed.rowCount) {
+        await client.query("ROLLBACK");
+        return json2({ error: "friend_not_found" }, 404, origin, headers);
+      }
+      await client.query("DELETE FROM public.account_friend_favourites WHERE (user_id=$1 AND friend_user_id=$2) OR (user_id=$2 AND friend_user_id=$1)", [user.id, friendId]);
+      await client.query("COMMIT");
+      return json2({ ok: true, removed: true }, 200, origin, headers);
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  return {
+    overview,
+    updateDisplayName,
+    sendRequest,
+    acceptRequest: (req, origin) => respondRequest(req, origin, "accept"),
+    declineRequest: (req, origin) => respondRequest(req, origin, "decline"),
+    cancelRequest: (req, origin) => respondRequest(req, origin, "cancel"),
+    setFavourite,
+    removeFriend
+  };
+}
+
 // index.mjs
 var scrypt = promisify(scryptCallback);
 var accountContext = new AsyncLocalStorage();
@@ -8217,6 +8509,7 @@ async function activeFamilyPlan(db, ownerUserId) {
   return result.rows[0] || null;
 }
 var familyManagement = createFamilyManagementHandlers({ pool, directoryPool, identity, refreshUserSession, bodyOf, json });
+var friendManagement = createFriendManagementHandlers({ directoryPool, accountPools, identity, refreshUserSession, bodyOf, json });
 async function getFamilyOverview(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized" }, 401, origin);
@@ -8543,7 +8836,7 @@ async function plans(origin) {
   }
   if (!publicPlansPromise) {
     publicPlansPromise = pool.query(
-      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE ORDER BY p.sort_order,p.billing_interval"
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,ARRAY(SELECT s.code FROM public.plan_system_access psa JOIN public.systems s ON s.id=psa.system_id WHERE psa.plan_id=p.id AND s.is_active=TRUE ORDER BY s.code) AS system_codes,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE ORDER BY p.sort_order,p.billing_interval"
     ).then((result) => result.rows);
   }
   try {
@@ -8932,7 +9225,9 @@ var index_default = {
               directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts").then((result) => ({ state: "connected", database: result.rows[0].database_name, activeShards: result.rows[0].active_shards, mappedAccounts: result.rows[0].mapped_accounts })).catch(() => ({ state: "unavailable" }))
             ]);
             const accountsC = await accountPools.C.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists, accountIntegrityMigration: result.rows[0].account_integrity_migration, familyMembershipRequired: result.rows[0].family_membership_required, guestPermissionsConstrained: result.rows[0].guest_permissions_constrained, profileIdentityReady: result.rows[0].profile_identity_ready })).catch(() => ({ state: "unavailable" }));
-            const stripeCheckoutConfigured = typeof STRIPE_PAYMENT_LINK === "string" && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) && /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
+            const legacyStripeCheckoutConfigured = typeof STRIPE_PAYMENT_LINK === "string" && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) && /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
+            const stripeApiConfigured = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
+            const stripeCheckoutConfigured = stripeApiConfigured || legacyStripeCheckoutConfigured;
             const stripeWebhookConfigured = typeof STRIPE_WEBHOOK_SECRET === "string" && STRIPE_WEBHOOK_SECRET.startsWith("whsec_");
             const ok = stripeCheckoutConfigured && stripeWebhookConfigured && accountsA.state === "connected" && accountsA.accountTableExists === true && accountsA.plansTableExists === true && accountsA.entitlementFunctionExists === true && accountsA.accountIntegrityMigration === true && accountsA.familyMembershipRequired === true && accountsA.guestPermissionsConstrained === true && accountsA.profileIdentityReady === true && accountsB.state === "connected" && accountsB.accountTableExists === true && accountsB.plansTableExists === true && accountsB.entitlementFunctionExists === true && accountsB.accountIntegrityMigration === true && accountsB.familyMembershipRequired === true && accountsB.guestPermissionsConstrained === true && accountsB.profileIdentityReady === true && accountsC.state === "connected" && accountsC.accountTableExists === true && accountsC.plansTableExists === true && accountsC.entitlementFunctionExists === true && accountsC.accountIntegrityMigration === true && accountsC.familyMembershipRequired === true && accountsC.guestPermissionsConstrained === true && accountsC.profileIdentityReady === true && directory.state === "connected" && directory.activeShards === 3;
             return json({
@@ -8943,13 +9238,21 @@ var index_default = {
               payments: "stripe",
               stripeCheckoutConfigured,
               stripeWebhookConfigured,
-              stripeApiConfigured: /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)
+              stripeApiConfigured
             }, ok ? 200 : 503, origin);
           }
           if (req.method === "POST" && path === "/finance/token") return await createFinanceToken(req, origin);
           if (req.method === "POST" && path === "/finance/token/verify") return await verifyFinanceToken(req, origin);
           if (req.method === "POST" && path === "/commercial/write-conflict") return await recordFinanceWriteConflict(req, origin);
           if (req.method === "GET" && path === "/account/family") return await getFamilyOverview(req, origin);
+          if (req.method === "GET" && path === "/account/friends") return await friendManagement.overview(req, origin);
+          if (req.method === "POST" && path === "/account/friends/requests") return await friendManagement.sendRequest(req, origin);
+          if (req.method === "POST" && path === "/account/friends/requests/accept") return await friendManagement.acceptRequest(req, origin);
+          if (req.method === "POST" && path === "/account/friends/requests/decline") return await friendManagement.declineRequest(req, origin);
+          if (req.method === "POST" && path === "/account/friends/requests/cancel") return await friendManagement.cancelRequest(req, origin);
+          if (req.method === "POST" && path === "/account/friends/favourites") return await friendManagement.setFavourite(req, origin);
+          if (req.method === "POST" && path === "/account/friends/remove") return await friendManagement.removeFriend(req, origin);
+          if (req.method === "POST" && path === "/account/profile/display-name") return await friendManagement.updateDisplayName(req, origin);
           if (req.method === "POST" && path === "/account/family/invitations") return await createFamilyInvitation(req, origin);
           if (req.method === "POST" && path === "/account/family/remove") return await revokeFamilyGuest(req, origin);
           if (req.method === "POST" && path === "/account/family/members/permissions") return await familyManagement.setGuestPermissions(req, origin);
