@@ -177,7 +177,10 @@ async function openPage({ authenticated = false, identityStatus = null, identity
     }
     let status = 200;
     let body = {};
-    if (url.pathname === "/auth/me") {
+    if (url.pathname === "/admin/auth/me") {
+      status = 401;
+      body = { ok:false,error:"unauthorized",message:"No active owner session." };
+    } else if (url.pathname === "/auth/me") {
       status = identityStatus ?? (session ? 200 : 401);
       if(status === 200 && session){
         body=profile(accessStatus,sessionUserId);
