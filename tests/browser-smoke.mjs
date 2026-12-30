@@ -998,14 +998,13 @@ try {
         overflow:document.documentElement.scrollWidth>innerWidth+2,
         planWidth:Math.round(plan.getBoundingClientRect().width),
         formWidth:Math.round(form.getBoundingClientRect().width),
-        shellWidth:Math.round(document.querySelector("main.auth-shell").getBoundingClientRect().width),
-        shellStyle:document.querySelector("main.auth-shell").getAttribute("style"),
+        uiScale:Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--adaptive-ui-scale"))||1,
+        planPhysicalWidth:plan.getBoundingClientRect().width/(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--adaptive-ui-scale"))||1),
+        formPhysicalWidth:form.getBoundingClientRect().width/(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--adaptive-ui-scale"))||1),
         adaptiveEffectiveWidth:getComputedStyle(document.documentElement).getPropertyValue("--adaptive-effective-width").trim(),
         screenWidth:screen.width,
-        screenAvailWidth:screen.availWidth,
         layoutWidth:innerWidth,
-        deviceClass:document.documentElement.dataset.deviceClass,
-        globalCompatibilityLoaded:performance.getEntriesByType("resource").some(entry=>entry.name.includes("global-compatibility.js"))
+        deviceClass:document.documentElement.dataset.deviceClass
       };
     });
     assert.equal(handsetDetailsBefore.profile,"handheld");
@@ -1042,14 +1041,13 @@ try {
         overflow:document.documentElement.scrollWidth>innerWidth+2,
         planWidth:Math.round(plan.getBoundingClientRect().width),
         formWidth:Math.round(form.getBoundingClientRect().width),
-        shellWidth:Math.round(document.querySelector("main.auth-shell").getBoundingClientRect().width),
-        shellStyle:document.querySelector("main.auth-shell").getAttribute("style"),
+        uiScale:Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--adaptive-ui-scale"))||1,
+        planPhysicalWidth:plan.getBoundingClientRect().width/(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--adaptive-ui-scale"))||1),
+        formPhysicalWidth:form.getBoundingClientRect().width/(Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--adaptive-ui-scale"))||1),
         adaptiveEffectiveWidth:getComputedStyle(document.documentElement).getPropertyValue("--adaptive-effective-width").trim(),
         screenWidth:screen.width,
-        screenAvailWidth:screen.availWidth,
         layoutWidth:innerWidth,
-        deviceClass:document.documentElement.dataset.deviceClass,
-        globalCompatibilityLoaded:performance.getEntriesByType("resource").some(entry=>entry.name.includes("global-compatibility.js"))
+        deviceClass:document.documentElement.dataset.deviceClass
       };
     });
     assert.equal(handsetDetailsAfter.profile,"handheld");
@@ -1060,8 +1058,8 @@ try {
     assert.equal(handsetDetailsAfter.accessColumns,2,"Desktop-site mode preserves side-by-side access links");
     assert.equal(handsetDetailsAfter.accessDisplay,"grid");
     assert.equal(handsetDetailsAfter.overflow,false,"Desktop-site registration details have no horizontal overflow");
-    assert.ok(Math.abs(handsetDetailsBefore.planWidth-handsetDetailsAfter.planWidth)<2,"The upper registration card keeps the same physical width across browser modes: "+JSON.stringify({handsetDetailsBefore,handsetDetailsAfter}));
-    assert.ok(Math.abs(handsetDetailsBefore.formWidth-handsetDetailsAfter.formWidth)<2,"The credentials card keeps the same physical width across browser modes");
+    assert.ok(Math.abs(handsetDetailsBefore.planPhysicalWidth-handsetDetailsAfter.planPhysicalWidth)<2,"The upper registration card keeps the same physical width after normalizing the handset layout scale: "+JSON.stringify({handsetDetailsBefore,handsetDetailsAfter}));
+    assert.ok(Math.abs(handsetDetailsBefore.formPhysicalWidth-handsetDetailsAfter.formPhysicalWidth)<2,"The credentials card keeps the same physical width after normalizing the handset layout scale");
 
     await handset.close();
 
