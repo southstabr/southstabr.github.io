@@ -72,10 +72,12 @@ export function createCommercialHandlers(deps) {
     // Persist webhook routing before Stripe can emit the Checkout Session event.
     await routeCharge(charge, shardId);
     const checkoutAmountCents = Number(extra.checkoutAmountCents || charge.amount_cents);
+    const checkoutAttempt = Math.max(1,Number(extra.checkoutAttempt || charge.metadata?.checkoutAttempt || 1));
+    const checkoutMetadata = { charge_id: charge.id, charge_type: charge.charge_type, owner_user_id: charge.owner_user_id, ...extra, checkout_attempt: checkoutAttempt };
     const session = await stripeCheckout(charge.provider_order_id, checkoutAmountCents, String(charge.currency || "BRL").trim(),
       charge.charge_type === "plan_change_fee" ? "Southstabr plan change payment" : "Southstabr account charge",
       charge.charge_type === "penalty" ? "A charge following an administrator-reviewed account occurrence." : charge.charge_type === "plan_change_fee" ? "Destination plan initial payment plus the 50% plan-change fee." : "A separately disclosed account operation charge.",
-      { charge_id: charge.id, charge_type: charge.charge_type, owner_user_id: charge.owner_user_id, ...extra }, "southstabr-charge-" + charge.id);
+      checkoutMetadata, "southstabr-charge-" + charge.id + "-" + checkoutAttempt);
     const persisted=await chargePool.query("UPDATE public.account_charges SET status='awaiting_payment',checkout_session_id=$2,checkout_url=$3,provider_customer_id=$4,updated_at=NOW() WHERE id=$1 AND status IN ('draft','awaiting_payment')",
       [charge.id, session.id, session.url, typeof session.customer === "string" ? session.customer : null]);
     if(!persisted.rowCount){
@@ -407,7 +409,7 @@ export function createCommercialHandlers(deps) {
           const order=randomUUID(),chargeId=randomUUID();
           const saved=await client.query(
             "INSERT INTO public.account_charges(id,owner_user_id,charge_type,status,provider,provider_order_id,idempotency_key,amount_cents,currency,related_occurrence_id,metadata) VALUES($1,$2,'penalty','draft','stripe',$3,$4,$5,$6,$7,$8::jsonb) RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,metadata",
-            [chargeId,signal.owner_user_id,order,"penalty:"+eventId,penaltyPlan.price_cents,penaltyPlan.currency,null,JSON.stringify({sourceEventId:eventId,policyId:penaltyPolicy.id,policyVersion:penaltyPolicy.version,policyDocumentUrl:penaltyPolicy.policy_document_url,planId:penaltyPlan.id,planName:penaltyPlan.plan_name,monthlyPlanPriceCents:Number(penaltyPlan.price_cents),occurrenceNumber:4,reviewReason:reason})]);
+            [chargeId,signal.owner_user_id,order,"penalty:"+eventId,penaltyPlan.price_cents,penaltyPlan.currency,null,JSON.stringify({sourceEventId:eventId,policyId:penaltyPolicy.id,policyVersion:penaltyPolicy.version,policyDocumentUrl:penaltyPolicy.policy_document_url,planId:penaltyPlan.id,planName:penaltyPlan.plan_name,monthlyPlanPriceCents:Number(penaltyPlan.price_cents),occurrenceNumber:4,reviewReason:reason,checkoutAttempt:1})]);
           charge=saved.rows[0];
         }
       }
@@ -507,7 +509,7 @@ export function createCommercialHandlers(deps) {
         return json({error:"active_plan_price_unavailable",message:"The current monthly plan price could not be verified. No penalty was created."},409,origin);
       }
       const priorResult=await client.query(
-        "SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,checkout_url FROM public.account_charges WHERE related_occurrence_id=$1 AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+        "SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,checkout_url,checkout_session_id,metadata FROM public.account_charges WHERE related_occurrence_id=$1 AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
         [occurrenceId]
       );
       const prior=priorResult.rows[0];
@@ -522,10 +524,16 @@ export function createCommercialHandlers(deps) {
         }
         charge=prior;
       }
-      else if(prior&&prior.status==="failed"){
+      else if(prior&&["failed","cancelled"].includes(prior.status)){
+        if(Number(prior.amount_cents)!==Number(activePlan.price_cents)||prior.currency!==activePlan.currency){
+          await client.query("ROLLBACK");
+          return json({error:"penalty_amount_changed",message:"The active plan price changed after this penalty was created. An administrator must review the original amount before retrying."},409,origin);
+        }
+        const oldAttempt=Math.max(1,Number(prior.metadata?.checkoutAttempt||1));
+        const nextAttempt=oldAttempt+(prior.checkout_session_id?1:0);
         const retry=await client.query(
-          "UPDATE public.account_charges SET status='draft',amount_cents=$2,currency=$3,metadata=metadata||$4::jsonb,updated_at=NOW() WHERE id=$1 AND status='failed' RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,checkout_url,metadata",
-          [prior.id,activePlan.price_cents,activePlan.currency,JSON.stringify({monthlyPlanPriceCents:Number(activePlan.price_cents),planId:activePlan.plan_id,planName:activePlan.plan_name})]
+          "UPDATE public.account_charges SET status='draft',checkout_url=NULL,checkout_session_id=NULL,metadata=metadata||$2::jsonb,updated_at=NOW() WHERE id=$1 AND status IN ('failed','cancelled') RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,checkout_url,checkout_session_id,metadata",
+          [prior.id,JSON.stringify({checkoutAttempt:nextAttempt})]
         );
         charge=retry.rows[0]||null;
         if(!charge)throw Object.assign(new Error("The previous penalty charge is being processed and cannot be retried yet."),{code:"penalty_retry_conflict"});
@@ -534,7 +542,7 @@ export function createCommercialHandlers(deps) {
         const inserted=await client.query(
           "INSERT INTO public.account_charges(id,owner_user_id,charge_type,status,provider,provider_order_id,idempotency_key,amount_cents,currency,related_occurrence_id,metadata) VALUES($1,$2,'penalty','draft','stripe',$3,$4,$5,$6,$7,$8::jsonb) RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,checkout_url",
           [chargeId,occurrence.owner_user_id,order,"penalty:"+occurrenceId+":"+chargeId,activePlan.price_cents,activePlan.currency,occurrenceId,
-            JSON.stringify({occurrenceId,policyId:policy.id,policyVersion:policy.version,policyDocumentUrl:policy.policy_document_url,reviewReason:reason,reviewedBy:user.id,issuedBy:user.id,monthlyPlanPriceCents:Number(activePlan.price_cents),planId:activePlan.plan_id,planName:activePlan.plan_name})]
+            JSON.stringify({occurrenceId,policyId:policy.id,policyVersion:policy.version,policyDocumentUrl:policy.policy_document_url,reviewReason:reason,reviewedBy:user.id,issuedBy:user.id,monthlyPlanPriceCents:Number(activePlan.price_cents),planId:activePlan.plan_id,planName:activePlan.plan_name,checkoutAttempt:1})]
         );
         charge=inserted.rows[0];
       }
@@ -763,20 +771,26 @@ export function createCommercialHandlers(deps) {
     const session=event?.data?.object||{},order=typeof session.client_reference_id==="string"?session.client_reference_id:"";
     const allowed=["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired"];
     if(!order||!allowed.includes(event?.type))return null;
-    const lookup=await pool.query("SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,related_occurrence_id,metadata FROM public.account_charges WHERE provider='stripe' AND provider_order_id=$1 LIMIT 1",[order]);
+    const lookup=await pool.query("SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,related_occurrence_id,checkout_session_id,metadata FROM public.account_charges WHERE provider='stripe' AND provider_order_id=$1 LIMIT 1",[order]);
     const charge=lookup.rows[0];if(!charge)return null;
     const raw=JSON.stringify(event),digest=hash(raw);
     const inserted=await pool.query("INSERT INTO public.account_charge_events(provider,provider_event_id,event_type,charge_id,payload_sha256,processing_status) VALUES('stripe',$1,$2,$3,$4,'received') ON CONFLICT(provider,provider_event_id) DO UPDATE SET processing_status='received',payload_sha256=EXCLUDED.payload_sha256,received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE public.account_charge_events.processing_status IN ('received','failed') RETURNING id",[event.id,event.type,charge.id,digest]);
     if(!inserted.rowCount)return {ok:true,duplicate:true,charge:charge.id};
     const eventId=inserted.rows[0].id;
     const setEvent=(status,result)=>pool.query("UPDATE public.account_charge_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",[eventId,status,JSON.stringify(result||{})]);
+    const expectedAttempt=Math.max(1,Number(charge.metadata?.checkoutAttempt||1));
+    const eventAttempt=Math.max(1,Number(session.metadata?.checkout_attempt||1));
+    const sameCheckoutAttempt=eventAttempt===expectedAttempt&&session.id?.startsWith("cs_")&&(!charge.checkout_session_id||charge.checkout_session_id===session.id);
     if(event.type==="checkout.session.async_payment_failed"||event.type==="checkout.session.expired"){
+      if(!sameCheckoutAttempt){await setEvent("ignored",{reason:"stale_checkout_attempt"});return {ok:true,ignored:true,stale:true};}
       const next=event.type.endsWith("expired")?"cancelled":"failed";
-      await pool.query("UPDATE public.account_charges SET status=$2,updated_at=NOW() WHERE id=$1 AND status IN ('draft','awaiting_payment')",[charge.id,next]);
+      const changed=await pool.query("UPDATE public.account_charges SET status=$2,checkout_session_id=COALESCE(checkout_session_id,$3),checkout_url=NULL,updated_at=NOW() WHERE id=$1 AND status IN ('draft','awaiting_payment') AND COALESCE((metadata->>'checkoutAttempt')::integer,1)=$4 RETURNING id",[charge.id,next,session.id,expectedAttempt]);
+      if(!changed.rowCount){await setEvent("ignored",{reason:"stale_or_already_processed_checkout_attempt"});return {ok:true,ignored:true,stale:true};}
       if(charge.charge_type==="plan_change_fee")await pool.query("UPDATE public.plan_change_requests SET status='expired',updated_at=NOW() WHERE charge_id=$1 AND status IN ('awaiting_payment','requested')",[charge.id]);
-      await setEvent("processed",{status:next});return {ok:true,processed:true,status:next};
+      await setEvent("processed",{status:next,checkoutAttempt:expectedAttempt});return {ok:true,processed:true,status:next};
     }
-    if(event.type==="checkout.session.completed"&&session.payment_status!=="paid"){await setEvent("processed",{pending:true,paymentStatus:session.payment_status||null});return {ok:true,pending:true};}
+    if(!sameCheckoutAttempt){await setEvent("ignored",{reason:"stale_checkout_attempt"});return {ok:true,ignored:true,stale:true};}
+    if(event.type==="checkout.session.completed"&&session.payment_status!=="paid"){await setEvent("processed",{pending:true,paymentStatus:session.payment_status||null,checkoutAttempt:expectedAttempt});return {ok:true,pending:true};}
     const expectedCheckoutAmount=Number(charge.metadata?.checkoutTotalAmountCents||charge.amount_cents);
     const valid=stripeEventMatchesConfiguredMode({livemode:session.livemode},STRIPE_SECRET_KEY)&&session.id?.startsWith("cs_")&&session.status==="complete"&&session.mode==="payment"&&session.payment_status==="paid"&&
       session.client_reference_id===charge.provider_order_id&&session.metadata?.charge_id===charge.id&&Number.isSafeInteger(expectedCheckoutAmount)&&Number(session.amount_total)===expectedCheckoutAmount&&
@@ -790,10 +804,15 @@ export function createCommercialHandlers(deps) {
     const client=await pool.connect();
     try{
       await client.query("BEGIN");
-      const locked=await client.query("SELECT id,status,charge_type,related_occurrence_id,metadata FROM public.account_charges WHERE id=$1 FOR UPDATE",[charge.id]);
+      const locked=await client.query("SELECT id,status,charge_type,related_occurrence_id,checkout_session_id,metadata FROM public.account_charges WHERE id=$1 FOR UPDATE",[charge.id]);
       const current=locked.rows[0];
       if(!current){await client.query("UPDATE public.account_charge_events SET processing_status='ignored',processed_at=NOW() WHERE id=$1",[eventId]);await client.query("COMMIT");return {ok:true,ignored:true};}
       if(current.status==="paid"){await client.query("UPDATE public.account_charge_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",[eventId,JSON.stringify({alreadyPaid:true})]);await client.query("COMMIT");return {ok:true,alreadyPaid:true};}
+      const currentAttempt=Math.max(1,Number(current.metadata?.checkoutAttempt||1));
+      if(currentAttempt!==eventAttempt||(current.checkout_session_id&&current.checkout_session_id!==session.id)){
+        await client.query("UPDATE public.account_charge_events SET processing_status='ignored',processed_at=NOW(),result=$2::jsonb WHERE id=$1",[eventId,JSON.stringify({reason:"stale_checkout_attempt"})]);
+        await client.query("COMMIT");return {ok:true,ignored:true,stale:true};
+      }
       const paymentIntentId=typeof session.payment_intent==="string"?session.payment_intent:session.payment_intent?.id||null;
       const customerId=typeof session.customer==="string"?session.customer:session.customer?.id||null;
       const manualReview=async(reason,extra={})=>{
