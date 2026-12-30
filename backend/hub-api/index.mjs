@@ -1422,7 +1422,7 @@ async function me(req, origin) {
        SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,
          sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,
          p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,
-         30 AS access_days,'one_time' AS payment_mode,p.family_seats,
+         30 AS access_days,CASE WHEN sub.billing_mode='stripe_subscription' THEN 'automatic' ELSE 'one_time' END AS payment_mode,sub.billing_mode,p.family_seats,
          p.price_cents AS current_plan_price_cents,
          COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value)
            FROM public.plan_feature_values f
@@ -1438,7 +1438,7 @@ async function me(req, origin) {
          ORDER BY created_at DESC LIMIT 1
        ) grant_record ON TRUE
        WHERE sub.user_id=(SELECT user_id FROM owner)
-         AND sub.status IN ('active','expired','canceled')
+         AND sub.status IN ('active','past_due','expired','canceled')
        ORDER BY sub.created_at DESC LIMIT 1
      ),
      active_access AS (
@@ -1465,7 +1465,7 @@ async function me(req, origin) {
      ),
      pending_row AS (
        SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,
-         p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at
+         p.name AS plan_name,p.billing_interval,COALESCE(pay.checkout_url,pay.provider_receipt_url) AS checkout_url,pay.provider_invoice_id,pay.due_at,pay.created_at
        FROM public.payments pay
        JOIN public.subscriptions sub ON sub.id=pay.subscription_id
        JOIN public.plans p ON p.id=sub.plan_id
