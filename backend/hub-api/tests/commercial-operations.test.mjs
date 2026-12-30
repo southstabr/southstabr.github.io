@@ -203,3 +203,15 @@ test("plan-change charge records the full initial payment and exposes its breakd
   assert.match(dashboard, /Next monthly payment/);
   assert.match(dashboard, /subscription\.next_billing_at/);
 });
+
+test("penalty checkout retries use a new idempotency attempt and ignore stale webhooks", async () => {
+  const commercial = await read("../modules/commercial-operations.mjs");
+  assert.match(commercial, /checkoutAttempt/);
+  assert.match(commercial, /checkout_attempt/);
+  assert.match(commercial, /southstabr-charge-\" \+ charge\.id \+ \"-\" \+ checkoutAttempt/);
+  assert.match(commercial, /status IN \('failed','cancelled'\)/);
+  assert.match(commercial, /checkout_session_id=NULL/);
+  assert.match(commercial, /stale_checkout_attempt/);
+  assert.match(commercial, /eventAttempt===expectedAttempt/);
+  assert.match(commercial, /currentAttempt!==eventAttempt/);
+});
