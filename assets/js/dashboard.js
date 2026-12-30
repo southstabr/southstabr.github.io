@@ -173,8 +173,8 @@ async function loadCommercial(){
  try{renderCommercial(await api("/commercial/overview"));}
  catch(error){if(status)status.textContent=error.status===403?"Commercial information is not available for this account.":"Commercial information could not be loaded.";console.warn("Commercial dashboard unavailable.",error.message);}
 }
-function commercialPlanEditor(plan,onSaved){
- const form=commercialNode("form","commercial-policy-form commercial-plan-editor"),existing=Boolean(plan?.id),fields={};
+function commercialPlanEditor(plan,onSaved,systemCatalog=[]){
+ const form=commercialNode("form","commercial-policy-form commercial-plan-editor"),existing=Boolean(plan?.id),fields={},includedInputs=[];
  const values={code:plan?.code||"",name:plan?.name||"",description:plan?.description||"",priceCents:plan?.price_cents??1500,tierCode:plan?.tier_code||"essential",familySeats:plan?.family_seats??0,sortOrder:plan?.sort_order??100,isActive:plan?.is_active??true,isPurchasable:plan?.is_purchasable??false};
  form.append(commercialNode("h4","",existing?"Edit plan":"Create plan"));
  const add=(label,name,type,value,attrs={})=>{
@@ -193,13 +193,23 @@ function commercialPlanEditor(plan,onSaved){
  add("Display order","sortOrder","number",values.sortOrder,{required:true,min:0,max:9999,step:1});
  add("Active plan","isActive","checkbox",values.isActive);
  add("Available for purchase","isPurchasable","checkbox",values.isPurchasable);
+ const accessField=commercialNode("fieldset","commercial-system-access");
+ accessField.append(commercialNode("legend","","Areas included in this plan"));
+ const selectedSystems=new Set(Array.isArray(plan?.system_codes)?plan.system_codes:(systemCatalog||[]).map(item=>item.code));
+ for(const system of systemCatalog||[]){
+  const label=commercialNode("label","commercial-field-wrap commercial-system-option");
+  const input=commercialNode("input","");input.type="checkbox";input.value=system.code;input.checked=selectedSystems.has(system.code);includedInputs.push(input);
+  label.append(input,commercialNode("span","",system.name+" ("+system.code+")"));accessField.append(label);
+ }
+ if(!systemCatalog.length)accessField.append(commercialNode("p","commercial-detail","No active product areas are registered yet."));
+ form.append(accessField);
  const actions=commercialNode("div","commercial-actions"),save=commercialNode("button","commercial-button","Save plan"),close=commercialNode("button","commercial-button is-secondary","Close");
  save.type="submit";close.type="button";close.addEventListener("click",()=>form.remove());actions.append(save,close);form.append(actions);
  form.addEventListener("submit",async event=>{
   event.preventDefault();save.disabled=true;
   const body=Object.fromEntries(Object.entries(fields).map(([key,node])=>[key,node.type==="checkbox"?node.checked:node.value]));
   body.priceCents=Number(fields.priceCents.value);body.familySeats=Number(fields.familySeats.value);body.sortOrder=Number(fields.sortOrder.value);
-  body.isActive=fields.isActive.checked;body.isPurchasable=fields.isPurchasable.checked;body.billingInterval="monthly";body.currency="BRL";
+  body.isActive=fields.isActive.checked;body.isPurchasable=fields.isPurchasable.checked;body.includedSystems=includedInputs.filter(input=>input.checked).map(input=>input.value);body.billingInterval="monthly";body.currency="BRL";
   if(existing)body.planId=plan.id;
   try{await commercialPost("/commercial/plans/save",body);await onSaved();form.remove();}
   catch(error){const status=document.querySelector("#commercial-status");if(status)status.textContent=error.message||"The plan could not be saved.";save.disabled=false;}
@@ -221,8 +231,10 @@ function renderCommercial(data){
  for(const plan of data.catalogue||[]){
   const card=commercialNode("article","commercial-plan-card"),top=commercialNode("div","commercial-plan-top");
   top.append(commercialNode("strong","",plan.name),commercialNode("span",plan.is_active&&plan.is_purchasable?"commercial-state is-open":"commercial-state",!plan.is_active?"INACTIVE":plan.is_purchasable?"AVAILABLE":"NOT AVAILABLE"));
-  card.append(top,commercialNode("p","commercial-plan-price",commercialMoney(plan.price_cents,plan.currency)+" / month"));
+  card.append(top,commercialNode("p","commercial-plan-price",commercialMoney(plan.price_cents,plan.currency)+" / 30 days"));
   if(plan.description)card.append(commercialNode("p","commercial-detail",plan.description));
+  const includedNames=(data.systemCatalog||[]).filter(system=>(plan.system_codes||[]).includes(system.code)).map(system=>system.name);
+  card.append(commercialNode("p","commercial-detail",(plan.system_codes||[]).length+" areas included"+(includedNames.length?" · "+includedNames.join(", "):"")));
   const actions=commercialNode("div","commercial-actions");
   if(plan.is_purchasable){
    let billingDaySelect=null;
@@ -276,7 +288,7 @@ function renderCommercial(data){
   }
   if(data.account?.role==="admin"){
    const edit=commercialNode("button","commercial-button is-secondary","Edit plan");edit.type="button";
-   edit.addEventListener("click",()=>{const open=card.querySelector(".commercial-plan-editor");if(open){open.remove();return;}card.append(commercialPlanEditor(plan,loadCommercial));});
+   edit.addEventListener("click",()=>{const open=card.querySelector(".commercial-plan-editor");if(open){open.remove();return;}card.append(commercialPlanEditor(plan,loadCommercial,data.systemCatalog||[]));});
    actions.append(edit);
   }
   card.append(actions);catalogue.append(card);
@@ -338,7 +350,7 @@ function renderCommercial(data){
  if(admin&&data.account?.role==="admin"){
   admin.hidden=false;admin.replaceChildren();admin.append(commercialNode("h3","","Administrator controls"),commercialNode("p","commercial-detail","Review concurrency signals manually. Device overlap is evidence to assess, not proof of account sharing."));
   const addPlan=commercialNode("button","commercial-button is-secondary","Create a plan");addPlan.type="button";
-  addPlan.addEventListener("click",()=>{if(admin.querySelector(".commercial-new-plan"))return;const form=commercialPlanEditor(null,loadCommercial);form.classList.add("commercial-new-plan");admin.append(form);});
+  addPlan.addEventListener("click",()=>{if(admin.querySelector(".commercial-new-plan"))return;const form=commercialPlanEditor(null,loadCommercial,data.systemCatalog||[]);form.classList.add("commercial-new-plan");admin.append(form);});
   admin.append(addPlan);
   const adminQueue=data.adminQueue||{signals:[],penaltyReviews:[],policies:[]};
   admin.append(commercialNode("h4","","Pending reviews across all account shards"));
@@ -676,6 +688,97 @@ async function loadFamilyManagement(){
  }
 }
 
+
+const friendCopy={
+ "en-CA":{title:"Friends & favourites",subtitle:"Friendships are separate from Family guest access.",profileId:"Your public profile ID",displayName:"Public display name",save:"Save profile",username:"Username or public profile ID",send:"Send friend request",limit:"Friends: {count} / {limit}",friends:"Your friends",incoming:"Incoming requests",outgoing:"Sent requests",none:"No friends yet.",noneIncoming:"No incoming requests.",noneOutgoing:"No pending sent requests.",accept:"Accept",decline:"Decline",cancel:"Cancel request",remove:"Remove friend",favourite:"Add to favourites",unfavourite:"Remove from favourites",copy:"Copy ID",copied:"Copied",saved:"Profile updated.",sent:"Friend request sent.",error:"Friend information could not be loaded.",sendError:"The friend request could not be sent.",displayError:"The profile could not be updated.",limitReached:"One or both accounts have reached the ten-friend limit."},
+ "pt-BR":{title:"Amigos e favoritos",subtitle:"As amizades são independentes dos convidados da Família.",profileId:"Seu identificador público",displayName:"Nome público",save:"Salvar perfil",username:"Nome de usuário ou identificador público",send:"Enviar solicitação de amizade",limit:"Amigos: {count} / {limit}",friends:"Seus amigos",incoming:"Solicitações recebidas",outgoing:"Solicitações enviadas",none:"Você ainda não tem amigos.",noneIncoming:"Nenhuma solicitação recebida.",noneOutgoing:"Nenhuma solicitação enviada pendente.",accept:"Aceitar",decline:"Recusar",cancel:"Cancelar solicitação",remove:"Remover amigo",favourite:"Adicionar aos favoritos",unfavourite:"Remover dos favoritos",copy:"Copiar ID",copied:"Copiado",saved:"Perfil atualizado.",sent:"Solicitação de amizade enviada.",error:"Não foi possível carregar as informações de amizade.",sendError:"Não foi possível enviar a solicitação.",displayError:"Não foi possível atualizar o perfil.",limitReached:"Uma das contas já atingiu o limite de dez amigos."},
+ "es-AR":{title:"Amigos y favoritos",subtitle:"Las amistades son independientes de los invitados de Familia.",profileId:"Tu identificador público",displayName:"Nombre público",save:"Guardar perfil",username:"Usuario o identificador público",send:"Enviar solicitud de amistad",limit:"Amigos: {count} / {limit}",friends:"Tus amigos",incoming:"Solicitudes recibidas",outgoing:"Solicitudes enviadas",none:"Todavía no tienes amigos.",noneIncoming:"No hay solicitudes recibidas.",noneOutgoing:"No hay solicitudes enviadas pendientes.",accept:"Aceptar",decline:"Rechazar",cancel:"Cancelar solicitud",remove:"Eliminar amigo",favourite:"Añadir a favoritos",unfavourite:"Quitar de favoritos",copy:"Copiar ID",copied:"Copiado",saved:"Perfil actualizado.",sent:"Solicitud de amistad enviada.",error:"No se pudo cargar la información de amistad.",sendError:"No se pudo enviar la solicitud.",displayError:"No se pudo actualizar el perfil.",limitReached:"Una de las cuentas ya alcanzó el límite de diez amigos."}
+};
+function friendText(key,values={}){
+ const language=String(document.documentElement.lang||"en-CA").toLowerCase();
+ const locale=language.startsWith("pt")?"pt-BR":language.startsWith("es")?"es-AR":"en-CA";
+ let value=friendCopy[locale][key]||friendCopy["en-CA"][key]||key;
+ for(const [name,replacement] of Object.entries(values))value=value.replaceAll("{"+name+"}",String(replacement));
+ return value;
+}
+async function loadFriendManagement(){
+ const panel=document.querySelector("#friend-management"),state=document.querySelector("#friend-management-state"),content=document.querySelector("#friend-management-content");
+ if(!panel||!state||!content)return;
+ panel.hidden=false;state.textContent="…";content.replaceChildren();
+ try{
+  const data=await api("/account/friends");
+  state.textContent=friendText("limit",{count:data.friendCount,limit:data.friendLimit});
+  const identity=familyElement("div","friend-profile-identity");
+  const idLabel=familyElement("span","friend-section-label",friendText("profileId"));
+  const idValue=familyElement("code","friend-profile-id",data.profile?.id||"Unavailable");
+  const copy=familyButton(friendText("copy"),async()=>{
+   try{await navigator.clipboard.writeText(data.profile.id);copy.textContent=friendText("copied");}
+   catch{copy.textContent=data.profile.id||"Unavailable";}
+  });
+  identity.append(idLabel,idValue,copy);content.append(identity);
+  const profileForm=familyElement("form","friend-profile-form");
+  const nameLabel=familyElement("label","friend-input-label",friendText("displayName"));
+  const nameInput=familyElement("input","friend-input");nameInput.maxLength=80;nameInput.value=data.profile?.displayName||"";nameLabel.append(nameInput);
+  const saveName=familyButton(friendText("save"),async()=>{
+   saveName.disabled=true;
+   try{await api("/account/profile/display-name",{method:"POST",body:JSON.stringify({displayName:nameInput.value})});state.textContent=friendText("saved");}
+   catch(error){state.textContent=error.message||friendText("displayError");}
+   finally{saveName.disabled=false;}
+  });
+  profileForm.append(nameLabel,saveName);profileForm.addEventListener("submit",event=>event.preventDefault());content.append(profileForm);
+  const requestForm=familyElement("form","friend-request-form");
+  const targetInput=familyElement("input","friend-input");targetInput.required=true;targetInput.maxLength=100;targetInput.placeholder=friendText("username");
+  const send=familyButton(friendText("send"),async()=>{
+   if(!targetInput.value.trim())return;
+   send.disabled=true;
+   try{await api("/account/friends/requests",{method:"POST",body:JSON.stringify({profileId:targetInput.value.trim(),username:targetInput.value.trim()})});targetInput.value="";state.textContent=friendText("sent");await loadFriendManagement();}
+   catch(error){state.textContent=error.message==="friend_limit_reached"?friendText("limitReached"):error.message||friendText("sendError");send.disabled=false;}
+  });
+  requestForm.append(targetInput,send);requestForm.addEventListener("submit",event=>event.preventDefault());content.append(requestForm);
+  const section=(title,empty)=>{
+   const node=familyElement("section","friend-list-section");node.append(familyElement("h3","",title));
+   if(empty)node.append(familyElement("p","family-muted",empty));
+   content.append(node);return node;
+  };
+  const friends=section(friendText("friends"),data.friends?.length?null:friendText("none"));
+  for(const friend of data.friends||[]){
+   const row=familyElement("article","friend-row"),details=familyElement("div","friend-row-details");
+   details.append(familyElement("strong","",friend.displayName||friend.username),familyElement("span","", "@"+friend.username));
+   row.append(details);
+   row.append(familyButton(friend.isFavourite?"★": "☆",async()=>{
+    try{await api("/account/friends/favourites",{method:"POST",body:JSON.stringify({friendUserId:friend.id,isFavourite:!friend.isFavourite})});await loadFriendManagement();}
+    catch(error){state.textContent=error.message||friendText("error");}
+   }));
+   row.append(familyButton(friendText("remove"),async()=>{
+    const answer=familyElement("div","friend-remove-confirm");
+    answer.append(familyElement("span","","Remove "+friend.displayName+" from your friends?"));
+    answer.append(familyButton(friendText("remove"),async()=>{try{await api("/account/friends/remove",{method:"POST",body:JSON.stringify({friendUserId:friend.id})});await loadFriendManagement();}catch(error){state.textContent=error.message||friendText("error");}},false,"family-danger"));
+    answer.append(familyButton(familyText("cancel"),()=>answer.remove()));
+    row.replaceChildren(details,answer);
+   },false,"family-danger"));
+   friends.append(row);
+  }
+  const incoming=section(friendText("incoming"),data.incoming?.length?null:friendText("noneIncoming"));
+  for(const request of data.incoming||[]){
+   const row=familyElement("article","friend-row"),profile=request.profile;
+   row.append(familyElement("strong","",profile.displayName+" · @"+profile.username));
+   row.append(familyButton(friendText("accept"),async()=>{try{await api("/account/friends/requests/accept",{method:"POST",body:JSON.stringify({requestId:request.id})});await loadFriendManagement();}catch(error){state.textContent=error.message==="friend_limit_reached"?friendText("limitReached"):error.message||friendText("error");}}));
+   row.append(familyButton(friendText("decline"),async()=>{try{await api("/account/friends/requests/decline",{method:"POST",body:JSON.stringify({requestId:request.id})});await loadFriendManagement();}catch(error){state.textContent=error.message||friendText("error");}},false,"family-danger"));
+   incoming.append(row);
+  }
+  const outgoing=section(friendText("outgoing"),data.outgoing?.length?null:friendText("noneOutgoing"));
+  for(const request of data.outgoing||[]){
+   const row=familyElement("article","friend-row");
+   row.append(familyElement("strong","",request.profile.displayName+" · @"+request.profile.username));
+   row.append(familyButton(friendText("cancel"),async()=>{try{await api("/account/friends/requests/cancel",{method:"POST",body:JSON.stringify({requestId:request.id})});await loadFriendManagement();}catch(error){state.textContent=error.message||friendText("error");}},false,"family-danger"));
+   outgoing.append(row);
+  }
+ }catch(error){
+  state.textContent=error.message||friendText("error");
+  content.replaceChildren(familyElement("p","family-muted",friendText("error")));
+ }
+}
+
 async function initialiseDashboard(){
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
   try{
@@ -689,6 +792,7 @@ async function initialiseDashboard(){
   document.querySelector("#account-state").textContent="ACCOUNT CONNECTED";
   renderAccountContext(profile);
   void loadFamilyManagement();
+  void loadFriendManagement();
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);void loadCommercial();
   window.setInterval(recheckMembership,60000);
