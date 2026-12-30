@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 const indexSource=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
 const migrationSource=await readFile(new URL("../migrations/2026_12_28_001_stripe_essential_gate.sql",import.meta.url),"utf8");
 const planSeedSource=await readFile(new URL("../migrations/2026_12_26_001_plan_catalogue.sql",import.meta.url),"utf8");
-const areaMigrationSource=await readFile(new URL("../migrations/2026_12_29_001_reduce_plan_area_limits.sql",import.meta.url),"utf8");
+const areaMigrationSource=await readFile(new URL("../migrations/2026_12_30_003_two_area_plan_access.sql",import.meta.url),"utf8");
 const authSource=await readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
 const backendRegistrationSource=await readFile(new URL("../modules/registration-flow.mjs",import.meta.url),"utf8");
 const renewalSource=await readFile(new URL("../modules/renewal-flow.mjs",import.meta.url),"utf8");
@@ -39,19 +39,10 @@ test("registration loads every server-approved purchasable plan while legacy ren
  assert.match(registrationHtml,/id="auth-app"/);
  assert.match(registrationHtml,/assets\/js\/auth\/auth-app\.mjs/);
 });
-test("Premium and all Family plans use the reduced area limits",()=>{
- assert.match(areaMigrationSource,/Full individual access to all 20 individual Southstabr areas/);
- assert.match(areaMigrationSource,/25 Southstabr areas, including 20 shared individual areas and 5 Family-exclusive areas/);
- for(const code of ["premium-monthly","family-premium-monthly","family-advanced-monthly","family-ultimate-monthly"])assert.ok(areaMigrationSource.includes("'"+code+"'"),"missing area update for "+code);
- assert.match(areaMigrationSource,/'premium-monthly','areas\.total_limit',20/);
- assert.match(areaMigrationSource,/'premium-monthly','areas\.individual_limit',20/);
- assert.match(areaMigrationSource,/'family-premium-monthly','areas\.total_limit',25/);
- assert.match(areaMigrationSource,/'family-advanced-monthly','areas\.total_limit',25/);
- assert.match(areaMigrationSource,/'family-ultimate-monthly','areas\.total_limit',25/);
- assert.match(areaMigrationSource,/'family-premium-monthly','areas\.individual_limit',20/);
- assert.match(areaMigrationSource,/'family-advanced-monthly','areas\.individual_limit',20/);
- assert.match(areaMigrationSource,/'family-ultimate-monthly','areas\.individual_limit',20/);
- assert.match(areaMigrationSource,/'family-premium-monthly','areas\.family_exclusive_limit',5/);
- assert.match(areaMigrationSource,/'family-advanced-monthly','areas\.family_exclusive_limit',5/);
- assert.match(areaMigrationSource,/'family-ultimate-monthly','areas\.family_exclusive_limit',5/);
-});
+test("every current plan grants only the two active areas and no Family-exclusive areas",()=>{
+ for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly","family-ultimate-monthly"])assert.ok(areaMigrationSource.includes("'"+code+"'"),"missing area update for "+code);
+ assert.match(areaMigrationSource,/s\.code IN \('DICTIONARY','FINANCE'\)/);
+ assert.match(areaMigrationSource,/areas\.total_limit',2/);
+ assert.match(areaMigrationSource,/areas\.individual_limit',2/);
+ assert.match(areaMigrationSource,/areas\.family_exclusive_limit',0/);
+});;
