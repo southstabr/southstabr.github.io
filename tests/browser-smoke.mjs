@@ -963,6 +963,75 @@ try {
     assert.equal(handsetAfter.storyCount,0,"Desktop-site mode does not render the removed black panel");
     assert.equal(handsetBefore.stagePresent,true);
     assert.equal(handsetAfter.stagePresent,true);
+
+    // The registration-details step must keep the same physical handset composition.
+    await handset.locator('#plan-select-form button[type="submit"]').click();
+    await handset.locator("#register-form").waitFor();
+    const handsetDetailsBefore=await handset.evaluate(()=>{
+      const layout=document.querySelector(".auth-register-layout");
+      const plan=document.querySelector("#auth-plan");
+      const form=document.querySelector("#register-form");
+      const access=form.querySelector(".auth-access-links");
+      return {
+        profile:document.documentElement.dataset.authPresentationProfile,
+        layoutColumns:getComputedStyle(layout).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        planHeading:!!plan.querySelector(".auth-register-heading"),
+        formHeadingCount:form.querySelectorAll("h1").length,
+        credentialColumns:getComputedStyle(form.querySelector(".auth-credentials")).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        accessColumns:getComputedStyle(access).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        accessDisplay:getComputedStyle(access).display,
+        overflow:document.documentElement.scrollWidth>innerWidth+2,
+        planWidth:Math.round(plan.getBoundingClientRect().width),
+        formWidth:Math.round(form.getBoundingClientRect().width)
+      };
+    });
+    assert.equal(handsetDetailsBefore.profile,"handheld");
+    assert.equal(handsetDetailsBefore.layoutColumns,1,"Normal handset registration details use one vertical card column");
+    assert.equal(handsetDetailsBefore.planHeading,true,"Create your account belongs to the upper selected-plan card");
+    assert.equal(handsetDetailsBefore.formHeadingCount,0,"The lower credentials card has no duplicate title");
+    assert.equal(handsetDetailsBefore.credentialColumns,1,"Phone credentials remain vertically stacked");
+    assert.equal(handsetDetailsBefore.accessColumns,2,"The access links remain side by side below checkout");
+    assert.equal(handsetDetailsBefore.accessDisplay,"grid");
+    assert.equal(handsetDetailsBefore.overflow,false,"Normal handset registration details have no horizontal overflow");
+
+    await handset.setViewportSize({width:1280,height:850});
+    await handset.evaluate(()=>{
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>393});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>852});
+      Object.defineProperty(screen,"availWidth",{configurable:true,get:()=>393});
+      Object.defineProperty(screen,"availHeight",{configurable:true,get:()=>852});
+      window.dispatchEvent(new Event("resize"));
+    });
+    await handset.waitForFunction(()=>document.documentElement.dataset.desktopLayoutRequested==="true"&&document.documentElement.dataset.authPresentationProfile==="handheld");
+    const handsetDetailsAfter=await handset.evaluate(()=>{
+      const layout=document.querySelector(".auth-register-layout");
+      const plan=document.querySelector("#auth-plan");
+      const form=document.querySelector("#register-form");
+      const access=form.querySelector(".auth-access-links");
+      return {
+        profile:document.documentElement.dataset.authPresentationProfile,
+        layoutColumns:getComputedStyle(layout).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        planHeading:!!plan.querySelector(".auth-register-heading"),
+        formHeadingCount:form.querySelectorAll("h1").length,
+        credentialColumns:getComputedStyle(form.querySelector(".auth-credentials")).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        accessColumns:getComputedStyle(access).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        accessDisplay:getComputedStyle(access).display,
+        overflow:document.documentElement.scrollWidth>innerWidth+2,
+        planWidth:Math.round(plan.getBoundingClientRect().width),
+        formWidth:Math.round(form.getBoundingClientRect().width)
+      };
+    });
+    assert.equal(handsetDetailsAfter.profile,"handheld");
+    assert.equal(handsetDetailsAfter.layoutColumns,1,"Desktop-site mode preserves the handset's vertical registration layout");
+    assert.equal(handsetDetailsAfter.planHeading,true);
+    assert.equal(handsetDetailsAfter.formHeadingCount,0);
+    assert.equal(handsetDetailsAfter.credentialColumns,1,"Desktop-site mode preserves stacked credential fields");
+    assert.equal(handsetDetailsAfter.accessColumns,2,"Desktop-site mode preserves side-by-side access links");
+    assert.equal(handsetDetailsAfter.accessDisplay,"grid");
+    assert.equal(handsetDetailsAfter.overflow,false,"Desktop-site registration details have no horizontal overflow");
+    assert.ok(Math.abs(handsetDetailsBefore.planWidth-handsetDetailsAfter.planWidth)<2,"The upper registration card keeps the same physical width across browser modes: "+JSON.stringify({handsetDetailsBefore,handsetDetailsAfter}));
+    assert.ok(Math.abs(handsetDetailsBefore.formWidth-handsetDetailsAfter.formWidth)<2,"The credentials card keeps the same physical width across browser modes");
+
     await handset.close();
 
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
