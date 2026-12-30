@@ -1,6 +1,6 @@
 # Southstabr account foundation
 
-Last updated: 29 December 2026
+Last updated: 30 December 2026
 
 ## Service boundaries
 - Neon DIRECTORY owns routing, session and invitation directories, payment-order routing and shard reservations.
@@ -11,7 +11,7 @@ Last updated: 29 December 2026
 ## Shard allocation
 Registration locks only a normalized username and one selected shard row. Load uses committed account counts plus unexpired reservations, weighted by shard capacity. Optional max_accounts and max_pending_reservations values are enforced when configured; unset caps remain unlimited. The Core API uses a five-connection pool per account shard and a separate five-connection DIRECTORY pool. This avoids locking every shard for each registration.
 
-ACCOUNTS C is a separate Neon project with a single MAIN branch. Its bootstrap file is a schema/catalogue snapshot with no customer, session, subscription or payment data. It remains disabled in DIRECTORY until the Core API has the ACCOUNTS_C_DATABASE_URL secret and its health check verifies C.
+ACCOUNTS C is a separate Neon project with a single MAIN branch. Its bootstrap file is a schema/catalogue snapshot with no customer, session, subscription or payment data. The live Core API deployment now has the ACCOUNTS_C_DATABASE_URL binding, DIRECTORY marks C enabled, and the live `/health` response verifies A, B and C as connected with three active shards. This state was rechecked on 30 December 2026.
 
 ## Account and Family model
 users.account_type distinguishes individual, family_owner and family_guest. Family owners have account_families rows; guests have account_memberships with family_id, owner, guest role and product_access permissions. Relationship changes are audited. Guests do not inherit billing or administrative authority. The live `/health` endpoint now checks the 006 migration and its family/permission constraints on A, B and C before reporting the account infrastructure as ready. Migrations `2026_12_29_006_account_relationship_integrity`, `2026_12_29_007_family_history_owner_integrity` and `2026_12_29_008_family_guest_account_invariant` now enforce a non-null Family link, verifies that the membership owner matches the Family owner, and limits guest permissions to `product_access`. Invitations require an existing Family owner. Warning and penalty records must reference occurrences belonging to the same owner, and plan-change requests must reference a subscription belonging to the same user.
@@ -29,14 +29,15 @@ New Essential registrations use a one-time BRL 15.00 Stripe Payment Link for 30 
 Independent account_charges distinguish plan_change_fee and penalty. plan_change_requests store the requested change and fee state. account_occurrences, account_warnings and account_session_events prepare the four-level warning sequence. These features are not operational in Part 1. A declined or unpaid plan-change fee leaves the previous plan in place and creates no penalty. A future penalty is a separate Southstabr charge, not a direct bank debit. No amount, due date or restriction is invented.
 
 ## Deployment
-1. Apply account migrations 002–008 to A, B and C, keeping the migration ledger and schema constraints in parity.
-2. Apply DIRECTORY migrations 002–003, leaving C disabled.
-3. Bootstrap C, then apply any migrations absent from its migration ledger.
-4. Verify schema/catalogue parity and the entitlement function on A/B/C.
-5. Deploy Core API with ACCOUNTS_C_DATABASE_URL while preserving existing secrets.
-6. Verify health, enable C, then verify three active shards.
-7. Test signup, login, recovery, Stripe confirmation and the Cloudflare D1 boundary.
-8. Keep fee, warning and penalty operations disabled until Part 2 and the published policies are ready.
+The three account shards are active in the deployed Core API and were verified on 30 December 2026.
+
+1. ACCOUNTS A, B and C each report the same 24 account-schema migrations, 34 public tables, 328 columns, 402 constraints, 108 indexes, 3 triggers and 4 public-schema functions.
+2. DIRECTORY reports A, B and C as enabled. The live Core API health check reports all three account databases and DIRECTORY connected, with three active shards.
+3. The three shards have zero current account/session/family/payment rows. DIRECTORY has one historical registration reservation in `expired` status; it is not an active reservation and does not count as a pending registration.
+4. Finance remains isolated in the single provisioned Cloudflare D1 database `southstabr_finance`; account, session and Family data remain in Neon. No additional D1 databases are defined by the current repository architecture.
+5. Stripe Payment Link and webhook configuration are present. Dynamic Checkout requires the separate server-side `STRIPE_SECRET_KEY`, which is not currently configured; production checkout must stay blocked rather than issue an unverified payment URL.
+6. Keep plan-change fees and warning/penalty enforcement disabled until the corresponding amounts, warning intervals and policy documents are approved, published and effective.
+7. Run the live registration, authentication, recovery, Family, checkout/webhook and Finance-boundary smoke tests after each deployment.
 
 
 ## Persisted data contract
