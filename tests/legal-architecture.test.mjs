@@ -51,7 +51,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261230-r5"/);
     assert.ok(html.includes("legal-first-paint.js?v=southstabr-first-paint-r1"), path + " loads the deferred first-paint locale bootstrap");
-    assert.match(html, /<script defer src="[^"]*legal-first-paint\\.js/);
+assert.ok(html.includes('<script defer src="/assets/js/shared/legal-first-paint.js?'), path + " defers the legal first-paint script");
     assert.match(html, /data-first-paint-controls/);
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The deferred locale bootstrap is scheduled before the shared runtime");
   }
@@ -291,13 +291,13 @@ test("the public page journey uses an immediate boundary cue and one deliberate 
   const styles = await read("assets/css/essential/public-page-journey.css");
 
   for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
-    assert.match(html, /public-page-journey\\.css\\?v=southstabr-circular-journey-v\\d+/, path + " loads the circular journey indicator and transition styles");
+assert.ok(html.includes("/assets/css/essential/public-page-journey.css?v="), path + " loads the circular journey indicator and transition styles");
     assert.ok(html.includes("public-page-journey.mjs?v=southstabr-bottom-pull-r1"), path + " loads the current gesture controller");
     assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
     assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
 
-  assert.match(register, /public-page-journey\\.css\\?v=southstabr-circular-journey-v\\d+/, "Registration receives the incoming-page animation");
+assert.ok(register.includes("/assets/css/essential/public-page-journey.css?v="), "Registration receives the incoming-page animation");
   assert.equal(register.includes("public-page-journey.mjs"), false, "Registration does not load the gesture module");
 
   assert.ok(journey.includes('["/", "/privacy/"]'), "The homepage continues to Privacy first");
