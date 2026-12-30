@@ -1258,7 +1258,8 @@ const createLegacyRenewalCheckout = createRenewalHandler({
   STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,commitDirectoryPayment
 });
 const adminControl = createAdminControlHandlers({
-  directoryPool,accountPools,bodyOf,json,passwordMatches,AUTH_TOKEN_SECRET,clientAddress
+  directoryPool,accountPools,bodyOf,json,passwordMatches,AUTH_TOKEN_SECRET,clientAddress,
+  stripeCheckoutAvailable:/^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)
 });
 const commercialHandlers = createCommercialHandlers({
   pool,directoryPool,accountPools,identity,adminIdentity:adminControl.identity,bodyOf,json,randomUUID,currentShardId,
