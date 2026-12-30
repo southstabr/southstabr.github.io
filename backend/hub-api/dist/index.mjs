@@ -9116,7 +9116,7 @@ var STRIPE_PAYMENT_LINKS_CONFIGURED = hasCompleteStripePaymentLinks(
   STRIPE_PAYMENT_LINK_ID
 );
 var STRIPE_LEGACY_LINK_VALID = typeof STRIPE_PAYMENT_LINK === "string" && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) && /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
-var STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID && STRIPE_PAYMENT_LINKS_CONFIGURED;
+var STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID || Object.keys(STRIPE_PAYMENT_LINKS).length > 0;
 var AUTH_TOKEN_SECRET = process.env.AUTH_TOKEN_SECRET || "";
 var FINANCE_TOKEN_LIFETIME_SECONDS = 120;
 function json(body, status = 200, origin = null, extraHeaders = {}) {
@@ -10332,7 +10332,7 @@ var adminControl = createAdminControlHandlers({
   passwordMatches,
   AUTH_TOKEN_SECRET,
   clientAddress,
-  stripeCheckoutAvailable: STRIPE_API_CONFIGURED || STRIPE_STATIC_CHECKOUT_READY
+  stripeCheckoutAvailable: STRIPE_API_CONFIGURED
 });
 var commercialHandlers = createCommercialHandlers({
   pool,
@@ -10736,6 +10736,7 @@ var index_default = {
               stripeWebhookConfigured,
               stripeApiConfigured,
               stripePaymentLinksConfigured,
+              stripeStaticCheckoutReady: STRIPE_STATIC_CHECKOUT_READY,
               adminAccessMode: "github-pages-same-origin-owner-session",
               adminOwnerRegistryEnabled: true
             }, ok ? 200 : 503, origin);
