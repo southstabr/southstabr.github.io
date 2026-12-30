@@ -1,6 +1,30 @@
 import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v6";
 
 const root = document.querySelector("#auth-app");
+
+function removePublicOwnerShortcut() {
+  const removeMatches = node => {
+    if (!(node instanceof Element)) return;
+    const label = [node.textContent, node.getAttribute("aria-label"), node.getAttribute("title")]
+      .filter(Boolean).join(" ").replace(/\\s+/g, " ").trim();
+    if (/administrator\\s*\\??[\\s\\S]*open\\s+southstabr\\s+control/i.test(label) ||
+        /open\\s+southstabr\\s+control/i.test(label)) {
+      node.remove();
+    }
+  };
+  document.querySelectorAll("a,button,[role='link']").forEach(removeMatches);
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        removeMatches(node);
+        node.querySelectorAll?.("a,button,[role='link']").forEach(removeMatches);
+      }
+    }
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+}
+removePublicOwnerShortcut();
 const path = location.pathname.replace(/\/+$/, "") || "/";
 const isAccountRoute = path === "/account";
 const isRegisterRoute = path === "/register";
