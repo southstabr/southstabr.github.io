@@ -974,6 +974,11 @@ try {
     });
     await handset.waitForFunction(()=>document.documentElement.dataset.desktopLayoutRequested==="false"&&document.documentElement.dataset.authPresentationProfile==="handheld");
 
+    // Select a purchasable plan before testing the registration-details composition.
+    const handsetPlan=handset.locator('#plan-select-form input[name="planChoice"]:not(:disabled)').first();
+    assert.ok(await handsetPlan.count()>0,"The handset plan picker has at least one purchasable plan");
+    await handsetPlan.check();
+
     // The registration-details step must keep the same physical handset composition.
     await handset.locator('#plan-select-form button[type="submit"]').click();
     await handset.locator("#register-form").waitFor();
@@ -1045,6 +1050,7 @@ try {
     await handset.close();
 
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
+    await registerPage.locator('input[name="planChoice"][value="browser-smoke-essential"]').check();
     await registerPage.locator('#plan-select-form button[type="submit"]').click();
     await registerPage.locator("#register-form").waitFor();
     await registerPage.waitForFunction(()=>document.querySelector("#auth-plan span")?.textContent.includes("30 DAYS"));
