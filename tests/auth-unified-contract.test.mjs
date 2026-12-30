@@ -31,6 +31,8 @@ test("all authentication views are rendered in place on the account page", () =>
   assert.ok(register.includes("<title>Create an account | Southstabr Core</title>"));
   assert.ok(app.includes('data-mode="register"'));
   assert.ok(app.includes("core-api.js?v=southstabr-core-api-v6"));
+  assert.ok(app.includes('minlength="3" maxlength="24" required placeholder="3–24 letters'));
+  assert.ok(app.includes('maxlength="64" required placeholder="Re-enter your password"'));
   assert.ok(app.includes('data-mode="login"'));
   assert.ok(app.includes('data-mode="guest"'));
   assert.ok(app.includes('data-mode="recover"'));
