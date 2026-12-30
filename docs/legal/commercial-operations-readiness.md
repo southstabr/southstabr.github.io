@@ -71,3 +71,13 @@ Replace the placeholder with the verified owner username before running it. If t
 Plan catalogue edits and published commercial policies are mirrored across ACCOUNTS A, B and C. A policy is enabled only when an administrator supplies a BRL amount, a published official policy document, an effective date and explicit confirmation that the service owner and qualified legal reviewer have approved it. If a multi-shard policy commit fails, the new policy version is disabled wherever it became visible; the operation reports failure and no new charge should be issued.
 
 A confirmed occurrence that predates a published policy remains in the penalty review queue. Publishing a policy does not retroactively charge it. An administrator must explicitly initiate a checkout, add an issuance note, and share the hosted Stripe URL with the account owner. The occurrence is resolved only after the verified payment webhook confirms settlement.
+
+
+## Implementation and deployment record — 30 December 2026
+
+- Commercial enforcement migration `2026_12_30_001` is installed on ACCOUNTS A, B and C. The new restriction, contest, enforcement-configuration and write-conflict evidence structures are present on all three MAIN databases.
+- Finance D1 migration `2026_12_30_001` is installed. The active Finance Worker was updated from `southstabr/moneta` MAIN with per-account write leases and durable cross-session conflict evidence. Its existing D1 binding, authentication secret and encryption secret were preserved.
+- Southstabr Core API deployment **65** is active on the Neon MAIN branch. It includes the current signed write-conflict intake, family-account ownership mapping, contest flow and session-specific revocation logic.
+- The latest MONETA CI run passed. The Core bundle workflow passed its backend contract tests and generated the deployed bundle. The separate full Core browser-smoke workflow still reports an unrelated browser-smoke failure; its live Neon/Finance infrastructure verification passed.
+- These deployments do not activate commercial enforcement. The three shards still have no active administrator, no effective published commercial policies, no configured tolerance intervals, no penalty charges and no active restrictions. `STRIPE_SECRET_KEY` remains absent. New plan-change and penalty Checkout Sessions therefore remain fail-closed.
+- Membership billing remains the documented one-time 30-day payment with manual renewal. The selected first recurring date is persisted and displayed for plan changes, but this release does not create a Stripe Billing subscription or an automatic bank debit.
