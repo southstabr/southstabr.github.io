@@ -177,7 +177,7 @@ test("cross-shard plan and policy administration remains mirrored", async () => 
   assert.match(source, /const reviewerId=targetShardId===currentShardId\(\)\?user\.id:null/);
 });
 
-test("account restrictions follow the family subscription owner without merging member identities", async () => {
+test("family ownership remains isolated while commercial warnings avoid automatic restrictions", async () => {
   const source = await read("../index.mjs");
   const commercial = await read("../modules/commercial-operations.mjs");
   assert.match(source, /WHERE owner_user_id=COALESCE\(\(SELECT owner_user_id FROM public\.account_memberships WHERE member_user_id=\$1 AND status='active' LIMIT 1\),\$1\)/);
@@ -188,7 +188,7 @@ test("account restrictions follow the family subscription owner without merging 
   assert.match(commercial, /UPDATE public\.sessions SET revoked_at=NOW\(\) WHERE id=\$1 AND user_id=\$2 AND revoked_at IS NULL/);
   assert.match(commercial, /VALUES\(\$1,\$2,\$3,'penalty_created'/);
   assert.doesNotMatch(commercial, /temporary_24h|session_revoked|revokedSessionId/);
-  assert.doesNotMatch(commercial, /INSERT INTO public\\.account_access_restrictions/);
+  assert.doesNotMatch(commercial, /INSERT INTO public\.account_access_restrictions/);
   assert.match(commercial, /signal\.session_id/);
 });
 
