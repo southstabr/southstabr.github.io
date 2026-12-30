@@ -5426,11 +5426,11 @@ function createRegistrationHandler(dependencies) {
       return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
     const planResult = await pool2.query(
-      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable FROM public.plans WHERE id=$1 LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents) < 100 || plan.currency !== "BRL" || plan.billing_interval !== "monthly" || !dynamicCheckoutReady && (plan.code !== "essential-monthly" || Number(plan.price_cents) !== 1500)) {
+    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || Number(plan.family_seats || 0) > 0 || !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents) < 100 || plan.currency !== "BRL" || plan.billing_interval !== "monthly" || !dynamicCheckoutReady && (plan.code !== "essential-monthly" || Number(plan.price_cents) !== 1500)) {
       return json2({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
     }
     const normalized = username.toLowerCase();
