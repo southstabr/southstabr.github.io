@@ -40,6 +40,10 @@ test("health requires all three account shards and the directory to be ready",()
  assert.match(api,/directory\.state==="connected"/);
  assert.match(api,/directory\.activeShards===3/);
  assert.match(api,/stripeCheckoutConfigured&&stripeWebhookConfigured/);
+ assert.match(api,/const commerceReady=stripeCheckoutConfigured&&stripeWebhookConfigured/);
+ assert.match(api,/const ok=coreReady/);
+ assert.match(api,/coreReady,/);
+ assert.match(api,/commerceReady,/);
  assert.match(api,/stripeCheckoutConfigured,/);
  assert.match(api,/stripeWebhookConfigured/);
  assert.match(api,/ok\?200:503,origin/);
