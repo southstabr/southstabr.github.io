@@ -2,9 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 
-const [accountMigration,directoryMigration,areaModule,index,commercial,family,dashboard,html,workflow]=await Promise.all([
+const [accountMigration,directoryMigration,capacityMigration,areaModule,index,commercial,family,dashboard,html,workflow]=await Promise.all([
  readFile(new URL("../migrations/2026_12_30_006_keyed_area_entitlements.sql",import.meta.url),"utf8"),
  readFile(new URL("../migrations/2026_12_30_007_global_area_operations.sql",import.meta.url),"utf8"),
+ readFile(new URL("../migrations/2026_12_30_008_area_capacity_policies.sql",import.meta.url),"utf8"),
  readFile(new URL("../modules/area-operations.mjs",import.meta.url),"utf8"),
  readFile(new URL("../index.mjs",import.meta.url),"utf8"),
  readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8"),
@@ -47,10 +48,15 @@ test("central operational registry overrides all plan grants and records an audi
  assert.match(directoryMigration,/CREATE TABLE IF NOT EXISTS public\.area_access_registry/);
  for(const state of ["available","degraded","maintenance","offline","capacity_limited"])assert.ok(directoryMigration.includes("'"+state+"'"));
  assert.match(directoryMigration,/CREATE TABLE IF NOT EXISTS public\.area_access_audit/);
+ assert.match(capacityMigration,/CREATE TABLE IF NOT EXISTS public\.area_capacity_policies/);
+ assert.match(capacityMigration,/enabled,FALSE/);
+ assert.match(capacityMigration,/consecutive_trigger_windows/);
  assert.match(areaModule,/scope==="all"/);
  assert.match(areaModule,/capacity_defence/);
+ assert.match(areaModule,/saveCapacityPolicy/);
  assert.match(index,/area_access_registry/);
  assert.match(index,/area_temporarily_unavailable/);
+ assert.match(index,/areaCapacityPoliciesReady===true/);
 });
 test("the administrator can register areas and edit metadata, entitlement templates and global operations",()=>{
  assert.match(areaModule,/async function saveArea/);
@@ -61,8 +67,12 @@ test("the administrator can register areas and edit metadata, entitlement templa
  assert.match(index,/createAreaOperationsHandlers/);
  assert.match(index,/\/commercial\/areas\/save/);
  assert.match(index,/\/commercial\/areas\/operations/);
+ assert.match(index,/\/commercial\/areas\/capacity\/save/);
+ assert.match(index,/\/commercial\/areas\/capacity/);
  assert.match(dashboard,/Register a new product area/);
  assert.match(dashboard,/Apply to all areas/);
+ assert.match(dashboard,/Automatic capacity-defence thresholds/);
+ assert.match(dashboard,/trusted service-metrics source/);
 });
 test("area authorization resolves the key, plan grant, guest override and DIRECTORY state",()=>{
  const start=index.indexOf("async function getAreaAccessDecision");
