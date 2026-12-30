@@ -30,7 +30,7 @@ test("account and registration are separate route-owned experiences", () => {
   assert.ok(register.includes("<title>Create an account | Southstabr Core</title>"));
   assert.doesNotMatch(account, /register-form|auth-card--register|Create your account\./);
   assert.ok(app.includes('href="/register/">Create an account'));
-  assert.ok(app.includes('href="/account/">Sign in'));
+  assert.match(app, /href="\/account\/">'\s*\+\s*escapeHTML\(t\("signIn"\)\)/);
   assert.doesNotMatch(app, /auth-story|SOUTHSTABR \/ CORE|YOUR SPACE, SECURELY CONNECTED|Everything starts with your account|One secure identity for your Southstabr membership/);
   assert.doesNotMatch([css, handheld, tablet, wide].join("\n"), /auth-story/);
 });
