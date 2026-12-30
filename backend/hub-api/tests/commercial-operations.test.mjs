@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { buildConcurrencySignal, progressiveOccurrenceAction } from "../modules/commercial-operations.mjs";
+
+test("concurrent signal requires two distinct hashed devices",()=>{
+ assert.equal(buildConcurrencySignal([{id:"a",device_key_hash:"one"}]),null);
+ assert.equal(buildConcurrencySignal([{id:"a",device_key_hash:"one"},{id:"b",device_key_hash:"one"}]),null);
+});
+test("concurrent signal is deterministic and stores no raw device details",()=>{
+ const rows=[{id:"a",device_key_hash:"hash-a"},{id:"b",device_key_hash:"hash-b"},{id:"c",device_key_hash:"hash-a"}];
+ const signal=buildConcurrencySignal(rows),reversed=buildConcurrencySignal([...rows].reverse());
+ assert.equal(signal.fingerprint,reversed.fingerprint);assert.equal(signal.deviceCount,2);
+ assert.deepEqual(signal.deviceHashes,["hash-a","hash-b"]);assert.equal(signal.sessionIds.length,3);
+ assert.match(signal.fingerprint,/^[a-f0-9]{64}$/);
+});
+test("three progressive warnings precede manual penalty review",()=>{
+ assert.deepEqual(progressiveOccurrenceAction(1),{kind:"warning",level:1});
+ assert.deepEqual(progressiveOccurrenceAction(2),{kind:"warning",level:2});
+ assert.deepEqual(progressiveOccurrenceAction(3),{kind:"warning",level:3});
+ assert.deepEqual(progressiveOccurrenceAction(4),{kind:"penalty_review",level:null});
+ assert.deepEqual(progressiveOccurrenceAction(8),{kind:"penalty_review",level:null});
+});
+test("fee and penalty charging is gated by published effective policies",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ assert.match(source,/policy_code='plan_change_fee' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW\(\)/);
+ assert.match(source,/policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW\(\)/);
+ assert.match(source,/STRIPE_SECRET_KEY/);assert.match(source,/Idempotency-Key/);
+ assert.match(source,/ON CONFLICT\(provider,provider_event_id\)/);
+ assert.match(source,/session\.metadata\?\.charge_id===charge\.id/);
+ assert.match(source,/Number\(session\.amount_total\)===Number\(charge\.amount_cents\)/);
+});
+test("overlapping devices are security signals and not an automatic charge",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ const observer=source.slice(source.indexOf("export async function observeConcurrentSessions"));
+ assert.match(observer,/confidence:"signal_only"/);
+ assert.match(observer,/does not prove profile sharing/);
+ assert.doesNotMatch(observer,/INSERT INTO public\.account_charges/);
+ assert.match(source,/return user\.role === "admin"/);
+ assert.match(source,/signal\.review_status!=="pending"/);
+});

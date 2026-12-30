@@ -72,7 +72,7 @@ export function createRenewalHandler(dependencies) {
         reused = true;
       } else {
         const subscriptionResult = await client.query(
-          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,billing_interval,cancel_at_period_end) VALUES($1,$2,'pending_review',$3,'BRL','monthly',FALSE) RETURNING id",
+          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,cancel_at_period_end) VALUES($1,$2,'pending_review',$3,'BRL',FALSE) RETURNING id",
           [user.id, plan.id, plan.price_cents]
         );
         const subscriptionId = subscriptionResult.rows[0].id;

@@ -10,6 +10,7 @@ import { createRegistrationHandler } from "./modules/registration-flow.mjs";
 import { createPaymentHandlers } from "./modules/payment-flow.mjs";
 import { createPaymentStatusHandler } from "./modules/payment-status.mjs";
 import { createRenewalHandler } from "./modules/renewal-flow.mjs";
+import { createCommercialHandlers, observeConcurrentSessions } from "./modules/commercial-operations.mjs";
 
 const scrypt = promisify(scryptCallback);
 const accountContext = new AsyncLocalStorage();
@@ -42,6 +43,7 @@ const PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 const STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
 const STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
 const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
+const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
 const AUTH_TOKEN_SECRET = process.env.AUTH_TOKEN_SECRET || "";
 const FINANCE_TOKEN_LIFETIME_SECONDS = 120;
 
@@ -225,6 +227,8 @@ async function resolveRequestShard(req,path) {
         [orderReference]
       );
       if(result.rowCount)return {shardId:result.rows[0].shard_id,reservationId:null};
+      const chargeResult=await directoryPool.query("SELECT shard_id FROM public.account_charge_directory WHERE provider='stripe' AND provider_order_id=$1 LIMIT 1",[orderReference]);
+      if(chargeResult.rowCount)return {shardId:chargeResult.rows[0].shard_id,reservationId:null};
     }
     return {shardId:"A",reservationId:null};
   }
@@ -380,7 +384,12 @@ async function identity(req) {
     "SELECT u.id,u.username,u.role,u.account_type,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
     [tokenHash,userId,SESSION_ABSOLUTE_DAYS]
   );
-  return result.rows[0]||null;
+  const authenticatedUser=result.rows[0]||null;
+  if(authenticatedUser){
+    observeConcurrentSessions({pool,user:authenticatedUser,sessionId:authenticatedUser.session_id})
+      .catch(error=>console.error("[southstabr-core-api] concurrent-session observation failed",error.message));
+  }
+  return authenticatedUser;
 }
 
 async function createPersistentSession(userId,req) {
@@ -943,15 +952,24 @@ const createCheckout = createRegistrationHandler({
   commitDirectoryRegistration
 });
 
-const createRenewalCheckout = createRenewalHandler({
+const createLegacyRenewalCheckout = createRenewalHandler({
   pool,bodyOf,json,identity,randomUUID,STRIPE_PAYMENT_LINK,
   STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,commitDirectoryPayment
 });
+const commercialHandlers = createCommercialHandlers({
+  pool,directoryPool,identity,bodyOf,json,randomUUID,currentShardId,
+  STRIPE_SECRET_KEY,commitDirectoryPayment
+});
+const createRenewalCheckout = STRIPE_SECRET_KEY
+  ? commercialHandlers.createPlanCheckout
+  : createLegacyRenewalCheckout;
 
 const {stripeWebhook} = createPaymentHandlers({
   pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,
-  onPaymentConfirmed:markDirectoryAccountActive
+  onPaymentConfirmed:markDirectoryAccountActive,
+  onChargeWebhook:commercialHandlers.handleChargeWebhook
 });
+
 const currentPayment = createPaymentStatusHandler({
   pool,getSessionForRequest,extendSession,buildSessionCookie,SESSION_MAX_AGE,json
 });
@@ -1280,7 +1298,8 @@ export default {
           routing:{strategy:"least-loaded-shard",defaultShard:"A",activeShards:directory.activeShards},
           payments:"stripe",
           stripeCheckoutConfigured,
-          stripeWebhookConfigured
+          stripeWebhookConfigured,
+          stripeApiConfigured: /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)
         },ok?200:503,origin);
       }
       if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
@@ -1294,8 +1313,15 @@ export default {
       if (req.method==="POST" && path==="/account/invitations/register") return await registerFamilyInvitation(req,origin);
       if (req.method==="POST" && path==="/access/check") return await checkSystemAccess(req,origin);
       if (req.method==="GET" && path==="/plans") return await plans(origin);
+      if (req.method==="GET" && path==="/commercial/overview") return await commercialHandlers.overview(req,origin);
       if (req.method==="POST" && path==="/checkout/create") return await createCheckout(req,origin);
       if (req.method==="POST" && path==="/subscriptions/renew") return await createRenewalCheckout(req,origin);
+      if (req.method==="POST" && path==="/subscriptions/checkout") return await commercialHandlers.createPlanCheckout(req,origin);
+      if (req.method==="POST" && path==="/subscriptions/change") return await commercialHandlers.changePlan(req,origin);
+      if (req.method==="POST" && path==="/commercial/occurrences/review") return await commercialHandlers.reviewOccurrence(req,origin);
+      if (req.method==="POST" && path==="/commercial/warnings/acknowledge") return await commercialHandlers.acknowledgeWarning(req,origin);
+      if (req.method==="POST" && path==="/commercial/policies/publish") return await commercialHandlers.publishPolicy(req,origin);
+      if (req.method==="POST" && path==="/commercial/plans/availability") return await commercialHandlers.setPlanAvailability(req,origin);
       // Payment status is account-scoped; Stripe webhooks verify the raw signed body.
       if (req.method==="GET" && path==="/payments/current") return await currentPayment(req,origin);
       if (req.method==="POST" && path==="/webhooks/stripe") return await stripeWebhook(req);

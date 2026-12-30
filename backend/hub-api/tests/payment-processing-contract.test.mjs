@@ -17,17 +17,20 @@ test("Stripe webhook signatures verify the exact raw body and timestamp", () => 
   assert.equal(verifyStripeWebhookSignature(raw + " ", "t=" + timestamp + ",v1=" + signature, secret, now), false);
   assert.equal(verifyStripeWebhookSignature(raw, "t=" + timestamp + ",v1=" + signature, secret, now + 600_000), false);
 });
-test("the signed live Essential Checkout event and exact BRL 15.00 order can activate access without an unavailable API secret", () => {
+test("verified Checkout Sessions accept the legacy Essential link and server-created orders", () => {
   assert.match(source, /session\.livemode === true/);
-  assert.match(source, /session\.payment_link === STRIPE_PAYMENT_LINK_ID/);
-  assert.match(source, /session\.currency === "brl"/);
-  assert.match(source, /Number\(session\.amount_total\) === 1500/);
-  assert.match(source, /session\.payment_status === "paid"/);
   assert.match(source, /session\.client_reference_id === orderReference/);
+  assert.match(source, /session\.payment_status === "paid"/);
+  assert.match(source, /session\.mode === "payment"/);
+  assert.match(source, /legacyPaymentLink/);
+  assert.match(source, /session\.payment_link === STRIPE_PAYMENT_LINK_ID/);
+  assert.match(source, /apiCreatedCheckout/);
+  assert.match(source, /session\.metadata\?\.source === "southstabr_core"/);
+  assert.match(source, /Number\(session\.amount_total\) === Number\(payment\.amount_cents\)/);
+  assert.match(source, /String\(session\.currency \|\| ""\)\.toLowerCase\(\)/);
   assert.match(source, /payment\.plan_code === "essential-monthly"/);
   assert.match(source, /payment\.currency === "BRL"/);
-  assert.doesNotMatch(source, /STRIPE_SECRET_KEY|api\.stripe\.com|verifiedSession|lineItems/);
-  assert.doesNotMatch(indexSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
+  assert.match(indexSource, /STRIPE_SECRET_KEY/);
   assert.doesNotMatch(registrationSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
   assert.doesNotMatch(renewalSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
 });

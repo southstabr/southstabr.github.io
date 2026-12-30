@@ -159,6 +159,87 @@ async function renderStorageOverview(profile){
   );
  }
 }
+
+const commercialMoney=(amount,currency="BRL")=>(Number(amount||0)/100).toLocaleString(interfaceLocale(),{style:"currency",currency});
+function commercialNode(tag,className,text){
+ const node=document.createElement(tag);
+ if(className)node.className=className;
+ if(text!==undefined)node.textContent=text;
+ return node;
+}
+async function commercialPost(path,payload){return api(path,{method:"POST",body:JSON.stringify(payload)});}
+async function loadCommercial(){
+ const status=document.querySelector("#commercial-status");
+ try{renderCommercial(await api("/commercial/overview"));}
+ catch(error){if(status)status.textContent=error.status===403?"Commercial information is not available for this account.":"Commercial information could not be loaded.";console.warn("Commercial dashboard unavailable.",error.message);}
+}
+function renderCommercial(data){
+ const status=document.querySelector("#commercial-status"),current=document.querySelector("#commercial-current"),catalogue=document.querySelector("#commercial-catalogue"),charges=document.querySelector("#commercial-charges"),warnings=document.querySelector("#commercial-warnings"),admin=document.querySelector("#commercial-admin");
+ if(!status||!current||!catalogue||!charges||!warnings)return;
+ const subscription=data.subscription;
+ status.textContent=data.stripeCheckoutAvailable?"Commercial records are connected. Checkout availability follows each plan and its published policy.":"The catalogue and account history are available. Secure Stripe API checkout is not configured; no new payment can be started through it.";
+ current.replaceChildren();
+ if(subscription){
+  const card=commercialNode("article","commercial-summary-card");card.append(commercialNode("span","commercial-kicker","CURRENT MEMBERSHIP"),commercialNode("strong","commercial-value",subscription.plan_name||"Southstabr plan"),commercialNode("span","commercial-detail",commercialMoney(subscription.price_cents,subscription.currency)+" · "+(subscription.status||"unknown")),commercialNode("span","commercial-detail","Access ends "+fmtDate(subscription.current_period_end)));current.append(card);
+ }else current.append(commercialNode("p","commercial-empty","No membership subscription is recorded for this account."));
+ catalogue.replaceChildren();const activePlanId=subscription?.plan_id||"";
+ for(const plan of data.catalogue||[]){
+  const card=commercialNode("article","commercial-plan-card"),top=commercialNode("div","commercial-plan-top");
+  top.append(commercialNode("strong","",plan.name),commercialNode("span",plan.is_purchasable?"commercial-state is-open":"commercial-state",plan.is_purchasable?"AVAILABLE":"NOT AVAILABLE"));
+  card.append(top,commercialNode("p","commercial-plan-price",commercialMoney(plan.price_cents,plan.currency)+" / month"));
+  if(plan.description)card.append(commercialNode("p","commercial-detail",plan.description));
+  const actions=commercialNode("div","commercial-actions");
+  if(plan.is_purchasable){
+   const button=commercialNode("button","commercial-button",subscription?"Request plan change":"Continue to checkout");button.type="button";button.disabled=Boolean(subscription&&plan.id===activePlanId);
+   button.addEventListener("click",async()=>{button.disabled=true;try{const result=subscription?await commercialPost("/subscriptions/change",{planId:plan.id}):await commercialPost("/subscriptions/checkout",{planId:plan.id});if(result.checkoutUrl)window.location.assign(result.checkoutUrl);else await loadCommercial();}catch(error){status.textContent=error.message||"This commercial action is not available.";button.disabled=false;}});
+   actions.append(button);
+  }
+  if(data.account?.role==="admin"){
+   const toggle=commercialNode("button","commercial-button is-secondary",plan.is_purchasable?"Close sales":"Enable sales");toggle.type="button";
+   toggle.addEventListener("click",async()=>{toggle.disabled=true;try{await commercialPost("/commercial/plans/availability",{planId:plan.id,isPurchasable:!plan.is_purchasable});await loadCommercial();}catch(error){status.textContent=error.message||"Plan availability could not be changed.";toggle.disabled=false;}});
+   actions.append(toggle);
+  }
+  card.append(actions);catalogue.append(card);
+ }
+ charges.replaceChildren();if(!(data.charges||[]).length)charges.append(commercialNode("p","commercial-empty","No additional charges recorded."));
+ for(const charge of data.charges||[]){
+  const row=commercialNode("article","commercial-record"),title=charge.charge_type==="plan_change_fee"?"Plan change fee":charge.charge_type==="penalty"?"Account policy charge":"Additional charge";
+  row.append(commercialNode("strong","",title),commercialNode("span","commercial-detail",commercialMoney(charge.amount_cents,charge.currency)+" · "+charge.status));
+  if(charge.created_at)row.append(commercialNode("time","commercial-detail",fmtTime(charge.created_at)));
+  if(charge.checkout_url&&["awaiting_payment","overdue"].includes(charge.status)){const link=commercialNode("a","commercial-link","Open secure checkout");link.href=charge.checkout_url;link.rel="noopener noreferrer";link.target="_blank";row.append(link);}
+  charges.append(row);
+ }
+ warnings.replaceChildren();if(!(data.warnings||[]).length)warnings.append(commercialNode("p","commercial-empty","No warnings have been issued."));
+ for(const warning of data.warnings||[]){
+  const row=commercialNode("article","commercial-record");row.append(commercialNode("strong","","Warning level "+warning.warning_level),commercialNode("span","commercial-detail","Occurrence "+warning.occurrence_number+" · "+warning.state+" · "+fmtDate(warning.issued_at)));
+  if(warning.state==="issued"){const ack=commercialNode("button","commercial-button is-secondary","Acknowledge");ack.type="button";ack.addEventListener("click",async()=>{ack.disabled=true;try{await commercialPost("/commercial/warnings/acknowledge",{warningId:warning.id});await loadCommercial();}catch(error){status.textContent=error.message||"Warning acknowledgement failed.";ack.disabled=false;}});row.append(ack);}
+  warnings.append(row);
+ }
+ if(admin&&data.account?.role==="admin"){
+  admin.hidden=false;admin.replaceChildren();admin.append(commercialNode("h3","","Administrator controls"),commercialNode("p","commercial-detail","Review concurrency signals manually. Device overlap is evidence to assess, not proof of account sharing."));
+  for(const signal of data.concurrencySignals||[]){
+   const row=commercialNode("article","commercial-record");row.append(commercialNode("strong","","Concurrent-use signal"),commercialNode("span","commercial-detail",signal.deviceCount+" device fingerprints · "+signal.signalCount+" observations · "+signal.state));
+   if(signal.state==="pending"){
+    const reason=commercialNode("input","commercial-reason");reason.type="text";reason.maxLength=1000;reason.required=true;reason.placeholder="Review notes (at least 8 characters)";
+    const actions=commercialNode("div","commercial-actions");
+    for(const decision of ["confirmed","dismissed"]){const button=commercialNode("button","commercial-button is-secondary",decision==="confirmed"?"Confirm occurrence":"Dismiss signal");button.type="button";button.addEventListener("click",async()=>{if(reason.value.trim().length<8){status.textContent="Add a review note of at least eight characters.";reason.focus();return;}button.disabled=true;try{await commercialPost("/commercial/occurrences/review",{eventId:signal.id,decision,reason:reason.value.trim()});await loadCommercial();}catch(error){status.textContent=error.message||"The review could not be saved.";button.disabled=false;}});actions.append(button);}
+    row.append(reason,actions);
+   }
+   admin.append(row);
+  }
+  const policyForm=commercialNode("form","commercial-policy-form");policyForm.append(commercialNode("h4","","Publish a commercial policy"));
+  const code=commercialNode("select","commercial-field");code.name="policyCode";
+  for(const [value,label] of [["plan_change_fee","Plan-change fee"],["simultaneous_use_penalty","Simultaneous-use penalty"]]){const option=commercialNode("option","",label);option.value=value;code.append(option);}
+  const version=commercialNode("input","commercial-field");version.name="version";version.placeholder="Policy version";version.required=true;
+  const amount=commercialNode("input","commercial-field");amount.name="amountCents";amount.type="number";amount.min="100";amount.step="1";amount.placeholder="Amount in centavos (BRL)";amount.required=true;
+  const url=commercialNode("input","commercial-field");url.name="documentUrl";url.type="url";url.placeholder="Published HTTPS policy URL";url.required=true;
+  const effective=commercialNode("input","commercial-field");effective.name="effectiveAt";effective.type="datetime-local";effective.required=true;
+  const publish=commercialNode("button","commercial-button","Publish policy");publish.type="submit";policyForm.append(code,version,amount,url,effective,publish);
+  policyForm.addEventListener("submit",async event=>{event.preventDefault();publish.disabled=true;const effectiveAt=new Date(effective.value);try{await commercialPost("/commercial/policies/publish",{policyCode:code.value,version:version.value.trim(),amountCents:Number(amount.value),documentUrl:url.value.trim(),effectiveAt:effectiveAt.toISOString()});policyForm.reset();status.textContent="Policy published and effective according to its configured date.";await loadCommercial();}catch(error){status.textContent=error.message||"The policy could not be published.";publish.disabled=false;}});
+  admin.append(policyForm);
+ }else if(admin){admin.hidden=true;admin.replaceChildren();}
+}
+
 function renderSystems(profile){
  const allowed=new Set((profile.systems||[]).map(system=>system.code));
  configureSystem("#dictionary-card","#dictionary-status","DICTIONARY","/dictionary/",allowed);
@@ -198,7 +279,7 @@ async function initialiseDashboard(){
   document.querySelector("#account-state").textContent="ACCOUNT CONNECTED";
   renderAccountContext(profile);
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
-  renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);
+  renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);void loadCommercial();
   window.setInterval(recheckMembership,60000);
   window.addEventListener("focus",recheckMembership);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void recheckMembership();});

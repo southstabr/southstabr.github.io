@@ -19,7 +19,7 @@ export function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, n
 export function createPaymentHandlers(dependencies) {
   const {
     pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,
-    AUDIT_SQL,onPaymentConfirmed=async()=>{}
+    AUDIT_SQL,onPaymentConfirmed=async()=>{},onChargeWebhook=async()=>null
   } = dependencies;
   async function updateEvent(eventRowId, status, result) {
     await pool.query("UPDATE public.payment_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
@@ -41,9 +41,11 @@ export function createPaymentHandlers(dependencies) {
     const supported = new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired"]);
     if (!supported.has(event.type)) return json({ ok: true, ignored: true }, 200);
     const session = event.data?.object || {};
+    const chargeOutcome=await onChargeWebhook(event);
+    if(chargeOutcome)return json(chargeOutcome,200);
     const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
     const paymentResult = orderReference ? await pool.query(
-      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.stripe_product_id,p.stripe_price_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
+      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.id AS plan_id,p.stripe_product_id,p.stripe_price_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
       [orderReference]
     ) : { rows: [] };
     const payment = paymentResult.rows[0] || null;
@@ -114,14 +116,21 @@ export function createPaymentHandlers(dependencies) {
     // The event body is authenticated with Stripe's timestamped HMAC above.
     // The fixed Payment Link, live-mode flag, exact amount/currency, order reference,
     // completed payment state and pending Essential order jointly identify this purchase.
+    const legacyPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID &&
+      payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    const apiCreatedCheckout = !session.payment_link &&
+      session.metadata?.source === "southstabr_core" &&
+      session.metadata?.payment_id === payment.id &&
+      session.metadata?.plan_id === payment.plan_id;
     const validSession =
       sessionId.startsWith("cs_") && session.livemode === true &&
       session.client_reference_id === orderReference &&
       session.mode === "payment" && session.status === "complete" &&
-      session.payment_status === "paid" && session.payment_link === STRIPE_PAYMENT_LINK_ID &&
-      session.currency === "brl" && Number(session.amount_total) === 1500 &&
-      paymentIntentId.startsWith("pi_") && payment.plan_code === "essential-monthly" &&
-      Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+      session.payment_status === "paid" &&
+      (legacyPaymentLink || apiCreatedCheckout) &&
+      String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() &&
+      Number(session.amount_total) === Number(payment.amount_cents) &&
+      paymentIntentId.startsWith("pi_");
     if (!validSession) {
       await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
       return json({ ok: true, manualReview: true }, 200);

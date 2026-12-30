@@ -42,6 +42,13 @@ If a second paid Checkout Session is associated with an already-approved order, 
 | GET | `/auth/me` | Session, membership and product entitlements |
 | POST | `/auth/logout` | Revoke the current session |
 | POST | `/subscriptions/renew` | Create or resume a one-time manual Essential renewal |
+| POST | `/subscriptions/checkout` | Create a server-priced one-time Checkout Session |
+| POST | `/subscriptions/change` | Request a plan change, applied only after its separate fee is paid |
+| GET | `/commercial/overview` | Account-scoped catalogue, membership, charges, warnings and signals |
+| POST | `/commercial/occurrences/review` | Administrator confirms or dismisses a concurrency signal |
+| POST | `/commercial/warnings/acknowledge` | Acknowledge an issued warning |
+| POST | `/commercial/policies/publish` | Administrator publishes a versioned commercial policy |
+| POST | `/commercial/plans/availability` | Administrator controls purchase availability |
 | POST | `/webhooks/stripe` | Verify and process Stripe Checkout events |
 | POST | `/access/check` | Central authorization decision for DICTIONARY and FINANCE |
 | POST | `/finance/token` | Issue a 120-second HS256 Finance token after checking the current Southstabr Core session and entitlement |
@@ -63,17 +70,29 @@ Stripe webhook signatures are time-bounded and compared using constant-time byte
 
 Historical payment records and directory mappings remain intact for accounting and audit. The database accepts Stripe as the sole provider for new payment, webhook and directory records. Existing historical records are not rewritten or deleted.
 
-## Account and commercial foundation
+## Account and commercial operations
 
-users.account_type distinguishes individual, family_owner and family_guest. Family owners and guests are linked through account_families and account_memberships; guests receive only the product_access permission by default. account_relationship_history records invitations, joins and removals. A guest remains a guest account and does not inherit the owner's billing or administrative permissions.
+The account catalogue keeps plan prices and purchase availability in PostgreSQL. Current listed BRL prices are Essential R$ 15, Plus R$ 25, Premium R$ 40, Family Premium R$ 55 and Family Advanced R$ 70. Only Essential is currently enabled for purchase. The other four plans remain unavailable until an authorised administrator enables them after commercial, product, tax and support checks.
 
-account_occurrences, account_warnings and account_session_events prepare the four-level simultaneous-profile-use process. account_charges is separate from membership payments, and distinguishes plan_change_fee, penalty and other independent charges. plan_change_requests stores the previous and requested plan, fee state and charge relationship. account_charge_events deduplicates future Stripe webhook events by provider and event ID. These tables are preparation only: detection, warning issuance, penalty assessment and plan-change fee checkout are not operational in this release.
+The current membership model remains a one-time payment for 30 days with manual renewal. This release does not create automatic recurring debits or Stripe Billing subscriptions. New /subscriptions/checkout sessions use server-owned plan prices and Stripe idempotency keys. The legacy Payment Link remains the registration/renewal fallback until the secret Stripe API key is configured. The Stripe API key is server-side only and is not committed to this repository.
 
-Plan-change fees are conditional: no payment means no plan change, and no separate penalty is created. A penalty, if later applied under a published policy, remains a separate Southstabr charge and is not a direct bank debit. No amount, due date or restriction is defined in this backend release.
+A plan change creates a distinct plan_change_requests record and a separate account_charges charge. The existing entitlement remains unchanged until the Stripe webhook verifies the exact paid Checkout Session, amount, currency, order reference and charge metadata. The webhook then updates the plan on the existing subscription while retaining its current access end date. No proration or automatic extension is silently applied.
 
-Stripe customer, product and price identifiers have dedicated nullable fields and a billing_customers mapping. billing_currencies enables BRL and leaves CAD/USD disabled until commercial prices and payment configuration are approved. The current Essential checkout remains a one-time BRL 15.00 Payment Link; the additional charge tables do not alter that live flow. The webhook stores the Stripe customer, product and price IDs against the confirmed payment.
+account_session_events records hashed device-session overlap as a security signal. It does not use IP address alone as a penalty trigger, and it does not prove profile sharing. Signals require an administrator's documented review. The first three confirmed occurrences produce progressive warnings (levels 1, 2 and 3). A fourth or later confirmed occurrence enters penalty review. A penalty is only created when a versioned, published, effective penalty policy exists; otherwise no amount is charged and no payment is requested.
 
-Account recovery uses one-time random codes. Only SHA-256 digests are stored in account_recovery_codes; reset revokes all sessions and related Finance access tokens. The full code is shown once and may be rotated from a signed-in session.
+commercial_policies stores version, BRL amount, official HTTPS policy URL, publication time and effective time. Both plan-change fees and simultaneous-use penalties start disabled and unpublished with no amount. The API rejects a charge request until an enabled, published, effective policy is present. The administrator publication endpoint is not a substitute for legal review: do not publish a policy until its customer-facing terms have been approved and made accessible.
+
+Independent commercial charges are routed through DIRECTORY's account_charge_directory, separately from payment_directory (whose subscription relationship is mandatory). account_charge_events deduplicates Stripe charge webhooks and stores payload hashes, processing state and outcome. Duplicate processed events do not reapply a charge, plan change or penalty resolution.
+
+The dashboard's commercial section reads the account catalogue, current membership, charges, warnings and security signals from /commercial/overview. Administrator controls are exposed only to users.role='admin'. No administrator account is automatically created or promoted by this deployment.
+
+### Deployment requirements and remaining gates
+
+The live API currently has the fixed Essential Payment Link and webhook signing secret configured, but does not have STRIPE_SECRET_KEY. New dynamic Checkout Sessions, plan changes and additional-charge checkout therefore remain unavailable until the key is set as a server-side Neon Function secret. Never put it in GitHub Pages, browser code, source control, or chat.
+
+No plan-change or penalty amount was invented. The two policies remain disabled until an approved policy URL and amount are published by an administrator. Tax collection, receipt/invoice obligations, chargeback handling, cancellation/refund wording and consumer disclosures must be verified for the intended business model before opening more plans for sale.
+
+The source documents in docs/legal/ are internal drafting and release-readiness material, not final customer-facing legal advice or a replacement for the published Terms and Privacy Notice. Existing legal pages are not silently rewritten by this implementation.
 
 ## Product data boundaries
 
@@ -86,6 +105,7 @@ Account recovery uses one-time random codes. Only SHA-256 digests are stored in 
 
 - `modules/registration-flow.mjs`: username registration, pending account records and Stripe Payment Link creation.
 - `modules/renewal-flow.mjs`: serialized manual renewal-order creation and Payment Link reuse.
+- `modules/commercial-operations.mjs`: server-priced Checkout Sessions, plan changes, independent charge webhooks, policy gates, progressive warning review and concurrency signals.
 - `modules/stripe-checkout.mjs`: validated Payment Link URL and unique client reference.
 - `modules/payment-flow.mjs`: raw-body signature verification, Checkout event processing and idempotency.
 - `modules/payment-status.mjs`: authenticated payment status and session restoration.
