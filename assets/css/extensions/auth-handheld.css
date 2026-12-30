@@ -290,3 +290,18 @@ html[data-auth-presentation-profile="handheld"] .auth-register-panel--alternativ
 html[data-device-class="handheld"] .auth-register-panel--alternatives .auth-access-item > span { font-size:7px;line-height:1.2; }
 html[data-auth-presentation-profile="handheld"] .auth-register-panel--alternatives .auth-access-item > a,
 html[data-device-class="handheld"] .auth-register-panel--alternatives .auth-access-item > a { font-size:9px;line-height:1.25; }
+
+/* A physical phone keeps the compact selected-plan heading even in desktop-site mode.
+   The base stylesheet's max-width media query cannot identify that handset mode. */
+html[data-device-class="handheld"] .auth-register-panel--selected-plan {
+  gap:12px;
+  padding:18px 17px;
+}
+html[data-device-class="handheld"] .auth-register-panel--selected-plan .auth-register-heading {
+  font-size:23px;
+  line-height:1.08;
+  letter-spacing:-.055em;
+}
+html[data-device-class="handheld"] .auth-selected-plan-heading {
+  gap:12px;
+}
