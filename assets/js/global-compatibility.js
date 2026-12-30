@@ -1,14 +1,21 @@
-import { initialiseLanguage } from "./shared/language-runtime.js?v=southstabr-cookie-preferences-v3";
+import { initialiseLanguage, resolveInitialLanguage } from "./shared/language-runtime.js?v=southstabr-first-paint-r1";
+import { readSharedPreferences } from "./shared/preferences-cookie.js?v=southstabr-first-paint-r1";
 import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v2";
 import { guardPublicRoute, guardOwnerRoute, isGuardedPublicRoute, isOwnerRedirectRoute } from "./shared/auth-routing.js?v=southstabr-owner-route-guard-v9";
-import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "./shared/language-catalog.pt-BR.js?v=southstabr-cookie-preferences-v10";
-import { LANGUAGE_CATALOG as ES_AR_CATALOG } from "./shared/language-catalog.es-AR.js?v=southstabr-cookie-preferences-v10";
-import { LANGUAGE_CATALOG as EN_CA_CATALOG } from "./shared/language-catalog.en-CA.js?v=southstar-language-enca-v3";
 
+const LANGUAGE_CATALOG_MODULES = Object.freeze({
+  "pt-BR": "./shared/language-catalog.pt-BR.js?v=southstabr-first-paint-r1",
+  "es-AR": "./shared/language-catalog.es-AR.js?v=southstabr-first-paint-r1",
+  "en-CA": "./shared/language-catalog.en-CA.js?v=southstabr-first-paint-r1"
+});
+const storedPreferences = readSharedPreferences();
+const initialLocale = resolveInitialLanguage(storedPreferences?.language);
+const initialCatalogModule = await import(LANGUAGE_CATALOG_MODULES[initialLocale]);
+const initialCatalog = initialCatalogModule.LANGUAGE_CATALOG[initialLocale];
 const SOUTHSTAR_LANGUAGE_CATALOGS = Object.freeze({
-  hub: Object.freeze({ "pt-BR": PT_BR_CATALOG["pt-BR"].hub, "es-AR": ES_AR_CATALOG["es-AR"].hub, "en-CA": EN_CA_CATALOG["en-CA"].hub }),
-  dictionary: Object.freeze({ "pt-BR": PT_BR_CATALOG["pt-BR"].dictionary, "es-AR": ES_AR_CATALOG["es-AR"].dictionary, "en-CA": EN_CA_CATALOG["en-CA"].dictionary }),
-  moneta: Object.freeze({ "pt-BR": PT_BR_CATALOG["pt-BR"].moneta, "es-AR": ES_AR_CATALOG["es-AR"].moneta, "en-CA": EN_CA_CATALOG["en-CA"].moneta })
+  hub: Object.freeze({ [initialLocale]: initialCatalog.hub }),
+  dictionary: Object.freeze({ [initialLocale]: initialCatalog.dictionary }),
+  moneta: Object.freeze({ [initialLocale]: initialCatalog.moneta })
 });
 
 const pathname = window.location.pathname;
@@ -16,6 +23,24 @@ const declaredProduct = String(document.querySelector('meta[name="application-na
 const product = pathname.startsWith("/dictionary/") || declaredProduct === "personal dictionary" ? "dictionary" :
   pathname.startsWith("/moneta/") || declaredProduct === "moneta" ? "moneta" : "hub";
 const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
+const loadedLanguageCatalogs = new Map([[initialLocale, initialCatalog]]);
+async function loadLanguageCatalog(nextLocale) {
+  if (!LANGUAGE_CATALOG_MODULES[nextLocale]) throw new TypeError("Unsupported SOUTHSTABR language.");
+  if (!loadedLanguageCatalogs.has(nextLocale)) {
+    const module = await import(LANGUAGE_CATALOG_MODULES[nextLocale]);
+    const catalog = module.LANGUAGE_CATALOG[nextLocale];
+    if (!catalog) throw new Error("The requested language catalogue is unavailable.");
+    loadedLanguageCatalogs.set(nextLocale, catalog);
+    for (const productName of ["hub", "dictionary", "moneta"]) {
+      const merged = Object.create(null);
+      for (const [localeKey, loaded] of loadedLanguageCatalogs) {
+        merged[localeKey] = loaded[productName] || {};
+      }
+      window.SouthstarLanguage.registerCatalog(productName, merged);
+    }
+  }
+}
+window.SouthstarLanguage?.setCatalogLoader?.(loadLanguageCatalog);
 let authRouteCheck = null;
 let ownerRouteCheck = null;
 function verifyOwnerRoute() {
