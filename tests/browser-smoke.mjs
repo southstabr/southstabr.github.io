@@ -2180,7 +2180,7 @@ try {
     const page = await openPage({ authenticated: true, accessStatus: "renewal_due" });
     await page.goto(origin + "/renewal/");
     await page.locator("#renewal-username").filter({ hasText: "BROWSER-SMOKE" }).waitFor();
-    await page.locator("#dashboard-signout").click();
+    await page.locator("#signout-button").click();
     await page.waitForURL("**/",{waitUntil:"commit"});
     await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     assert.equal(new URL(page.url()).pathname, "/");
