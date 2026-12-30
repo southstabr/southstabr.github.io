@@ -816,8 +816,8 @@ try {
     assert.equal(await page.locator("#auth-username").count(),1);
     assert.equal(await page.locator("#auth-password").count(),1);
     assert.equal(await page.locator("#register-form").count(),0,"The registration form is not rendered before it is selected");
-    const createAccountLink=page.locator('a.auth-create-link[data-mode="register"][href="/account/?mode=register"]');
-    assert.equal(await createAccountLink.count(),1,"Create account switches to registration on the same authentication page");
+    const createAccountLink=page.locator('a.auth-create-link[href="/register/"]');
+    assert.equal(await createAccountLink.count(),1,"Create account uses the supported registration compatibility route");
     await createAccountLink.click();
     await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="register");
     await page.locator("#register-form").waitFor();
