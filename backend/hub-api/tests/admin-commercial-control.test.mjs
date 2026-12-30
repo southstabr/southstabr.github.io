@@ -11,6 +11,9 @@ test("the independent owner console exposes cross-shard commercial control", asy
   const ui = await read("../../../control/pagesdev/control.mjs");
   assert.match(admin, /async function commercial\(req, origin\)/);
   assert.match(admin, /requireOwner\(req, origin\)/);
+  assert.match(admin, /SELECT singleton,user_id,shard_id,status FROM public\\.platform_administrator WHERE singleton=TRUE FOR UPDATE/);
+  assert.match(admin, /SELECT id FROM public\\.platform_admin_sessions WHERE user_id=\\$1 AND shard_id=\\$2 AND revoked_at IS NULL AND idle_expires_at>NOW\\(\\) AND absolute_expires_at>NOW\\(\\) LIMIT 1 FOR UPDATE/);
+  assert.match(admin, /owner_session_in_use/);
   assert.match(admin, /Object\.entries\(accountPools\)/);
   assert.match(admin, /stripeCheckoutAvailable:Boolean\(stripeCheckoutAvailable\)/);
   assert.match(admin, /sessions:sessions\.rows/);
