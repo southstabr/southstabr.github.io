@@ -425,7 +425,7 @@ export function createCommercialHandlers(deps) {
       }
       if(n===2){
         await client.query(
-          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'temporary_24h','active',NOW(),NOW()+INTERVAL '24 hours') ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",
+          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'temporary_24h','active',NOW(),NOW()+INTERVAL '24 hours') ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",
           [signal.owner_user_id,occurrence.rows[0].id]);
       }
       if(n===3){
@@ -462,7 +462,7 @@ export function createCommercialHandlers(deps) {
     if(charge){
       try{
         const session=await createChargeCheckout(charge,{occurrence_id:responseBody.occurrence.id},targetPool,targetShardId);
-        await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[charge.owner_user_id,responseBody.occurrence.id]);
+        await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",[charge.owner_user_id,responseBody.occurrence.id]);
         responseBody.penalty.checkoutUrl=session.url;responseBody.penalty.amountCents=Number(charge.amount_cents);responseBody.penalty.currency=charge.currency;
       }catch(error){
         await targetPool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
@@ -558,12 +558,12 @@ export function createCommercialHandlers(deps) {
       return json({error:"penalty_prepare_failed",message:"The penalty could not be prepared. No payment should be made."},503,origin);
     }finally{client.release();}
     if(existingCheckout){
-      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[charge.owner_user_id,occurrenceId]);
+      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",[charge.owner_user_id,occurrenceId]);
       return json({ok:true,status:"awaiting_payment",checkoutUrl:existingCheckout,reused:true,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},200,origin);
     }
     try{
       const session=await createChargeCheckout(charge,{occurrence_id:occurrenceId,issued_by:user.id},targetPool,targetShardId);
-      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[charge.owner_user_id,occurrenceId]);
+      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",[charge.owner_user_id,occurrenceId]);
       return json({ok:true,status:"awaiting_payment",checkoutUrl:session.url,chargeId:charge.id,reused:false,amountCents:Number(charge.amount_cents),currency:charge.currency},201,origin);
     }catch(error){
       await targetPool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
@@ -634,12 +634,12 @@ export function createCommercialHandlers(deps) {
       return json({error:error.code||"penalty_retry_failed",message:"The penalty payment could not be prepared. No new charge was created."},503,origin);
     }finally{client.release();}
     if(existingCheckout){
-      await pool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[owner,charge.related_occurrence_id]);
+      await pool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",[owner,charge.related_occurrence_id]);
       return json({ok:true,status:"awaiting_payment",checkoutUrl:existingCheckout,reused:true,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},200,origin);
     }
     try{
       const session=await createChargeCheckout(charge,{occurrence_id:charge.related_occurrence_id,issued_by:user.id},pool,currentShardId());
-      await pool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[owner,charge.related_occurrence_id]);
+      await pool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",[owner,charge.related_occurrence_id]);
       return json({ok:true,status:"awaiting_payment",checkoutUrl:session.url,reused:false,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},201,origin);
     }catch(error){
       await pool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
