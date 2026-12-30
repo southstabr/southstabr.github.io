@@ -197,7 +197,9 @@ test("plan-change charge records the full initial payment and exposes its breakd
   assert.match(commercial, /Number\(charge\.amount_cents\)===expectedTotal/);
   assert.match(commercial, /Number\(current\.metadata\?\.feeAmountCents\)===fee/);
   assert.match(dashboard, /Plan change payment/);
-  assert.match(dashboard, /Plan \+commercialMoney\(planAmount,charge\.currency\)\+\" \+ fee \"/);
+  assert.match(dashboard, /commercialMoney\(planAmount,charge\.currency\)/);
+  assert.match(dashboard, /commercialMoney\(feeAmount,charge\.currency\)/);
+  assert.match(dashboard, /commercialMoney\(totalAmount,charge\.currency\)/);
   assert.match(dashboard, /Next monthly payment/);
   assert.match(dashboard, /subscription\.next_billing_at/);
 });
