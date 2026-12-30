@@ -67,11 +67,7 @@ if (nextPath) {
     const scroller = document.scrollingElement || root;
     const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
     const viewportHeight = Math.max(1, window.innerHeight || window.visualViewport?.height || 1);
-    const documentHeight = Math.max(
-      scroller.scrollHeight || 0,
-      root.scrollHeight || 0,
-      body.scrollHeight || 0
-    );
+    const documentHeight = scroller.scrollHeight || 0;
     return documentHeight - (scrollTop + viewportHeight) <= Math.max(32, Math.round(viewportHeight * 0.035));
   }
 
