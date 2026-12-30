@@ -142,6 +142,23 @@ jobs:
             }
           }
           NODE
+      - name: Verify owner commercial control routes require the private owner session
+        env:
+          CORE_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.CORE_API_URL;
+          const origin = "https://southstabr.github.io";
+          const overview = await fetch(base + "/admin/commercial", { headers: { Origin: origin, "Cache-Control": "no-store" } });
+          if (overview.status !== 401) throw new Error("Owner commercial overview must reject requests without the dedicated owner session; got " + overview.status);
+          const cancellation = await fetch(base + "/commercial/occurrences/void", {
+            method: "POST",
+            headers: { Origin: origin, "Content-Type": "application/json" },
+            body: JSON.stringify({ occurrenceId: "00000000-0000-4000-8000-000000000000", shardId: "A", reason: "Unauthenticated route safety check" })
+          });
+          if (cancellation.status !== 401) throw new Error("Administrative occurrence cancellation must reject requests without the dedicated owner session; got " + cancellation.status);
+          console.log("Owner commercial reads and occurrence cancellation are protected by the dedicated owner session.");
+          NODE
       - name: Install Chromium for browser smoke tests
         run: |
           npm install --no-save --package-lock=false playwright
