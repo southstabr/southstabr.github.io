@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { stripeEventMatchesConfiguredMode } from "./stripe-mode.mjs";
+import { resolvePlanStripePaymentLink } from "./stripe-payment-links.mjs";
 
 export function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, now = Date.now(), toleranceSeconds = 300) {
   if (typeof rawBody !== "string" || typeof signatureHeader !== "string" || !secret) return false;
@@ -19,7 +20,7 @@ export function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, n
 
 export function createPaymentHandlers(dependencies) {
   const {
-    pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY="",
+    pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_PAYMENT_LINKS={},STRIPE_SECRET_KEY="",
     AUDIT_SQL,onPaymentConfirmed=async()=>{},onChargeWebhook=async()=>null
   } = dependencies;
   async function updateEvent(eventRowId, status, result) {
@@ -272,8 +273,14 @@ export function createPaymentHandlers(dependencies) {
     // The event body is authenticated with Stripe's timestamped HMAC above.
     // The fixed Payment Link, live-mode flag, exact amount/currency, order reference,
     // completed payment state and pending plan order jointly identify this purchase.
-    const legacyPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID &&
-      payment.plan_code === "essential-monthly" && payment.billing_mode !== "stripe_subscription" &&
+    const configuredPlanPaymentLink = resolvePlanStripePaymentLink(
+      payment.plan_code, STRIPE_PAYMENT_LINKS, STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID
+    );
+    const mappedOneTimePaymentLink = Boolean(configuredPlanPaymentLink) &&
+      session.payment_link === configuredPlanPaymentLink.id &&
+      payment.billing_mode !== "stripe_subscription";
+    const legacyPaymentLink = mappedOneTimePaymentLink &&
+      payment.plan_code === "essential-monthly" &&
       Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
     const recurringPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID &&
       payment.plan_code === "essential-monthly" && payment.billing_mode === "stripe_subscription" &&
@@ -291,7 +298,7 @@ export function createPaymentHandlers(dependencies) {
       String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() &&
       Number(session.amount_total) === Number(payment.amount_cents);
     const validSession = validPaymentFields && (
-      (legacyPaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_")) ||
+      (mappedOneTimePaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_")) ||
       (apiCreatedCheckout && session.mode === "payment" && paymentIntentId.startsWith("pi_")) ||
       (recurringPaymentLink && session.mode === "subscription")
     );

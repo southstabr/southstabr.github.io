@@ -1,11 +1,12 @@
 import { buildStripePaymentLink } from "./stripe-checkout.mjs";
+import { resolvePlanStripePaymentLink, stripePaymentLinkMatchesCheckoutUrl } from "./stripe-payment-links.mjs";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function createRegistrationHandler(dependencies) {
   const {
     pool, bodyOf, json, usernameOf, passwordHash, passwordMatches, randomUUID,
-    STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID, STRIPE_SECRET_KEY="", stripeFetch=globalThis.fetch, AUDIT_SQL,
+    STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID, STRIPE_PAYMENT_LINKS={}, STRIPE_SECRET_KEY="", stripeFetch=globalThis.fetch, AUDIT_SQL,
     createPendingRegistrationSession, buildSessionCookie, PENDING_SESSION_MAX_AGE,
     commitDirectoryRegistration
   } = dependencies;
@@ -24,10 +25,6 @@ export function createRegistrationHandler(dependencies) {
       return json({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
     const dynamicCheckoutReady=/^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)&&typeof stripeFetch==="function";
-    const legacyCheckoutReady=Boolean(STRIPE_PAYMENT_LINK)&&/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK)&&/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID||"");
-    if (!dynamicCheckoutReady&&!legacyCheckoutReady) {
-      return json({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
-    }
 
     const planResult = await pool.query(
       "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id FROM public.plans WHERE id=$1 LIMIT 1",
@@ -36,9 +33,12 @@ export function createRegistrationHandler(dependencies) {
     const plan = planResult.rows[0];
     if (!plan || plan.is_active !== true || plan.is_purchasable !== true ||
         !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents)<100 ||
-        plan.currency !== "BRL" || plan.billing_interval !== "monthly" ||
-        (!dynamicCheckoutReady&&(plan.code!=="essential-monthly"||Number(plan.price_cents)!==1500))) {
+        plan.currency !== "BRL" || plan.billing_interval !== "monthly") {
       return json({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
+    }
+    const staticPaymentLink = resolvePlanStripePaymentLink(plan.code, STRIPE_PAYMENT_LINKS, STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID);
+    if (!dynamicCheckoutReady && !staticPaymentLink) {
+      return json({ error: "payment_service_unavailable", message: "Secure checkout is not configured for this membership. No payment has been started." }, 503, origin);
     }
 
     const normalized = username.toLowerCase();
@@ -94,8 +94,14 @@ export function createRegistrationHandler(dependencies) {
       }
 
       if (pending) {
-        const checkoutUrl = dynamicCheckoutReady ? pending.checkout_url : (pending.checkout_url || buildStripePaymentLink(STRIPE_PAYMENT_LINK, pending.provider_order_id));
-        if (!dynamicCheckoutReady&&!pending.checkout_url) {
+        const pendingDynamicCheckout = typeof pending.provider_payment_id === "string" &&
+          pending.provider_payment_id.startsWith("cs_") && typeof pending.checkout_url === "string" &&
+          pending.checkout_url.startsWith("https://checkout.stripe.com/");
+        const pendingStaticCheckout = stripePaymentLinkMatchesCheckoutUrl(pending.checkout_url, staticPaymentLink, pending.provider_order_id);
+        const checkoutUrl = pendingDynamicCheckout || pendingStaticCheckout
+          ? pending.checkout_url
+          : dynamicCheckoutReady ? null : buildStripePaymentLink(staticPaymentLink.url, pending.provider_order_id);
+        if (checkoutUrl && checkoutUrl !== pending.checkout_url) {
           await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
         }
         payment = {
@@ -111,7 +117,7 @@ export function createRegistrationHandler(dependencies) {
         );
         const subscriptionId = subscriptionResult.rows[0].id;
         const orderId = randomUUID();
-        const checkoutUrl = dynamicCheckoutReady ? null : buildStripePaymentLink(STRIPE_PAYMENT_LINK, orderId);
+        const checkoutUrl = dynamicCheckoutReady ? null : buildStripePaymentLink(staticPaymentLink.url, orderId);
         const paymentResult = await client.query(
           "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_payment_id,provider_order_id,checkout_url,amount_cents",
           [createdUser.id, subscriptionId, "pending:" + orderId, orderId, checkoutUrl, plan.price_cents]
@@ -143,7 +149,8 @@ export function createRegistrationHandler(dependencies) {
 
     if(dynamicCheckoutReady){
       try{
-        if(!(payment.provider_payment_id?.startsWith("cs_")&&payment.checkout_url?.startsWith("https://checkout.stripe.com/"))){
+        const reusableStaticCheckout = stripePaymentLinkMatchesCheckoutUrl(payment.checkout_url, staticPaymentLink, payment.provider_order_id);
+        if(!reusableStaticCheckout&&!(payment.provider_payment_id?.startsWith("cs_")&&payment.checkout_url?.startsWith("https://checkout.stripe.com/"))){
           const params=new URLSearchParams();
           params.set("mode","payment");
           params.set("client_reference_id",payment.provider_order_id);

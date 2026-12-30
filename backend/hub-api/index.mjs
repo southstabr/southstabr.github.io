@@ -15,6 +15,7 @@ import { createFamilyManagementHandlers } from "./modules/family-management.mjs"
 import { createFriendManagementHandlers } from "./modules/friend-management.mjs";
 import { createAreaOperationsHandlers } from "./modules/area-operations.mjs";
 import { createAdminControlHandlers } from "./modules/admin-control.mjs";
+import { parseStripePaymentLinks, hasCompleteStripePaymentLinks } from "./modules/stripe-payment-links.mjs";
 
 const scrypt = promisify(scryptCallback);
 const accountContext = new AsyncLocalStorage();
@@ -64,6 +65,15 @@ const STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
 const STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
 const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
+const STRIPE_PAYMENT_LINKS = parseStripePaymentLinks(process.env.STRIPE_PAYMENT_LINKS || "");
+const STRIPE_API_CONFIGURED = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
+const STRIPE_PAYMENT_LINKS_CONFIGURED = hasCompleteStripePaymentLinks(
+  STRIPE_PAYMENT_LINKS, STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID
+);
+const STRIPE_LEGACY_LINK_VALID = typeof STRIPE_PAYMENT_LINK === "string" &&
+  /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) &&
+  /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
+const STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID && STRIPE_PAYMENT_LINKS_CONFIGURED;
 const AUTH_TOKEN_SECRET = process.env.AUTH_TOKEN_SECRET || "";
 const FINANCE_TOKEN_LIFETIME_SECONDS = 120;
 
@@ -1249,7 +1259,7 @@ async function plans(origin) {
 }
 const createCheckout = createRegistrationHandler({
   pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
-  STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY,AUDIT_SQL,
+  STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_PAYMENT_LINKS,STRIPE_SECRET_KEY,AUDIT_SQL,
   createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE,
   commitDirectoryRegistration
 });
@@ -1260,7 +1270,7 @@ const createLegacyRenewalCheckout = createRenewalHandler({
 });
 const adminControl = createAdminControlHandlers({
   directoryPool,accountPools,bodyOf,json,passwordMatches,AUTH_TOKEN_SECRET,clientAddress,
-  stripeCheckoutAvailable:/^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)
+  stripeCheckoutAvailable:STRIPE_API_CONFIGURED||STRIPE_STATIC_CHECKOUT_READY
 });
 const commercialHandlers = createCommercialHandlers({
   pool,directoryPool,accountPools,identity,adminIdentity:adminControl.identity,bodyOf,json,randomUUID,currentShardId,
@@ -1272,7 +1282,7 @@ const createRenewalCheckout = STRIPE_SECRET_KEY
   : createLegacyRenewalCheckout;
 
 const {stripeWebhook} = createPaymentHandlers({
-  pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY,AUDIT_SQL,
+  pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_PAYMENT_LINKS,STRIPE_SECRET_KEY,AUDIT_SQL,
   onPaymentConfirmed:markDirectoryAccountActive,
   onChargeWebhook:commercialHandlers.handleChargeWebhook
 });
@@ -1632,9 +1642,9 @@ export default {
         const accountsC=await accountPools.C.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_003_two_area_plan_access') AS plan_area_access_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_004_social_friend_entitlement') AS social_entitlements_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_005_stripe_plan_catalogue') AS stripe_plan_catalogue_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_006_keyed_area_entitlements') AS keyed_area_entitlements_ready,to_regclass('public.plan_area_entitlements') IS NOT NULL AS plan_area_entitlements_table,to_regclass('public.account_membership_area_permissions') IS NOT NULL AS membership_area_permissions_table")
             .then(result=>({state:"connected",database:result.rows[0].database_name,accountTableExists:result.rows[0].account_table_exists,plansTableExists:result.rows[0].plans_table_exists,entitlementFunctionExists:result.rows[0].entitlement_function_exists,accountIntegrityMigration:result.rows[0].account_integrity_migration,familyMembershipRequired:result.rows[0].family_membership_required,guestPermissionsConstrained:result.rows[0].guest_permissions_constrained,profileIdentityReady:result.rows[0].profile_identity_ready,planAreaAccessReady:result.rows[0].plan_area_access_ready,socialEntitlementsReady:result.rows[0].social_entitlements_ready,stripePlanCatalogueReady:result.rows[0].stripe_plan_catalogue_ready,keyedAreaEntitlementsReady:result.rows[0].keyed_area_entitlements_ready,planAreaEntitlementsTable:result.rows[0].plan_area_entitlements_table,membershipAreaPermissionsTable:result.rows[0].membership_area_permissions_table}))
             .catch(()=>({state:"unavailable"}));
-        const legacyStripeCheckoutConfigured=typeof STRIPE_PAYMENT_LINK==="string"&&/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK)&&/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID||"");
-        const stripeApiConfigured=/^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
-        const stripeCheckoutConfigured=stripeApiConfigured||legacyStripeCheckoutConfigured;
+        const stripeApiConfigured=STRIPE_API_CONFIGURED;
+        const stripePaymentLinksConfigured=STRIPE_PAYMENT_LINKS_CONFIGURED;
+        const stripeCheckoutConfigured=stripeApiConfigured||STRIPE_STATIC_CHECKOUT_READY;
         const stripeWebhookConfigured=typeof STRIPE_WEBHOOK_SECRET==="string"&&STRIPE_WEBHOOK_SECRET.startsWith("whsec_");
         const ok=stripeCheckoutConfigured&&stripeWebhookConfigured&&accountsA.state==="connected"&&accountsA.accountTableExists===true&&accountsA.plansTableExists===true&&accountsA.entitlementFunctionExists===true&&accountsA.accountIntegrityMigration===true&&accountsA.familyMembershipRequired===true&&accountsA.guestPermissionsConstrained===true&&accountsA.profileIdentityReady===true&&accountsA.planAreaAccessReady===true&&accountsA.socialEntitlementsReady===true&&accountsA.stripePlanCatalogueReady===true&&accountsA.keyedAreaEntitlementsReady===true&&accountsA.planAreaEntitlementsTable===true&&accountsA.membershipAreaPermissionsTable===true&&
           accountsB.state==="connected"&&accountsB.accountTableExists===true&&accountsB.plansTableExists===true&&accountsB.entitlementFunctionExists===true&&accountsB.accountIntegrityMigration===true&&accountsB.familyMembershipRequired===true&&accountsB.guestPermissionsConstrained===true&&accountsB.profileIdentityReady===true&&accountsB.planAreaAccessReady===true&&accountsB.socialEntitlementsReady===true&&accountsB.stripePlanCatalogueReady===true&&accountsB.keyedAreaEntitlementsReady===true&&accountsB.planAreaEntitlementsTable===true&&accountsB.membershipAreaPermissionsTable===true&&
@@ -1649,6 +1659,7 @@ export default {
           stripeCheckoutConfigured,
           stripeWebhookConfigured,
           stripeApiConfigured,
+          stripePaymentLinksConfigured,
           adminAccessMode: "github-pages-same-origin-owner-session", adminOwnerRegistryEnabled: true
         },ok?200:503,origin);
       }

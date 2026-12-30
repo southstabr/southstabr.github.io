@@ -62,6 +62,7 @@ jobs:
             tests/renewal-contract.test.mjs \
             tests/security-identifiers.test.mjs \
             tests/stripe-checkout.test.mjs \
+            tests/stripe-plan-checkout.test.mjs \
             tests/session-cookie.test.mjs \
             tests/session-lifetime-contract.test.mjs \
             tests/subscription-entitlement.test.mjs \

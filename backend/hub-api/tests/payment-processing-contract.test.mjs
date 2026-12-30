@@ -30,6 +30,8 @@ test("verified Checkout Sessions accept the legacy Essential link and server-cre
   assert.match(source, /Number\(session\.amount_total\) === Number\(payment\.amount_cents\)/);
   assert.match(source, /String\(session\.currency \|\| ""\)\.toLowerCase\(\)/);
   assert.match(source, /payment\.plan_code === "essential-monthly"/);
+  assert.match(source, /mappedOneTimePaymentLink/);
+  assert.match(source, /resolvePlanStripePaymentLink/);
   assert.match(source, /payment\.currency === "BRL"/);
   assert.match(indexSource, /STRIPE_SECRET_KEY/);
   assert.match(registrationSource, /STRIPE_SECRET_KEY/);
@@ -111,6 +113,7 @@ test("a signed live R$15 Essential event activates the pending order for exactly
     pool,
     json: (body, status = 200) => ({ body, status }),
     STRIPE_WEBHOOK_SECRET: secret,
+    STRIPE_PAYMENT_LINK: "https://buy.stripe.com/essential_live",
     STRIPE_PAYMENT_LINK_ID: "plink_essential_live",
     AUDIT_SQL: { paymentConfirmed: "AUDIT_PAYMENT_CONFIRMED" },
     onPaymentConfirmed: async userId => { activatedUser = userId; }

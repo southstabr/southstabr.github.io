@@ -23,12 +23,15 @@ test("registration enforces the database purchase gate and uses dynamic Checkout
  assert.match(source,/Number\(plan\.family_seats\|\|0\)>0\?"family_owner":"individual"/);
  assert.doesNotMatch(source,/plan\.is_purchasable !== true \|\| Number\(plan\.family_seats/);
  assert.match(source,/dynamicCheckoutReady/);
- assert.match(source,/plan\.code!==\"essential-monthly\"/);
+ assert.match(source,/resolvePlanStripePaymentLink\(/);
+ assert.doesNotMatch(source,/plan\.code!==\"essential-monthly\"/);
  assert.match(source,/stripeFetch\(\"https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\"/);
  assert.match(index,/STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY,AUDIT_SQL/);
 });
 test("registration saves the Stripe order reference and checkout URL before returning it",()=>{
- assert.match(source,/buildStripePaymentLink\(STRIPE_PAYMENT_LINK, orderId\)/);
+ assert.match(source,/buildStripePaymentLink\(staticPaymentLink\.url, orderId\)/);
+ assert.match(source,/stripePaymentLinkMatchesCheckoutUrl/);
+ assert.match(index,/STRIPE_PAYMENT_LINKS/);
  assert.match(source,/provider_order_id/);
  assert.match(source,/checkout_url/);
  assert.match(source,/commitDirectoryRegistration/);
