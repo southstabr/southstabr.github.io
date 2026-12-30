@@ -12,7 +12,7 @@ A requested plan change is a separate workflow. The existing plan and entitlemen
 
 ## Fees and penalties
 
-No plan-change fee or penalty amount is defined by this note. Both policy records are seeded disabled and unpublished with no amount. A fee or penalty cannot be issued until an administrator publishes a versioned policy, a positive BRL amount, an official customer-accessible HTTPS document and an effective date. The code requires the policy to be enabled and effective before it creates the charge.
+The plan-change fee formula is implemented as 50% of the destination plan's monthly price, with an initial checkout equal to the destination price plus that fee. A penalty is calculated as one monthly price of the active plan. These formulas are not legal approval: both policy records are seeded disabled and unpublished, and no customer-facing policy is effective. A fee or penalty cannot be issued until an administrator publishes the appropriate versioned policy, an official customer-accessible HTTPS document and an effective date. The code requires the policy to be enabled and effective before it creates a charge.
 
 The first three administrator-confirmed occurrences produce progressive warnings. A fourth or later confirmed occurrence may enter a penalty review. A payment is never created solely because two sessions or device fingerprints overlap. An overlap is only a security signal. An authorised administrator must review the record, write a reason and confirm the occurrence before the progressive process can advance. This does not replace a fair notice, dispute and correction process.
 
