@@ -5,6 +5,7 @@ import { resolveAuthPresentationProfile } from "../assets/js/centralizer/auth-ca
 
 const account = await readFile(new URL("../account/index.html", import.meta.url), "utf8");
 const register = await readFile(new URL("../register/index.html", import.meta.url), "utf8");
+const home = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const app = await readFile(new URL("../assets/js/auth/auth-app.mjs", import.meta.url), "utf8");
 const css = await readFile(new URL("../assets/css/system/auth-unified.css", import.meta.url), "utf8");
 const handheld = await readFile(new URL("../assets/css/extensions/auth-handheld.css", import.meta.url), "utf8");
@@ -35,6 +36,16 @@ test("account and registration are separate route-owned experiences", () => {
   assert.doesNotMatch([css, handheld, tablet, wide].join("\n"), /auth-story/);
 });
 
+
+test("registration legal footer matches the home page and the registration panel is split 60/40", () => {
+  const footer = html => html.match(/<footer class="site-footer"[^>]*>[\\s\\S]*?<\\/footer>/)?.[0].replace(/\\s+/g, " ").trim();
+  assert.equal(footer(register), footer(home));
+  assert.ok(register.includes('auth-unified.css?v=20261230-enterprise-split-r4'));
+  assert.ok(!register.includes('class="access-footer auth-footer"'));
+  assert.ok(css.includes('grid-template-rows:minmax(0,3fr) minmax(0,2fr)'));
+  assert.ok(css.includes('width:100vw'));
+});
+
 test("the account route cannot render registration in place and legacy links move to register", () => {
   assert.ok(app.includes('const isAccountRoute = path === "/account";'));
   assert.ok(app.includes('const isRegisterRoute = path === "/register";'));
@@ -49,12 +60,22 @@ test("the account route cannot render registration in place and legacy links mov
 test("registration remains server-priced and waits for signed Stripe confirmation", () => {
   assert.ok(app.includes("!familyPlan(item) && item.is_active === true && item.is_purchasable === true"));
   assert.ok(app.includes(".filter(item => item && item.is_active === true"));
-  assert.ok(app.includes("cataloguePlans.filter(familyPlan).length"));
+  assert.ok(app.includes('data-plan-group="individual"'));
+  assert.ok(app.includes('data-plan-group="family"'));
   assert.ok(app.includes("continueButton.disabled = !purchasable(selectedPlan)"));
   assert.ok(app.includes("t(\"unavailableMessage\")"));
   assert.ok(app.includes("item.localized_descriptions?.[locale]"));
   assert.match(app,/name="planChoice"/);
-  assert.ok(app.includes("STEP 1 OF 2") && app.includes("STEP 2 OF 2"));
+  assert.ok(app.includes('t("step1")') && app.includes('t("step2")'));
+  assert.ok(app.includes('class="auth-card auth-card--register auth-card--plan-step auth-card--split"'));
+  assert.ok(app.includes('class="auth-register-form"'));
+  assert.ok(app.includes('class="auth-register-secondary"'));
+  assert.ok(app.includes('class="auth-billing-note"'));
+  assert.ok(app.includes('familyPrompt:"Joining a Family account?"'));
+  assert.ok(app.includes('familyPrompt:"Vai entrar em uma Família?"'));
+  assert.ok(app.includes('familyPrompt:"¿Te sumás a una Familia?"'));
+  assert.ok(css.includes('grid-template-rows:minmax(0,3fr) minmax(0,2fr)'));
+  assert.ok(css.includes('.auth-register-main') && css.includes('.auth-register-secondary'));
   assert.ok(app.includes('api("/checkout/create"'));
   assert.ok(app.includes('api("/payments/current")'));
   assert.ok(app.includes("safeLink"));
