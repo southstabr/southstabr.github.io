@@ -844,7 +844,8 @@ export function createCommercialHandlers(deps) {
   }
 
   async function handleChargeRefundWebhook(event,refundObject){
-    const paymentIntentId=typeof refundObject.payment_intent==="string"?refundObject.payment_intent:"";
+    const paymentIntentId=typeof refundObject.payment_intent==="string"?refundObject.payment_intent:
+      typeof refundObject.payment_intent?.id==="string"?refundObject.payment_intent.id:"";
     if(!paymentIntentId)throw new Error("Refund event is missing its PaymentIntent reference.");
     if(!stripeReady())throw new Error("Stripe API credentials are required to verify a commercial refund.");
     const paymentIntentResponse=await stripeFetch("https://api.stripe.com/v1/payment_intents/"+encodeURIComponent(paymentIntentId),{
@@ -893,7 +894,8 @@ export function createCommercialHandlers(deps) {
         paymentIntentId,providerChargeId:refundObject.id||null,refundIds,
         amountRefundedCents:Number.isFinite(refundedCents)?refundedCents:null,
         originalAmountCents:Number(charge.amount_cents),currency,
-        fullyRefunded,reason:valid?(fullyRefunded?"full_refund_recorded":"partial_refund_requires_review"):"refund_validation_mismatch"
+        fullyRefunded,requiresManualReview:true,
+        reason:valid?(fullyRefunded?"full_refund_recorded_pending_business_review":"partial_refund_requires_review"):"refund_validation_mismatch"
       };
       const nextStatus=valid&&fullyRefunded?"refunded":"manual_review";
       await client.query(
@@ -901,8 +903,8 @@ export function createCommercialHandlers(deps) {
         [charge.id,nextStatus,JSON.stringify({refund:{...result,eventId:event.id,receivedAt:new Date().toISOString()}})]
       );
       await client.query(
-        "UPDATE public.account_charge_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",
-        [eventRowId,nextStatus==="refunded"?"processed":"manual_review",JSON.stringify(result)]
+        "UPDATE public.account_charge_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+        [eventRowId,JSON.stringify(result)]
       );
       await client.query("COMMIT");
       return {ok:true,refunded:nextStatus==="refunded",manualReview:nextStatus==="manual_review",charge:charge.id,...result};
