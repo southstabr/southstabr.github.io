@@ -8870,7 +8870,7 @@ async function plans(origin) {
   }
   if (!publicPlansPromise) {
     publicPlansPromise = pool.query(
-      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,ARRAY(SELECT s.code FROM public.plan_system_access psa JOIN public.systems s ON s.id=psa.system_id WHERE psa.plan_id=p.id AND s.is_active=TRUE ORDER BY s.code) AS system_codes,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE ORDER BY p.sort_order,p.billing_interval"
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,ARRAY(SELECT s.code FROM public.plan_system_access psa JOIN public.systems s ON s.id=psa.system_id WHERE psa.plan_id=p.id AND s.is_active=TRUE ORDER BY s.code) AS system_codes,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',s.code,'name',s.name) ORDER BY s.code) FROM public.plan_system_access psa JOIN public.systems s ON s.id=psa.system_id WHERE psa.plan_id=p.id AND s.is_active=TRUE),'[]'::jsonb) AS systems,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE ORDER BY p.sort_order,p.billing_interval"
     ).then((result) => result.rows);
   }
   try {
