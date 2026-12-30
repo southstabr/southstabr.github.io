@@ -1,0 +1,99 @@
+import {coreRequest as api} from "./core-api.js?v=southstabr-core-api-v4";
+
+await window.SouthstarLanguage?.ready;
+
+const locale=()=>{
+ const value=String(document.documentElement.lang||"en-CA").toLowerCase();
+ return value.startsWith("pt")?"pt-BR":value.startsWith("es")?"es-AR":"en-CA";
+};
+const copy={
+ "en-CA":{
+  individual:"INDIVIDUAL",family:"FAMILY",period:"/ 30 days",areaCount:n=>n+" areas",areas:"Areas",friends:"Friend requests and favourites included.",guests:n=>n+" invited guest places; paying owner excluded.",available:"Available for purchase",unavailable:"Not currently available for purchase",inactive:"Not currently offered",unavailablePage:"The live plan catalogue is temporarily unavailable. Plan prices and access are not being inferred from this page.",
+  catalogue:"The plan names, prices, included areas, Family guest places, social features and purchase availability below are read from Southstabr Core when this page loads.",
+  termsIntro:"These five current memberships are displayed from the live Southstabr Core catalogue. The listed prices and access areas are account entitlements, not marketing estimates.",
+  checkout:"Stripe Checkout is used for any plan that Southstabr Core marks as available for purchase. Each paid membership provides a 30-day access period. Renewal is manual; the checkout does not authorise recurring charges or automatic renewal. Access is activated only after Core verifies the signed Stripe payment event, plan, amount and currency.",
+  profile:"A public profile identifier and optional display name can be used to find an account for a friend request. Plus and Premium individual memberships include friend requests and favourites. A friendship exists only after the recipient accepts; each person uses their own account. A person can have up to ten friends. Family guest invitations are a separate feature and do not create friendships.",
+  privacyCheckout:"Stripe provides hosted checkout for each plan that is currently marked purchasable in Southstabr Core. The provider receives payment credentials directly. Southstabr Core receives the Checkout Session, Payment Intent, plan, amount, currency, payment status and event references needed to reconcile the transaction. No full card number or card security code is stored by Southstabr.",
+  privacyPaymentRecords:"The current catalogue, including prices, area entitlements, guest places and purchase availability, is fetched from Southstabr Core. All current plans are priced in Brazilian reais (BRL) and each paid membership provides 30 days of access. The page displays the current availability state; a plan can be purchased only when Core confirms it is active and purchasable.",
+  provider:"Stripe is the hosted checkout provider for plans made available for purchase. Payments are reconciled through signed provider events. Additional charge types are separate payment requests and are not created merely by viewing or selecting a plan."
+ },
+ "pt-BR":{
+  individual:"INDIVIDUAL",family:"FAMÍLIA",period:"/ 30 dias",areaCount:n=>n+" áreas",areas:"Áreas",friends:"Pedidos de amizade e favoritos incluídos.",guests:n=>n+" vagas para convidados; a pessoa titular pagante não entra nessa contagem.",available:"Disponível para contratação",unavailable:"Ainda indisponível para contratação",inactive:"Não oferecido no momento",unavailablePage:"O catálogo de planos está temporariamente indisponível. Preços e permissões não serão deduzidos desta página.",
+  catalogue:"Os nomes, preços, áreas incluídas, vagas familiares, recursos sociais e disponibilidade para contratação abaixo são consultados no Southstabr Core quando esta página é carregada.",
+  termsIntro:"Estes cinco planos atuais são exibidos a partir do catálogo ativo do Southstabr Core. Os preços e as áreas listados representam as permissões reais da conta, não estimativas de marketing.",
+  checkout:"O Stripe Checkout é utilizado para qualquer plano que o Southstabr Core marque como disponível para contratação. Cada plano pago concede um período de acesso de 30 dias. A renovação é manual; o checkout não autoriza cobranças recorrentes nem renovação automática. O acesso só é ativado depois que o Core confirma o evento de pagamento assinado, o plano, o valor e a moeda.",
+  profile:"Um identificador público de perfil e um nome de exibição opcional podem ser usados para localizar uma conta para uma solicitação de amizade. Os planos individuais Plus e Premium incluem pedidos de amizade e favoritos. A amizade só existe depois que a pessoa destinatária aceita; cada pessoa usa a própria conta. Cada pessoa pode ter até dez amigos. Convites familiares são um recurso separado e não criam amizades.",
+  privacyCheckout:"O Stripe oferece checkout hospedado para cada plano que esteja marcado como disponível para contratação no Southstabr Core. O provedor recebe diretamente os dados de pagamento. O Southstabr Core recebe os identificadores da sessão de checkout, Payment Intent, plano, valor, moeda, situação do pagamento e eventos necessários para reconciliar a transação. O Southstabr não armazena o número completo do cartão nem o código de segurança.",
+  privacyPaymentRecords:"O catálogo atual, incluindo preços, áreas liberadas, vagas para convidados e disponibilidade de contratação, é consultado no Southstabr Core. Todos os planos atuais são cobrados em reais brasileiros (BRL), e cada plano pago concede 30 dias de acesso. A página mostra a disponibilidade atual; um plano só pode ser contratado quando o Core confirma que está ativo e disponível para venda.",
+  provider:"O Stripe é o provedor de checkout hospedado para os planos disponíveis para contratação. Os pagamentos são conciliados por eventos assinados do provedor. Cobranças adicionais são solicitações de pagamento separadas e não são criadas apenas por visualizar ou selecionar um plano."
+ },
+ "es-AR":{
+  individual:"INDIVIDUAL",family:"FAMILIA",period:"/ 30 días",areaCount:n=>n+" áreas",areas:"Áreas",friends:"Solicitudes de amistad y favoritos incluidos.",guests:n=>n+" plazas para invitados; la persona titular que paga no se cuenta.",available:"Disponible para contratar",unavailable:"Todavía no disponible para contratar",inactive:"No se ofrece actualmente",unavailablePage:"El catálogo de planes no está disponible temporalmente. Esta página no deducirá precios ni permisos.",
+  catalogue:"Los nombres, precios, áreas incluidas, plazas Familia, funciones sociales y disponibilidad para contratar se consultan en Southstabr Core al cargar esta página.",
+  termsIntro:"Estos cinco planes actuales se muestran desde el catálogo activo de Southstabr Core. Los precios y las áreas enumerados representan los permisos reales de la cuenta, no estimaciones de marketing.",
+  checkout:"Stripe Checkout se utiliza para cualquier plan que Southstabr Core marque como disponible para contratar. Cada plan pago ofrece un período de acceso de 30 días. La renovación es manual; el checkout no autoriza cargos recurrentes ni renovación automática. El acceso se activa solo después de que Core verifica el evento de pago firmado, el plan, el importe y la moneda.",
+  profile:"Un identificador público de perfil y un nombre visible opcional pueden utilizarse para encontrar una cuenta y enviar una solicitud de amistad. Los planes individuales Plus y Premium incluyen solicitudes de amistad y favoritos. La amistad existe solo después de que la persona destinataria acepta; cada persona usa su propia cuenta. Cada persona puede tener hasta diez amigos. Las invitaciones Familia son una función separada y no crean amistades.",
+  privacyCheckout:"Stripe ofrece checkout alojado para cada plan marcado como disponible para contratar en Southstabr Core. El proveedor recibe directamente los datos de pago. Southstabr Core recibe los identificadores de sesión de checkout, Payment Intent, plan, importe, moneda, estado del pago y eventos necesarios para conciliar la transacción. Southstabr no almacena el número completo de la tarjeta ni su código de seguridad.",
+  privacyPaymentRecords:"El catálogo actual, incluidos precios, áreas habilitadas, plazas para invitados y disponibilidad para contratar, se consulta en Southstabr Core. Todos los planes actuales se cobran en reales brasileños (BRL) y cada plan pago ofrece 30 días de acceso. La página muestra la disponibilidad actual; un plan solo puede contratarse cuando Core confirma que está activo y disponible para la venta.",
+  provider:"Stripe es el proveedor de checkout alojado para los planes habilitados para contratar. Los pagos se concilian mediante eventos firmados del proveedor. Los cargos adicionales son solicitudes de pago separadas y no se crean simplemente por ver o seleccionar un plan."
+ }
+};
+const t=copy[locale()];
+const formatMoney=(amount,currency)=>{
+ try{return new Intl.NumberFormat(locale(),{style:"currency",currency:currency||"BRL"}).format(Number(amount||0)/100);}
+ catch{return "R$ "+(Number(amount||0)/100).toFixed(2);}
+};
+function cardFor(plan,existing){
+ const card=existing||document.createElement("article");
+ card.className="plan-reference-card";
+ card.dataset.planCode=plan.code;
+ card.replaceChildren();
+ const kind=document.createElement("span");
+ kind.textContent=Number(plan.family_seats||0)>0?t.family:t.individual;
+ const heading=document.createElement("h3");
+ heading.textContent=plan.name;
+ const price=document.createElement("strong");
+ price.textContent=formatMoney(plan.price_cents,plan.currency)+" "+t.period;
+ const details=document.createElement("p");
+ const areas=Array.isArray(plan.systems)?plan.systems:[];
+ const areaNames=areas.map(item=>item.name||item.code).filter(Boolean);
+ const detailsParts=[t.areaCount(areas.length||Number(plan.features?.["areas.total_limit"]?.value??plan.features?.["areas.total_limit"]??plan.system_codes?.length??0))+(areaNames.length?": "+areaNames.join(", "):"")];
+ if(Number(plan.family_seats||0)>0)detailsParts.push(t.guests(Number(plan.family_seats)));
+ if(plan.features?.["social.friends"]===true)detailsParts.push(t.friends);
+ const state=!plan.is_active?t.inactive:plan.is_purchasable?t.available:t.unavailable;
+ detailsParts.push(state);
+ details.textContent=detailsParts.join(" ");
+ card.append(kind,heading,price,details);
+ return card;
+}
+function render(root,plans){
+ const existing=[...root.querySelectorAll("[data-plan-code]")];
+ const byCode=new Map(existing.map(card=>[card.dataset.planCode,card]));
+ const active=plans.filter(plan=>plan.is_active===true).sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
+ const nodes=active.map(plan=>cardFor(plan,byCode.get(plan.code)));
+ root.replaceChildren(...nodes);
+}
+function setText(selector,value){
+ for(const node of document.querySelectorAll(selector))node.textContent=value;
+}
+async function initialise(){
+ const roots=[...document.querySelectorAll("[data-public-plan-catalogue]")];
+ if(!roots.length)return;
+ try{
+  const result=await api("/plans");
+  if(!Array.isArray(result.plans)||!result.plans.length)throw new Error("empty_plan_catalogue");
+  for(const root of roots)render(root,result.plans);
+  setText("[data-legal-plan-disclosure]",t.catalogue);
+  setText("[data-legal-plan-intro]",t.termsIntro);
+  setText("[data-legal-checkout-disclosure]",t.checkout);
+  setText("[data-profile-privacy-disclosure]",t.profile);
+  setText("[data-privacy-checkout-disclosure]",t.privacyCheckout);
+  setText("[data-privacy-plan-disclosure]",t.privacyPaymentRecords);
+  setText("[data-privacy-provider-disclosure]",t.provider);
+ }catch(error){
+  for(const root of roots)root.replaceChildren();
+  for(const selector of ["[data-legal-plan-disclosure]","[data-legal-plan-intro]","[data-legal-checkout-disclosure]","[data-profile-privacy-disclosure]","[data-privacy-checkout-disclosure]","[data-privacy-plan-disclosure]","[data-privacy-provider-disclosure]"])setText(selector,t.unavailablePage);
+  console.warn("Public plan catalogue could not be loaded.",error.message);
+ }
+}
+void initialise();
