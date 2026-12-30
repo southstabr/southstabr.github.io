@@ -8,7 +8,7 @@ This release adds code and database support for plan changes, one-time checkout,
 
 Membership payment is a one-time Stripe Checkout payment for 30 days of access, followed by manual renewal. The implementation does not create an automatic recurring debit or a Stripe Billing subscription. The server obtains plan prices from the account database; browser-supplied amounts are never trusted. A verified Stripe webhook is the authority for payment confirmation and membership activation.
 
-A requested plan change is a separate workflow. The existing plan and entitlement remain unchanged until the change-fee Checkout Session has been paid and matched to the account, request, amount and currency by a verified webhook. The current period end is retained; the implementation does not silently prorate, refund the difference or extend the period.
+A requested plan change is a separate workflow. The existing plan and entitlement remain unchanged until the plan-change Checkout Session has been paid and matched to the account, request, full initial amount and currency by a verified webhook. After confirmation, the destination plan becomes active immediately and its access period ends on the selected first monthly payment date, two calendar months later. The initial checkout contains the destination plan's monthly price plus the 50% plan-change fee. The subsequent membership payment follows the existing one-time/manual-renewal model; this implementation does not create an automatic Stripe Billing subscription or bank debit.
 
 ## Fees and penalties
 
