@@ -82,7 +82,7 @@ test("renewal checkout creates a correctly priced, plan-specific 30-day order fo
     assert.equal(checkout.searchParams.get("client_reference_id"),orderId,plan.code);
     assert.equal(directoryPayment.user,userId,plan.code);
     assert.equal(directoryPayment.payment.checkout_url,response.body.checkoutUrl,plan.code);
-    assert.ok(calls.some(call=>call.sql.startsWith("INSERT INTO public.subscriptions")&&call.params.includes("manual")),plan.code);
+    assert.ok(calls.some(call=>call.sql.startsWith("INSERT INTO public.subscriptions")&&call.sql.includes("'manual'")),plan.code);
   }
 });
 
