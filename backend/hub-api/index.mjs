@@ -1642,6 +1642,7 @@ export default {
       }
       if (req.method==="GET" && path==="/admin/auth/status") return await adminControl.status(req,origin);
       if (req.method==="POST" && path==="/admin/auth/bootstrap") return await adminControl.bootstrap(req,origin);
+      if (req.method==="POST" && path==="/admin/auth/mfa-setup") return await adminControl.mfaSetup(req,origin);
       if (req.method==="POST" && path==="/admin/auth/activate-mfa") return await adminControl.activateMfa(req,origin);
       if (req.method==="POST" && path==="/admin/auth/login") return await adminControl.login(req,origin);
       if (req.method==="GET" && path==="/admin/auth/me") return await adminControl.me(req,origin);
