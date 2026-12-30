@@ -204,6 +204,8 @@ test("plan-change charge records the full initial payment and exposes its breakd
   assert.match(dashboard, /commercialMoney\(totalAmount,charge\.currency\)/);
   assert.match(dashboard, /Next monthly payment/);
   assert.match(dashboard, /subscription\.next_billing_at/);
+  assert.match(dashboard, /\[\"awaiting_payment\",\"failed\"\]\.includes\(charge\.status\)/);
+  assert.match(dashboard, /charge\.metadata\?\.contestOutcome!==\"accepted\"/);
 });
 
 test("penalty checkout retries use a new idempotency attempt and ignore stale webhooks", async () => {
