@@ -5483,7 +5483,7 @@ function createRegistrationHandler(dependencies) {
     if (!/^[A-Za-z0-9._-]{3,24}$/.test(username) || password.length < 10 || password.length > 64 || password !== passwordConfirmation || !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json2({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
-    const dynamicCheckoutReady = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY2) && typeof stripeFetch === "function";
+    const dynamicCheckoutReady = /^(?:sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY2) && typeof stripeFetch === "function";
     const planResult = await pool2.query(
       "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id,billing_mode,stripe_recurring_price_id FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
@@ -5680,8 +5680,8 @@ import { createHash as createHash2, createHmac, timingSafeEqual } from "node:cry
 // modules/stripe-mode.mjs
 function stripeEventMatchesConfiguredMode(event, secretKey = "") {
   const key = String(secretKey || "");
-  if (/^sk_test_[A-Za-z0-9]+$/.test(key)) return event?.livemode === false;
-  if (/^sk_live_[A-Za-z0-9]+$/.test(key)) return event?.livemode === true;
+  if (/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(key)) return event?.livemode === false;
+  if (/^(?:sk|rk)_live_[A-Za-z0-9]+$/.test(key)) return event?.livemode === true;
   return key.length === 0 && event?.livemode === true;
 }
 
@@ -6355,7 +6355,7 @@ function createCommercialHandlers(deps) {
     commitDirectoryPayment: commitDirectoryPayment2,
     accountPools: accountPools2 = null
   } = deps;
-  const stripeReady = () => /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY2) && typeof stripeFetch === "function";
+  const stripeReady = () => /^(?:sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY2) && typeof stripeFetch === "function";
   async function signedIn(req, origin) {
     const user = await identity2(req);
     return user || { response: json2({ error: "unauthorized", message: "Sign in to manage your membership." }, 401, origin) };
@@ -9224,7 +9224,7 @@ var STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
 var STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 var STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
 var STRIPE_PAYMENT_LINKS = parseStripePaymentLinks(process.env.STRIPE_PAYMENT_LINKS || "");
-var STRIPE_API_CONFIGURED = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
+var STRIPE_API_CONFIGURED = /^(?:sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
 var STRIPE_PAYMENT_LINKS_CONFIGURED = hasCompleteStripePaymentLinks(
   STRIPE_PAYMENT_LINKS,
   STRIPE_PAYMENT_LINK,
