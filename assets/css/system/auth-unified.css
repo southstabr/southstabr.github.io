@@ -1568,3 +1568,60 @@ html[data-device-class="handheld"] body.auth-unified-page > main.auth-shell > .a
   .auth-loading__field::after,
   .auth-loading__button::after { animation: none; opacity: 0; }
 }
+
+
+/* Shared access-page controls stay in their final position before the module mounts. */
+.auth-unified-page .access-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.access-controls-placeholder {
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px;
+}
+.access-controls-placeholder__theme,
+.access-controls-placeholder__language {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  border:1px solid var(--ss-line,#d8ded8);
+  background:var(--ss-panel,#fff);
+  color:var(--ss-ink,#171d19);
+}
+.access-controls-placeholder__theme { width:40px; }
+.access-controls-placeholder__theme::before {
+  content:"";
+  width:14px;
+  height:14px;
+  border:1.5px solid currentColor;
+  border-radius:50%;
+  opacity:.45;
+}
+.access-controls-placeholder__language {
+  min-width:124px;
+  justify-content:space-between;
+  gap:9px;
+  padding:0 10px;
+}
+.access-controls-placeholder__label {
+  display:block;
+  width:86px;
+  height:7px;
+  border-radius:99px;
+  background:currentColor;
+  opacity:.25;
+}
+.access-controls-placeholder__language i {
+  width:7px;
+  height:7px;
+  border-right:1px solid currentColor;
+  border-bottom:1px solid currentColor;
+  transform:rotate(45deg) translateY(-2px);
+  opacity:.55;
+}
