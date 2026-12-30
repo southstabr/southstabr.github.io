@@ -30,6 +30,21 @@ test("fee and penalty charging is gated by published effective policies",async()
  assert.match(source,/session\.metadata\?\.charge_id===charge\.id/);
  assert.match(source,/Number\(session\.amount_total\)===Number\(charge\.amount_cents\)/);
 });
+test("charge routing exists before Stripe can emit a payment webhook",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ const start=source.indexOf("async function createChargeCheckout");
+ const end=source.indexOf("async function overview",start);
+ const body=source.slice(start,end);
+ assert.ok(body.indexOf("await routeCharge(charge)")>=0);
+ assert.ok(body.indexOf("await routeCharge(charge)")<body.indexOf("await stripeCheckout("));
+});
+test("concurrency review signals are deduplicated per owner and UTC day",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ const observer=source.slice(source.indexOf("export async function observeConcurrentSessions"));
+ assert.match(observer,/signalWindow=now\.toISOString\(\)\.slice\(0,10\)/);
+ assert.match(observer,/signalFingerprint=hash\(signal\.fingerprint\+"\\|"+signalWindow\)/);
+ assert.match(observer,/ON CONFLICT\(owner_user_id,signal_fingerprint\)/);
+});
 test("overlapping devices are security signals and not an automatic charge",async()=>{
  const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
  const observer=source.slice(source.indexOf("export async function observeConcurrentSessions"));
