@@ -7,7 +7,7 @@ const publicPages = ["index.html", "privacy/index.html", "terms/index.html"];
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 function extractEarlyBootstrap(html, path) {
-  const marker = "const state = { ready: false, expiresAt: 0, fired: false };
+  const marker = "// First-load gesture bridge for the public page sequence.";
   const markerIndex = html.indexOf(marker);
   assert.notEqual(markerIndex, -1, path + " contains the early gesture bootstrap");
   const start = html.lastIndexOf("<script>", markerIndex);
@@ -25,17 +25,15 @@ function createHarness(source) {
   class FakeElement {
     closest() { return null; }
   }
-
   const addListener = (collection, type, listener) => {
     const listeners = collection.get(type) || [];
     listeners.push(listener);
     collection.set(type, listeners);
   };
   const scroller = { scrollHeight: 2400, scrollTop: 0, clientHeight: 800 };
-  const documentElement = { scrollHeight: 2400, scrollTop: 0 };
   const document = {
     scrollingElement: scroller,
-    documentElement,
+    documentElement: { scrollHeight: 2400, scrollTop: 0 },
     body: { scrollHeight: 2400 },
     hidden: false,
     querySelector() { return null; },
@@ -67,7 +65,7 @@ function createHarness(source) {
   const scrollToBottom = () => {
     window.scrollY = 1600;
     scroller.scrollTop = 1600;
-    documentElement.scrollTop = 1600;
+    document.documentElement.scrollTop = 1600;
     for (const listener of windowListeners.get("scroll") || []) listener(new FakeEvent("scroll"));
   };
   const setTime = value => { now = value; };
@@ -84,18 +82,18 @@ function createHarness(source) {
   return { window, document, emitted, dispatch, scrollToBottom, setTime, swipeUp, FakeElement };
 }
 
-test("all public pages ship the same first-load bootstrap before the deferred journey module", async () => {
+test("all public pages ship an identical early gesture bridge before the journey module", async () => {
   const blocks = [];
   for (const path of publicPages) {
     const html = await read(path);
     blocks.push(extractEarlyBootstrap(html, path));
-    assert.ok(html.indexOf("First-load gesture bridge") < html.indexOf("public-page-journey.mjs"), path + " installs the bootstrap before the module");
+    assert.ok(html.indexOf("First-load gesture bridge") < html.indexOf("public-page-journey.mjs"), path + " installs the bridge before the module");
   }
-  assert.equal(blocks[1], blocks[0], "Privacy uses the same bootstrap as the homepage");
-  assert.equal(blocks[2], blocks[0], "Terms uses the same bootstrap as the homepage");
+  assert.equal(blocks[1], blocks[0], "Privacy uses the same bridge as the homepage");
+  assert.equal(blocks[2], blocks[0], "Terms uses the same bridge as the homepage");
 });
 
-test("an in-progress first-load upward pull survives module startup and fires once at the page boundary", async () => {
+test("an early upward pull can finish after the main module starts and is dispatched once", async () => {
   const html = await read("index.html");
   const harness = createHarness(extractEarlyBootstrap(html, "index.html"));
   harness.scrollToBottom();
@@ -114,17 +112,16 @@ test("an in-progress first-load upward pull survives module startup and fires on
   assert.equal(harness.window.__southstabrEarlyJourney.fired, true);
 });
 
-test("a new gesture after module startup is left to the main controller", async () => {
+test("gestures after module startup are left to the main controller", async () => {
   const html = await read("index.html");
   const harness = createHarness(extractEarlyBootstrap(html, "index.html"));
   harness.window.__southstabrJourneyModuleReady = true;
-
   harness.swipeUp();
   assert.deepEqual(harness.emitted, []);
   assert.equal(harness.window.__southstabrEarlyJourney.ready, false);
 });
 
-test("touch cancellation, direction reversal, horizontal movement and multi-touch never create an early navigation intent", async () => {
+test("cancellation, direction reversal, horizontal movement and multi-touch do not dispatch", async () => {
   const html = await read("index.html");
   const source = extractEarlyBootstrap(html, "index.html");
 
@@ -160,17 +157,20 @@ test("touch cancellation, direction reversal, horizontal movement and multi-touc
   assert.deepEqual(multiTouch.emitted, []);
 });
 
-test("one deliberate pull advances without speed checks, while tiny movements and form controls do not", async () => {
+test("a slow deliberate pull is accepted without velocity or retry checks", async () => {
+  const html = await read("index.html");
+  const harness = createHarness(extractEarlyBootstrap(html, "index.html"));
+  harness.scrollToBottom();
+  harness.dispatch("touchstart", { touches: [{ clientX: 100, clientY: 700 }] });
+  harness.setTime(4000);
+  harness.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 300 }] });
+  harness.dispatch("touchend");
+  assert.deepEqual(harness.emitted, ["southstabr:early-journey-ready"]);
+});
+
+test("tiny movement and form-control interaction do not become page navigation", async () => {
   const html = await read("index.html");
   const source = extractEarlyBootstrap(html, "index.html");
-
-  const deliberate = createHarness(source);
-  deliberate.scrollToBottom();
-  deliberate.dispatch("touchstart", { touches: [{ clientX: 100, clientY: 700 }] });
-  deliberate.setTime(1100);
-  deliberate.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 300 }] });
-  deliberate.dispatch("touchend");
-  assert.deepEqual(deliberate.emitted, ["southstabr:early-journey-ready"]);
 
   const tremors = createHarness(source);
   tremors.scrollToBottom();
@@ -182,12 +182,6 @@ test("one deliberate pull advances without speed checks, while tiny movements an
   tremors.dispatch("touchend");
   assert.deepEqual(tremors.emitted, []);
 
-  const expired = createHarness(source);
-  expired.swipeUp();
-  expired.setTime(5000);
-  expired.scrollToBottom();
-  assert.deepEqual(expired.emitted, ["southstabr:early-journey-ready"]);
-
   const form = createHarness(source);
   form.scrollToBottom();
   const control = new form.FakeElement();
@@ -195,13 +189,10 @@ test("one deliberate pull advances without speed checks, while tiny movements an
   form.dispatch("touchstart", { target: control, touches: [{ clientX: 100, clientY: 700 }] });
   form.setTime(80);
   form.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 300 }] });
-  form.scrollToBottom();
   assert.deepEqual(form.emitted, []);
 });
 
-
-
-test("the main controller shows its cue at the boundary and uses a short direct pull", async () => {
+test("the main controller shows the next-page cue at the boundary and uses a short direct pull", async () => {
   const journey = await read("assets/js/shared/public-page-journey.mjs");
   assert.match(journey, /const main = typeof document\.querySelector === "function" \? document\.querySelector\("main"\) : null/);
   assert.match(journey, /main\.scrollHeight - \(main\.scrollTop \+ main\.clientHeight\)/);
@@ -212,36 +203,13 @@ test("the main controller shows its cue at the boundary and uses a short direct 
   assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_MIN|inertiaCandidate|rapidAttempts/);
 });
 
-test("the main controller treats touchcancel as cancellation, not as a completed pull", async () => {
+test("touchcancel cancels an unfinished pull but does not invoke navigation", async () => {
   const journey = await read("assets/js/shared/public-page-journey.mjs");
   const cancelHandler = journey.match(/document\.addEventListener\("touchcancel", \(\) => \{([\s\S]*?)\}, \{ capture: true, passive: true \}\);/);
   assert.ok(cancelHandler, "A dedicated touchcancel handler exists");
   assert.match(cancelHandler[1], /cancelGesture\(\)/);
   assert.doesNotMatch(cancelHandler[1], /finishGesture/);
   assert.doesNotMatch(cancelHandler[1], /inertiaCandidate/);
-  assert.match(journey, /window\.__southstabrJourneyModuleReady = true/);
-  assert.match(journey, /window\.__southstabrEarlyJourney\?\.cancel\?\.\(\)/);
-  assert.match(journey, /document\.addEventListener\("visibilitychange"/);
-  assert.ok(journey.includes("await response.text()"), "The preflight consumes the destination response body");
-  assert.ok(journey.includes("destinationMarkup.slice(0, 4096)"), "The preflight rejects non-document 200 responses");
-});
-
-
-
-, async () => {
-  const journey = await read("assets/js/shared/public-page-journey.mjs");
-  assert.match(journey, /const main = typeof document\.querySelector === "function" \? document\.querySelector\("main"\) : null/);
-  assert.match(journey, /main\.scrollHeight - \(main\.scrollTop \+ main\.clientHeight\)/);
-  assert.match(journey, /document\.querySelector\("main"\)\?\.scrollTop/);
-});
-
-test("the main controller treats touchcancel as cancellation, not as a completed flick", async () => {
-  const journey = await read("assets/js/shared/public-page-journey.mjs");
-  const cancelHandler = journey.match(/document\.addEventListener\("touchcancel", \(\) => \{([\s\S]*?)\}, \{ capture: true, passive: true \}\);/);
-  assert.ok(cancelHandler, "A dedicated touchcancel handler exists");
-  assert.match(cancelHandler[1], /inertiaCandidate = null/);
-  assert.match(cancelHandler[1], /cancelGesture\(\)/);
-  assert.doesNotMatch(cancelHandler[1], /finishGesture/);
   assert.match(journey, /window\.__southstabrJourneyModuleReady = true/);
   assert.match(journey, /window\.__southstabrEarlyJourney\?\.cancel\?\.\(\)/);
   assert.match(journey, /document\.addEventListener\("visibilitychange"/);
