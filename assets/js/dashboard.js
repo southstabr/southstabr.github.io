@@ -481,7 +481,7 @@ const familyCopy={
   remove:"Remove",confirmRemove:"Confirm removal",removing:"Removing…",cancel:"Cancel",removeError:"Member removal failed",
   guestActive:"FAMILY ACCESS ACTIVE",guestSuspended:"FAMILY ACCESS SUSPENDED",
   guestNote:"You use your own identity and credentials. A family relationship does not expose either person's private workspace to the other.",
-  plan:"Plan: {plan}",productAccess:"Product access: {state}",enabled:"enabled",disabled:"disabled",
+  plan:"Plan: {plan}",productAccess:"Product access: {state}",enabled:"enabled",disabled:"disabled",areaAccessTitle:"Area access",areaEnabled:"Enabled",areaDisabled:"Disabled",areaKey:"Access key",areaPermissionError:"Area access could not be updated.",
   leaveFamily:"Leave family and keep my account",
   leaveConfirm:"This ends the family relationship and changes this same identity into an individual account. Your own records and history remain attached to your identity. The family subscription is not transferred and no payment is created.",
   confirmConvert:"Confirm and convert",converting:"Converting…",accountConverted:"ACCOUNT CONVERTED",
@@ -504,7 +504,7 @@ const familyCopy={
   remove:"Remover",confirmRemove:"Confirmar remoção",removing:"Removendo…",cancel:"Cancelar",removeError:"Não foi possível remover o membro",
   guestActive:"ACESSO FAMILIAR ATIVO",guestSuspended:"ACESSO FAMILIAR SUSPENSO",
   guestNote:"Você utiliza sua própria identidade e suas próprias credenciais. O vínculo familiar não permite que uma pessoa acesse o espaço privado da outra.",
-  plan:"Plano: {plan}",productAccess:"Acesso aos produtos: {state}",enabled:"ativado",disabled:"desativado",
+  plan:"Plano: {plan}",productAccess:"Acesso aos produtos: {state}",enabled:"ativado",disabled:"desativado",areaAccessTitle:"Acesso por área",areaEnabled:"Ativado",areaDisabled:"Desativado",areaKey:"Chave de acesso",areaPermissionError:"Não foi possível atualizar o acesso à área.",
   leaveFamily:"Sair da família e manter minha conta",
   leaveConfirm:"Isso encerra o vínculo familiar e transforma esta mesma identidade em uma conta individual. Seus próprios registros e histórico continuam associados à sua identidade. A assinatura familiar não será transferida e nenhuma cobrança será criada.",
   confirmConvert:"Confirmar e converter",converting:"Convertendo…",accountConverted:"CONTA CONVERTIDA",
@@ -527,7 +527,7 @@ const familyCopy={
   remove:"Quitar",confirmRemove:"Confirmar eliminación",removing:"Quitando…",cancel:"Cancelar",removeError:"No se pudo quitar al miembro",
   guestActive:"ACCESO FAMILIAR ACTIVO",guestSuspended:"ACCESO FAMILIAR SUSPENDIDO",
   guestNote:"Usás tu propia identidad y tus propias credenciales. El vínculo familiar no permite que una persona acceda al espacio privado de la otra.",
-  plan:"Plan: {plan}",productAccess:"Acceso a los productos: {state}",enabled:"activado",disabled:"desactivado",
+  plan:"Plan: {plan}",productAccess:"Acceso a los productos: {state}",enabled:"activado",disabled:"desactivado",areaAccessTitle:"Acceso por área",areaEnabled:"Activado",areaDisabled:"Desactivado",areaKey:"Clave de acceso",areaPermissionError:"No se pudo actualizar el acceso al área.",
   leaveFamily:"Salir de la familia y conservar mi cuenta",
   leaveConfirm:"Esto termina el vínculo familiar y convierte esta misma identidad en una cuenta individual. Tus propios registros e historial siguen asociados a tu identidad. La suscripción familiar no se transfiere y no se genera ningún cobro.",
   confirmConvert:"Confirmar y convertir",converting:"Convirtiendo…",accountConverted:"CUENTA CONVERTIDA",
@@ -636,6 +636,30 @@ async function loadFamilyManagement(){
      try{await api("/account/family/members/permissions",{method:"POST",body:JSON.stringify({membershipId:member.id,productAccess:!hasAccess})});void loadFamilyManagement();}
      catch(error){state.textContent=error.message||familyText("permissionError");void loadFamilyManagement();}
     }));
+    if(hasAccess){
+     for(const area of family.availableAreas||[]){
+      const saved=member.areaPermissions?.[area.access_key];
+      const decision=saved?.decision||"inherit";
+      const enabled=decision!=="deny";
+      const areaRow=familyElement("div","family-area-permission-row");
+      const areaDetail=familyElement("div","family-member-detail");
+      areaDetail.append(
+       familyElement("strong","",area.name),
+       familyElement("small","",familyText("areaKey")+": "+area.access_key)
+      );
+      const toggle=familyButton(enabled?familyText("areaEnabled"):familyText("areaDisabled"),async()=>{
+       toggle.disabled=true;
+       try{
+        await api("/account/family/members/permissions",{method:"POST",body:JSON.stringify({
+         membershipId:member.id,
+         areaPermissions:[{accessKey:area.access_key,decision:enabled?"deny":"allow"}]
+        })});
+        void loadFamilyManagement();
+       }catch(error){state.textContent=error.message||familyText("areaPermissionError");toggle.disabled=false;}
+      },false,enabled?"":"family-danger");
+      areaRow.append(areaDetail,toggle);content.append(areaRow);
+     }
+    }
     actions.append(familyButton(familyText("remove"),()=>{
      actions.replaceChildren();
      actions.append(familyButton(familyText("confirmRemove"),async()=>{
@@ -657,6 +681,17 @@ async function loadFamilyManagement(){
    details.append(familyElement("span","",familyText("plan",{plan:family.plan?.name||"not active"})));
    details.append(familyElement("span","",familyText("productAccess",{state:permissions.includes("product_access")?familyText("enabled"):familyText("disabled")})));
    content.append(details);
+   if(Array.isArray(family.areaPermissions)&&family.areaPermissions.length){
+    const areaSection=familyElement("section","family-guest-areas");
+    areaSection.append(familyElement("h3","",familyText("areaAccessTitle")));
+    for(const area of family.areaPermissions){
+     const row=familyElement("div","family-history-row");
+     row.append(familyElement("strong","",area.name));
+     row.append(familyElement("span","",area.enabled?familyText("areaEnabled"):familyText("areaDisabled")));
+     areaSection.append(row);
+    }
+    content.append(areaSection);
+   }
    let confirming=false;
    content.append(familyButton(familyText("leaveFamily"),()=>{
     if(confirming)return;confirming=true;
