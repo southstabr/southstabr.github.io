@@ -198,6 +198,8 @@ test("plan-change charge records the full initial payment and exposes its breakd
   assert.match(commercial, /\[user\.id,order,\"plan-change:\"\+savedReq\.rows\[0\]\.id,amounts\.initialTotalCents,target\.currency/);
   assert.match(commercial, /Number\(charge\.amount_cents\)===expectedTotal/);
   assert.match(commercial, /Number\(current\.metadata\?\.feeAmountCents\)===fee/);
+  assert.match(commercial, /let checkoutExpired=!sessionId/);
+  assert.match(dashboard, /result\.checkoutExpired===false/);
   assert.match(dashboard, /Plan change payment/);
   assert.match(dashboard, /commercialMoney\(planAmount,charge\.currency\)/);
   assert.match(dashboard, /commercialMoney\(feeAmount,charge\.currency\)/);
