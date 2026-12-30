@@ -15,8 +15,7 @@ const centralizer = await readFile(new URL("../assets/js/centralizer/auth-centra
 const catalogue = await readFile(new URL("../assets/js/centralizer/auth-catalogue.mjs", import.meta.url), "utf8");
 const globalCompatibility = await readFile(new URL("../assets/js/global-compatibility.js", import.meta.url), "utf8");
 
-test("account and registration are separate route-owned experiences", () => {
-  assert.notEqual(account, register);
+test("all authentication views are rendered in place on the account page", () => {
   assert.ok(account.includes('data-auth-page="account"'));
   assert.ok(register.includes('data-auth-page="register"'));
   for (const page of [account, register]) {
@@ -29,9 +28,13 @@ test("account and registration are separate route-owned experiences", () => {
   }
   assert.ok(account.includes("<title>Sign in | Southstabr Core</title>"));
   assert.ok(register.includes("<title>Create an account | Southstabr Core</title>"));
-  assert.doesNotMatch(account, /register-form|auth-card--register|Create your account\./);
-  assert.ok(app.includes('href="/register/">Create an account'));
-  assert.match(app, /href="\/account\/">'\s*\+\s*escapeHTML\(t\("signIn"\)\)/);
+  assert.ok(app.includes('data-mode="register"'));
+  assert.ok(app.includes('data-mode="login"'));
+  assert.ok(app.includes('data-mode="guest"'));
+  assert.ok(app.includes('data-mode="recover"'));
+  assert.ok(app.includes("function setAuthMode(mode)"));
+  assert.ok(app.includes('history.replaceState(history.state, "", "/account/"'));
+  assert.ok(app.includes('navigate("/account/" + (query.toString() ? "?" + query.toString() : ""), true);'));
   assert.doesNotMatch(app, /auth-story|SOUTHSTABR \/ CORE|YOUR SPACE, SECURELY CONNECTED|Everything starts with your account|One secure identity for your Southstabr membership/);
   assert.doesNotMatch([css, handheld, tablet, wide].join("\n"), /auth-story/);
 });
@@ -49,15 +52,15 @@ test("registration legal footer matches the home page and the registration panel
   assert.ok(css.includes('width:100vw'));
 });
 
-test("the account route cannot render registration in place and legacy links move to register", () => {
+test("the old registration URL is a compatibility alias, not a second authentication experience", () => {
   assert.ok(app.includes('const isAccountRoute = path === "/account";'));
   assert.ok(app.includes('const isRegisterRoute = path === "/register";'));
-  assert.ok(app.includes('params.get("mode") === "register"'));
-  assert.ok(app.includes('navigate("/register/", true);'));
   assert.ok(app.includes("function forwardLegacyRoutes()"));
-  assert.doesNotMatch(app, /data-mode="register"|data-mode="login"/);
+  assert.ok(app.includes('if (!isRegisterRoute) return false;'));
+  assert.ok(app.includes('navigate("/account/" + (query.toString() ? "?" + query.toString() : ""), true);'));
+  assert.doesNotMatch(app, /navigate\("\/register\/"/);
   assert.ok(app.includes('/account/invitations/accept'));
-  assert.ok(app.includes('/register/?mode=guest'));
+  assert.ok(app.includes('/account/?mode=guest'));
 });
 
 test("registration remains server-priced and waits for signed Stripe confirmation", () => {
