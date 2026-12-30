@@ -303,6 +303,7 @@ async function register() {
       password:"Password", passwordHint:"At least 10 characters", confirm:"Confirm password",
       confirmHint:"Re-enter your password", terms:"I have read and agree to the", termsLink:"Terms of Service",
       privacy:"I have read and acknowledge the", privacyLink:"Privacy Notice",
+      consentHeading:"LEGAL CONFIRMATION",
       termsConsentHint:"The terms that govern your Southstabr membership and account.",
       privacyConsentHint:"How your personal information is collected, used and protected.",
       consentOutcome:"Your account will be created only after payment is confirmed and will be governed by the Terms of Service.",
@@ -329,6 +330,7 @@ async function register() {
       password:"Senha", passwordHint:"Pelo menos 10 caracteres", confirm:"Confirmar senha",
       confirmHint:"Digite sua senha novamente", terms:"Li e concordo com os", termsLink:"Termos de Serviço",
       privacy:"Li e reconheço o", privacyLink:"Aviso de Privacidade",
+      consentHeading:"CONFIRMAÇÃO LEGAL",
       termsConsentHint:"As regras que regem sua assinatura e sua conta Southstabr.",
       privacyConsentHint:"Como seus dados pessoais são coletados, utilizados e protegidos.",
       consentOutcome:"Sua conta será criada somente após a confirmação do pagamento e estará sujeita aos Termos de Serviço.",
@@ -355,6 +357,7 @@ async function register() {
       password:"Contraseña", passwordHint:"Al menos 10 caracteres", confirm:"Confirmar contraseña",
       confirmHint:"Volvé a ingresar tu contraseña", terms:"Leí y acepto los", termsLink:"Términos del Servicio",
       privacy:"Leí y reconozco el", privacyLink:"Aviso de Privacidad",
+      consentHeading:"CONFIRMACIÓN LEGAL",
       termsConsentHint:"Las reglas que rigen tu membresía y tu cuenta de Southstabr.",
       privacyConsentHint:"Cómo se recopilan, utilizan y protegen tus datos personales.",
       consentOutcome:"Tu cuenta se creará únicamente después de confirmar el pago y estará sujeta a los Términos del Servicio.",
@@ -540,7 +543,7 @@ async function register() {
 
   function registrationConsents() {
     return '<fieldset class="auth-consents auth-consents--registration">' +
-      '<legend class="auth-consents-legend">Legal confirmation</legend>' +
+      '<legend class="auth-consents-legend">' + escapeHTML(t("consentHeading")) + '</legend>' +
       '<label class="auth-consent-row">' +
         '<input name="termsAccepted" type="checkbox" required>' +
         '<span class="auth-consent-copy"><strong>' + escapeHTML(t("terms")) +
