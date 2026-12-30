@@ -6679,7 +6679,7 @@ function createCommercialHandlers(deps) {
           return await manualReview("plan_change_request_not_found");
         }
         const row = change.rows[0];
-        const eligible = row.requested_plan_id === targetId && row.status === "awaiting_payment" && row.subscription_status === "active" && row.subscription_period_active === true;
+        const eligible = row.requested_plan_id === targetId && ["awaiting_payment", "requested"].includes(row.status) && row.subscription_status === "active" && row.subscription_period_active === true;
         if (!eligible) {
           const nextStatus = row.subscription_status === "expired" || row.subscription_period_active === false ? "expired" : "cancelled";
           if (["awaiting_payment", "requested"].includes(row.status)) await client.query("UPDATE public.plan_change_requests SET status=$2,updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested')", [row.id, nextStatus]);
@@ -6690,10 +6690,10 @@ function createCommercialHandlers(deps) {
           [row.current_subscription_id, targetId, row.price_cents, row.currency]
         );
         if (!updatedSubscription.rowCount) {
-          await client.query("UPDATE public.plan_change_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status='awaiting_payment'", [requestId]);
+          await client.query("UPDATE public.plan_change_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested')", [requestId]);
           return await manualReview("plan_change_subscription_changed");
         }
-        const completed = await client.query("UPDATE public.plan_change_requests SET status='completed',completed_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='awaiting_payment' RETURNING id", [requestId]);
+        const completed = await client.query("UPDATE public.plan_change_requests SET status='completed',completed_at=NOW(),updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested') RETURNING id", [requestId]);
         if (!completed.rowCount) throw new Error("Plan change request could not be completed after subscription update.");
       } else if (current.charge_type === "penalty" && current.related_occurrence_id) {
         const occurrence = await client.query("SELECT id,status FROM public.account_occurrences WHERE id=$1 AND owner_user_id=$2 FOR UPDATE", [current.related_occurrence_id, charge.owner_user_id]);
