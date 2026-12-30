@@ -55,6 +55,7 @@ jobs:
             tests/commercial-operations.test.mjs \
             tests/admin-commercial-control.test.mjs \
             tests/recurring-billing.test.mjs \
+            tests/recurring-registration.test.mjs \
             tests/payment-provider-allowlist-contract.test.mjs \
             tests/payment-status-contract.test.mjs \
             tests/plan-catalogue.test.mjs \
