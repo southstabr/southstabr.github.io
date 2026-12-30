@@ -65,10 +65,9 @@ export function createPaymentHandlers(dependencies) {
 
     const lines = Array.isArray(invoice.lines?.data) ? invoice.lines.data : [];
     const recurringLines = lines.filter(line => {
-      const priceId = line.price?.id || line.pricing?.price_details?.price;
-      return priceId === subscription.stripe_recurring_price_id &&
-        line.type === "subscription" &&
-        line.price?.recurring?.interval === "month";
+      const priceId = typeof line.price === "string" ? line.price :
+        line.price?.id || line.pricing?.price_details?.price;
+      return priceId === subscription.stripe_recurring_price_id && line.type === "subscription";
     });
     const period = recurringLines[0]?.period || lines[0]?.period || {};
     const periodStart = Number(period.start || invoice.period_start);
@@ -120,6 +119,7 @@ export function createPaymentHandlers(dependencies) {
       const paymentIntentId = typeof invoice.payment_intent === "string" ? invoice.payment_intent :
         typeof invoice.payment_intent?.id === "string" ? invoice.payment_intent.id : null;
       const paidAt = Number(invoice.status_transitions?.paid_at || invoice.created || Math.floor(Date.now()/1000));
+      const dueAt = invoice.due_date ? new Date(Number(invoice.due_date)*1000).toISOString() : null;
       const invoiceUrl = typeof invoice.hosted_invoice_url === "string" ? invoice.hosted_invoice_url : null;
       if (existing.rowCount) {
         paymentId = existing.rows[0].id;
@@ -130,15 +130,15 @@ export function createPaymentHandlers(dependencies) {
           );
         } else {
           await client.query(
-            "UPDATE public.payments SET status=CASE WHEN status='approved' THEN status ELSE 'pending_review' END,due_at=COALESCE(to_timestamp($2),due_at),provider_receipt_url=COALESCE($3,provider_receipt_url) WHERE id=$1 AND provider_invoice_id=$4",
-            [paymentId,Number(invoice.due_date||0),invoiceUrl,invoiceId]
+            "UPDATE public.payments SET status=CASE WHEN status='approved' THEN status ELSE 'pending_review' END,due_at=COALESCE($2,due_at),provider_receipt_url=COALESCE($3,provider_receipt_url) WHERE id=$1 AND provider_invoice_id=$4",
+            [paymentId,dueAt,invoiceUrl,invoiceId]
           );
         }
       } else {
         const inserted = await client.query(
           "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_invoice_id,provider_transaction_id,amount_cents,currency,status,due_at,paid_at,payment_confirmed_at,provider_paid_amount_cents,provider_receipt_url) VALUES($1,$2,'stripe',$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id",
           [current.user_id,current.id,invoiceId,invoiceId,paymentIntentId,invoiceAmount,currency,paid?"approved":"pending_review",
-            invoice.due_date?new Date(Number(invoice.due_date)*1000).toISOString():null,
+            dueAt,
             paid?new Date(paidAt*1000).toISOString():null,
             paid?new Date(paidAt*1000).toISOString():null,
             paid?invoiceAmount:null,invoiceUrl]
