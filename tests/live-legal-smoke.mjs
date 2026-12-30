@@ -251,8 +251,8 @@ try {
     assert.equal(await page.locator("#policy-content #contact").count(), 0, "The operator contact block is removed");
     assert.equal(await page.locator(".legal-header-actions .language-switcher-host").count(), 1);
     await page.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
-    assert.equal(await page.locator('script[src*="public-page-journey.mjs?v=southstabr-circular-journey-v7"]').count(), 1, "Legal pages load the gesture module");
-    assert.equal(await page.locator('link[href*="public-page-journey.css?v=southstabr-circular-journey-v7"]').count(), 1, "Legal pages load the arrow stylesheet");
+    assert.equal(await page.locator('script[src*="public-page-journey.mjs?v=southstabr-circular-journey-v8"]').count(), 1, "Legal pages load the gesture module");
+    assert.equal(await page.locator('link[href*="public-page-journey.css?v=southstabr-circular-journey-v8"]').count(), 1, "Legal pages load the arrow stylesheet");
     await scrollToDocumentEnd(page);
     const arrow = page.locator(".journey-indicator");
     assert.equal(await arrow.count(), 1, "The journey indicator has one reusable, initially hidden element");
