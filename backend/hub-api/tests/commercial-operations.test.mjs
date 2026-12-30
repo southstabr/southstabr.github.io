@@ -251,6 +251,7 @@ test("Stripe refunds are verified, routed to the originating shard, and recorded
   assert.match(commercial, /paymentIntent\.metadata\?\.charge_id/);
   assert.match(commercial, /FROM public\.payments WHERE provider='stripe' AND provider_transaction_id=\$1/);
   assert.match(commercial, /fullyRefunded\?\"refunded\":\"disputed\"/);
+  assert.match(commercial, /refundStatusesVerified&&paymentIntent\.status/);
   assert.match(commercial, /processing_status='manual_review'/);
   assert.match(paymentFlow, /\"charge\.refunded\"/);
 });
