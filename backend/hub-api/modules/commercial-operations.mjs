@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { stripeEventMatchesConfiguredMode } from "./stripe-mode.mjs";
+import { calculateFirstRecurringDate, calculatePlanChangeAmounts, progressiveOccurrenceAction, validTimeZone } from "./commercial-rules.mjs";
+export { progressiveOccurrenceAction };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SITE = "https://southstabr.github.io";
@@ -7,16 +9,14 @@ const STRIPE = "https://api.stripe.com/v1";
 const POLICY_VERSION = "simultaneous-use-review-v1";
 const hash = value => createHash("sha256").update(String(value)).digest("hex");
 
-export function buildConcurrencySignal(rows) {
-  const safeRows = Array.isArray(rows) ? rows : [];
-  const devices = [...new Set(safeRows.map(row => typeof row.device_key_hash === "string" ? row.device_key_hash : "").filter(Boolean))].sort();
-  if (devices.length < 2) return null;
-  return { fingerprint: hash(devices.join("|")), deviceCount: devices.length, deviceHashes: devices, sessionIds: [...new Set(safeRows.map(row => row.id).filter(Boolean))] };
-}
-
-export function progressiveOccurrenceAction(number) {
-  const n = Math.max(1, Math.trunc(Number(number) || 1));
-  return n <= 3 ? { kind: "warning", level: n } : { kind: "penalty_review", level: null };
+export function buildConcurrencySignal(conflict) {
+  if (!conflict || !UUID.test(String(conflict.activeSessionId || "")) ||
+      !UUID.test(String(conflict.requestingSessionId || "")) ||
+      conflict.activeSessionId === conflict.requestingSessionId) return null;
+  const operations = [conflict.activeOperationId, conflict.operationId].map(value => String(value || ""));
+  if (operations.some(value => !value || value.length > 160) || operations[0] === operations[1]) return null;
+  const canonical = [conflict.userId, ...[conflict.activeSessionId, conflict.requestingSessionId].sort(), ...operations.sort()].join("|");
+  return { fingerprint: hash(canonical), sessionIds: [conflict.activeSessionId, conflict.requestingSessionId], operationIds: operations };
 }
 
 export function createCommercialHandlers(deps) {
@@ -71,7 +71,8 @@ export function createCommercialHandlers(deps) {
   async function createChargeCheckout(charge, extra = {}, chargePool = pool, shardId = currentShardId()) {
     // Persist webhook routing before Stripe can emit the Checkout Session event.
     await routeCharge(charge, shardId);
-    const session = await stripeCheckout(charge.provider_order_id, Number(charge.amount_cents), String(charge.currency || "BRL").trim(),
+    const checkoutAmountCents = Number(extra.checkoutAmountCents || charge.amount_cents);
+    const session = await stripeCheckout(charge.provider_order_id, checkoutAmountCents, String(charge.currency || "BRL").trim(),
       charge.charge_type === "plan_change_fee" ? "Southstabr plan change fee" : "Southstabr account charge",
       charge.charge_type === "penalty" ? "A charge following an administrator-reviewed account occurrence." : "A separately disclosed account operation charge.",
       { charge_id: charge.id, charge_type: charge.charge_type, owner_user_id: charge.owner_user_id, ...extra }, "southstabr-charge-" + charge.id);
@@ -187,33 +188,73 @@ export function createCommercialHandlers(deps) {
     const user=await signedIn(req,origin); if(user.response)return user.response;
     if(!stripeReady())return json({error:"stripe_not_configured",message:"Plan changes are unavailable until the server Stripe API key is configured."},503,origin);
     const body=await bodyOf(req), planId=typeof body.planId==="string"?body.planId:"";
+    const billingDay=Number(body.billingDay),billingTimezone=typeof body.billingTimezone==="string"?body.billingTimezone:"";
     if(!UUID.test(planId))return json({error:"invalid_plan",message:"Choose a valid plan."},400,origin);
-    const policyRes=await pool.query("SELECT id,version,amount_cents,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='plan_change_fee' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1");
+    if(!Number.isInteger(billingDay)||billingDay<1||billingDay>31||!validTimeZone(billingTimezone))
+      return json({error:"invalid_billing_schedule",message:"Choose a billing day from 1 to 31 and a valid device time zone."},400,origin);
+    const policyRes=await pool.query("SELECT id,version,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='plan_change_fee' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1");
     const policy=policyRes.rows[0];
-    if(!policy||!Number.isSafeInteger(Number(policy.amount_cents))||Number(policy.amount_cents)<100)return json({error:"fee_policy_unavailable",message:"No published and effective plan-change fee exists. No charge or plan change was created."},409,origin);
-    const p=await pool.query("SELECT id,name,currency,is_active,is_purchasable FROM public.plans WHERE id=$1 LIMIT 1",[planId]);
-    const target=p.rows[0]; if(!target||!target.is_active||!target.is_purchasable||target.currency!==policy.currency)return json({error:"plan_unavailable",message:"The requested plan is unavailable."},409,origin);
+    if(!policy||!policy.policy_document_url)return json({error:"fee_policy_unavailable",message:"No legally approved and effective plan-change policy is published. No charge or plan change was created."},409,origin);
+    const p=await pool.query("SELECT id,name,price_cents,currency,is_active,is_purchasable,billing_interval FROM public.plans WHERE id=$1 LIMIT 1",[planId]);
+    const target=p.rows[0];
+    if(!target||!target.is_active||!target.is_purchasable||target.currency!==policy.currency||target.billing_interval!=="monthly")
+      return json({error:"plan_unavailable",message:"The requested monthly plan is unavailable."},409,origin);
+    let amounts;
+    try{amounts=calculatePlanChangeAmounts(target.price_cents);}
+    catch{return json({error:"invalid_destination_price",message:"The destination plan has no valid monthly price."},409,origin);}
+    const previewFirstRecurringAt=calculateFirstRecurringDate(new Date(),billingDay,billingTimezone);
     const client=await pool.connect(); let request,charge;
     try {
       await client.query("BEGIN");
       const locked=await client.query("SELECT id,status,account_type FROM public.users WHERE id=$1 FOR UPDATE",[user.id]);
-      if(!locked.rowCount||locked.rows[0].status!=="active"||locked.rows[0].account_type==="family_guest"){await client.query("ROLLBACK");return json({error:"account_unavailable",message:"This account cannot change its plan."},409,origin);}
+      if(!locked.rowCount||locked.rows[0].status!=="active"||locked.rows[0].account_type==="family_guest"){
+        await client.query("ROLLBACK");return json({error:"account_unavailable",message:"This account cannot change its plan."},409,origin);
+      }
       const active=await client.query("SELECT s.id,s.plan_id FROM public.subscriptions s WHERE s.user_id=$1 AND s.status='active' AND s.current_period_end>NOW() AND public.subscription_has_valid_entitlement(s.id) ORDER BY s.current_period_end DESC LIMIT 1 FOR UPDATE",[user.id]);
-      if(!active.rowCount||active.rows[0].plan_id===planId){await client.query("ROLLBACK");return json({error:active.rowCount?"same_plan":"active_membership_required",message:active.rowCount?"This is already the active plan.":"An active membership is required."},409,origin);}
+      if(!active.rowCount||active.rows[0].plan_id===planId){
+        await client.query("ROLLBACK");return json({error:active.rowCount?"same_plan":"active_membership_required",message:active.rowCount?"This is already the active plan.":"An active membership is required."},409,origin);
+      }
+      const cooldown=await client.query("SELECT completed_at + INTERVAL '5 months' AS eligible_at FROM public.plan_change_requests WHERE user_id=$1 AND status='completed' AND completed_at>NOW()-INTERVAL '5 months' ORDER BY completed_at DESC LIMIT 1",[user.id]);
+      if(cooldown.rowCount){
+        await client.query("ROLLBACK");
+        return json({error:"plan_change_cooldown_active",eligibleAt:cooldown.rows[0].eligible_at,message:"A confirmed plan change can only be followed by another change after five months."},409,origin);
+      }
       const pending=await client.query("SELECT id FROM public.plan_change_requests WHERE user_id=$1 AND status IN ('requested','awaiting_confirmation','awaiting_payment') LIMIT 1 FOR UPDATE",[user.id]);
       if(pending.rowCount){await client.query("ROLLBACK");return json({error:"plan_change_pending",message:"Resolve the existing plan-change request first."},409,origin);}
+      const savedReq=await client.query(
+        "INSERT INTO public.plan_change_requests(user_id,current_subscription_id,requested_plan_id,fee_amount_cents,fee_currency,status,policy_id,billing_day,billing_timezone,initial_plan_amount_cents,initial_total_amount_cents,first_recurring_at) VALUES($1,$2,$3,$4,$5,'awaiting_payment',$6,$7,$8,$9,$10,$11) RETURNING id",
+        [user.id,active.rows[0].id,planId,amounts.feeAmountCents,target.currency,policy.id,billingDay,billingTimezone,amounts.monthlyPriceCents,amounts.initialTotalCents,previewFirstRecurringAt]);
       const order=randomUUID();
-      const savedReq=await client.query("INSERT INTO public.plan_change_requests(user_id,current_subscription_id,requested_plan_id,fee_amount_cents,fee_currency,status,policy_id) VALUES($1,$2,$3,$4,$5,'awaiting_payment',$6) RETURNING id",[user.id,active.rows[0].id,planId,policy.amount_cents,policy.currency,policy.id]);
-      const savedCharge=await client.query("INSERT INTO public.account_charges(owner_user_id,charge_type,status,provider,provider_order_id,idempotency_key,amount_cents,currency,metadata) VALUES($1,'plan_change_fee','draft','stripe',$2,$3,$4,$5,$6::jsonb) RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency",
-        [user.id,order,"plan-change:"+savedReq.rows[0].id,policy.amount_cents,policy.currency,JSON.stringify({planChangeRequestId:savedReq.rows[0].id,currentPlanId:active.rows[0].plan_id,requestedPlanId:planId,requestedPlanName:target.name,policyId:policy.id,policyVersion:policy.version,policyDocumentUrl:policy.policy_document_url})]);
+      const chargeMetadata={
+        planChangeRequestId:savedReq.rows[0].id,currentPlanId:active.rows[0].plan_id,
+        requestedPlanId:planId,requestedPlanName:target.name,policyId:policy.id,policyVersion:policy.version,
+        policyDocumentUrl:policy.policy_document_url,initialPlanAmountCents:amounts.monthlyPriceCents,
+        feeAmountCents:amounts.feeAmountCents,checkoutTotalAmountCents:amounts.initialTotalCents,
+        billingDay,billingTimezone,previewFirstRecurringAt
+      };
+      const savedCharge=await client.query(
+        "INSERT INTO public.account_charges(owner_user_id,charge_type,status,provider,provider_order_id,idempotency_key,amount_cents,currency,metadata) VALUES($1,'plan_change_fee','draft','stripe',$2,$3,$4,$5,$6::jsonb) RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,metadata",
+        [user.id,order,"plan-change:"+savedReq.rows[0].id,amounts.feeAmountCents,target.currency,JSON.stringify(chargeMetadata)]);
       charge=savedCharge.rows[0]; request={id:savedReq.rows[0].id,targetPlanName:target.name};
       await client.query("UPDATE public.plan_change_requests SET charge_id=$2 WHERE id=$1",[request.id,charge.id]);
       await client.query("COMMIT");
-    } catch(error){await client.query("ROLLBACK").catch(()=>{});console.error("Plan-change request failed",error.message);return json({error:"plan_change_record_failed",message:"The request could not be saved. No payment was started."},503,origin);}
-    finally{client.release();}
+    } catch(error){
+      await client.query("ROLLBACK").catch(()=>{});console.error("Plan-change request failed",error.message);
+      return json({error:"plan_change_record_failed",message:"The request could not be saved. No payment was started."},503,origin);
+    } finally{client.release();}
     try{
-      const session=await createChargeCheckout(charge,{plan_change_request_id:request.id,target_plan_id:planId});
-      return json({ok:true,status:"awaiting_payment",requestId:request.id,checkoutUrl:session.url,amountCents:Number(charge.amount_cents),currency:charge.currency,requestedPlan:request.targetPlanName},201,origin);
+      const session=await createChargeCheckout(charge,{
+        plan_change_request_id:request.id,target_plan_id:planId,
+        checkoutAmountCents:amounts.initialTotalCents,
+        initial_plan_amount_cents:amounts.monthlyPriceCents,
+        change_fee_amount_cents:amounts.feeAmountCents
+      });
+      return json({
+        ok:true,status:"awaiting_payment",requestId:request.id,checkoutUrl:session.url,
+        feeAmountCents:amounts.feeAmountCents,initialPlanAmountCents:amounts.monthlyPriceCents,
+        totalAmountCents:amounts.initialTotalCents,currency:target.currency,requestedPlan:request.targetPlanName,
+        billingDay,billingTimezone,previewFirstRecurringAt
+      },201,origin);
     }catch(error){
       await pool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
       await pool.query("UPDATE public.plan_change_requests SET status='requested',updated_at=NOW() WHERE id=$1 AND status='awaiting_payment'",[request.id]).catch(()=>{});
@@ -558,21 +599,3 @@ export function createCommercialHandlers(deps) {
   return { overview,createPlanCheckout,changePlan,reviewOccurrence,createPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
 }
 
-export async function observeConcurrentSessions({pool,user,sessionId,now=new Date()}){
-  if(!user?.id||!sessionId)return null;
-  const beat=await pool.query("UPDATE public.sessions SET last_seen_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>NOW() AND last_seen_at<NOW()-INTERVAL '2 minutes' RETURNING device_key_hash",[sessionId,user.id]);
-  if(!beat.rowCount||!beat.rows[0]?.device_key_hash)return null;
-  const active=await pool.query("SELECT id,device_key_hash FROM public.sessions WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() AND last_seen_at>NOW()-INTERVAL '10 minutes' AND device_key_hash IS NOT NULL ORDER BY last_seen_at DESC LIMIT 8",[user.id]);
-  const signal=buildConcurrencySignal(active.rows);if(!signal)return null;
-  const member=await pool.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",[user.id]);
-  const owner=member.rows[0]?.owner_user_id||user.id;
-  // One reviewable occurrence per profile, owner, device-set and UTC day prevents a
-  // confirmed signal from generating repeated warnings on every heartbeat.
-  const signalWindow=now.toISOString().slice(0,10);
-  const signalFingerprint=hash(user.id+"|"+signal.fingerprint+"|"+signalWindow);
-  const context={deviceCount:signal.deviceCount,sessionCount:signal.sessionIds.length,confidence:"signal_only",signalWindow,
-    interpretation:"Multiple active device sessions were observed. This does not prove profile sharing.",observedDeviceHashes:signal.deviceHashes};
-  const saved=await pool.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,device_key_hash,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) VALUES($1,$2,$3,$4,'concurrent_use_detected',$5::jsonb,$6,NOW(),1,'pending') ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='concurrent_use_detected' AND signal_fingerprint IS NOT NULL DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context RETURNING id,review_status,signal_count",
-    [owner,user.id,sessionId,beat.rows[0].device_key_hash,JSON.stringify(context),signalFingerprint]);
-  return saved.rows[0]||null;
-}
