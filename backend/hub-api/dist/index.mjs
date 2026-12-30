@@ -5393,6 +5393,63 @@ function buildStripePaymentLink(paymentLink, orderId) {
   return url.toString();
 }
 
+// modules/stripe-payment-links.mjs
+var VALID_PLAN_CODE = /^[a-z0-9-]{1,64}$/;
+var VALID_LINK_ID = /^plink_[A-Za-z0-9]+$/;
+function safeEntry(entry) {
+  if (!entry || typeof entry !== "object") return null;
+  const id = typeof entry.id === "string" ? entry.id.trim() : "";
+  const rawUrl = typeof entry.url === "string" ? entry.url.trim() : "";
+  if (!VALID_LINK_ID.test(id) || !rawUrl) return null;
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "buy.stripe.com" || url.username || url.password || url.port || url.search || url.hash || !/^\/[A-Za-z0-9]+$/.test(url.pathname)) return null;
+    return { id, url: url.origin + url.pathname };
+  } catch {
+    return null;
+  }
+}
+function parseStripePaymentLinks(value) {
+  let source = value;
+  if (typeof source === "string") {
+    try {
+      source = source ? JSON.parse(source) : {};
+    } catch {
+      return {};
+    }
+  }
+  if (!source || typeof source !== "object" || Array.isArray(source)) return {};
+  const result = {}, usedIds = /* @__PURE__ */ new Set();
+  for (const [planCode, entry] of Object.entries(source)) {
+    if (!VALID_PLAN_CODE.test(planCode)) continue;
+    const safe = safeEntry(entry);
+    if (!safe || usedIds.has(safe.id)) continue;
+    result[planCode] = safe;
+    usedIds.add(safe.id);
+  }
+  return result;
+}
+function resolvePlanStripePaymentLink(planCode, configuredLinks, fallbackUrl = "", fallbackId = "") {
+  const links = parseStripePaymentLinks(configuredLinks);
+  if (links[planCode]) return links[planCode];
+  if (planCode !== "essential-monthly") return null;
+  return safeEntry({ id: fallbackId, url: fallbackUrl });
+}
+function stripePaymentLinkMatchesCheckoutUrl(checkoutUrl, configuredLink, orderReference) {
+  if (!configuredLink || typeof checkoutUrl !== "string" || typeof orderReference !== "string") return false;
+  try {
+    const actual = new URL(checkoutUrl), expected = new URL(configuredLink.url);
+    return actual.origin === expected.origin && actual.pathname === expected.pathname && actual.searchParams.get("client_reference_id") === orderReference && actual.searchParams.getAll("client_reference_id").length === 1;
+  } catch {
+    return false;
+  }
+}
+function hasCompleteStripePaymentLinks(configuredLinks, fallbackUrl = "", fallbackId = "") {
+  const required = ["essential-monthly", "plus-monthly", "premium-monthly", "family-premium-monthly", "family-advanced-monthly"];
+  const resolved = required.map((code) => resolvePlanStripePaymentLink(code, configuredLinks, fallbackUrl, fallbackId));
+  return resolved.every(Boolean) && new Set(resolved.map((item) => item.id)).size === required.length;
+}
+
 // modules/registration-flow.mjs
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function createRegistrationHandler(dependencies) {
@@ -5406,6 +5463,7 @@ function createRegistrationHandler(dependencies) {
     randomUUID: randomUUID2,
     STRIPE_PAYMENT_LINK: STRIPE_PAYMENT_LINK2,
     STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
+    STRIPE_PAYMENT_LINKS: STRIPE_PAYMENT_LINKS2 = {},
     STRIPE_SECRET_KEY: STRIPE_SECRET_KEY2 = "",
     stripeFetch = globalThis.fetch,
     AUDIT_SQL: AUDIT_SQL2,
@@ -5426,17 +5484,17 @@ function createRegistrationHandler(dependencies) {
       return json2({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
     const dynamicCheckoutReady = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY2) && typeof stripeFetch === "function";
-    const legacyCheckoutReady = Boolean(STRIPE_PAYMENT_LINK2) && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK2) && /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID2 || "");
-    if (!dynamicCheckoutReady && !legacyCheckoutReady) {
-      return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
-    }
     const planResult = await pool2.query(
       "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents) < 100 || plan.currency !== "BRL" || plan.billing_interval !== "monthly" || !dynamicCheckoutReady && (plan.code !== "essential-monthly" || Number(plan.price_cents) !== 1500)) {
+    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents) < 100 || plan.currency !== "BRL" || plan.billing_interval !== "monthly") {
       return json2({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
+    }
+    const staticPaymentLink = resolvePlanStripePaymentLink(plan.code, STRIPE_PAYMENT_LINKS2, STRIPE_PAYMENT_LINK2, STRIPE_PAYMENT_LINK_ID2);
+    if (!dynamicCheckoutReady && !staticPaymentLink) {
+      return json2({ error: "payment_service_unavailable", message: "Secure checkout is not configured for this membership. No payment has been started." }, 503, origin);
     }
     const normalized = username.toLowerCase();
     const passwordDigest = await passwordHash2(password);
@@ -5487,8 +5545,10 @@ function createRegistrationHandler(dependencies) {
         return json2({ error: "checkout_plan_locked", message: "An existing payment is already associated with a different membership. Complete or resolve it before starting another checkout." }, 409, origin);
       }
       if (pending) {
-        const checkoutUrl = dynamicCheckoutReady ? pending.checkout_url : pending.checkout_url || buildStripePaymentLink(STRIPE_PAYMENT_LINK2, pending.provider_order_id);
-        if (!dynamicCheckoutReady && !pending.checkout_url) {
+        const pendingDynamicCheckout = typeof pending.provider_payment_id === "string" && pending.provider_payment_id.startsWith("cs_") && typeof pending.checkout_url === "string" && pending.checkout_url.startsWith("https://checkout.stripe.com/");
+        const pendingStaticCheckout = stripePaymentLinkMatchesCheckoutUrl(pending.checkout_url, staticPaymentLink, pending.provider_order_id);
+        const checkoutUrl = pendingDynamicCheckout || pendingStaticCheckout ? pending.checkout_url : dynamicCheckoutReady ? null : buildStripePaymentLink(staticPaymentLink.url, pending.provider_order_id);
+        if (checkoutUrl && checkoutUrl !== pending.checkout_url) {
           await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
         }
         payment = {
@@ -5512,7 +5572,7 @@ function createRegistrationHandler(dependencies) {
         );
         const subscriptionId = subscriptionResult.rows[0].id;
         const orderId = randomUUID2();
-        const checkoutUrl = dynamicCheckoutReady ? null : buildStripePaymentLink(STRIPE_PAYMENT_LINK2, orderId);
+        const checkoutUrl = dynamicCheckoutReady ? null : buildStripePaymentLink(staticPaymentLink.url, orderId);
         const paymentResult = await client.query(
           "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_payment_id,provider_order_id,checkout_url,amount_cents",
           [createdUser.id, subscriptionId, "pending:" + orderId, orderId, checkoutUrl, plan.price_cents]
@@ -5548,7 +5608,8 @@ function createRegistrationHandler(dependencies) {
     }
     if (dynamicCheckoutReady) {
       try {
-        if (!(payment.provider_payment_id?.startsWith("cs_") && payment.checkout_url?.startsWith("https://checkout.stripe.com/"))) {
+        const reusableStaticCheckout = stripePaymentLinkMatchesCheckoutUrl(payment.checkout_url, staticPaymentLink, payment.provider_order_id);
+        if (!reusableStaticCheckout && !(payment.provider_payment_id?.startsWith("cs_") && payment.checkout_url?.startsWith("https://checkout.stripe.com/"))) {
           const params = new URLSearchParams();
           params.set("mode", "payment");
           params.set("client_reference_id", payment.provider_order_id);
@@ -5640,7 +5701,9 @@ function createPaymentHandlers(dependencies) {
     pool: pool2,
     json: json2,
     STRIPE_WEBHOOK_SECRET: STRIPE_WEBHOOK_SECRET2,
+    STRIPE_PAYMENT_LINK: STRIPE_PAYMENT_LINK2,
     STRIPE_PAYMENT_LINK_ID: STRIPE_PAYMENT_LINK_ID2,
+    STRIPE_PAYMENT_LINKS: STRIPE_PAYMENT_LINKS2 = {},
     STRIPE_SECRET_KEY: STRIPE_SECRET_KEY2 = "",
     AUDIT_SQL: AUDIT_SQL2,
     onPaymentConfirmed = async () => {
@@ -5899,11 +5962,18 @@ function createPaymentHandlers(dependencies) {
     const sessionId = typeof session.id === "string" ? session.id : "";
     const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
     const customerId = typeof session.customer === "string" ? session.customer : typeof session.customer?.id === "string" ? session.customer.id : "";
-    const legacyPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID2 && payment.plan_code === "essential-monthly" && payment.billing_mode !== "stripe_subscription" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    const configuredPlanPaymentLink = resolvePlanStripePaymentLink(
+      payment.plan_code,
+      STRIPE_PAYMENT_LINKS2,
+      STRIPE_PAYMENT_LINK2,
+      STRIPE_PAYMENT_LINK_ID2
+    );
+    const mappedOneTimePaymentLink = Boolean(configuredPlanPaymentLink) && session.payment_link === configuredPlanPaymentLink.id && payment.billing_mode !== "stripe_subscription";
+    const legacyPaymentLink = mappedOneTimePaymentLink && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
     const recurringPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID2 && payment.plan_code === "essential-monthly" && payment.billing_mode === "stripe_subscription" && typeof payment.stripe_recurring_price_id === "string" && payment.stripe_recurring_price_id.startsWith("price_") && typeof session.subscription === "string" && session.subscription.startsWith("sub_");
     const apiCreatedCheckout = !session.payment_link && session.metadata?.source === "southstabr_core" && session.metadata?.payment_id === payment.id && session.metadata?.plan_id === payment.plan_id && session.metadata?.user_id === payment.user_id;
     const validPaymentFields = sessionId.startsWith("cs_") && stripeEventMatchesConfiguredMode({ livemode: session.livemode }, STRIPE_SECRET_KEY2) && session.client_reference_id === orderReference && session.status === "complete" && session.payment_status === "paid" && String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() && Number(session.amount_total) === Number(payment.amount_cents);
-    const validSession = validPaymentFields && (legacyPaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_") || apiCreatedCheckout && session.mode === "payment" && paymentIntentId.startsWith("pi_") || recurringPaymentLink && session.mode === "subscription");
+    const validSession = validPaymentFields && (mappedOneTimePaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_") || apiCreatedCheckout && session.mode === "payment" && paymentIntentId.startsWith("pi_") || recurringPaymentLink && session.mode === "subscription");
     if (!validSession) {
       await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_plan_order" });
       return json2({ ok: true, manualReview: true }, 200);
@@ -9034,6 +9104,15 @@ var STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
 var STRIPE_PAYMENT_LINK_ID = process.env.STRIPE_PAYMENT_LINK_ID || "";
 var STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 var STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
+var STRIPE_PAYMENT_LINKS = parseStripePaymentLinks(process.env.STRIPE_PAYMENT_LINKS || "");
+var STRIPE_API_CONFIGURED = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
+var STRIPE_PAYMENT_LINKS_CONFIGURED = hasCompleteStripePaymentLinks(
+  STRIPE_PAYMENT_LINKS,
+  STRIPE_PAYMENT_LINK,
+  STRIPE_PAYMENT_LINK_ID
+);
+var STRIPE_LEGACY_LINK_VALID = typeof STRIPE_PAYMENT_LINK === "string" && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) && /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
+var STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID && STRIPE_PAYMENT_LINKS_CONFIGURED;
 var AUTH_TOKEN_SECRET = process.env.AUTH_TOKEN_SECRET || "";
 var FINANCE_TOKEN_LIFETIME_SECONDS = 120;
 function json(body, status = 200, origin = null, extraHeaders = {}) {
@@ -10222,6 +10301,7 @@ var createCheckout = createRegistrationHandler({
   randomUUID,
   STRIPE_PAYMENT_LINK,
   STRIPE_PAYMENT_LINK_ID,
+  STRIPE_PAYMENT_LINKS,
   STRIPE_SECRET_KEY,
   AUDIT_SQL,
   createPendingRegistrationSession,
@@ -10248,7 +10328,7 @@ var adminControl = createAdminControlHandlers({
   passwordMatches,
   AUTH_TOKEN_SECRET,
   clientAddress,
-  stripeCheckoutAvailable: /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)
+  stripeCheckoutAvailable: STRIPE_API_CONFIGURED || STRIPE_STATIC_CHECKOUT_READY
 });
 var commercialHandlers = createCommercialHandlers({
   pool,
@@ -10269,7 +10349,9 @@ var { stripeWebhook } = createPaymentHandlers({
   pool,
   json,
   STRIPE_WEBHOOK_SECRET,
+  STRIPE_PAYMENT_LINK,
   STRIPE_PAYMENT_LINK_ID,
+  STRIPE_PAYMENT_LINKS,
   STRIPE_SECRET_KEY,
   AUDIT_SQL,
   onPaymentConfirmed: markDirectoryAccountActive,
@@ -10635,9 +10717,9 @@ var index_default = {
               directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_002_friend_relationships') AS friend_relationships_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_007_global_area_operations') AS area_operations_ready,to_regclass('public.area_access_registry') IS NOT NULL AS area_registry_table,to_regclass('public.area_access_audit') IS NOT NULL AS area_access_audit_table,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_008_area_capacity_policies') AS area_capacity_policies_ready,to_regclass('public.area_capacity_policies') IS NOT NULL AS area_capacity_policies_table").then((result) => ({ state: "connected", database: result.rows[0].database_name, activeShards: result.rows[0].active_shards, mappedAccounts: result.rows[0].mapped_accounts, friendRelationshipsReady: result.rows[0].friend_relationships_ready, areaOperationsReady: result.rows[0].area_operations_ready, areaRegistryTable: result.rows[0].area_registry_table, areaAccessAuditTable: result.rows[0].area_access_audit_table, areaCapacityPoliciesReady: result.rows[0].area_capacity_policies_ready, areaCapacityPoliciesTable: result.rows[0].area_capacity_policies_table })).catch(() => ({ state: "unavailable" }))
             ]);
             const accountsC = await accountPools.C.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_003_two_area_plan_access') AS plan_area_access_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_004_social_friend_entitlement') AS social_entitlements_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_005_stripe_plan_catalogue') AS stripe_plan_catalogue_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_006_keyed_area_entitlements') AS keyed_area_entitlements_ready,to_regclass('public.plan_area_entitlements') IS NOT NULL AS plan_area_entitlements_table,to_regclass('public.account_membership_area_permissions') IS NOT NULL AS membership_area_permissions_table").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists, accountIntegrityMigration: result.rows[0].account_integrity_migration, familyMembershipRequired: result.rows[0].family_membership_required, guestPermissionsConstrained: result.rows[0].guest_permissions_constrained, profileIdentityReady: result.rows[0].profile_identity_ready, planAreaAccessReady: result.rows[0].plan_area_access_ready, socialEntitlementsReady: result.rows[0].social_entitlements_ready, stripePlanCatalogueReady: result.rows[0].stripe_plan_catalogue_ready, keyedAreaEntitlementsReady: result.rows[0].keyed_area_entitlements_ready, planAreaEntitlementsTable: result.rows[0].plan_area_entitlements_table, membershipAreaPermissionsTable: result.rows[0].membership_area_permissions_table })).catch(() => ({ state: "unavailable" }));
-            const legacyStripeCheckoutConfigured = typeof STRIPE_PAYMENT_LINK === "string" && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) && /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
-            const stripeApiConfigured = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
-            const stripeCheckoutConfigured = stripeApiConfigured || legacyStripeCheckoutConfigured;
+            const stripeApiConfigured = STRIPE_API_CONFIGURED;
+            const stripePaymentLinksConfigured = STRIPE_PAYMENT_LINKS_CONFIGURED;
+            const stripeCheckoutConfigured = stripeApiConfigured || STRIPE_STATIC_CHECKOUT_READY;
             const stripeWebhookConfigured = typeof STRIPE_WEBHOOK_SECRET === "string" && STRIPE_WEBHOOK_SECRET.startsWith("whsec_");
             const ok = stripeCheckoutConfigured && stripeWebhookConfigured && accountsA.state === "connected" && accountsA.accountTableExists === true && accountsA.plansTableExists === true && accountsA.entitlementFunctionExists === true && accountsA.accountIntegrityMigration === true && accountsA.familyMembershipRequired === true && accountsA.guestPermissionsConstrained === true && accountsA.profileIdentityReady === true && accountsA.planAreaAccessReady === true && accountsA.socialEntitlementsReady === true && accountsA.stripePlanCatalogueReady === true && accountsA.keyedAreaEntitlementsReady === true && accountsA.planAreaEntitlementsTable === true && accountsA.membershipAreaPermissionsTable === true && accountsB.state === "connected" && accountsB.accountTableExists === true && accountsB.plansTableExists === true && accountsB.entitlementFunctionExists === true && accountsB.accountIntegrityMigration === true && accountsB.familyMembershipRequired === true && accountsB.guestPermissionsConstrained === true && accountsB.profileIdentityReady === true && accountsB.planAreaAccessReady === true && accountsB.socialEntitlementsReady === true && accountsB.stripePlanCatalogueReady === true && accountsB.keyedAreaEntitlementsReady === true && accountsB.planAreaEntitlementsTable === true && accountsB.membershipAreaPermissionsTable === true && accountsC.state === "connected" && accountsC.accountTableExists === true && accountsC.plansTableExists === true && accountsC.entitlementFunctionExists === true && accountsC.accountIntegrityMigration === true && accountsC.familyMembershipRequired === true && accountsC.guestPermissionsConstrained === true && accountsC.profileIdentityReady === true && accountsC.planAreaAccessReady === true && accountsC.socialEntitlementsReady === true && accountsC.stripePlanCatalogueReady === true && accountsC.keyedAreaEntitlementsReady === true && accountsC.planAreaEntitlementsTable === true && accountsC.membershipAreaPermissionsTable === true && directory.state === "connected" && directory.activeShards === 3 && directory.friendRelationshipsReady === true && directory.areaOperationsReady === true && directory.areaRegistryTable === true && directory.areaAccessAuditTable === true && directory.areaCapacityPoliciesReady === true && directory.areaCapacityPoliciesTable === true;
             return json({
@@ -10649,6 +10731,7 @@ var index_default = {
               stripeCheckoutConfigured,
               stripeWebhookConfigured,
               stripeApiConfigured,
+              stripePaymentLinksConfigured,
               adminAccessMode: "github-pages-same-origin-owner-session",
               adminOwnerRegistryEnabled: true
             }, ok ? 200 : 503, origin);
