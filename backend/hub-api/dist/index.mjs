@@ -5422,7 +5422,7 @@ function createRegistrationHandler(dependencies) {
     const planId = typeof body.planId === "string" ? body.planId : "";
     const termsAccepted = body.termsAccepted === true;
     const privacyAccepted = body.privacyAccepted === true;
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) || password.length < 10 || password.length > 128 || password !== passwordConfirmation || !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
+    if (!/^[A-Za-z0-9._-]{3,24}$/.test(username) || password.length < 10 || password.length > 64 || password !== passwordConfirmation || !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json2({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
     const dynamicCheckoutReady = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY2) && typeof stripeFetch === "function";
