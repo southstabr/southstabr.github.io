@@ -1005,3 +1005,12 @@ html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page .auth-sh
     min-height:0;
   }
 }
+
+
+/* Step two uses one form as the 60/40 grid itself, rather than nesting two grids. */
+.auth-card--split:has(> .auth-register-form) { display:block; }
+.auth-register-form { height:100%; }
+@media (max-width:600px) {
+  .auth-card--split:has(> .auth-register-form) { height:auto; }
+  .auth-register-form { height:auto; }
+}
