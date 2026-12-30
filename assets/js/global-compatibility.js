@@ -34,7 +34,7 @@ function verifyOwnerRoute() {
 }
 function verifyPublicRoute() {
   verifyOwnerRoute();
-  const authPath=window.location.pathname.replace(/\\/+$/,"")||"/";
+  const authPath=window.location.pathname.replace(/\/+$/,"")||"/";
   // The route-specific auth app owns customer sign-in and registration.
   if(authPath==="/account"||authPath==="/register"){
     delete document.documentElement.dataset.authRoutePending;
