@@ -1469,6 +1469,27 @@ async function me(req, origin) {
   const hasAccess=row.has_access===true;
   const pendingCheckout=row.pending_checkout||null;
   const accessStatus=hasAccess?"active":pendingCheckout?"payment_pending":"renewal_due";
+  let availableSystems=[];
+  let areaAvailabilityVerified=false;
+  const candidateSystems=hasAccess?(Array.isArray(row.systems)?row.systems:[]):[];
+  try{
+    const keys=candidateSystems.map(item=>item.access_key).filter(Boolean);
+    const operational=keys.length?await directoryPool.query(
+      "SELECT access_key,operational_state,status_message,retry_after,access_policy FROM public.area_access_registry WHERE access_key=ANY($1::text[])",
+      [keys]
+    ):{rows:[]};
+    const statusByKey=new Map(operational.rows.map(item=>[item.access_key,item]));
+    availableSystems=candidateSystems.filter(item=>{
+      const state=statusByKey.get(item.access_key);
+      return state&&["available","degraded"].includes(state.operational_state)&&state.access_policy?.allow_new_sessions===true;
+    }).map(item=>{
+      const state=statusByKey.get(item.access_key);
+      return {...item,operationalState:state.operational_state,statusMessage:state.status_message||null,retryAfter:state.retry_after||null};
+    });
+    areaAvailabilityVerified=true;
+  }catch(error){
+    console.error("[southstabr-core-api] area availability could not be loaded",error.message);
+  }
   return json({
     user:{id:user.id,username:user.username,role:user.role,accountType:accountRow.account_type||user.account_type,lastLoginAt:user.last_login_at},
     profile:{publicId:profileRow.public_profile_id||null,displayName:profileRow.display_name||user.username},
@@ -1487,27 +1508,31 @@ async function me(req, origin) {
     access:{status:accessStatus,validUntil:hasAccess?row.valid_until??null:null},
     subscription:row.subscription||null,
     pendingCheckout,
-    systems:hasAccess?row.systems||[]:[],
+    systems:availableSystems,
+    areaAvailabilityVerified,
     recentActivity:row.recent_activity||[]
   },200,origin,sessionHeaders);
 }
 async function trackAccess(req, origin) {
-  const user = await identity(req);
-  if (!user) return json({error:"unauthorized",message:"Your session is invalid or has expired."},401,origin);
-  const body = await bodyOf(req);
-  const systemCode = typeof body.systemCode==="string" ? body.systemCode.trim().toUpperCase() : "";
-  if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode))
-    return json({error:"invalid_system",message:"Choose a valid Southstabr product."},400,origin);
-  const entitlementUserId=await effectiveEntitlementUserId(user.id);
-  const allowed = await pool.query(
-    "SELECT s.id,s.code,s.name FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) LIMIT 1",
-    [systemCode,entitlementUserId]
-  );
-  if (!allowed.rowCount)
-    return json({error:"access_not_included",message:"This system is not currently included in your active subscription."},403,origin);
-  await pool.query(AUDIT_SQL.systemOpened,[user.id,allowed.rows[0].id,allowed.rows[0].code]);
-  return json({ok:true,system:{code:allowed.rows[0].code,name:allowed.rows[0].name}},201,origin);
+  const user=await identity(req);
+  if(!user)return json({error:"unauthorized",message:"Your session is invalid or has expired."},401,origin);
+  const body=await bodyOf(req);
+  const requested=typeof body.accessKey==="string"?body.accessKey.trim():
+    typeof body.systemCode==="string"?body.systemCode.trim().toUpperCase():"";
+  if(!requested)return json({error:"invalid_system",message:"Choose an area access key."},400,origin);
+  const decision=await getAreaAccessDecision(user.id,requested);
+  if(!decision.allowed)return json({
+    error:decision.reason||"access_not_included",
+    message:decision.operations?.status_message||"This area is not available to this account.",
+    accessKey:decision.accessKey||requested,
+    operations:decision.operations?{state:decision.operations.operational_state,retryAfter:decision.operations.retry_after}:null
+  },decision.reason==="area_temporarily_unavailable"||decision.reason==="area_registry_unavailable"?503:403,origin);
+  const system=await pool.query("SELECT id,code,name FROM public.systems WHERE access_key=$1 AND is_active=TRUE LIMIT 1",[decision.accessKey]);
+  if(!system.rowCount)return json({error:"area_not_registered"},503,origin);
+  await pool.query(AUDIT_SQL.systemOpened,[user.id,system.rows[0].id,system.rows[0].code]);
+  return json({ok:true,system:{code:system.rows[0].code,name:system.rows[0].name,accessKey:decision.accessKey}},201,origin);
 }
+
 async function logout(req, origin) {
   const token=sessionToken(req);
   if(token){
