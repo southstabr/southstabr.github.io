@@ -289,8 +289,7 @@ async function register() {
     ? document.documentElement.lang : "en-CA";
   const copy = {
     "en-CA": {
-      kicker:"SOUTHSTABR CORE / MEMBERSHIP", membershipType:"Membership type", checkoutError:"We couldn’t prepare secure checkout. No payment has been started.", step1:"STEP 1 OF 2", step2:"STEP 2 OF 2",
-      title:"Choose your plan.", intro:"Select a membership to continue.",
+      membershipType:"Membership type", checkoutError:"We couldn’t prepare secure checkout. No payment has been started.", title:"Choose your plan.", intro:"Select a membership to continue.",
       individual:"Individual", family:"Family", individualCount:"INDIVIDUAL PLANS",
       familyCount:"FAMILY PLANS", selected:"SELECTED PLAN", available:"AVAILABLE",
       unavailable:"NOT AVAILABLE YET", unavailableMessage:"This plan is not available for purchase yet.",
@@ -300,8 +299,7 @@ async function register() {
       individualDescription:"Individual access to {areas} areas.",
       familyDescription:"Shared access for the owner and up to {guests} invited {guestWord}.",
       already:"Already have an account?", signIn:"Sign in", familyPrompt:"Joining a Family account?", invitation:"I have a Family invitation",
-      createTitle:"Create your account.", createIntro:"",
-      change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
+      createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
       password:"Password", passwordHint:"At least 10 characters", confirm:"Confirm password",
       confirmHint:"Re-enter your password", terms:"I agree to the", termsLink:"Terms of Service",
       privacy:"I acknowledge the", privacyLink:"Privacy Notice", payment:"Continue to secure payment",
@@ -313,8 +311,7 @@ async function register() {
       days:"30 DAYS", oneTime:"One-time payment · manual renewal"
     },
     "pt-BR": {
-      kicker:"SOUTHSTABR CORE / ASSINATURA", membershipType:"Tipo de assinatura", checkoutError:"Não foi possível preparar o pagamento seguro. Nenhuma cobrança foi iniciada.", step1:"ETAPA 1 DE 2", step2:"ETAPA 2 DE 2",
-      title:"Escolha seu plano.", intro:"Selecione uma assinatura para continuar.",
+      membershipType:"Tipo de assinatura", checkoutError:"Não foi possível preparar o pagamento seguro. Nenhuma cobrança foi iniciada.", title:"Escolha seu plano.", intro:"Selecione uma assinatura para continuar.",
       individual:"Individual", family:"Família", individualCount:"PLANOS INDIVIDUAIS",
       familyCount:"PLANOS FAMILIARES", selected:"PLANO SELECIONADO", available:"DISPONÍVEL",
       unavailable:"AINDA INDISPONÍVEL", unavailableMessage:"Este plano ainda não está disponível para contratação.",
@@ -324,8 +321,7 @@ async function register() {
       individualDescription:"Acesso individual a {areas} áreas.",
       familyDescription:"Acesso compartilhado para o titular e até {guests} {guestWord}.",
       already:"Já possui uma conta?", signIn:"Entrar", familyPrompt:"Vai entrar em uma Família?", invitation:"Tenho um convite Família",
-      createTitle:"Crie sua conta.", createIntro:"",
-      change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
+      createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
       password:"Senha", passwordHint:"Pelo menos 10 caracteres", confirm:"Confirmar senha",
       confirmHint:"Digite sua senha novamente", terms:"Concordo com os", termsLink:"Termos de Serviço",
       privacy:"Reconheço o", privacyLink:"Aviso de Privacidade", payment:"Continuar para o pagamento seguro",
@@ -337,8 +333,7 @@ async function register() {
       days:"30 DIAS", oneTime:"Pagamento único · renovação manual"
     },
     "es-AR": {
-      kicker:"SOUTHSTABR CORE / MEMBRESÍA", membershipType:"Tipo de membresía", checkoutError:"No pudimos preparar el pago seguro. No se inició ningún cobro.", step1:"PASO 1 DE 2", step2:"PASO 2 DE 2",
-      title:"Elegí tu plan.", intro:"Elegí una membresía para continuar.",
+      membershipType:"Tipo de membresía", checkoutError:"No pudimos preparar el pago seguro. No se inició ningún cobro.", title:"Elegí tu plan.", intro:"Elegí una membresía para continuar.",
       individual:"Individual", family:"Familia", individualCount:"PLANES INDIVIDUALES",
       familyCount:"PLANES FAMILIARES", selected:"PLAN SELECCIONADO", available:"DISPONIBLE",
       unavailable:"AÚN NO DISPONIBLE", unavailableMessage:"Este plan todavía no está disponible para contratar.",
@@ -348,8 +343,7 @@ async function register() {
       individualDescription:"Acceso individual a {areas} áreas.",
       familyDescription:"Acceso compartido para el titular y hasta {guests} {guestWord}.",
       already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", familyPrompt:"¿Te sumás a una Familia?", invitation:"Tengo una invitación familiar",
-      createTitle:"Creá tu cuenta.", createIntro:"",
-      change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
+      createTitle:"Creá tu cuenta.", change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
       password:"Contraseña", passwordHint:"Al menos 10 caracteres", confirm:"Confirmar contraseña",
       confirmHint:"Volvé a ingresar tu contraseña", terms:"Acepto los", termsLink:"Términos del Servicio",
       privacy:"Reconozco el", privacyLink:"Aviso de Privacidad", payment:"Continuar al pago seguro",
