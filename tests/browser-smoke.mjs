@@ -876,7 +876,7 @@ try {
     assert.equal(await page.locator('#register-form a[href="/privacy/"]').count(),1);
 
     await page.locator('#register-form a[href="/account/"]').click();
-    await page.waitForURL("**/account/");
+    await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="login");
     await page.locator("#login-form").waitFor();
     assert.equal(new URL(page.url()).pathname,"/account/","Sign in returns to the dedicated account URL");
     assert.equal(await page.locator("#register-form").count(),0);
