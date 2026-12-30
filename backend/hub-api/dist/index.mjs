@@ -6617,7 +6617,7 @@ function createCommercialHandlers(deps) {
       }
       if (n === 2) {
         await client.query(
-          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'temporary_24h','active',NOW(),NOW()+INTERVAL '24 hours') ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",
+          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'temporary_24h','active',NOW(),NOW()+INTERVAL '24 hours') ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",
           [signal.owner_user_id, occurrence.rows[0].id]
         );
       }
@@ -6672,7 +6672,7 @@ function createCommercialHandlers(deps) {
     if (charge) {
       try {
         const session = await createChargeCheckout(charge, { occurrence_id: responseBody.occurrence.id }, targetPool, targetShardId);
-        await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING", [charge.owner_user_id, responseBody.occurrence.id]);
+        await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL", [charge.owner_user_id, responseBody.occurrence.id]);
         responseBody.penalty.checkoutUrl = session.url;
         responseBody.penalty.amountCents = Number(charge.amount_cents);
         responseBody.penalty.currency = charge.currency;
@@ -6783,17 +6783,98 @@ function createCommercialHandlers(deps) {
       client.release();
     }
     if (existingCheckout) {
-      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING", [charge.owner_user_id, occurrenceId]);
+      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL", [charge.owner_user_id, occurrenceId]);
       return json2({ ok: true, status: "awaiting_payment", checkoutUrl: existingCheckout, reused: true, chargeId: charge.id, amountCents: Number(charge.amount_cents), currency: charge.currency }, 200, origin);
     }
     try {
       const session = await createChargeCheckout(charge, { occurrence_id: occurrenceId, issued_by: user.id }, targetPool, targetShardId);
-      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING", [charge.owner_user_id, occurrenceId]);
+      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL", [charge.owner_user_id, occurrenceId]);
       return json2({ ok: true, status: "awaiting_payment", checkoutUrl: session.url, chargeId: charge.id, reused: false, amountCents: Number(charge.amount_cents), currency: charge.currency }, 201, origin);
     } catch (error) {
       await targetPool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'", [charge.id]).catch(() => {
       });
       return json2({ error: error.code || "stripe_checkout_failed", message: "The occurrence remains unresolved because secure payment could not be created." }, 502, origin);
+    }
+  }
+  async function retryPenaltyCheckout(req, origin) {
+    const user = await signedIn(req, origin);
+    if (user.response) return user.response;
+    if (!stripeReady()) return json2({ error: "stripe_not_configured", message: "Secure penalty checkout is unavailable. No new payment was started." }, 503, origin);
+    const body = await bodyOf2(req), chargeId = typeof body.chargeId === "string" ? body.chargeId : "";
+    if (!UUID2.test(chargeId)) return json2({ error: "invalid_penalty_charge", message: "Choose a valid penalty charge." }, 400, origin);
+    const ownerResult = await pool2.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
+    const owner = ownerResult.rows[0]?.owner_user_id || user.id;
+    const client = await pool2.connect();
+    let charge = null, existingCheckout = null;
+    try {
+      await client.query("BEGIN");
+      const result = await client.query(
+        "SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,related_occurrence_id,checkout_url,checkout_session_id,metadata FROM public.account_charges WHERE id=$1 AND owner_user_id=$2 AND charge_type='penalty' FOR UPDATE",
+        [chargeId, owner]
+      );
+      const current = result.rows[0];
+      if (!current) {
+        await client.query("ROLLBACK");
+        return json2({ error: "penalty_charge_not_found", message: "This penalty charge is not available for this account." }, 404, origin);
+      }
+      const occurrenceResult = await client.query(
+        "SELECT id,status FROM public.account_occurrences WHERE id=$1 AND owner_user_id=$2 FOR UPDATE",
+        [current.related_occurrence_id, owner]
+      );
+      if (!occurrenceResult.rowCount || occurrenceResult.rows[0].status !== "penalty_pending") {
+        await client.query("ROLLBACK");
+        return json2({ error: "penalty_not_pending", message: "This penalty is no longer awaiting payment." }, 409, origin);
+      }
+      if (!["draft", "awaiting_payment", "failed", "cancelled"].includes(current.status)) {
+        await client.query("ROLLBACK");
+        return json2({ error: "penalty_not_retryable", message: "This charge is already paid or requires administrator review." }, 409, origin);
+      }
+      const policyId = typeof current.metadata?.policyId === "string" ? current.metadata.policyId : "";
+      const policyResult = await client.query(
+        "SELECT id,policy_document_url,currency FROM public.commercial_policies WHERE id=$1 AND policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() LIMIT 1 FOR SHARE",
+        [policyId]
+      );
+      const policy = policyResult.rows[0];
+      if (!policy || !policy.policy_document_url || policy.currency !== current.currency || Number(current.amount_cents) < 100 || Number(current.metadata?.monthlyPlanPriceCents) !== Number(current.amount_cents)) {
+        await client.query("ROLLBACK");
+        return json2({ error: "penalty_policy_unavailable", message: "The approved penalty policy or original monthly amount could not be verified. No payment was started." }, 409, origin);
+      }
+      if (current.status === "awaiting_payment" && current.checkout_url) {
+        charge = current;
+        existingCheckout = current.checkout_url;
+      } else if (["failed", "cancelled"].includes(current.status)) {
+        const previousAttempt = Math.max(1, Number(current.metadata?.checkoutAttempt || 1));
+        const nextAttempt = previousAttempt + (current.checkout_session_id ? 1 : 0);
+        const updated = await client.query(
+          "UPDATE public.account_charges SET status='draft',checkout_url=NULL,checkout_session_id=NULL,metadata=metadata||$2::jsonb,updated_at=NOW() WHERE id=$1 AND status IN ('failed','cancelled') RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,related_occurrence_id,checkout_url,checkout_session_id,metadata",
+          [current.id, JSON.stringify({ checkoutAttempt: nextAttempt })]
+        );
+        charge = updated.rows[0] || null;
+        if (!charge) throw Object.assign(new Error("The penalty charge changed while retrying."), { code: "penalty_retry_conflict" });
+      } else {
+        charge = current;
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      console.error("Penalty payment retry preparation failed", error.message);
+      return json2({ error: error.code || "penalty_retry_failed", message: "The penalty payment could not be prepared. No new charge was created." }, 503, origin);
+    } finally {
+      client.release();
+    }
+    if (existingCheckout) {
+      await pool2.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL", [owner, charge.related_occurrence_id]);
+      return json2({ ok: true, status: "awaiting_payment", checkoutUrl: existingCheckout, reused: true, chargeId: charge.id, amountCents: Number(charge.amount_cents), currency: charge.currency }, 200, origin);
+    }
+    try {
+      const session = await createChargeCheckout(charge, { occurrence_id: charge.related_occurrence_id, issued_by: user.id }, pool2, currentShardId2());
+      await pool2.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL", [owner, charge.related_occurrence_id]);
+      return json2({ ok: true, status: "awaiting_payment", checkoutUrl: session.url, reused: false, chargeId: charge.id, amountCents: Number(charge.amount_cents), currency: charge.currency }, 201, origin);
+    } catch (error) {
+      await pool2.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'", [charge.id]).catch(() => {
+      });
+      return json2({ error: error.code || "stripe_checkout_failed", message: "The secure checkout could not be created. The existing penalty remains unresolved." }, 502, origin);
     }
   }
   async function acknowledgeWarning(req, origin) {
@@ -7208,7 +7289,7 @@ function createCommercialHandlers(deps) {
       client.release();
     }
   }
-  return { overview, createPlanCheckout, previewPlanChange, changePlan, cancelPlanChange, reviewOccurrence, submitOccurrenceContest, reviewContest, publishEnforcementConfig, createPenaltyCheckout, acknowledgeWarning, publishPolicy, savePlan, setPlanAvailability, handleChargeWebhook };
+  return { overview, createPlanCheckout, previewPlanChange, changePlan, cancelPlanChange, reviewOccurrence, submitOccurrenceContest, reviewContest, publishEnforcementConfig, createPenaltyCheckout, retryPenaltyCheckout, acknowledgeWarning, publishPolicy, savePlan, setPlanAvailability, handleChargeWebhook };
 }
 
 // index.mjs
@@ -8626,6 +8707,7 @@ var index_default = {
           if (req.method === "POST" && path === "/commercial/contests/review") return await commercialHandlers.reviewContest(req, origin);
           if (req.method === "POST" && path === "/commercial/enforcement/config/publish") return await commercialHandlers.publishEnforcementConfig(req, origin);
           if (req.method === "POST" && path === "/commercial/penalties/create") return await commercialHandlers.createPenaltyCheckout(req, origin);
+          if (req.method === "POST" && path === "/commercial/penalties/retry") return await commercialHandlers.retryPenaltyCheckout(req, origin);
           if (req.method === "POST" && path === "/commercial/warnings/acknowledge") return await commercialHandlers.acknowledgeWarning(req, origin);
           if (req.method === "POST" && path === "/commercial/policies/publish") return await commercialHandlers.publishPolicy(req, origin);
           if (req.method === "POST" && path === "/commercial/plans/availability") return await commercialHandlers.setPlanAvailability(req, origin);
