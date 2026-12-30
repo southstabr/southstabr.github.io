@@ -73,8 +73,8 @@ export function createCommercialHandlers(deps) {
     await routeCharge(charge, shardId);
     const checkoutAmountCents = Number(extra.checkoutAmountCents || charge.amount_cents);
     const session = await stripeCheckout(charge.provider_order_id, checkoutAmountCents, String(charge.currency || "BRL").trim(),
-      charge.charge_type === "plan_change_fee" ? "Southstabr plan change fee" : "Southstabr account charge",
-      charge.charge_type === "penalty" ? "A charge following an administrator-reviewed account occurrence." : "A separately disclosed account operation charge.",
+      charge.charge_type === "plan_change_fee" ? "Southstabr plan change payment" : "Southstabr account charge",
+      charge.charge_type === "penalty" ? "A charge following an administrator-reviewed account occurrence." : charge.charge_type === "plan_change_fee" ? "Destination plan initial payment plus the 50% plan-change fee." : "A separately disclosed account operation charge.",
       { charge_id: charge.id, charge_type: charge.charge_type, owner_user_id: charge.owner_user_id, ...extra }, "southstabr-charge-" + charge.id);
     const persisted=await chargePool.query("UPDATE public.account_charges SET status='awaiting_payment',checkout_session_id=$2,checkout_url=$3,provider_customer_id=$4,updated_at=NOW() WHERE id=$1 AND status IN ('draft','awaiting_payment')",
       [charge.id, session.id, session.url, typeof session.customer === "string" ? session.customer : null]);
