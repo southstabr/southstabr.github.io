@@ -95,6 +95,15 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
 test("registration requires both current legal acknowledgements and preserves account recovery", () => {
   assert.ok(app.includes("termsAccepted: true"));
   assert.ok(app.includes("privacyAccepted: true"));
+  assert.ok(app.includes('class="auth-consents auth-consents--registration"'));
+  assert.ok(app.includes('class="auth-consent-row"'));
+  assert.ok(app.includes('name="termsAccepted" type="checkbox" required'));
+  assert.ok(app.includes('name="privacyAccepted" type="checkbox" required'));
+  assert.ok(app.includes('Your account will be created only after payment is confirmed and will be governed by the Terms of Service.'));
+  assert.ok(app.includes('Sua conta será criada somente após a confirmação do pagamento e estará sujeita aos Termos de Serviço.'));
+  assert.ok(css.includes(".auth-consent-row:has(input:checked)"));
+  assert.ok(css.includes(".auth-consent-row input:focus-visible"));
+  assert.ok(css.includes(".auth-consent-outcome"));
   assert.ok(app.includes('api("/auth/recovery/reset"'));
   assert.ok(app.includes("revealRecoveryCode"));
   assert.ok(app.includes("/account/?mode=recover"));
