@@ -25,7 +25,9 @@ test("registration loads every server-approved purchasable plan while legacy ren
  assert.match(authSource,/api\("\/plans"\)/);
  assert.ok(authSource.includes("item.is_active === true && item.is_purchasable === true"));
  assert.match(authSource,/name="planChoice"/);
- assert.ok(authSource.includes("STEP 1 OF 2") && authSource.includes("STEP 2 OF 2"));
+ assert.match(authSource,/function showPlanSelection\(/);
+ assert.match(authSource,/function showRegistrationDetails\(/);
+ assert.ok(authSource.includes('id="plan-select-form"') && authSource.includes('id="register-form"'));
  assert.ok(authSource.includes("Continue to secure payment"));
  assert.match(authSource,/Continue to secure payment/);
  assert.match(backendRegistrationSource,/plan\.is_purchasable/);
