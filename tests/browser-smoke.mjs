@@ -989,11 +989,11 @@ try {
       const access=form.querySelector(".auth-access-links");
       return {
         profile:document.documentElement.dataset.authPresentationProfile,
-        layoutColumns:getComputedStyle(layout).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        layoutColumns:getComputedStyle(layout).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
         planHeading:!!plan.querySelector(".auth-register-heading"),
         formHeadingCount:form.querySelectorAll("h1").length,
-        credentialColumns:getComputedStyle(form.querySelector(".auth-credentials")).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
-        accessColumns:getComputedStyle(access).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        credentialColumns:getComputedStyle(form.querySelector(".auth-credentials")).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
+        accessColumns:getComputedStyle(access).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
         accessDisplay:getComputedStyle(access).display,
         overflow:document.documentElement.scrollWidth>innerWidth+2,
         planWidth:Math.round(plan.getBoundingClientRect().width),
@@ -1025,11 +1025,11 @@ try {
       const access=form.querySelector(".auth-access-links");
       return {
         profile:document.documentElement.dataset.authPresentationProfile,
-        layoutColumns:getComputedStyle(layout).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        layoutColumns:getComputedStyle(layout).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
         planHeading:!!plan.querySelector(".auth-register-heading"),
         formHeadingCount:form.querySelectorAll("h1").length,
-        credentialColumns:getComputedStyle(form.querySelector(".auth-credentials")).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
-        accessColumns:getComputedStyle(access).gridTemplateColumns.trim().split(/\\s+/).filter(Boolean).length,
+        credentialColumns:getComputedStyle(form.querySelector(".auth-credentials")).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
+        accessColumns:getComputedStyle(access).gridTemplateColumns.trim().split(" ").filter(Boolean).length,
         accessDisplay:getComputedStyle(access).display,
         overflow:document.documentElement.scrollWidth>innerWidth+2,
         planWidth:Math.round(plan.getBoundingClientRect().width),
