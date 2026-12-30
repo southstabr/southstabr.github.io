@@ -90,22 +90,25 @@ export function createCommercialHandlers(deps) {
     const user = await signedIn(req, origin); if (user.response) return user.response;
     const ownerRes = await pool.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
     const owner = ownerRes.rows[0]?.owner_user_id || user.id;
-    const [plans, subs, charges, warnings, signals, changes] = await Promise.all([
+    const [plans, subs, charges, warnings, signals, changes, restrictions, contests, occurrences] = await Promise.all([
       pool.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval",[user.role]),
-      pool.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
+      pool.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
       pool.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
       pool.query("SELECT w.id,w.warning_level,w.policy_version,w.state,w.issued_at,w.acknowledged_at,o.occurrence_number,o.status AS occurrence_status,o.detected_at FROM public.account_warnings w JOIN public.account_occurrences o ON o.id=w.occurrence_id WHERE w.owner_user_id=$1 ORDER BY w.issued_at DESC LIMIT 20", [owner]),
-      pool.query("SELECT id,review_status,signal_count,last_seen_at,created_at,context FROM public.account_session_events WHERE owner_user_id=$1 AND event_type='concurrent_use_detected' ORDER BY last_seen_at DESC LIMIT 20", [owner]),
-      pool.query("SELECT r.id,r.status,r.fee_amount_cents,r.fee_currency,r.created_at,r.completed_at,p.name AS requested_plan_name FROM public.plan_change_requests r JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 10", [owner])
+      pool.query("SELECT id,event_type,review_status,signal_count,last_seen_at,created_at,context FROM public.account_session_events WHERE owner_user_id=$1 AND event_type IN ('concurrent_write_detected','concurrent_use_detected') ORDER BY last_seen_at DESC LIMIT 20", [owner]),
+      pool.query("SELECT r.id,r.status,r.fee_amount_cents,r.fee_currency,r.initial_plan_amount_cents,r.initial_total_amount_cents,r.billing_day,r.billing_timezone,r.first_recurring_at,r.created_at,r.completed_at,p.name AS requested_plan_name FROM public.plan_change_requests r JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 10", [owner])
+      ,pool.query("SELECT id,restriction_type,source_occurrence_id,state,applied_at,expires_at FROM public.account_access_restrictions WHERE owner_user_id=$1 ORDER BY applied_at DESC LIMIT 20",[owner])
+      ,pool.query("SELECT id,occurrence_id,reason,status,resolution_note,submitted_at,reviewed_at FROM public.account_occurrence_contests WHERE owner_user_id=$1 ORDER BY submitted_at DESC LIMIT 20",[owner])
+      ,pool.query("SELECT id,occurrence_number,status,detected_at,resolved_at,review_note FROM public.account_occurrences WHERE owner_user_id=$1 ORDER BY detected_at DESC LIMIT 20",[owner])
     ]);
     return json({ ok:true, account:{userId:user.id,ownerUserId:owner,role:user.role}, catalogue:plans.rows, subscription:subs.rows[0]||null,
-      charges:charges.rows, warnings:warnings.rows, concurrencySignals:signals.rows.map(x=>({id:x.id,state:x.review_status,lastSeenAt:x.last_seen_at,createdAt:x.created_at,
+      charges:charges.rows, warnings:warnings.rows, restrictions:restrictions.rows, contests:contests.rows, occurrences:occurrences.rows, concurrencySignals:signals.rows.map(x=>({id:x.id,state:x.review_status,lastSeenAt:x.last_seen_at,createdAt:x.created_at,
         signalCount:Number(x.signal_count||1),deviceCount:Number(x.context?.deviceCount||0),description:"Concurrent sessions are a review signal, not proof of profile sharing."})),
       planChanges:changes.rows, stripeCheckoutAvailable:stripeReady(),
       adminQueue: user.role === "admin" && accountPools ? {
         signals: (await Promise.all(Object.entries(accountPools).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
-            "SELECT e.id,e.owner_user_id,e.user_id,e.session_id,e.review_status,e.signal_count,e.last_seen_at,e.created_at,e.context,COALESCE(u.username,'Account') AS account_username FROM public.account_session_events e LEFT JOIN public.users u ON u.id=e.owner_user_id WHERE e.event_type='concurrent_use_detected' AND e.review_status='pending' ORDER BY e.last_seen_at DESC LIMIT 100"
+            "SELECT e.id,e.owner_user_id,e.user_id,e.session_id,e.review_status,e.signal_count,e.last_seen_at,e.created_at,e.context,COALESCE(u.username,'Account') AS account_username FROM public.account_session_events e LEFT JOIN public.users u ON u.id=e.owner_user_id WHERE e.event_type='concurrent_write_detected' AND e.review_status='pending' ORDER BY e.last_seen_at DESC LIMIT 100"
           );
           return result.rows.map(row => ({...row,shardId,signalCount:Number(row.signal_count||1),deviceCount:Number(row.context?.deviceCount||0),
             description:"Concurrent sessions are a review signal, not proof of profile sharing."}));
@@ -272,7 +275,7 @@ export function createCommercialHandlers(deps) {
     const decision=["confirmed","dismissed"].includes(body.decision)?body.decision:"";
     const reason=typeof body.reason==="string"?body.reason.trim().slice(0,1000):"";
     if(!UUID.test(eventId)||!decision||reason.length<8)return json({error:"invalid_review",message:"A valid write-conflict event, decision and review note of at least eight characters are required."},400,origin);
-    const client=await targetPool.connect();let charge=null,responseBody=null,revokedSessionId=null;
+    const client=await targetPool.connect();let charge=null,responseBody=null,revokedSessionId=null,revokedSessionUserId=null;
     try{
       await client.query("BEGIN");
       const r=await client.query("SELECT id,owner_user_id,user_id,session_id,signal_fingerprint,review_status,context,created_at FROM public.account_session_events WHERE id=$1 AND event_type='concurrent_write_detected' FOR UPDATE",[eventId]);
@@ -286,7 +289,7 @@ export function createCommercialHandlers(deps) {
       }
       await client.query("SELECT id FROM public.users WHERE id=$1 FOR UPDATE",[signal.owner_user_id]);
       const openContest=await client.query(
-        "SELECT id FROM public.account_occurrences o JOIN public.account_occurrence_contests c ON c.occurrence_id=o.id WHERE o.owner_user_id=$1 AND o.related_user_id=$2 AND c.status='pending' LIMIT 1",
+        "SELECT c.id FROM public.account_occurrences o JOIN public.account_occurrence_contests c ON c.occurrence_id=o.id WHERE o.owner_user_id=$1 AND o.related_user_id=$2 AND c.status='pending' LIMIT 1",
         [signal.owner_user_id,signal.user_id]);
       if(openContest.rowCount){
         await client.query("ROLLBACK");return json({error:"previous_occurrence_under_contest",message:"Resolve the earlier contest before progressing the warning sequence."},409,origin);
@@ -329,6 +332,7 @@ export function createCommercialHandlers(deps) {
       const occurrence=await client.query(
         "INSERT INTO public.account_occurrences(owner_user_id,related_user_id,occurrence_number,occurrence_type,status,context,source_session_event_id,reviewed_by,review_note,policy_version) VALUES($1,$2,$3,'simultaneous_profile_use',$4,$5::jsonb,$6,$7,$8,$9) RETURNING id,occurrence_number,status,detected_at",
         [signal.owner_user_id,signal.user_id,Math.min(n,4),occurrenceStatus,JSON.stringify({...signal.context,reviewDecision:"confirmed",confidence:"verified_concurrent_database_write",reviewReason:reason,reviewActor:{adminShardId:currentShardId(),adminUserId:user.id}}),eventId,reviewerId,reason,POLICY_VERSION]);
+      if(charge)await client.query("UPDATE public.account_charges SET related_occurrence_id=$2,metadata=metadata||jsonb_build_object('occurrenceId',$2) WHERE id=$1",[charge.id,occurrence.rows[0].id]);
       await client.query("UPDATE public.account_session_events SET review_status='confirmed',review_reason=$2,reviewed_by=$3,reviewed_at=NOW() WHERE id=$1",[eventId,reason,reviewerId]);
       if(n<=3){
         await client.query("INSERT INTO public.account_warnings(occurrence_id,owner_user_id,warning_level,policy_version,state) VALUES($1,$2,$3,$4,'issued') ON CONFLICT(occurrence_id) DO NOTHING",
@@ -343,7 +347,7 @@ export function createCommercialHandlers(deps) {
         const targetSession=signal.context?.requestingSessionId||signal.session_id;
         if(UUID.test(String(targetSession||""))){
           const revoked=await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id",[targetSession,signal.owner_user_id]);
-          if(revoked.rowCount)revokedSessionId=targetSession;
+          if(revoked.rowCount){revokedSessionId=targetSession;revokedSessionUserId=signal.owner_user_id;}
           else responseBody={sessionRevocation:"session_already_inactive"};
         }
       }
@@ -366,7 +370,7 @@ export function createCommercialHandlers(deps) {
     if(revokedSessionId){
       const revokedTokens=await targetPool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash",[revokedSessionId]).catch(()=>({rows:[]}));
       await targetPool.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$1,$2,'session_revoked',$3::jsonb,'not_applicable')",
-        [responseBody.occurrence?responseBody.occurrence.owner_user_id: null,revokedSessionId,JSON.stringify({occurrenceId:responseBody.occurrence.id,reason:"third_confirmed_concurrent_write"})]).catch(()=>{});
+        [revokedSessionUserId,revokedSessionId,JSON.stringify({occurrenceId:responseBody.occurrence.id,reason:"third_confirmed_concurrent_write"})]).catch(()=>{});
       await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE session_id=$1",[revokedSessionId]).catch(()=>{});
       for(const token of revokedTokens.rows||[])await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[token.token_hash]).catch(()=>{});
     }
@@ -669,8 +673,9 @@ export function createCommercialHandlers(deps) {
       await setEvent("processed",{status:next});return {ok:true,processed:true,status:next};
     }
     if(event.type==="checkout.session.completed"&&session.payment_status!=="paid"){await setEvent("processed",{pending:true,paymentStatus:session.payment_status||null});return {ok:true,pending:true};}
+    const expectedCheckoutAmount=Number(charge.metadata?.checkoutTotalAmountCents||charge.amount_cents);
     const valid=stripeEventMatchesConfiguredMode({livemode:session.livemode},STRIPE_SECRET_KEY)&&session.id?.startsWith("cs_")&&session.status==="complete"&&session.mode==="payment"&&session.payment_status==="paid"&&
-      session.client_reference_id===charge.provider_order_id&&session.metadata?.charge_id===charge.id&&Number(session.amount_total)===Number(charge.amount_cents)&&
+      session.client_reference_id===charge.provider_order_id&&session.metadata?.charge_id===charge.id&&Number.isSafeInteger(expectedCheckoutAmount)&&Number(session.amount_total)===expectedCheckoutAmount&&
       String(session.currency||"").toUpperCase()===String(charge.currency).trim().toUpperCase();
     if(!valid){
       await pool.query("UPDATE public.account_charges SET status='manual_review',checkout_session_id=$2,payment_intent_id=$3,provider_customer_id=$4,updated_at=NOW() WHERE id=$1 AND status IN ('draft','awaiting_payment','failed')",
@@ -699,31 +704,55 @@ export function createCommercialHandlers(deps) {
       if(current.charge_type==="plan_change_fee"){
         const requestId=current.metadata?.planChangeRequestId,targetId=current.metadata?.requestedPlanId;
         if(!UUID.test(String(requestId||""))||!UUID.test(String(targetId||"")))return await manualReview("plan_change_metadata_invalid");
-        const change=await client.query("SELECT r.id,r.current_subscription_id,r.requested_plan_id,r.status,s.status AS subscription_status,(s.current_period_end>NOW()) AS subscription_period_active,s.currency AS current_currency,p.price_cents,p.currency,p.is_active,p.is_purchasable FROM public.plan_change_requests r JOIN public.subscriptions s ON s.id=r.current_subscription_id AND s.user_id=r.user_id JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.id=$1 AND r.charge_id=$2 FOR UPDATE OF r,s",[requestId,charge.id]);
+        const change=await client.query(
+          "SELECT r.id,r.user_id,r.current_subscription_id,r.requested_plan_id,r.status,r.fee_amount_cents,r.initial_plan_amount_cents,r.initial_total_amount_cents,r.billing_day,r.billing_timezone,s.status AS subscription_status,(s.current_period_end>NOW()) AS subscription_period_active,s.currency AS current_currency,p.price_cents,p.currency,p.is_active,p.is_purchasable FROM public.plan_change_requests r JOIN public.subscriptions s ON s.id=r.current_subscription_id AND s.user_id=r.user_id JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.id=$1 AND r.charge_id=$2 FOR UPDATE OF r,s",
+          [requestId,charge.id]);
         if(!change.rowCount){
           await client.query("UPDATE public.plan_change_requests SET status='cancelled',updated_at=NOW() WHERE id=$1 AND charge_id=$2 AND status IN ('awaiting_payment','requested')",[requestId,charge.id]);
           return await manualReview("plan_change_request_not_found");
         }
-        const row=change.rows[0];
-        const eligible=row.requested_plan_id===targetId&&["awaiting_payment","requested"].includes(row.status)&&row.subscription_status==="active"&&row.subscription_period_active===true&&row.is_active===true&&row.is_purchasable===true&&row.currency===row.current_currency;
+        const row=change.rows[0],fee=Number(row.fee_amount_cents),initialPlan=Number(row.initial_plan_amount_cents);
+        const expectedTotal=initialPlan+fee;
+        const metadataValid=Number.isSafeInteger(fee)&&fee===Number(charge.amount_cents)&&Number.isSafeInteger(initialPlan)&&initialPlan===Number(row.price_cents)&&
+          Number(row.initial_total_amount_cents)===expectedTotal&&Number(current.metadata?.checkoutTotalAmountCents)===expectedTotal&&
+          Number(session.amount_total)===expectedTotal&&Number(session.metadata?.initial_plan_amount_cents)===initialPlan&&
+          Number(session.metadata?.change_fee_amount_cents)===fee;
+        const eligible=metadataValid&&row.requested_plan_id===targetId&&["awaiting_payment","requested"].includes(row.status)&&
+          row.subscription_status==="active"&&row.subscription_period_active===true&&row.is_active===true&&row.is_purchasable===true&&
+          row.currency===row.current_currency&&Number.isInteger(Number(row.billing_day))&&validTimeZone(row.billing_timezone);
         if(!eligible){
           const nextStatus=row.subscription_status==="expired"||row.subscription_period_active===false?"expired":"cancelled";
           if(["awaiting_payment","requested"].includes(row.status))await client.query("UPDATE public.plan_change_requests SET status=$2,updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested')",[row.id,nextStatus]);
-          return await manualReview("plan_change_subscription_not_eligible",{requestStatus:row.status,subscriptionStatus:row.subscription_status});
+          return await manualReview("plan_change_subscription_or_amount_not_eligible",{requestStatus:row.status,subscriptionStatus:row.subscription_status,metadataValid});
         }
-        const updatedSubscription=await client.query("UPDATE public.subscriptions SET plan_id=$2,price_cents=$3,currency=$4,updated_at=NOW() WHERE id=$1 AND status='active' AND current_period_end>NOW() RETURNING id",
-          [row.current_subscription_id,targetId,row.price_cents,row.currency]);
+        const cooldown=await client.query(
+          "SELECT id FROM public.plan_change_requests WHERE user_id=$1 AND status='completed' AND completed_at>NOW()-INTERVAL '5 months' AND id<>$2 LIMIT 1",
+          [row.user_id,row.id]);
+        if(cooldown.rowCount)return await manualReview("plan_change_five_month_cooldown");
+        let firstRecurringAt;
+        try{firstRecurringAt=calculateFirstRecurringDate(new Date(),Number(row.billing_day),row.billing_timezone);}
+        catch{return await manualReview("plan_change_billing_schedule_invalid");}
+        const updatedSubscription=await client.query(
+          "UPDATE public.subscriptions SET plan_id=$2,price_cents=$3,currency=$4,current_period_start=NOW(),current_period_end=$5,billing_day=$6,billing_timezone=$7,next_billing_at=$5,updated_at=NOW() WHERE id=$1 AND status='active' AND current_period_end>NOW() RETURNING id",
+          [row.current_subscription_id,targetId,row.price_cents,row.currency,firstRecurringAt,row.billing_day,row.billing_timezone]);
         if(!updatedSubscription.rowCount){
           await client.query("UPDATE public.plan_change_requests SET status='expired',updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested')",[requestId]);
           return await manualReview("plan_change_subscription_changed");
         }
-        const completed=await client.query("UPDATE public.plan_change_requests SET status='completed',completed_at=NOW(),updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested') RETURNING id",[requestId]);
+        const paymentOrder=charge.provider_order_id+":initial-plan";
+        await client.query(
+          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,amount_cents,currency,status,paid_at,provider_order_id,provider_transaction_id,checkout_url,provider_customer_id,payment_confirmed_at,provider_paid_amount_cents) VALUES($1,$2,'stripe',$3,$4,$5,'approved',NOW(),$6,$7,$8,$9,NOW(),$10) ON CONFLICT(provider_order_id) WHERE provider_order_id IS NOT NULL DO NOTHING",
+          [row.user_id,row.current_subscription_id,session.id,initialPlan,row.currency,paymentOrder,paymentIntentId,session.url,customerId,expectedTotal]);
+        const completed=await client.query(
+          "UPDATE public.plan_change_requests SET status='completed',confirmed_at=NOW(),completed_at=NOW(),first_recurring_at=$2,updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested') RETURNING id",
+          [requestId,firstRecurringAt]);
         if(!completed.rowCount)throw new Error("Plan change request could not be completed after subscription update.");
       }else if(current.charge_type==="penalty"&&current.related_occurrence_id){
         const occurrence=await client.query("SELECT id,status FROM public.account_occurrences WHERE id=$1 AND owner_user_id=$2 FOR UPDATE",[current.related_occurrence_id,charge.owner_user_id]);
         if(!occurrence.rowCount||occurrence.rows[0].status!=="penalty_pending")return await manualReview("penalty_occurrence_not_pending");
         const resolved=await client.query("UPDATE public.account_occurrences SET status='resolved',resolved_at=NOW() WHERE id=$1 AND owner_user_id=$2 AND status='penalty_pending' RETURNING id",[current.related_occurrence_id,charge.owner_user_id]);
         if(!resolved.rowCount)return await manualReview("penalty_occurrence_state_changed");
+        await client.query("UPDATE public.account_access_restrictions SET state='lifted',lifted_at=NOW() WHERE source_occurrence_id=$1 AND restriction_type='penalty_pending' AND state='active'",[current.related_occurrence_id]);
       }else if(current.charge_type!=="other"){
         return await manualReview("unsupported_charge_type",{chargeType:current.charge_type});
       }
