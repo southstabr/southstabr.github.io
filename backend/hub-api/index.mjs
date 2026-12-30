@@ -737,7 +737,7 @@ async function createFamilyInvitation(req, origin) {
       console.error("[southstabr-core-api] family invitation routing failed",directoryError.message);
       return json({error:"invitation_routing_unavailable",message:"The invitation could not be routed safely. No usable invitation was created; try again."},503,origin,sessionHeaders);
     }
-    return json({ok:true,invitation:{id:inserted.rows[0].id,expiresAt:inserted.rows[0].expires_at,uses:1},invitationUrl:"https://southstabr.github.io/invite/?code="+encodeURIComponent(token)},201,origin,sessionHeaders);
+    return json({ok:true,invitation:{id:inserted.rows[0].id,expiresAt:inserted.rows[0].expires_at,uses:1},invitationUrl:"https://southstabr.github.io/account/?mode=guest&code="+encodeURIComponent(token)},201,origin,sessionHeaders);
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;
