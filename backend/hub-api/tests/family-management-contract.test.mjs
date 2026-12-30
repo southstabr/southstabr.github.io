@@ -54,7 +54,7 @@ test("Family owners can override individual area keys without granting areas out
  assert.match(moduleSource,/account_membership_area_permissions/);
  assert.match(moduleSource,/area_not_in_family_plan/);
  assert.match(moduleSource,/\["inherit","allow","deny","custom"\]/);
- assert.match(api,/areaPermission\.decision/);
+ assert.match(api,/area_permission\.decision/);
  assert.match(api,/family_area_disabled/);
  assert.match(dashboard,/family\.availableAreas/);
  assert.match(dashboard,/accessKey:area\.access_key/);
