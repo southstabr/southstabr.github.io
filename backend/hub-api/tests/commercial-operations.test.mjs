@@ -179,7 +179,9 @@ test("cross-shard plan and policy administration remains mirrored", async () => 
   assert.match(source, /targetPool\.connect\(/);
   assert.match(source, /INSERT INTO public\.plan_feature_values/);
   assert.match(source, /family\.extra_guest_accounts/);
-  assert.match(source, /const reviewerId=targetShardId===currentShardId\(\)\?user\.id:null/);
+  assert.match(source, /DELETE FROM public\.plan_area_entitlements WHERE plan_id=\$1/);
+  assert.match(source, /INSERT INTO public\.plan_area_entitlements/);
+  assert.match(source, /for\(const \[shardId,targetPool\] of Object\.entries\(accountPools\)\)/);
 });
 
 test("family ownership remains isolated and staged enforcement follows independently confirmed occurrences", async () => {
