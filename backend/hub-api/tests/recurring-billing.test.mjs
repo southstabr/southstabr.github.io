@@ -34,7 +34,7 @@ test("paid recurring invoices are idempotent and extend the existing subscriptio
   assert.match(source, /invoice\.paid/);
   assert.match(source, /invoice\.payment_failed/);
   assert.match(source, /provider_invoice_id=\$1/);
-  assert.match(source, /ON CONFLICT\(provider_invoice_id\)/);
+  assert.match(source, /SELECT id,status FROM public\.payments WHERE provider_invoice_id=\$1 FOR UPDATE/);
   assert.match(source, /status='approved'/);
   assert.match(source, /current_period_start=\$3,current_period_end=\$4,next_billing_at=\$4/);
   assert.match(source, /subscription_invoice_paid/);
