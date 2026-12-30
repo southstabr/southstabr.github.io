@@ -128,15 +128,15 @@ Never test a live checkout with a real customer account unless the purchase is i
 
 ## Current five-plan catalogue
 
-| Membership | Listed price | Total areas | Family-exclusive areas | Invited guests | Purchase status |
+| Membership | Listed price | Total areas | Family-exclusive areas | Additional invited guests (owner excluded) | Total people incl. owner | Purchase status |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Essential | R$ 15 | 4 | 0 | 0 | Available |
 | Plus | R$ 25 | 10 | 0 | 0 | Blocked |
 | Premium | R$ 40 | 30 | 0 | 0 | Blocked |
-| Family Premium | R$ 55 | 35 | 5 | 2 | Blocked |
-| Family Advanced | R$ 70 | 35 | 5 | 4 | Blocked |
+| Family Premium | R$ 55 | 35 | 5 | 2 | 3 | Blocked |
+| Family Advanced | R$ 70 | 35 | 5 | 4 | 5 | Blocked |
 
-The two Family tiers share the same area ceiling: 30 individual areas plus 5 Family-exclusive areas. Guest limits are additional to the account owner. Area limits are stored in `plan_feature_values` under canonical `CORE` feature keys `areas.total_limit`, `areas.individual_limit` and `areas.family_exclusive_limit`. The `family.extra_guest_accounts` feature mirrors the authoritative `plans.family_seats` value.
+The two Family tiers share the same area ceiling: 30 individual areas plus 5 Family-exclusive areas. Family Premium includes 2 invited guests plus the paying owner (3 people total); Family Advanced includes 4 invited guests plus the paying owner (5 people total). The paying owner never consumes a guest place. Area limits are stored in `plan_feature_values` under canonical `CORE` feature keys `areas.total_limit`, `areas.individual_limit` and `areas.family_exclusive_limit`. The `family.extra_guest_accounts` feature mirrors the authoritative `plans.family_seats` value.
 
 The API returns plan features and purchase availability from PostgreSQL. Family invitation creation and acceptance enforce the guest limit from the owner's active plan. Existing subscription rows retain their historical `price_cents` snapshot; new checkouts read the current catalogue price.
 
