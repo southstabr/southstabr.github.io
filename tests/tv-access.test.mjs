@@ -77,7 +77,7 @@ test("the TV guide is an isolated, full-screen view with zoom-aware sizing", asy
   assert.match(css, /grid-template-columns:\s*minmax\(0, 1\.08fr\) minmax\(0, \.82fr\)/);
   assert.doesNotMatch(css, /@media\s*\(max-width/);
   assert.match(css, /--tv-scale/);
-  assert.doesNotMatch(css, /--tv-scale:\\s*1;/);
+  assert.doesNotMatch(css, /--tv-scale:\s*1;/);
   assert.match(css, /body > :not\(#tv-experience\)/);
 });
 
