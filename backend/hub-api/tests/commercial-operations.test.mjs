@@ -240,3 +240,15 @@ test("customers can retry only an existing unresolved penalty through the dashbo
   assert.match(dashboard, /Retry secure payment/);
   assert.match(dashboard, /commercialPost\(\"\/commercial\/penalties\/retry\"/);
 });
+
+
+test("Stripe refunds are verified, routed to the originating shard, and recorded for review", async () => {
+  const commercial = await read("../modules/commercial-operations.mjs");
+  const paymentFlow = await read("../modules/payment-flow.mjs");
+  assert.match(commercial, /async function handleChargeRefundWebhook/);
+  assert.match(commercial, /event\?\.type===\"charge\.refunded\"/);
+  assert.match(commercial, /account_charge_directory WHERE provider='stripe' AND charge_id=\$1/);
+  assert.match(commercial, /paymentIntent\.metadata\?\.charge_id/);
+  assert.match(commercial, /processing_status='manual_review'/);
+  assert.match(paymentFlow, /\"charge\.refunded\"/);
+});
