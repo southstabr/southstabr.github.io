@@ -1,4 +1,4 @@
-name: Public page journey regression
+name: Public page, auth and TV regression
 
 on:
   push:
@@ -13,6 +13,15 @@ on:
       - "renewal/index.html"
       - "terms/index.html"
       - "assets/js/shared/public-page-journey.mjs"
+      - "assets/js/auth/auth-app.mjs"
+      - "assets/js/centralizer/auth-centralizer.mjs"
+      - "assets/js/centralizer/auth-catalogue.mjs"
+      - "assets/js/global-compatibility.js"
+      - "assets/css/system/auth-unified.css"
+      - "assets/css/extensions/auth-handheld.css"
+      - "assets/css/extensions/auth-tablet.css"
+      - "assets/css/extensions/auth-wide.css"
+      - "tests/auth-unified-contract.test.mjs"
       - "assets/js/shared/tv-access-guard.js"
       - "assets/js/shared/tv-experience.js"
       - "assets/css/tv-experience.css"
@@ -37,4 +46,4 @@ jobs:
         with:
           node-version: 22
       - name: Run public page journey regression tests
-        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs
+        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs

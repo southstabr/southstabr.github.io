@@ -106,7 +106,8 @@ test("registration requires both current legal acknowledgements and preserves ac
   assert.ok(app.includes('Li e concordo com os'));
   assert.ok(app.includes('Li e compreendo o'));
   assert.ok(!app.includes("termsConsentHint") && !app.includes("privacyConsentHint"));
-  assert.doesNotMatch(app,/name="(?:termsAccepted|privacyAccepted)"[^>]*\\schecked(?:\\s|>)/);
+  assert.ok(!app.includes('name="termsAccepted" type="checkbox" required checked'));
+  assert.ok(!app.includes('name="privacyAccepted" type="checkbox" required checked'));
   assert.ok(css.includes(".auth-consent-row input:focus-visible"));
   assert.ok(css.includes("border-radius:50%"));
   assert.ok(css.includes(".auth-consent-row + .auth-consent-row"));
