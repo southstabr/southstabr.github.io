@@ -5533,7 +5533,7 @@ function createRegistrationHandler(dependencies) {
         [createdUser.id, Number(plan.family_seats || 0) > 0 ? "family_owner" : "individual"]
       );
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261230-r4','legal-20261230-r4',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261230-r5','legal-20261230-r5',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
       const pendingResult = await client.query(
@@ -9084,6 +9084,96 @@ function createAdminControlHandlers(deps) {
   return { status, bootstrap, mfaSetup, activateMfa, login: login2, me: me2, logout: logout2, identity: identity2, overview, contests, accounts, plans: plans2, areas, commercial, audit };
 }
 
+// modules/account-directory-sync.mjs
+var DIRECTORY_STATUSES = /* @__PURE__ */ new Set(["pending", "active", "blocked", "deletion_pending", "deleted"]);
+function directoryStatusFromAccountStatus(value) {
+  const status = String(value || "").trim().toLowerCase();
+  if (DIRECTORY_STATUSES.has(status)) return status;
+  if (status === "suspended" || status === "disabled") return "blocked";
+  return "blocked";
+}
+function createAccountDirectorySynchronizer({ directoryPool: directoryPool2, accountPools: accountPools2 }) {
+  if (!directoryPool2 || !accountPools2) throw new TypeError("Directory and account database pools are required.");
+  async function ensureAccountDirectoryMapping2(userId, shardId) {
+    const database = accountPools2[shardId];
+    if (!database) throw new Error("The account shard for this session is not configured.");
+    const source = await database.query(
+      "SELECT username_normalized,status FROM public.users WHERE id=$1 LIMIT 1",
+      [userId]
+    );
+    const account = source.rows[0];
+    if (!account) throw new Error("The signed-in account could not be found in its assigned shard.");
+    const username = String(account.username_normalized || "").trim().toLowerCase();
+    if (!username) throw new Error("The account has no valid central routing identifier.");
+    const sourceStatus = directoryStatusFromAccountStatus(account.status);
+    const client = await directoryPool2.connect();
+    let created = false;
+    let accountStatus = sourceStatus;
+    try {
+      await client.query("BEGIN");
+      const shard = await client.query(
+        "SELECT shard_id FROM public.shard_registry WHERE shard_id=$1 FOR UPDATE",
+        [shardId]
+      );
+      if (!shard.rowCount) throw new Error("The assigned account shard is not registered in DIRECTORY.");
+      let mapping = await client.query(
+        "SELECT shard_id,account_status,username_normalized FROM public.account_directory WHERE user_id=$1 FOR UPDATE",
+        [userId]
+      );
+      if (mapping.rowCount) {
+        const current = mapping.rows[0];
+        if (current.shard_id !== shardId) {
+          throw new Error("The central account route points to a different shard. Sign-in was stopped safely.");
+        }
+        accountStatus = current.account_status;
+        if (current.username_normalized !== username) {
+          await client.query(
+            "UPDATE public.account_directory SET username_normalized=$2,updated_at=NOW() WHERE user_id=$1",
+            [userId, username]
+          );
+        }
+      } else {
+        const inserted = await client.query(
+          "INSERT INTO public.account_directory(user_id,username_normalized,shard_id,account_status) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO NOTHING RETURNING user_id,account_status",
+          [userId, username, shardId, sourceStatus]
+        );
+        if (inserted.rowCount) {
+          created = true;
+          accountStatus = inserted.rows[0].account_status;
+          await client.query(
+            "UPDATE public.shard_registry SET account_count=account_count+1,updated_at=NOW() WHERE shard_id=$1",
+            [shardId]
+          );
+        } else {
+          mapping = await client.query(
+            "SELECT shard_id,account_status,username_normalized FROM public.account_directory WHERE user_id=$1 FOR UPDATE",
+            [userId]
+          );
+          if (!mapping.rowCount || mapping.rows[0].shard_id !== shardId) {
+            throw new Error("A conflicting central account route already exists. Sign-in was stopped safely.");
+          }
+          accountStatus = mapping.rows[0].account_status;
+          if (mapping.rows[0].username_normalized !== username) {
+            await client.query(
+              "UPDATE public.account_directory SET username_normalized=$2,updated_at=NOW() WHERE user_id=$1",
+              [userId, username]
+            );
+          }
+        }
+      }
+      await client.query("COMMIT");
+      return { shardId, accountStatus, created };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+  return { ensureAccountDirectoryMapping: ensureAccountDirectoryMapping2 };
+}
+
 // index.mjs
 var scrypt = promisify(scryptCallback);
 var accountContext = new AsyncLocalStorage();
@@ -9099,6 +9189,7 @@ var accountPools = Object.freeze({
   C: createDatabasePool(process.env.ACCOUNTS_C_DATABASE_URL, "ACCOUNTS C")
 });
 var directoryPool = createDatabasePool(process.env.DIRECTORY_DATABASE_URL, "DIRECTORY");
+var { ensureAccountDirectoryMapping } = createAccountDirectorySynchronizer({ directoryPool, accountPools });
 var pool = new Proxy(/* @__PURE__ */ Object.create(null), {
   get(_target, property) {
     const shardId = accountContext.getStore()?.shardId || "A";
@@ -9390,11 +9481,8 @@ async function resolveRequestShard(req, path) {
       [digest(token)]
     );
     if (legacy.rowCount) {
-      const legacyAccount = await directoryPool.query(
-        "SELECT account_status FROM public.account_directory WHERE user_id=$1 LIMIT 1",
-        [legacy.rows[0].user_id]
-      );
-      if (legacyAccount.rowCount && legacyAccount.rows[0].account_status !== "active") return { shardId: "A", reservationId: null };
+      const legacyAccount = await ensureAccountDirectoryMapping(legacy.rows[0].user_id, "A");
+      if (legacyAccount.accountStatus !== "active") return { shardId: "A", reservationId: null };
       await directoryPool.query(
         "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at) VALUES($1,$2,'A',$3) ON CONFLICT(token_hash) DO NOTHING",
         [digest(token), legacy.rows[0].user_id, legacy.rows[0].expires_at]
@@ -9405,8 +9493,12 @@ async function resolveRequestShard(req, path) {
   }
   return { shardId: "A", reservationId: null };
 }
-async function mapDirectorySession(token, userId, expiresAt, sessionId) {
+async function mapDirectorySession(token, userId, expiresAt, sessionId, allowPending = false) {
   const shardId = currentShardId();
+  const mapping = await ensureAccountDirectoryMapping(userId, shardId);
+  if (mapping.accountStatus !== "active" && !(allowPending && mapping.accountStatus === "pending")) {
+    throw new Error("This account is not active in the central DIRECTORY. Sign-in was stopped safely.");
+  }
   await directoryPool.query(
     "INSERT INTO public.session_directory(token_hash,user_id,shard_id,expires_at,session_id) VALUES($1,$2,$3,$4,$5) ON CONFLICT(token_hash) DO UPDATE SET user_id=EXCLUDED.user_id,shard_id=EXCLUDED.shard_id,expires_at=EXCLUDED.expires_at,session_id=EXCLUDED.session_id,revoked_at=NULL",
     [digest(token), userId, shardId, expiresAt, sessionId]
@@ -9526,7 +9618,13 @@ async function createPendingRegistrationSession(userId, req) {
     "INSERT INTO public.sessions(user_id,token_hash,expires_at,device_key_hash,user_agent_hash,client_ip_hash,last_seen_at) VALUES($1,$2,NOW()+INTERVAL '48 hours',$3,$4,$5,NOW()) RETURNING id,expires_at",
     [userId, digest(token), device.deviceKeyHash, device.userAgentHash, device.clientIpHash]
   );
-  await mapDirectorySession(token, userId, saved.rows[0].expires_at, saved.rows[0].id);
+  try {
+    await mapDirectorySession(token, userId, saved.rows[0].expires_at, saved.rows[0].id, true);
+  } catch (error) {
+    await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1", [saved.rows[0].id]).catch(() => {
+    });
+    throw error;
+  }
   return token;
 }
 async function getSessionForRequest(req) {
@@ -10185,7 +10283,7 @@ async function acceptFamilyInvitation(req, origin) {
   try {
     await client.query("BEGIN");
     await acceptFamilyInvitationForUser(client, user.id, code);
-    await client.query("INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261230-r4','legal-20261230-r4','family_invitation_acceptance') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING", [user.id]);
+    await client.query("INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261230-r5','legal-20261230-r5','family_invitation_acceptance') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING", [user.id]);
     await client.query("COMMIT");
     await clearLoginFailures(invitationAttempt.key);
     return json({ ok: true, message: "Your account has joined the Family membership." }, 200, origin, sessionHeaders);
@@ -10267,7 +10365,7 @@ async function registerFamilyInvitation(req, origin) {
       );
       createdUser = created.rows[0];
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261230-r4','legal-20261230-r4','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261230-r5','legal-20261230-r5','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
       await acceptFamilyInvitationForUser(client, createdUser.id, code);
