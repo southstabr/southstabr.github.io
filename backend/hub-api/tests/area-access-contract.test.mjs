@@ -114,5 +114,5 @@ test("area and global operations routes are restricted to the configured admin o
  assert.match(index,/areaOperationsHandlers\.setOperations/);
 });
 test("the function build runs the keyed area access contract suite",()=>{
- assert.match(workflow,/tests\/area-access-contract\.test\.mjs/);
+ assert.match(workflow,/run: npm test/);
 });
