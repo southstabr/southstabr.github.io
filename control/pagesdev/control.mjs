@@ -37,10 +37,11 @@ function updateDatabasePulse(data) {
   const pulse = $("#database-pulse-text");
   const box = $("#database-pulse");
   const names = ["DIRECTORY","ACCOUNTS A","ACCOUNTS B","ACCOUNTS C"];
+  const isConnected = value => value === "connected" || value?.state === "connected";
   const connected = data?.databases
     ? names.filter(name => {
-        if (name === "DIRECTORY") return data.databases.directory?.state === "connected";
-        return data.databases.accounts?.[name.slice(-1)]?.state === "connected";
+        if (name === "DIRECTORY") return isConnected(data.databases.directory);
+        return isConnected(data.databases.accounts?.[name.slice(-1)]);
       }).length
     : 0;
   if (pulse) pulse.textContent = data?.databases ? connected + " of 4 data stores responding" : "Database connection status unavailable";
