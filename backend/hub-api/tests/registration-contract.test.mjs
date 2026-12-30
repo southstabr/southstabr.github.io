@@ -201,3 +201,33 @@ test("dynamic registration checkout prices the selected database plan and stores
  assert.equal(params.get("metadata[user_id]"),userId);
  assert.ok(calls.some(x=>x.sql.includes("UPDATE public.payments SET provider_payment_id=$2,checkout_url=$3")));
 });
+
+
+test("registration enforces a 3–24 character username and a 10–64 character password before database access",async()=>{
+ const planId="44444444-4444-4444-8444-444444444444";
+ let databaseTouched=false;
+ const handler=createRegistrationHandler({
+  bodyOf:async req=>req.body,
+  json:(body,status=200,origin)=>({body,status,origin}),
+  usernameOf:value=>String(value||"").trim(),
+  pool:{query:async()=>{databaseTouched=true;throw new Error("Database should not be reached for invalid credentials.");}}
+ });
+ const base={
+  username:"validuser",
+  password:"a-long-enough-password",
+  passwordConfirmation:"a-long-enough-password",
+  planId,termsAccepted:true,privacyAccepted:true
+ };
+ const invalid=[
+  {...base,username:"u".repeat(25)},
+  {...base,username:"ab"},
+  {...base,password:"p".repeat(65),passwordConfirmation:"p".repeat(65)},
+  {...base,password:"p".repeat(9),passwordConfirmation:"p".repeat(9)}
+ ];
+ for(const body of invalid){
+  const response=await handler({body},"https://southstabr.github.io");
+  assert.equal(response.status,400);
+  assert.equal(response.body.error,"invalid_registration");
+ }
+ assert.equal(databaseTouched,false);
+});
