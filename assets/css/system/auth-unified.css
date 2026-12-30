@@ -596,3 +596,6 @@ html[data-mobile-browser-mode="handheld-stable"] body.auth-unified-page .auth-sh
   .auth-plan-choice-term { padding-top:5px; }
   .auth-plan-summary { padding:10px 11px; }
 }
+
+.auth-primary:disabled { cursor:not-allowed; }
+.auth-message[data-kind="info"] { color:var(--ss-muted); }
