@@ -44,6 +44,12 @@ test("Finance temporary outages block new tokens without deleting an existing pa
  assert.match(api,/if\(!unavailable\)[\s\S]*finance_access_tokens/);
  assert.match(api,/family_area_disabled/);
 });
+test("Finance outages deny requests without revoking the paid area entitlement",()=>{
+ assert.match(api,/error:unavailable\?"area_temporarily_unavailable"/);
+ assert.match(api,/finance_read_write_restricted/);
+ assert.match(api,/reason:"area_temporarily_unavailable"/);
+ assert.match(api,/familyDisabled\?financeDecision\.reason/);
+});
 test("logout immediately revokes the session and clears the directory routing cache", () => {
   assert.match(api, /UPDATE public\.sessions SET revoked_at=NOW\(\) WHERE id=\$1/);
   assert.match(api, /UPDATE public\.session_directory SET revoked_at=NOW\(\) WHERE token_hash=\$1/);
