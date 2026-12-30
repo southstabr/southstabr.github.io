@@ -66,7 +66,7 @@ if (nextPath) {
   function isAtDocumentEnd() {
     const scroller = document.scrollingElement || root;
     const viewportHeight = Math.max(1, window.innerHeight || scroller.clientHeight || 1);
-    const footer = document.querySelector("footer");
+    const footer = typeof document.querySelector === "function" ? document.querySelector("footer") : null;
     if (footer) {
       const bounds = footer.getBoundingClientRect();
       if (bounds.height > 0) return bounds.bottom <= viewportHeight + Math.max(24, Math.round(viewportHeight * 0.035));
