@@ -257,7 +257,7 @@ function updateAdaptiveProfile() {
   root.style.setProperty("--adaptive-viewport-height", effectiveViewportHeight + "px");
   root.style.setProperty("--adaptive-ui-scale", uiScale.toFixed(4));
   root.style.setProperty("--adaptive-body-width", bodyWidth.toFixed(2) + "px");
-  const authShell = document.querySelector("body.auth-unified-page > main.auth-shell");
+  const authShell = document.querySelector("main.auth-shell");
   if (authShell) {
     if (handheld) {
       const authShellWidth = Math.min(Math.max(1, availableWidth - 26), 520);
