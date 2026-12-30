@@ -27,6 +27,8 @@ test("the independent owner console exposes cross-shard commercial control", asy
   assert.match(html, /id="commercial-payments"/);
   assert.match(html, /id="commercial-enforcement-form"/);
   assert.match(ui, /request\("\/admin\/commercial"\)/);
+  assert.match(ui, /data\.databases\.directory\?\.state === "connected"/);
+  assert.match(ui, /data\.databases\.accounts\?\.\[name\.slice\(-1\)\]\?\.state === "connected"/);
   assert.match(ui, /data\.sessions/);
   assert.match(ui, /effective_state==="expired"/);
   assert.match(ui, /TEMPORARY RESTRICTION EXPIRED/);
