@@ -754,6 +754,57 @@ export function createCommercialHandlers(deps) {
     }finally{client.release();}
   }
 
+  async function voidOccurrence(req,origin){
+    const user=await admin(req,origin);if(user.response)return user.response;
+    const body=await bodyOf(req),occurrenceId=typeof body.occurrenceId==="string"?body.occurrenceId:"";
+    const targetShardId=typeof body.shardId==="string"?body.shardId:(user.shardId||currentShardId());
+    const targetPool=accountPools?.[targetShardId]||(targetShardId===currentShardId()?pool:null);
+    const reason=typeof body.reason==="string"?body.reason.trim().slice(0,1000):"";
+    if(!targetPool||!UUID.test(occurrenceId)||reason.length<8)return json({error:"invalid_occurrence_void",message:"Choose a valid occurrence and shard and provide an administrative reason of at least eight characters."},400,origin);
+    const client=await targetPool.connect();let checkoutSessionId=null,chargeStatus=null,refundReviewRequired=false;
+    try{
+      await client.query("BEGIN");
+      const found=await client.query("SELECT id,owner_user_id,status,occurrence_type FROM public.account_occurrences WHERE id=$1 AND occurrence_type='simultaneous_profile_use' FOR UPDATE",[occurrenceId]);
+      const occurrence=found.rows[0];
+      if(!occurrence){await client.query("ROLLBACK");return json({error:"occurrence_not_found"},404,origin);}
+      if(occurrence.status==="void"){await client.query("ROLLBACK");return json({error:"occurrence_already_void"},409,origin);}
+      const charges=await client.query("SELECT id,status,checkout_session_id FROM public.account_charges WHERE related_occurrence_id=$1 AND charge_type='penalty' ORDER BY created_at DESC FOR UPDATE",[occurrenceId]);
+      for(const charge of charges.rows){
+        if(charge.status==="paid"){
+          refundReviewRequired=true;chargeStatus="manual_review";
+          await client.query("UPDATE public.account_charges SET status='manual_review',updated_at=NOW(),metadata=metadata||jsonb_build_object('adminVoidReason',$2,'refundReviewRequired',true,'administrativelyVoidedAt',NOW()) WHERE id=$1 AND status='paid'",[charge.id,reason]);
+        }else if(["draft","awaiting_payment","failed","cancelled"].includes(charge.status)){
+          checkoutSessionId=checkoutSessionId||charge.checkout_session_id||null;
+          chargeStatus="cancelled";
+          await client.query("UPDATE public.account_charges SET status='cancelled',updated_at=NOW(),metadata=metadata||jsonb_build_object('adminVoidReason',$2,'administrativelyVoidedAt',NOW()) WHERE id=$1 AND status IN ('draft','awaiting_payment','failed','cancelled')",[charge.id,reason]);
+        }
+      }
+      await client.query("UPDATE public.account_occurrences SET status='void',resolved_at=NOW(),reviewed_by=$2,review_note=left(concat_ws(E'\\n',NULLIF(review_note,''),'Administrative cancellation: '||$3),2000),context=context||jsonb_build_object('administrativeVoidReason',$3,'administrativelyVoidedBy',$4) WHERE id=$1",
+        [occurrenceId,targetShardId===(user.shardId||currentShardId())?user.id:null,reason,user.id]);
+      await client.query("UPDATE public.account_warnings SET state='withdrawn' WHERE occurrence_id=$1 AND state IN ('issued','acknowledged')",[occurrenceId]);
+      await client.query("UPDATE public.account_access_restrictions SET state='lifted',lifted_at=NOW() WHERE source_occurrence_id=$1 AND state='active'",[occurrenceId]);
+      await recordCommercialAudit(client,targetShardId===(user.shardId||currentShardId())?user.id:null,"commercial_occurrence_administratively_voided","account_occurrence",occurrenceId,{
+        adminUserId:user.id,adminShardId:currentShardId(),reason,chargeStatus,refundReviewRequired
+      });
+      await client.query("COMMIT");
+    }catch(error){
+      await client.query("ROLLBACK").catch(()=>{});console.error("Administrative occurrence cancellation failed",error.message);
+      return json({error:"occurrence_void_failed",message:"The occurrence and its consequences could not be updated safely."},503,origin);
+    }finally{client.release();}
+    let checkoutExpired=!checkoutSessionId;
+    if(checkoutSessionId&&stripeReady()){
+      try{
+        const response=await stripeFetch(STRIPE+"/checkout/sessions/"+encodeURIComponent(checkoutSessionId)+"/expire",{
+          method:"POST",headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY,"Idempotency-Key":"southstabr-occurrence-void-"+occurrenceId}
+        });
+        const payload=await response.json().catch(()=>({}));
+        checkoutExpired=response.ok&&payload.status==="expired";
+      }catch{}
+    }
+    return json({ok:true,occurrenceId,status:"void",chargeStatus,checkoutExpired,refundReviewRequired,
+      message:refundReviewRequired?"Occurrence voided and access restored. A previously paid penalty was moved to manual refund review; no automatic refund was issued.":"Occurrence voided, unpaid penalty checkout cancelled and active restrictions lifted."},200,origin);
+  }
+
   async function publishEnforcementConfig(req,origin){
     const user=await admin(req,origin);if(user.response)return user.response;
     const body=await bodyOf(req);
@@ -1171,6 +1222,6 @@ export function createCommercialHandlers(deps) {
     }finally{client.release();}
   }
 
-  return { overview,createPlanCheckout,previewPlanChange,changePlan,cancelPlanChange,reviewOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,retryPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
+  return { overview,createPlanCheckout,previewPlanChange,changePlan,cancelPlanChange,reviewOccurrence,voidOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,retryPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
 }
 
