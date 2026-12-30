@@ -191,7 +191,7 @@ test("expired and failed Stripe checkouts close pending payment records without 
       pool,
       json: (body, status = 200) => ({ body, status }),
       STRIPE_WEBHOOK_SECRET: secret,
-      STRIPE_PAYMENT_LINK_ID: "plink_essential_live",
+      STRIPE_PAYMENT_LINK_ID: "plink_essentiallive",
       AUDIT_SQL: { paymentConfirmed: "AUDIT_PAYMENT_CONFIRMED" }
     });
     const result = await handlers.stripeWebhook({
