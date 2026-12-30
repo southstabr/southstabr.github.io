@@ -5685,8 +5685,8 @@ function createPaymentHandlers(dependencies) {
     }
     const lines = Array.isArray(invoice.lines?.data) ? invoice.lines.data : [];
     const recurringLines = lines.filter((line) => {
-      const priceId = line.price?.id || line.pricing?.price_details?.price;
-      return priceId === subscription.stripe_recurring_price_id && line.type === "subscription" && line.price?.recurring?.interval === "month";
+      const priceId = typeof line.price === "string" ? line.price : line.price?.id || line.pricing?.price_details?.price;
+      return priceId === subscription.stripe_recurring_price_id && line.type === "subscription";
     });
     const period = recurringLines[0]?.period || lines[0]?.period || {};
     const periodStart = Number(period.start || invoice.period_start);
@@ -5730,6 +5730,7 @@ function createPaymentHandlers(dependencies) {
       );
       const paymentIntentId = typeof invoice.payment_intent === "string" ? invoice.payment_intent : typeof invoice.payment_intent?.id === "string" ? invoice.payment_intent.id : null;
       const paidAt = Number(invoice.status_transitions?.paid_at || invoice.created || Math.floor(Date.now() / 1e3));
+      const dueAt = invoice.due_date ? new Date(Number(invoice.due_date) * 1e3).toISOString() : null;
       const invoiceUrl = typeof invoice.hosted_invoice_url === "string" ? invoice.hosted_invoice_url : null;
       if (existing.rowCount) {
         paymentId = existing.rows[0].id;
@@ -5740,8 +5741,8 @@ function createPaymentHandlers(dependencies) {
           );
         } else {
           await client.query(
-            "UPDATE public.payments SET status=CASE WHEN status='approved' THEN status ELSE 'pending_review' END,due_at=COALESCE(to_timestamp($2),due_at),provider_receipt_url=COALESCE($3,provider_receipt_url) WHERE id=$1 AND provider_invoice_id=$4",
-            [paymentId, Number(invoice.due_date || 0), invoiceUrl, invoiceId]
+            "UPDATE public.payments SET status=CASE WHEN status='approved' THEN status ELSE 'pending_review' END,due_at=COALESCE($2,due_at),provider_receipt_url=COALESCE($3,provider_receipt_url) WHERE id=$1 AND provider_invoice_id=$4",
+            [paymentId, dueAt, invoiceUrl, invoiceId]
           );
         }
       } else {
@@ -5756,7 +5757,7 @@ function createPaymentHandlers(dependencies) {
             invoiceAmount,
             currency,
             paid ? "approved" : "pending_review",
-            invoice.due_date ? new Date(Number(invoice.due_date) * 1e3).toISOString() : null,
+            dueAt,
             paid ? new Date(paidAt * 1e3).toISOString() : null,
             paid ? new Date(paidAt * 1e3).toISOString() : null,
             paid ? invoiceAmount : null,
@@ -6065,7 +6066,7 @@ function createRenewalHandler(dependencies) {
       return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
     const planResult = await pool2.query(
-      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable FROM public.plans WHERE id=$1 LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,billing_mode FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
@@ -6162,7 +6163,7 @@ function createRenewalHandler(dependencies) {
       amountCents: payment.amount_cents,
       currency: "BRL",
       accessDays: 30,
-      renewal: "manual"
+      renewal: plan.billing_mode === "stripe_subscription" ? "automatic" : "manual"
     }, reused ? 200 : 201, origin);
   };
 }
@@ -6343,9 +6344,9 @@ function createCommercialHandlers(deps) {
     const ownerRes = await pool2.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
     const owner = ownerRes.rows[0]?.owner_user_id || user.id;
     const [plans2, subs, payments, charges, warnings, signals, changes, restrictions, contests, occurrences] = await Promise.all([
-      pool2.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order,ARRAY(SELECT system.code FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE ORDER BY system.code) AS system_codes,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',system.code,'name',system.name,'access_key',pae.access_key,'entitlements',pae.entitlements) ORDER BY system.code) FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE),'[]'::jsonb) AS area_entitlements FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval", [user.role]),
-      pool2.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
-      pool2.query("SELECT id,status,amount_cents,currency,provider,paid_at,payment_confirmed_at,due_at,created_at,provider_order_id,provider_receipt_url FROM public.payments WHERE user_id=$1 ORDER BY COALESCE(payment_confirmed_at,paid_at,created_at) DESC LIMIT 20", [owner]),
+      pool2.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order,billing_mode,stripe_recurring_price_id,ARRAY(SELECT system.code FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE ORDER BY system.code) AS system_codes,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',system.code,'name',system.name,'access_key',pae.access_key,'entitlements',pae.entitlements) ORDER BY system.code) FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE),'[]'::jsonb) AS area_entitlements FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval", [user.role]),
+      pool2.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,s.billing_mode,s.provider_subscription_id,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
+      pool2.query("SELECT id,status,amount_cents,currency,provider,paid_at,payment_confirmed_at,due_at,created_at,provider_order_id,provider_invoice_id,provider_receipt_url FROM public.payments WHERE user_id=$1 ORDER BY COALESCE(payment_confirmed_at,paid_at,created_at) DESC LIMIT 20", [owner]),
       pool2.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,checkout_session_id,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
       pool2.query("SELECT w.id,w.warning_level,w.policy_version,w.state,w.issued_at,w.acknowledged_at,o.occurrence_number,o.status AS occurrence_status,o.detected_at FROM public.account_warnings w JOIN public.account_occurrences o ON o.id=w.occurrence_id WHERE w.owner_user_id=$1 ORDER BY w.issued_at DESC LIMIT 20", [owner]),
       pool2.query("SELECT id,event_type,review_status,signal_count,last_seen_at,created_at,context FROM public.account_session_events WHERE owner_user_id=$1 AND event_type IN ('concurrent_write_detected','concurrent_use_detected') ORDER BY last_seen_at DESC LIMIT 20", [owner]),
@@ -8923,7 +8924,7 @@ function createAdminControlHandlers(deps) {
     if (auth.response) return auth.response;
     const database = accountPools2.A;
     const result = await database.query(
-      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',s.code,'name',s.name,'accessKey',pae.access_key,'entitlements',pae.entitlements) ORDER BY s.code) FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=p.id AND pae.enabled=TRUE),'[]'::jsonb) AS areas FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,p.billing_mode,p.stripe_price_id,p.stripe_recurring_price_id,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',s.code,'name',s.name,'accessKey',pae.access_key,'entitlements',pae.entitlements) ORDER BY s.code) FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=p.id AND pae.enabled=TRUE),'[]'::jsonb) AS areas FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
     );
     return json2({ ok: true, plans: result.rows, sourceShard: "A" }, 200, origin);
   }
@@ -8944,10 +8945,11 @@ function createAdminControlHandlers(deps) {
     const auth = await requireOwner(req, origin);
     if (auth.response) return auth.response;
     const shards = await Promise.all(Object.entries(accountPools2).map(async ([shardId, database]) => {
-      const [subscriptions, changes, charges, signals, occurrences, restrictions, policies, enforcement, sessions] = await Promise.all([
-        database.query("SELECT s.id,s.user_id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.name AS plan_name,u.username FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id JOIN public.users u ON u.id=s.user_id ORDER BY s.created_at DESC LIMIT 150"),
+      const [subscriptions, changes, charges, payments, signals, occurrences, restrictions, policies, enforcement, sessions] = await Promise.all([
+        database.query("SELECT s.id,s.user_id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,s.billing_mode,s.provider_subscription_id,p.name AS plan_name,u.username FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id JOIN public.users u ON u.id=s.user_id ORDER BY s.created_at DESC LIMIT 150"),
         database.query("SELECT r.id,r.user_id,r.current_subscription_id,r.requested_plan_id,r.status,r.fee_amount_cents,r.fee_currency,r.initial_plan_amount_cents,r.initial_total_amount_cents,r.billing_day,r.billing_timezone,r.first_recurring_at,r.created_at,r.completed_at,p.name AS requested_plan_name,u.username FROM public.plan_change_requests r JOIN public.plans p ON p.id=r.requested_plan_id JOIN public.users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 150"),
         database.query("SELECT c.id,c.owner_user_id,c.charge_type,c.status,c.amount_cents,c.currency,c.provider,c.provider_order_id,c.checkout_url,c.created_at,c.paid_at,c.related_occurrence_id,c.metadata,u.username FROM public.account_charges c JOIN public.users u ON u.id=c.owner_user_id ORDER BY c.created_at DESC LIMIT 200"),
+        database.query("SELECT pay.id,pay.user_id,pay.subscription_id,pay.provider,pay.provider_payment_id,pay.provider_invoice_id,pay.provider_order_id,pay.amount_cents,pay.currency,pay.status,pay.due_at,pay.paid_at,pay.payment_confirmed_at,pay.created_at,pay.provider_receipt_url,u.username FROM public.payments pay JOIN public.users u ON u.id=pay.user_id ORDER BY pay.created_at DESC LIMIT 200"),
         database.query("SELECT e.id,e.owner_user_id,e.user_id,e.session_id,e.signal_fingerprint,e.review_status,e.signal_count,e.created_at,e.last_seen_at,e.context,u.username FROM public.account_session_events e LEFT JOIN public.users u ON u.id=e.owner_user_id WHERE e.event_type='concurrent_write_detected' ORDER BY e.last_seen_at DESC LIMIT 150"),
         database.query("SELECT o.id,o.owner_user_id,o.related_user_id,o.occurrence_number,o.occurrence_type,o.status,o.detected_at,o.resolved_at,o.review_note,o.context,u.username,c.id AS charge_id,c.status AS charge_status,c.amount_cents AS charge_amount_cents,c.currency AS charge_currency FROM public.account_occurrences o LEFT JOIN public.users u ON u.id=o.owner_user_id LEFT JOIN LATERAL (SELECT id,status,amount_cents,currency FROM public.account_charges WHERE related_occurrence_id=o.id AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1) c ON TRUE ORDER BY o.detected_at DESC LIMIT 150"),
         database.query("SELECT id,owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at,lifted_at FROM public.account_access_restrictions ORDER BY applied_at DESC LIMIT 150"),
@@ -8955,7 +8957,7 @@ function createAdminControlHandlers(deps) {
         database.query("SELECT config_key,stage_2_gap_seconds,stage_3_gap_seconds,stage_4_gap_seconds,policy_document_url,effective_at,approved_by,updated_at FROM public.commercial_enforcement_config WHERE config_key='default' LIMIT 1"),
         database.query("SELECT s.id AS session_id,s.user_id,u.username,u.account_type,s.created_at,s.last_seen_at,s.expires_at,m.owner_user_id AS family_owner_user_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id LEFT JOIN public.account_memberships m ON m.member_user_id=s.user_id AND m.status='active' WHERE s.revoked_at IS NULL AND s.expires_at>NOW() ORDER BY s.last_seen_at DESC NULLS LAST LIMIT 250")
       ]);
-      return { shardId, subscriptions: subscriptions.rows, planChanges: changes.rows, charges: charges.rows, signals: signals.rows, occurrences: occurrences.rows, restrictions: restrictions.rows, policies: policies.rows, enforcement: enforcement.rows[0] || null, sessions: sessions.rows };
+      return { shardId, subscriptions: subscriptions.rows, planChanges: changes.rows, charges: charges.rows, payments: payments.rows, signals: signals.rows, occurrences: occurrences.rows, restrictions: restrictions.rows, policies: policies.rows, enforcement: enforcement.rows[0] || null, sessions: sessions.rows };
     }));
     const all = (key) => shards.flatMap((shard) => shard[key].map((row) => ({ ...row, shardId: shard.shardId })));
     const sortDate = (key) => (a2, b2) => new Date(b2[key] || 0) - new Date(a2[key] || 0);
@@ -8965,6 +8967,7 @@ function createAdminControlHandlers(deps) {
       subscriptions: all("subscriptions").sort(sortDate("current_period_start")),
       planChanges: all("planChanges").sort(sortDate("created_at")),
       charges: all("charges").sort(sortDate("created_at")),
+      payments: all("payments").sort(sortDate("created_at")),
       signals: all("signals").sort(sortDate("last_seen_at")),
       occurrences: all("occurrences").sort(sortDate("detected_at")),
       restrictions: all("restrictions").sort(sortDate("applied_at")),
@@ -10428,7 +10431,7 @@ async function me(req, origin) {
        SELECT sub.id,sub.plan_id,sub.status,sub.price_cents,sub.currency,
          sub.current_period_start,sub.current_period_end,sub.cancel_at_period_end,
          p.code AS plan_code,p.tier_code,p.name AS plan_name,p.billing_interval,
-         30 AS access_days,'one_time' AS payment_mode,p.family_seats,
+         30 AS access_days,CASE WHEN sub.billing_mode='stripe_subscription' THEN 'automatic' ELSE 'one_time' END AS payment_mode,sub.billing_mode,p.family_seats,
          p.price_cents AS current_plan_price_cents,
          COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value)
            FROM public.plan_feature_values f
@@ -10444,7 +10447,7 @@ async function me(req, origin) {
          ORDER BY created_at DESC LIMIT 1
        ) grant_record ON TRUE
        WHERE sub.user_id=(SELECT user_id FROM owner)
-         AND sub.status IN ('active','expired','canceled')
+         AND sub.status IN ('active','past_due','expired','canceled')
        ORDER BY sub.created_at DESC LIMIT 1
      ),
      active_access AS (
@@ -10471,7 +10474,7 @@ async function me(req, origin) {
      ),
      pending_row AS (
        SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,
-         p.name AS plan_name,p.billing_interval,pay.checkout_url,pay.due_at,pay.created_at
+         p.name AS plan_name,p.billing_interval,COALESCE(pay.checkout_url,pay.provider_receipt_url) AS checkout_url,pay.provider_invoice_id,pay.due_at,pay.created_at
        FROM public.payments pay
        JOIN public.subscriptions sub ON sub.id=pay.subscription_id
        JOIN public.plans p ON p.id=sub.plan_id
@@ -10696,7 +10699,7 @@ var index_default = {
           if (req.method === "GET" && path === "/commercial/overview") return await commercialHandlers.overview(req, origin);
           if (req.method === "POST" && path === "/checkout/create") return await createCheckout(req, origin);
           if (req.method === "POST" && path === "/subscriptions/renew") return await createRenewalCheckout(req, origin);
-          if (req.method === "POST" && path === "/subscriptions/checkout") return await commercialHandlers.createPlanCheckout(req, origin);
+          if (req.method === "POST" && path === "/subscriptions/checkout") return await createRenewalCheckout(req, origin);
           if (req.method === "POST" && path === "/subscriptions/change/preview") return await commercialHandlers.previewPlanChange(req, origin);
           if (req.method === "POST" && path === "/subscriptions/change") return await commercialHandlers.changePlan(req, origin);
           if (req.method === "POST" && path === "/subscriptions/change/cancel") return await commercialHandlers.cancelPlanChange(req, origin);
