@@ -27,7 +27,7 @@ export function createRegistrationHandler(dependencies) {
     const dynamicCheckoutReady=/^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)&&typeof stripeFetch==="function";
 
     const planResult = await pool.query(
-      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id FROM public.plans WHERE id=$1 LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id,billing_mode,stripe_recurring_price_id FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
@@ -112,8 +112,8 @@ export function createRegistrationHandler(dependencies) {
         reused = true;
       } else {
         const subscriptionResult = await client.query(
-          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,billing_interval,cancel_at_period_end) VALUES($1,$2,'pending_review',$3,'BRL','monthly',FALSE) RETURNING id",
-          [createdUser.id, plan.id, plan.price_cents]
+          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,billing_interval,cancel_at_period_end,billing_mode) VALUES($1,$2,'pending_review',$3,'BRL','monthly',FALSE,$4) RETURNING id",
+          [createdUser.id, plan.id, plan.price_cents, plan.billing_mode === "stripe_subscription" && typeof plan.stripe_recurring_price_id === "string" && plan.stripe_recurring_price_id.startsWith("price_") ? "stripe_subscription" : "manual"]
         );
         const subscriptionId = subscriptionResult.rows[0].id;
         const orderId = randomUUID();
