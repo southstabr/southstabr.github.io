@@ -428,7 +428,11 @@ async function identity(req) {
     "SELECT u.id,u.username,u.role,u.account_type,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
     [tokenHash,userId,SESSION_ABSOLUTE_DAYS]
   );
-  return result.rows[0]||null;
+  const authenticatedUser=result.rows[0]||null;
+  // Owner identities belong exclusively to Southstabr Control and must never
+  // inherit customer sessions, areas, payments or customer recovery flows.
+  if(authenticatedUser?.role==="admin")return null;
+  return authenticatedUser;
 }
 
 async function createPersistentSession(userId,req) {
@@ -469,7 +473,7 @@ async function getSessionForRequest(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT id,user_id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() AND created_at>NOW()-($2::int*INTERVAL '1 day') LIMIT 1",
+    "SELECT s.id,s.user_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' AND u.role<>'admin' LIMIT 1",
     [digest(token),SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0] ? {...result.rows[0],token} : null;
@@ -1325,6 +1329,9 @@ async function login(req, origin) {
     await recordLoginFailure(attemptKey);
     return json({error:"invalid_credentials",message:"Your username or password is incorrect."},401,origin);
   }
+  if(user.role==="admin"){
+    return json({error:"owner_auth_required",message:"This identity can sign in only through the dedicated Southstabr Control authentication."},403,origin);
+  }
 
   await clearLoginFailures(attemptKey);
   const token = await createPersistentSession(user.id,req);
@@ -1354,7 +1361,7 @@ async function login(req, origin) {
 }
 async function createRecoveryCode(req,origin) {
   const user=await identity(req);
-  if(!user)return json({error:"unauthorized"},401,origin);
+  if(!user||user.role==="admin")return json({error:"unauthorized"},401,origin);
   const sessionHeaders=await refreshUserSession(req,user);
   const code=randomBytes(32).toString("base64url");
   const client=await pool.connect();
@@ -1384,9 +1391,9 @@ async function resetPasswordWithRecoveryCode(req,origin) {
   const limitState=await loginRateLimitState(attemptKey);
   if(limitState.blocked_until&&new Date(limitState.blocked_until).getTime()>Date.now())
     return json({error:"too_many_attempts",message:"Too many recovery attempts. Please wait 15 minutes before trying again."},429,origin);
-  const userResult=await pool.query("SELECT id,username FROM public.users WHERE username_normalized=$1 LIMIT 1",[username.toLowerCase()]);
+  const userResult=await pool.query("SELECT id,username,role FROM public.users WHERE username_normalized=$1 LIMIT 1",[username.toLowerCase()]);
   const target=userResult.rows[0];
-  if(!target){await recordLoginFailure(attemptKey);return json({error:"recovery_invalid",message:"The recovery details are invalid or the code has already been used."},400,origin);}
+  if(!target||target.role==="admin"){await recordLoginFailure(attemptKey);return json({error:"recovery_invalid",message:"The recovery details are invalid or the code has already been used."},400,origin);}
   const client=await pool.connect();
   let sessionIds=[];
   try{
