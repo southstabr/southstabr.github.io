@@ -7,7 +7,10 @@ import {
   hasAuthenticatedProfile,
   getSessionState,
   resolvePostPolicyDestination,
-  guardPublicRoute
+  guardPublicRoute,
+  isOwnerRedirectRoute,
+  getOwnerSessionState,
+  guardOwnerRoute
 } from "../assets/js/shared/auth-routing.js";
 import { isLanguageSwitcherRoute } from "../assets/js/shared/language-runtime.js";
 
@@ -193,4 +196,88 @@ test("language selector is authorised on exactly the four Southstabr Core enviro
   for (const path of ["/terms/", "/privacy/", "/renewal/", "/dictionary/", "/moneta/", "/games/", "/recover/"]) {
     assert.equal(isLanguageSwitcherRoute(path), false, path);
   }
+});
+
+
+test("only customer-facing entry routes are guarded for the single owner session", () => {
+  for (const path of ["/", "/account/", "/register/", "/dashboard/"]) {
+    assert.equal(isOwnerRedirectRoute(path), true, path);
+  }
+  for (const path of ["/control/", "/terms/", "/privacy/", "/dictionary/", "/moneta/"]) {
+    assert.equal(isOwnerRedirectRoute(path), false, path);
+  }
+});
+
+test("recognises only a verified owner response as an active owner session", async () => {
+  assert.equal(await getOwnerSessionState(async path => {
+    assert.equal(path, "/admin/auth/me");
+    return { ok: true, user: { role: "admin", username: "owner" } };
+  }), "authenticated");
+
+  assert.equal(await getOwnerSessionState(async () => {
+    const error = new Error("No owner session");
+    error.status = 401;
+    throw error;
+  }), "unauthenticated");
+
+  assert.equal(await getOwnerSessionState(async () => {
+    const error = new Error("Core unavailable");
+    error.status = 503;
+    throw error;
+  }), "unavailable");
+
+  assert.equal(await getOwnerSessionState(async () => ({ ok: true, user: { role: "member" } })), "unavailable");
+});
+
+test("redirects an active administrator from home, login, registration and customer dashboard to Control", async () => {
+  for (const path of ["/", "/account/", "/register/", "/dashboard/"]) {
+    const destinations = [];
+    const root = { dataset: { ownerRoutePending: "true" } };
+    const result = await guardOwnerRoute({
+      pathname: path,
+      request: async requestedPath => {
+        assert.equal(requestedPath, "/admin/auth/me");
+        return { ok: true, user: { role: "admin", username: "owner" } };
+      },
+      replace: destination => destinations.push(destination),
+      documentElement: root
+    });
+    assert.equal(result, "redirected", path);
+    assert.deepEqual(destinations, ["/control/"], path);
+    assert.equal(root.dataset.ownerRouteStatus, "authenticated");
+    assert.equal("ownerRoutePending" in root.dataset, false);
+  }
+});
+
+test("does not redirect an anonymous visitor or mask an owner-service outage", async () => {
+  const destinations = [];
+  const root = { dataset: { ownerRoutePending: "true" } };
+  const anonymous = await guardOwnerRoute({
+    pathname: "/",
+    request: async () => {
+      const error = new Error("No owner session");
+      error.status = 401;
+      throw error;
+    },
+    replace: destination => destinations.push(destination),
+    documentElement: root
+  });
+  assert.equal(anonymous, "unauthenticated");
+  assert.deepEqual(destinations, []);
+  assert.equal(root.dataset.ownerRouteStatus, "unauthenticated");
+
+  const unavailableRoot = { dataset: { ownerRoutePending: "true" } };
+  const unavailable = await guardOwnerRoute({
+    pathname: "/account/",
+    request: async () => {
+      const error = new Error("Core unavailable");
+      error.status = 503;
+      throw error;
+    },
+    replace: destination => destinations.push(destination),
+    documentElement: unavailableRoot
+  });
+  assert.equal(unavailable, "unavailable");
+  assert.deepEqual(destinations, []);
+  assert.equal(unavailableRoot.dataset.ownerRouteStatus, "unavailable");
 });
