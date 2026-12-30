@@ -21,6 +21,7 @@ test("all authentication views are rendered in place on the account page", () =>
   for (const page of [account, register]) {
     assert.ok(page.includes('id="auth-app"'));
     assert.ok(page.includes("/assets/js/auth/auth-app.mjs"));
+    assert.ok(page.includes("auth-app.mjs?v=20261230-family-capacity-r5"));
     assert.ok(page.includes("/assets/js/centralizer/auth-centralizer.mjs"));
     assert.ok(page.includes("/assets/css/system/auth-unified.css"));
     assert.ok(page.includes("/assets/brand/star.svg"));
@@ -29,6 +30,7 @@ test("all authentication views are rendered in place on the account page", () =>
   assert.ok(account.includes("<title>Sign in | Southstabr Core</title>"));
   assert.ok(register.includes("<title>Create an account | Southstabr Core</title>"));
   assert.ok(app.includes('data-mode="register"'));
+  assert.ok(app.includes("core-api.js?v=southstabr-core-api-v5"));
   assert.ok(app.includes('data-mode="login"'));
   assert.ok(app.includes('data-mode="guest"'));
   assert.ok(app.includes('data-mode="recover"'));

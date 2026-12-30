@@ -53,6 +53,10 @@ export async function coreRequest(path, options = {}) {
     let response;
     try{
       const headers=new Headers(options.headers||{});
+      // Core JSON endpoints require an explicit media type on POST bodies.
+      if(method==="POST"&&typeof options.body==="string"&&!headers.has("Content-Type")){
+        headers.set("Content-Type","application/json; charset=utf-8");
+      }
       if(method==="POST"){
         const identifier=browserDeviceId();
         if(identifier)headers.set("X-Device-ID",identifier);

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   coreRequest,clearCoreIdentitySnapshot,CORE_API_BASE,CoreRequestError
-} from "../assets/js/shared/core-api.js?v=southstabr-core-api-v2";
+} from "../assets/js/shared/core-api.js?v=southstabr-core-api-v5";
 import {
   hubRequest,clearHubIdentitySnapshot,HUB_API_BASE,HubRequestError
 } from "../assets/js/shared/hub-api.js";
@@ -23,6 +23,28 @@ test("the legacy API module remains a non-breaking alias during migration",()=>{
   assert.equal(HubRequestError,CoreRequestError);
   assert.equal(clearHubIdentitySnapshot,clearCoreIdentitySnapshot);
 });
+
+test("JSON POST requests carry an application/json Content-Type header",async()=>{
+  clearCoreIdentitySnapshot();
+  let captured=null;
+  globalThis.fetch=async(_url,options)=>{
+    captured=options;
+    return new Response(JSON.stringify({ok:true}),{status:200,headers:{"Content-Type":"application/json"}});
+  };
+  try{
+    const result=await coreRequest("/checkout/create",{
+      method:"POST",
+      body:JSON.stringify({username:"probe",password:"not-a-real-account"})
+    });
+    assert.deepEqual(result,{ok:true});
+    assert.equal(captured.method,"POST");
+    assert.match(captured.headers.get("Content-Type")||"",/^application\\/json(?:;|$)/i);
+  }finally{
+    globalThis.fetch=originalFetch;
+    clearCoreIdentitySnapshot();
+  }
+});
+
 
 const profile=id=>({user:{id,username:"member",role:"member"}});
 
