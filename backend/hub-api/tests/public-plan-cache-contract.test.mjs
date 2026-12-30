@@ -18,7 +18,9 @@ test("plan caching is limited to public catalogue reads; checkout still validate
   const renewal=await readFile(new URL("../modules/renewal-flow.mjs",import.meta.url),"utf8");
   assert.match(api,/async function plans\(origin\)/);
   assert.match(api,/createCheckout = createRegistrationHandler/);
-  assert.match(api,/createRenewalCheckout = createRenewalHandler/);
+  assert.match(api,/const createLegacyRenewalCheckout = createRenewalHandler/);
+  assert.match(api,/const createRenewalCheckout = STRIPE_SECRET_KEY[\\s\\S]*commercialHandlers\.createPlanCheckout[\\s\\S]*createLegacyRenewalCheckout/);
+  assert.match(api,/if \(req\.method==="POST" && path==="\\/subscriptions\\/renew"\) return await createRenewalCheckout\(req,origin\)/);
   assert.match(registration,/plan\.is_purchasable !== true/);
   assert.match(renewal,/plan\.is_purchasable !== true/);
 });
