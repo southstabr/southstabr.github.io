@@ -47,7 +47,9 @@ test("the account route cannot render registration in place and legacy links mov
 });
 
 test("registration remains server-priced and waits for signed Stripe confirmation", () => {
-  assert.ok(app.includes('item.code === "essential-monthly" && item.is_purchasable === true'));
+  assert.ok(app.includes("item.is_active === true && item.is_purchasable === true"));
+  assert.match(app,/name="planChoice"/);
+  assert.ok(app.includes("STEP 1 OF 2") && app.includes("STEP 2 OF 2"));
   assert.ok(app.includes('api("/checkout/create"'));
   assert.ok(app.includes('api("/payments/current")'));
   assert.ok(app.includes("safeLink"));

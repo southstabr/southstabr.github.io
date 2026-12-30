@@ -6,6 +6,7 @@ const isAccountRoute = path === "/account";
 const isRegisterRoute = path === "/register";
 const params = new URLSearchParams(location.search);
 let plan = null;
+let purchasablePlans = [];
 let poll = null;
 let polling = false;
 let paymentDone = false;
@@ -280,90 +281,152 @@ function familyInvitationConfirmation(profile, code) {
 }
 
 async function register() {
-  shell(
-    '<section class="auth-card auth-card--register">' +
-      '<div class="auth-kicker">SOUTHSTABR CORE / MEMBERSHIP</div>' +
-      '<h1>Create your account.</h1>' +
-      '<p class="auth-intro">Start with Essential. Your membership begins only after Stripe confirms payment.</p>' +
-      '<div class="auth-plan" id="auth-plan">' +
-        '<span>ESSENTIAL / 30 DAYS</span>' +
-        '<strong>R$ 15,00</strong>' +
-        '<small>One-time payment · manual renewal</small>' +
-      '</div>' +
-      '<form id="register-form" novalidate>' +
-        credentialFields(true) +
-        consentFields() +
-        '<button class="auth-primary" type="submit"><span data-button-label>Continue to secure payment</span><span aria-hidden="true">→</span></button>' +
-        '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
-      '</form>' +
-      '<div class="auth-switch-row"><span>Already have an account?</span><a class="auth-create-link" href="/account/">Sign in <span aria-hidden="true">→</span></a></div>' +
-      '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">I have a Family invitation</a></div>' +
-    '</section>'
-  );
+  purchasablePlans = [];
+  plan = null;
 
-  try {
-    const result = await api("/plans");
-    plan = (result.plans || []).find(item =>
-      item.code === "essential-monthly" && item.is_purchasable === true
+  function showPlanSelection(loading = false, message = "") {
+    shell(
+      '<section class="auth-card auth-card--register auth-card--plan-step">' +
+        '<div class="auth-kicker">SOUTHSTABR CORE / MEMBERSHIP · STEP 1 OF 2</div>' +
+        '<h1>Choose your plan.</h1>' +
+        '<p class="auth-intro">Choose an available membership. Every plan is a one-time payment for 30 days, with manual renewal.</p>' +
+        '<form id="plan-select-form" novalidate>' +
+          '<div class="auth-plan-options" id="auth-plan-options"><p class="auth-loading">Loading available memberships…</p></div>' +
+          '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+          '<button class="auth-primary" type="submit" ' + (loading ? 'disabled' : '') + '><span data-button-label>Continue</span><span aria-hidden="true">→</span></button>' +
+        '</form>' +
+        '<div class="auth-switch-row"><span>Already have an account?</span><a class="auth-create-link" href="/account/">Sign in <span aria-hidden="true">→</span></a></div>' +
+        '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">I have a Family invitation</a></div>' +
+      '</section>'
     );
-    if (!plan) throw new Error("Essential is temporarily unavailable for purchase.");
-    el("#auth-plan strong").textContent = money(plan.price_cents, plan.currency);
-    el("#auth-plan small").textContent =
-      (plan.access_days || 30) + " days · one-time payment · manual renewal";
-  } catch (error) {
-    setMessage(error.message || "The membership catalogue could not be loaded.", "error");
+
+    const container = el("#auth-plan-options");
+    if (!container) return;
+    if (loading) return;
+    if (!purchasablePlans.length) {
+      container.innerHTML = '<p class="auth-plan-empty">No memberships are currently available for purchase.</p>';
+      const button = el('#plan-select-form button[type="submit"]');
+      if (button) button.disabled = true;
+      setMessage(message || "The membership catalogue is unavailable. No payment has been started.", "error");
+      return;
+    }
+
+    container.innerHTML = purchasablePlans.map((item, index) => {
+      const days = Number(item.access_days) > 0 ? Number(item.access_days) : 30;
+      const description = item.description || days + " days · one-time payment · manual renewal";
+      return '<label class="auth-plan-choice">' +
+        '<input type="radio" name="planChoice" value="' + escapeHTML(item.id) + '" ' + (index === 0 ? 'checked' : '') + '>' +
+        '<span class="auth-plan-choice-copy">' +
+          '<span class="auth-plan-choice-heading"><strong>' + escapeHTML(item.name) + '</strong><b>' + escapeHTML(money(item.price_cents, item.currency)) + '</b></span>' +
+          '<small>' + escapeHTML(description) + '</small>' +
+          '<span class="auth-plan-choice-term">' + days + ' days · one-time payment · manual renewal</span>' +
+        '</span>' +
+      '</label>';
+    }).join("");
+
+    const form = el("#plan-select-form");
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const selected = form.elements.planChoice?.value || "";
+      plan = purchasablePlans.find(item => item.id === selected) || null;
+      if (!plan) {
+        setMessage("Choose an available membership before continuing.", "error");
+        return;
+      }
+      showRegistrationDetails();
+    });
+    if (message) setMessage(message, "error");
   }
 
-  const form = el("#register-form");
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    const username = form.elements.username.value.trim();
-    const password = form.elements.password.value;
-    const confirmation = form.elements.passwordConfirmation.value;
+  function showRegistrationDetails() {
+    const days = Number(plan?.access_days) > 0 ? Number(plan.access_days) : 30;
+    shell(
+      '<section class="auth-card auth-card--register auth-card--details-step">' +
+        '<button class="auth-text-button auth-back-link" type="button" id="back-to-plans">← Back to plans</button>' +
+        '<div class="auth-kicker">SOUTHSTABR CORE / MEMBERSHIP · STEP 2 OF 2</div>' +
+        '<h1>Create your account.</h1>' +
+        '<p class="auth-intro">Enter your details to prepare secure payment for ' + escapeHTML(plan.name) + '. Access begins only after Stripe confirms payment.</p>' +
+        '<div class="auth-plan" id="auth-plan">' +
+          '<span>' + escapeHTML(plan.name) + ' / ' + days + ' DAYS</span>' +
+          '<strong>' + escapeHTML(money(plan.price_cents, plan.currency)) + '</strong>' +
+          '<small>One-time payment · manual renewal</small>' +
+        '</div>' +
+        '<form id="register-form" novalidate>' +
+          credentialFields(true) +
+          consentFields() +
+          '<button class="auth-primary" type="submit"><span data-button-label>Continue to secure payment</span><span aria-hidden="true">→</span></button>' +
+          '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+        '</form>' +
+        '<div class="auth-switch-row"><span>Already have an account?</span><a class="auth-create-link" href="/account/">Sign in <span aria-hidden="true">→</span></a></div>' +
+        '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">I have a Family invitation</a></div>' +
+      '</section>'
+    );
 
-    if (!plan) {
-      setMessage("The Essential plan could not be verified. Please try again.", "error");
-      return;
-    }
-    if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
-        password.length < 10 || password.length > 128 || password !== confirmation) {
-      setMessage(
-        password !== confirmation
-          ? "Your password confirmation does not match."
-          : "Check your username and password requirements.",
-        "error"
-      );
-      return;
-    }
-    if (!form.elements.termsAccepted.checked || !form.elements.privacyAccepted.checked) {
-      setMessage("Accept both legal documents to continue.", "error");
-      return;
-    }
+    el("#back-to-plans")?.addEventListener("click", () => showPlanSelection());
+    const form = el("#register-form");
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const username = form.elements.username.value.trim();
+      const password = form.elements.password.value;
+      const confirmation = form.elements.passwordConfirmation.value;
 
-    setMessage("");
-    setSubmitting(form, true, "Preparing secure checkout…");
-    try {
-      const result = await api("/checkout/create", {
-        method: "POST",
-        body: JSON.stringify({
-          username,
-          password,
-          passwordConfirmation: confirmation,
-          planId: plan.id,
-          termsAccepted: true,
-          privacyAccepted: true,
-          termsVersion: "legal-20261229-r3",
-          privacyVersion: "legal-20261229-r3"
-        })
-      });
-      if (result.status !== "awaiting_payment") {
-        throw new Error("The payment session could not be prepared.");
+      if (!plan || !purchasablePlans.some(item => item.id === plan.id)) {
+        setMessage("Choose an available membership again before continuing.", "error");
+        return;
       }
-      payment();
-    } catch (error) {
-      setMessage(error.message || "Your account request could not be created.", "error");
-      setSubmitting(form, false, "Continue to secure payment");
-    }
+      if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
+          password.length < 10 || password.length > 128 || password !== confirmation) {
+        setMessage(
+          password !== confirmation
+            ? "Your password confirmation does not match."
+            : "Check your username and password requirements.",
+          "error"
+        );
+        return;
+      }
+      if (!form.elements.termsAccepted.checked || !form.elements.privacyAccepted.checked) {
+        setMessage("Accept both legal documents to continue.", "error");
+        return;
+      }
+
+      setMessage("");
+      setSubmitting(form, true, "Preparing secure checkout…");
+      try {
+        const result = await api("/checkout/create", {
+          method: "POST",
+          body: JSON.stringify({
+            username,
+            password,
+            passwordConfirmation: confirmation,
+            planId: plan.id,
+            termsAccepted: true,
+            privacyAccepted: true,
+            termsVersion: "legal-20261229-r3",
+            privacyVersion: "legal-20261229-r3"
+          })
+        });
+        if (result.status !== "awaiting_payment") {
+          throw new Error("The payment session could not be prepared.");
+        }
+        payment();
+      } catch (error) {
+        setMessage(error.message || "Your account request could not be created.", "error");
+        setSubmitting(form, false, "Continue to secure payment");
+      }
+    });
+  }
+
+  showPlanSelection(true);
+  api("/plans").then(result => {
+    purchasablePlans = (result.plans || [])
+      .filter(item => item.is_active === true && item.is_purchasable === true &&
+        Number.isSafeInteger(Number(item.price_cents)) && Number(item.price_cents) >= 100 &&
+        item.currency === "BRL" && item.billing_interval === "monthly")
+      .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+    showPlanSelection();
+  }).catch(error => {
+    purchasablePlans = [];
+    showPlanSelection(false, error.message || "The membership catalogue could not be loaded.");
   });
 }
 
@@ -520,9 +583,9 @@ function payment() {
   paymentDone = false;
   shell(
     '<section class="auth-card auth-card--payment">' +
-      '<div class="auth-kicker">SECURE CHECKOUT / ESSENTIAL</div>' +
+      '<div class="auth-kicker">SECURE CHECKOUT / MEMBERSHIP</div>' +
       '<h1 id="payment-title">Complete your payment.</h1>' +
-      '<p class="auth-intro" id="payment-copy">Your one-time R$ 15,00 payment grants 30 days of Essential access.</p>' +
+      '<p class="auth-intro" id="payment-copy">Your one-time ' + escapeHTML(plan?.name || "membership") + ' payment grants ' + (Number(plan?.access_days) > 0 ? Number(plan.access_days) : 30) + ' days of access.</p>' +
       '<div class="auth-plan">' +
         '<span>AMOUNT DUE</span>' +
         '<strong id="payment-amount">R$ 15,00</strong>' +
@@ -558,7 +621,7 @@ async function checkPayment() {
       paymentDone = true;
       stopPaymentPolling();
       el("#payment-title").textContent = "Payment confirmed.";
-      el("#payment-copy").textContent = "Your Essential membership is active for 30 days.";
+      el("#payment-copy").textContent = "Your " + (plan?.name || "membership") + " membership is active for " + (Number(plan?.access_days) > 0 ? Number(plan.access_days) : 30) + " days.";
       try {
         const recovery = await api("/auth/recovery/create", { method: "POST", body: "{}" });
         if (recovery.recoveryCode) {

@@ -8,21 +8,25 @@ const authSource=await readFile(new URL("../../../assets/js/auth/auth-app.mjs",i
 const backendRegistrationSource=await readFile(new URL("../modules/registration-flow.mjs",import.meta.url),"utf8");
 const renewalSource=await readFile(new URL("../modules/renewal-flow.mjs",import.meta.url),"utf8");
 const registrationHtml=await readFile(new URL("../../../register/index.html",import.meta.url),"utf8");
-test("the five current plans remain in the public catalogue and only Essential is purchasable",()=>{
+test("the five current plans remain seeded and initial sales remain limited to Essential",()=>{
  for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly"])assert.ok(indexSource.includes(code),"missing plan "+code);
  assert.match(migrationSource,/is_purchasable = \(code = 'essential-monthly'\)/);
  assert.match(migrationSource,/family-ultimate-monthly/);
  assert.match(indexSource,/p\.is_purchasable/);
- assert.match(indexSource,/WHERE p\.is_active=TRUE AND p\.code IN \('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly'\)/);
+ assert.match(indexSource,/WHERE p\.is_active=TRUE ORDER BY p\.sort_order,p\.billing_interval/);
+ assert.doesNotMatch(indexSource,/WHERE p\.is_active=TRUE AND p\.code IN/);
  assert.match(indexSource,/30 AS access_days,'one_time' AS payment_mode/);
 });
-test("the dedicated registration route loads the server catalogue and offers only the verified Essential plan",()=>{
+test("registration loads every server-approved purchasable plan while legacy renewal stays Essential-only",()=>{
  assert.match(authSource,/api\("\/plans"\)/);
- assert.match(authSource,/essential-monthly/);
- assert.ok(authSource.includes("item.is_purchasable === true"));
+ assert.ok(authSource.includes("item.is_active === true && item.is_purchasable === true"));
+ assert.match(authSource,/name="planChoice"/);
+ assert.ok(authSource.includes("STEP 1 OF 2") && authSource.includes("STEP 2 OF 2"));
+ assert.ok(authSource.includes("Continue to secure payment"));
  assert.match(authSource,/Continue to secure payment/);
  assert.match(backendRegistrationSource,/plan\.is_purchasable/);
- assert.match(backendRegistrationSource,/plan\.code !== "essential-monthly"/);
+ assert.match(backendRegistrationSource,/dynamicCheckoutReady/);
+ assert.match(backendRegistrationSource,/api\.stripe\.com\/v1\/checkout\/sessions/);
  assert.match(renewalSource,/plan\.is_purchasable/);
  assert.match(renewalSource,/plan\.code !== "essential-monthly"/);
  assert.match(registrationHtml,/data-auth-page="register"/);
