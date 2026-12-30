@@ -257,6 +257,21 @@ function updateAdaptiveProfile() {
   root.style.setProperty("--adaptive-viewport-height", effectiveViewportHeight + "px");
   root.style.setProperty("--adaptive-ui-scale", uiScale.toFixed(4));
   root.style.setProperty("--adaptive-body-width", bodyWidth.toFixed(2) + "px");
+  const authShell = document.querySelector("body.auth-unified-page > main.auth-shell");
+  if (authShell) {
+    if (handheld) {
+      const authShellWidth = Math.min(Math.max(1, availableWidth - 26), 520);
+      authShell.style.setProperty("width", authShellWidth + "px", "important");
+      authShell.style.setProperty("max-width", "none", "important");
+      authShell.style.setProperty("margin-left", "auto", "important");
+      authShell.style.setProperty("margin-right", "auto", "important");
+      authShell.style.setProperty("box-sizing", "border-box", "important");
+      authShell.dataset.adaptiveHandheldWidth = "true";
+    } else if (authShell.dataset.adaptiveHandheldWidth === "true") {
+      ["width","max-width","margin-left","margin-right","box-sizing"].forEach(property => authShell.style.removeProperty(property));
+      delete authShell.dataset.adaptiveHandheldWidth;
+    }
+  }
   const handheldTitleWidth = desktopRequested ? Math.min(availableWidth, layoutWidth / uiScale) : availableWidth;
   const handheldTitleSize = Math.min(59, Math.max(42, handheldTitleWidth * 0.111));
   const handheldPreviewTitleSize = Math.min(20, Math.max(18, availableWidth * 0.0513));
