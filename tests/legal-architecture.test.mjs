@@ -287,13 +287,13 @@ test("the public page journey is a silent upward gesture ending at registration"
   const styles = await read("assets/css/essential/public-page-journey.css");
 
   for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
-    assert.ok(html.includes("public-page-journey.css?v=southstabr-circular-journey-v7"), path + " loads the circular journey indicator and transition styles");
-    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-circular-journey-v7"), path + " loads the gesture module");
+    assert.match(html, /public-page-journey\.css\?v=southstabr-circular-journey-v\d+/, path + " loads the circular journey indicator and transition styles");
+    assert.match(html, /public-page-journey\.mjs\?v=southstabr-circular-journey-v\d+/, path + " loads the gesture module");
     assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
     assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
 
-  assert.ok(register.includes("public-page-journey.css?v=southstabr-circular-journey-v7"), "Registration receives the incoming-page animation");
+  assert.match(register, /public-page-journey\.css\?v=southstabr-circular-journey-v\d+/, "Registration receives the incoming-page animation");
   assert.equal(register.includes("public-page-journey.mjs"), false, "Registration does not load the gesture module");
 
   assert.ok(journey.includes('["/", "/privacy/"]'), "The homepage continues to Privacy first");
