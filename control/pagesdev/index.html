@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080b10">
+  <meta name="description" content="Southstabr Control — the private owner workspace.">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Control / PagesDev — Southstabr</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
+  <link rel="stylesheet" href="./control.css?v=pagesdev-1">
+  <script type="module" src="./control.mjs?v=pagesdev-1"></script>
+</head>
+<body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <main class="app-frame">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Southstabr">
+        <span class="brand-emblem"><img src="/assets/brand/star.svg" alt=""></span>
+        <span class="brand-copy"><b>SOUTHSTABR</b><small>CONTROL / PAGESDEV</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="environment"><i></i> PRIVATE OWNER ENVIRONMENT</span>
+        <span class="protocol">HTTPS</span>
+      </div>
+    </header>
+
+    <section id="gate-view" class="gate-view" aria-labelledby="gate-title">
+      <div class="gate-intro">
+        <div class="eyebrow"><span></span> OWNER CONSOLE / 001</div>
+        <h1 id="gate-title">One owner.<br><em>One place to steer.</em></h1>
+        <p class="intro-copy">The private operations workspace for Southstabr. Review account disputes, monitor the database shards, inspect plans and manage platform operations without mixing administrative controls into customer dashboards.</p>
+        <div class="gate-facts">
+          <div><span class="fact-index">01</span><span><b>Single-owner access</b><small>One registered administrator across all account shards.</small></span></div>
+          <div><span class="fact-index">02</span><span><b>Separate session</b><small>Dedicated owner cookie, MFA and short-lived access.</small></span></div>
+          <div><span class="fact-index">03</span><span><b>Central audit trail</b><small>Administrative decisions are recorded in DIRECTORY.</small></span></div>
+        </div>
+        <div class="database-pulse" id="database-pulse"><span class="pulse-dot"></span><span id="database-pulse-text">Checking the four connected databases…</span></div>
+      </div>
+      <section class="gate-card">
+        <div class="card-overline"><span>CONTROL / AUTHENTICATION</span><span class="lock-mark">⌑</span></div>
+        <div id="gate-content" aria-live="polite">
+          <div class="loading-state"><span class="spinner"></span><span>Checking owner access and database connectivity</span></div>
+        </div>
+        <div class="gate-card-foot"><span>◈</span><span>No public administrator registration. The first owner must be an existing active admin account.</span></div>
+      </section>
+    </section>
+
+    <section id="workspace-view" class="workspace-view" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-caption">CONTROL CENTRE</div>
+        <nav id="main-nav" aria-label="Administrative sections">
+          <button class="nav-item active" data-page="overview"><span>◫</span><b>Overview</b></button>
+          <button class="nav-item" data-page="contests"><span>⚖</span><b>Contests</b><i class="nav-count" id="contest-nav-count">0</i></button>
+          <button class="nav-item" data-page="accounts"><span>♙</span><b>Accounts</b></button>
+          <button class="nav-item" data-page="plans"><span>◇</span><b>Plans & areas</b></button>
+          <button class="nav-item" data-page="infrastructure"><span>▦</span><b>Infrastructure</b></button>
+          <button class="nav-item" data-page="audit"><span>≋</span><b>Audit log</b></button>
+          <button class="nav-item" data-page="security"><span>⌑</span><b>Security</b></button>
+        </nav>
+        <div class="sidebar-bottom"><span class="live-dot"></span><span>OWNER SESSION ACTIVE</span></div>
+      </aside>
+
+      <div class="workspace-main">
+        <header class="workspace-header">
+          <div><p class="eyebrow">SOUTHSTABR / CONTROL</p><h1 id="page-title">Overview</h1></div>
+          <div class="header-actions">
+            <div class="owner-identity"><span class="owner-symbol">O</span><span><b id="owner-name">Platform owner</b><small>Single administrator</small></span></div>
+            <button id="signout-button" class="button-quiet">Sign out <span>↗</span></button>
+          </div>
+        </header>
+        <div id="workspace-notice" class="workspace-notice" role="status" hidden></div>
+        <section id="page-overview" class="page-panel">
+          <div class="welcome-banner">
+            <div><span class="banner-kicker">ADMINISTRATIVE WORKSPACE</span><h2>Platform operations, in one place.</h2><p>Live data from DIRECTORY and all three account databases.</p></div>
+            <div class="banner-glyph">S.</div>
+          </div>
+          <div id="overview-metrics" class="metric-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+          <div class="overview-lower">
+            <section class="surface-card"><div class="surface-heading"><div><span class="eyebrow">DATABASE FABRIC</span><h2>Connection status</h2></div><span class="subtle-tag">4 DATA STORES</span></div><div id="overview-databases" class="database-list"></div></section>
+            <section class="surface-card"><div class="surface-heading"><div><span class="eyebrow">NEEDS ATTENTION</span><h2>Open contests</h2></div><button class="text-button" data-goto="contests">Review queue ↗</button></div><div id="overview-contests" class="mini-queue"></div></section>
+          </div>
+        </section>
+
+        <section id="page-contests" class="page-panel" hidden>
+          <div class="page-intro"><div><span class="eyebrow">MANUAL REVIEW / CUSTOMER DISPUTES</span><h2>Contest review queue</h2><p>Read the customer's explanation and the associated occurrence before deciding. Every decision requires a written note.</p></div><div class="queue-tools"><span class="subtle-tag" id="contest-total">0 PENDING</span><button class="button-quiet" id="refresh-contests">Refresh ↻</button></div></div>
+          <div class="review-policy"><span class="policy-icon">i</span><p><b>What approval does:</b> voids the occurrence, withdraws its active warning, lifts active restrictions and cancels unpaid penalty charges. A penalty already paid is moved to manual refund review. It is <b>not automatically refunded</b>. Rejection records the decision and leaves the occurrence in place.</p></div>
+          <div id="contests-list" class="contest-list"><div class="empty-loading">Loading pending contests…</div></div>
+        </section>
+
+        <section id="page-accounts" class="page-panel" hidden>
+          <div class="page-intro"><div><span class="eyebrow">IDENTITY / MEMBERSHIP</span><h2>Customer accounts</h2><p>Search across the three account shards. Password hashes and private credentials are never exposed.</p></div></div>
+          <div class="search-row"><input id="account-search" type="search" placeholder="Search username or display name" autocomplete="off"><button id="account-search-button" class="button-primary">Search</button></div>
+          <div id="accounts-list" class="data-list"><div class="empty-loading">Enter a search or load all accounts.</div></div>
+        </section>
+
+        <section id="page-plans" class="page-panel" hidden>
+          <div class="page-intro"><div><span class="eyebrow">COMMERCIAL CATALOGUE</span><h2>Plans & areas</h2><p>Inspect the published plan catalogue and the independent access keys assigned to each area.</p></div></div>
+          <div id="plans-list" class="plan-grid"><div class="empty-loading">Loading plan catalogue…</div></div>
+          <div class="surface-card area-surface"><div class="surface-heading"><div><span class="eyebrow">AREA OPERATIONS</span><h2>Access registry</h2></div></div><div id="areas-list" class="data-list"></div></div>
+        </section>
+
+        <section id="page-infrastructure" class="page-panel" hidden>
+          <div class="page-intro"><div><span class="eyebrow">OPERATIONS / DATABASES</span><h2>Infrastructure</h2><p>Connection health, shard capacity and live account distribution.</p></div><button id="refresh-infrastructure" class="button-quiet">Refresh ↻</button></div>
+          <div id="infrastructure-content" class="infrastructure-grid"><div class="empty-loading">Loading database status…</div></div>
+        </section>
+
+        <section id="page-audit" class="page-panel" hidden>
+          <div class="page-intro"><div><span class="eyebrow">CENTRAL DIRECTORY / TRACEABILITY</span><h2>Administrative audit log</h2><p>Owner sign-ins, MFA activation and manual contest decisions.</p></div><button id="refresh-audit" class="button-quiet">Refresh ↻</button></div>
+          <div id="audit-list" class="audit-list"><div class="empty-loading">Loading audit events…</div></div>
+        </section>
+
+        <section id="page-security" class="page-panel" hidden>
+          <div class="page-intro"><div><span class="eyebrow">OWNER IDENTITY</span><h2>Security & session</h2><p>Controls for the single registered administrator identity.</p></div></div>
+          <div id="security-content" class="security-grid"></div>
+        </section>
+        <footer class="workspace-footer"><span>SOUTHSTABR CONTROL / PAGESDEV</span><span>PRIVATE OWNER WORKSPACE</span></footer>
+      </div>
+    </section>
+
+    <footer class="global-footer"><span>© 2026 SOUTHSTABR</span><span>OWNER CONTROLS ARE SEPARATE FROM CUSTOMER DASHBOARDS</span></footer>
+  </main>
+
+  <div id="review-modal" class="modal-backdrop" hidden>
+    <section class="review-modal" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+      <div class="modal-top"><span class="eyebrow">CONTEST DECISION</span><button id="close-review-modal" class="icon-button" aria-label="Close">×</button></div>
+      <h2 id="review-modal-title">Review contest</h2>
+      <p id="review-modal-description" class="modal-description"></p>
+      <label for="review-note">Decision note <span>REQUIRED / MINIMUM 8 CHARACTERS</span></label>
+      <textarea id="review-note" rows="4" maxlength="1000" placeholder="Explain the evidence and why this decision is appropriate."></textarea>
+      <div class="modal-actions"><button id="cancel-review" class="button-quiet">Cancel</button><button id="submit-review" class="button-primary">Confirm decision</button></div>
+      <p id="review-error" class="form-error" role="alert"></p>
+    </section>
+  </div>
+</body>
+</html>
