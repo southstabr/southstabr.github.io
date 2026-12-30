@@ -96,3 +96,9 @@ test("non-active account states are mapped conservatively", async () => {
   const result = await f.synchronizer.ensureAccountDirectoryMapping("user-1", "A");
   assert.equal(result.accountStatus, "blocked");
 });
+test("unknown account states fail closed instead of creating an active DIRECTORY route", async () => {
+  const f = fixture({ accountStatus: "legacy-unknown" });
+  const result = await f.synchronizer.ensureAccountDirectoryMapping("user-1", "A");
+  assert.equal(result.accountStatus, "blocked");
+  assert.equal(f.mappings.get("user-1").account_status, "blocked");
+});
