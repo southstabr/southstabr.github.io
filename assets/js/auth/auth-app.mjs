@@ -110,11 +110,11 @@ function consentFields() {
 function credentialFields(confirmPassword) {
   return '' +
     '<label for="auth-username">Username</label>' +
-    '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="50" required placeholder="3–50 letters, numbers, . _ -">' +
+    '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="3–24 letters, numbers, . _ -">' +
     '<label for="auth-password">Password</label>' +
-    '<input id="auth-password" name="password" type="password" autocomplete="' + (confirmPassword ? "new-password" : "current-password") + '" minlength="' + (confirmPassword ? "10" : "1") + '" maxlength="128" required placeholder="' + (confirmPassword ? "At least 10 characters" : "Enter your password") + '">' +
+    '<input id="auth-password" name="password" type="password" autocomplete="' + (confirmPassword ? "new-password" : "current-password") + '" minlength="' + (confirmPassword ? "10" : "1") + '" maxlength="' + (confirmPassword ? "64" : "128") + '" required placeholder="' + (confirmPassword ? "At least 10 characters" : "Enter your password") + '">' +
     (confirmPassword
-      ? '<label for="auth-confirmation">Confirm password</label><input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="Re-enter your password">'
+      ? '<label for="auth-confirmation">Confirm password</label><input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="64" required placeholder="Re-enter your password">'
       : "");
 }
 
