@@ -1,7 +1,48 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildConcurrencySignal, progressiveOccurrenceAction, observeConcurrentSessions } from "../modules/commercial-operations.mjs";
+import { buildConcurrencySignal, progressiveOccurrenceAction, observeConcurrentSessions, createCommercialHandlers } from "../modules/commercial-operations.mjs";
+
+function makePlanChangeWebhookHarness({subscriptionStatus="active",periodActive=true,requestStatus="awaiting_payment",chargeStatus="awaiting_payment"}={}){
+ const calls=[];
+ const chargeId="00000000-0000-4000-8000-000000000010";
+ const requestId="00000000-0000-4000-8000-000000000011";
+ const planId="00000000-0000-4000-8000-000000000012";
+ const subscriptionId="00000000-0000-4000-8000-000000000013";
+ const charge={id:chargeId,owner_user_id:"family-owner",charge_type:"plan_change_fee",status:chargeStatus,provider_order_id:"order-1",amount_cents:1500,currency:"BRL",related_occurrence_id:null,metadata:{planChangeRequestId:requestId,requestedPlanId:planId}};
+ const current={id:chargeId,status:chargeStatus,charge_type:"plan_change_fee",related_occurrence_id:null,metadata:charge.metadata};
+ const change={id:requestId,current_subscription_id:subscriptionId,requested_plan_id:planId,status:requestStatus,subscription_status:subscriptionStatus,subscription_period_active:periodActive,price_cents:2500,currency:"BRL"};
+ const client={
+  async query(sql,params=[]){
+   calls.push({scope:"client",sql,params});
+   if(["BEGIN","COMMIT","ROLLBACK"].includes(sql))return {rows:[],rowCount:0};
+   if(sql.startsWith("SELECT id,status,charge_type,related_occurrence_id,metadata FROM public.account_charges"))return {rows:[current],rowCount:1};
+   if(sql.startsWith("SELECT r.id"))return {rows:[change],rowCount:1};
+   if(sql.startsWith("UPDATE public.plan_change_requests SET status=$2"))return {rows:[{id:requestId}],rowCount:1};
+   if(sql.startsWith("UPDATE public.subscriptions SET plan_id"))return {rows:[{id:subscriptionId}],rowCount:1};
+   if(sql.startsWith("UPDATE public.plan_change_requests SET status='completed'"))return {rows:[{id:requestId}],rowCount:1};
+   if(sql.startsWith("UPDATE public.account_charges SET status='manual_review'"))return {rows:[{id:chargeId}],rowCount:1};
+   if(sql.startsWith("UPDATE public.account_charges SET status='paid'"))return {rows:[{id:chargeId}],rowCount:1};
+   if(sql.startsWith("UPDATE public.account_charge_events SET processing_status='manual_review'"))return {rows:[{id:"event-1"}],rowCount:1};
+   if(sql.startsWith("UPDATE public.account_charge_events SET processing_status='processed'"))return {rows:[{id:"event-1"}],rowCount:1};
+   throw new Error("Unexpected transaction query: "+sql);
+  },
+  release(){calls.push({scope:"client",sql:"RELEASE"});}
+ };
+ const pool={
+  async query(sql,params=[]){
+   calls.push({scope:"pool",sql,params});
+   if(sql.startsWith("SELECT id,owner_user_id,charge_type,status,provider_order_id"))return {rows:[charge],rowCount:1};
+   if(sql.startsWith("INSERT INTO public.account_charge_events"))return {rows:[{id:"event-1"}],rowCount:1};
+   throw new Error("Unexpected pool query: "+sql);
+  },
+  async connect(){return client;}
+ };
+ const handlers=createCommercialHandlers({pool,STRIPE_SECRET_KEY:""});
+ const session={id:"cs_live_123",status:"complete",mode:"payment",payment_status:"paid",livemode:true,client_reference_id:"order-1",amount_total:1500,currency:"brl",metadata:{charge_id:chargeId},payment_intent:"pi_live_123",customer:"cus_live_123"};
+ const event={id:"evt_live_123",type:"checkout.session.completed",livemode:true,data:{object:session}};
+ return {run:()=>handlers.handleChargeWebhook(event),calls,chargeId,requestId};
+}
 
 test("concurrent signal requires two distinct hashed devices",()=>{
  assert.equal(buildConcurrencySignal([{id:"a",device_key_hash:"one"}]),null);
@@ -133,3 +174,25 @@ test("failed penalty checkout retries the same charge and keeps its Stripe idemp
  assert.match(source,/southstabr-charge-" \+ charge\.id/);
  assert.doesNotMatch(source,/prior&&prior\.status==="failed"[\s\S]{0,500}randomUUID\(\),chargeId=randomUUID\(\)/);
 });
+
+test("a paid plan-change webhook is held for review when its subscription is no longer eligible",async()=>{
+ const harness=makePlanChangeWebhookHarness({subscriptionStatus:"cancelled",periodActive:true,requestStatus:"awaiting_payment"});
+ const result=await harness.run();
+ assert.equal(result.manualReview,true);
+ assert.equal(result.reason,"plan_change_subscription_not_eligible");
+ assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charges SET status='manual_review'")));
+ assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.plan_change_requests SET status=$2")&&x.params[1]==="cancelled"));
+ assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charge_events SET processing_status='manual_review'")));
+ assert.equal(harness.calls.some(x=>x.sql.startsWith("UPDATE public.subscriptions SET plan_id")),false);
+});
+
+test("a delayed paid webhook can complete a valid plan change after local checkout failure",async()=>{
+ const harness=makePlanChangeWebhookHarness({subscriptionStatus:"active",periodActive:true,requestStatus:"requested",chargeStatus:"failed"});
+ const result=await harness.run();
+ assert.equal(result.paid,true);
+ assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.subscriptions SET plan_id")));
+ assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.plan_change_requests SET status='completed'")));
+ assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charges SET status='paid'")));
+ assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charge_events SET processing_status='processed'")));
+});
+
