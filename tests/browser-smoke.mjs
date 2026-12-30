@@ -1103,7 +1103,7 @@ try {
     await registerPage.locator('#register-form button[type="submit"]').click();
     await registerPage.locator("#payment-title").waitFor();
     await registerPage.locator("#checkout-link").waitFor({state:"visible"});
-    assert.equal(registerPage.url(),origin+"/register/","Checkout preparation keeps the registration page in place");
+    assert.equal(registerPage.url(),origin+"/account/?mode=register","Checkout preparation keeps the unified registration view in place");
     assert.equal(registerPage.checkoutRequests.length,1);
     const checkoutRequest=registerPage.checkoutRequests[0];
     assert.equal(checkoutRequest.username,"browser-smoke-new");
