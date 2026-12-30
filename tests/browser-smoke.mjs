@@ -1251,6 +1251,11 @@ try {
         });
         await page.goto(origin+route.path);
         await waitForLanguage(page);
+        if(route.path==="/register/"&&route.selector==="#register-form"){
+          await page.locator("#plan-select-form").waitFor();
+          await page.locator('input[name="planChoice"]').waitFor();
+          await page.locator('#plan-select-form button[type="submit"]').click();
+        }
         await page.locator(route.selector).waitFor();
         await page.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="handheld");
         const state=await page.evaluate(()=>{
