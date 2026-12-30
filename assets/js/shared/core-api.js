@@ -1,3 +1,4 @@
+import { getOrCreateBrowserDeviceId } from "./device-id.mjs";
 export const CORE_API_BASE = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
 export class CoreRequestError extends Error {
   constructor(message,status,code,data={}) {
@@ -13,24 +14,9 @@ let meSnapshot = null;
 let meSnapshotAt = 0;
 let meSnapshotPromise = null;
 
-const DEVICE_ID_STORAGE_KEY = "southstabr.device-id";
-
 function browserDeviceId() {
-  try {
-    const storage=window.localStorage;
-    let identifier=storage.getItem(DEVICE_ID_STORAGE_KEY)||"";
-    if(!/^[a-f0-9]{64}$/.test(identifier)){
-      const bytes=new Uint8Array(32);
-      window.crypto.getRandomValues(bytes);
-      identifier=Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("");
-      storage.setItem(DEVICE_ID_STORAGE_KEY,identifier);
-    }
-    return identifier;
-  } catch {
-    return "";
-  }
+  return getOrCreateBrowserDeviceId();
 }
-
 function clearMeSnapshot() {
   meSnapshot = null;
   meSnapshotAt = 0;
