@@ -200,3 +200,60 @@
   -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
 }
 
+
+
+/* Legal header first paint: keep the real control footprint stable while the
+   language runtime is being prepared. The real Shadow DOM switcher replaces it. */
+.legal-controls-placeholder {
+  display:flex;
+  flex:0 0 auto;
+  align-items:center;
+  justify-content:flex-end;
+  gap:9px;
+}
+.legal-controls-placeholder__theme,
+.legal-controls-placeholder__language {
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:48px;
+  border:1px solid var(--legal-line,rgba(150,160,155,.28));
+  background:var(--legal-panel,rgba(255,255,255,.025));
+  color:var(--legal-text,#e8ebe8);
+  border-radius:0;
+}
+.legal-controls-placeholder__theme { width:48px; }
+.legal-controls-placeholder__theme::before {
+  content:"";
+  width:14px;
+  height:14px;
+  border:1.5px solid currentColor;
+  border-radius:50%;
+  opacity:.48;
+}
+.legal-controls-placeholder__language {
+  min-width:140px;
+  justify-content:space-between;
+  gap:12px;
+  padding:0 12px;
+  font:500 12px/1.2 system-ui,sans-serif;
+  white-space:nowrap;
+}
+.legal-controls-placeholder__language [data-locale] { display:none; }
+html[lang="pt-BR"] .legal-controls-placeholder__language [data-locale="pt-BR"],
+html[lang="es-AR"] .legal-controls-placeholder__language [data-locale="es-AR"],
+html[lang="en-CA"] .legal-controls-placeholder__language [data-locale="en-CA"] { display:inline; }
+.legal-controls-placeholder__language i {
+  width:7px;
+  height:7px;
+  border-right:1px solid currentColor;
+  border-bottom:1px solid currentColor;
+  transform:rotate(45deg) translateY(-2px);
+  opacity:.55;
+}
+@media(max-width:560px) {
+  .legal-controls-placeholder { gap:6px; }
+  .legal-controls-placeholder__theme { width:48px; }
+  .legal-controls-placeholder__language { min-width:124px; padding-inline:10px; font-size:11px; }
+}
