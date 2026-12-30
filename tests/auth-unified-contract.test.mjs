@@ -38,7 +38,7 @@ test("account and registration are separate route-owned experiences", () => {
 
 
 test("registration legal footer matches the home page and the registration panel is split 60/40", () => {
-  const footer = html => html.match(/<footer class="site-footer"[^>]*>[\\s\\S]*?<\\/footer>/)?.[0].replace(/\\s+/g, " ").trim();
+  const footer = html => html.match(/<footer class="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0].replace(/\s+/g, " ").trim();
   assert.equal(footer(register), footer(home));
   assert.ok(register.includes('auth-unified.css?v=20261230-enterprise-split-r4'));
   assert.ok(!register.includes('class="access-footer auth-footer"'));
