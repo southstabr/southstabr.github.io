@@ -8,6 +8,7 @@ on:
       - 'backend/hub-api/modules/**'
       - 'backend/hub-api/package.json'
       - 'backend/hub-api/tests/**'
+      - 'backend/finance-api/**'
       - '.github/workflows/build-hub-function.yml'
 
 permissions:
@@ -35,6 +36,7 @@ jobs:
         run: |
           node --check index.mjs
           find modules -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
+          node --check ../finance-api/index.js
       - name: Run backend contract tests
         working-directory: backend/hub-api
         run: |
