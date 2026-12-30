@@ -140,6 +140,7 @@ function login() {
         '<a class="auth-text-button" href="/account/?mode=guest" data-mode="guest">Join a Family account</a>' +
       '</div>' +
       '<div class="auth-switch-row"><span>New to Southstabr?</span><a class="auth-create-link" href="/register/" data-mode="register">Create an account <span aria-hidden="true">→</span></a></div>' +
+      '<div class="auth-switch-row"><span>Administrator?</span><a class="auth-create-link" href="/control/">Open Southstabr Control <span aria-hidden="true">→</span></a></div>' +
     '</section>'
   );
 
