@@ -202,8 +202,9 @@ test("the main controller shows the next-page cue at the boundary and uses a sho
   assert.match(journey, /function updateBoundaryIndicator\(\)/);
   assert.match(journey, /window\.requestAnimationFrame\(updateBoundaryIndicator\)/);
   assert.match(journey, /MIN_PULL_DISTANCE_PX = 42/);
-  assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_MIN|inertiaCandidate|rapidAttempts|earlyState\\?\\.expiresAt/);
+  assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_MIN|inertiaCandidate|rapidAttempts/);
   assert.doesNotMatch(journey, /MIN_GESTURE_DURATION_MS|MIN_NORMALISED_VELOCITY|MAX_MOVEMENT_GAP_MS/);
+  assert.equal(journey.includes("expiresAt"), false, "Early gesture handoff has no time-based expiry");
 });
 
 test("touchcancel cancels an unfinished pull but does not invoke navigation", async () => {
