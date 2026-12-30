@@ -10,7 +10,7 @@ const documents = [
     path: "/privacy/",
     sections: 5,
     orderedLists: 4,
-    listItems: 24,
+    listItems: 22,
     ptFirstSection: "Informações e utilização",
     esFirstSection: "Información y uso",
     ptFirstSubheading: "A. Quem opera o serviço",
