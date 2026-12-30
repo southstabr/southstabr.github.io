@@ -1661,6 +1661,7 @@ export default {
       if (req.method==="GET" && path==="/admin/contests") return await adminControl.contests(req,origin);
       if (req.method==="GET" && path==="/admin/accounts") return await adminControl.accounts(req,origin);
       if (req.method==="GET" && path==="/admin/plans") return await adminControl.plans(req,origin);
+      if (req.method==="GET" && path==="/admin/commercial") return await adminControl.commercial(req,origin);
       if (req.method==="GET" && path==="/admin/areas") return await adminControl.areas(req,origin);
       if (req.method==="POST" && path==="/admin/contests/review") return await commercialHandlers.reviewContest(req,origin);
       if (req.method==="GET" && path==="/admin/audit") return await adminControl.audit(req,origin);
