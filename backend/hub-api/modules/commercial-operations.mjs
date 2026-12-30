@@ -883,13 +883,14 @@ export function createCommercialHandlers(deps) {
           const currency=String(refundObject.currency||"").toUpperCase();
           const refundRows=Array.isArray(refundObject.refunds?.data)?refundObject.refunds.data:[];
           const refundStatusesVerified=refundRows.length>0&&!refundObject.refunds?.has_more&&refundRows.every(item=>item?.status==="succeeded");
+          const refundIds=refundRows.map(item=>item?.id).filter(id=>typeof id==="string").slice(0,20);
           const valid=refundStatusesVerified&&paymentIntent.status==="succeeded"&&paymentIntent.livemode===event.livemode&&
             Number(paymentIntent.amount)===paidCents&&Number(refundObject.amount)===paidCents&&
             currency===String(current.currency).trim().toUpperCase()&&Number.isSafeInteger(refundedCents)&&
             refundedCents>0&&refundedCents<=paidCents;
           const fullyRefunded=valid&&refundedCents>=paidCents;
           const result={
-            paymentIntentId,providerChargeId:refundObject.id||null,
+            paymentIntentId,providerChargeId:refundObject.id||null,refundIds,
             amountRefundedCents:Number.isFinite(refundedCents)?refundedCents:null,
             originalAmountCents:paidCents,currency,refundStatusesVerified,fullyRefunded,requiresManualReview:true,
             reason:valid?(fullyRefunded?"membership_payment_refunded":"membership_partial_refund_requires_review"):"membership_refund_validation_mismatch"
