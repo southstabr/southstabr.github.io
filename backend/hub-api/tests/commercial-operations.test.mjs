@@ -119,12 +119,12 @@ test("progression only accepts distinct reviewed database write conflicts, appro
   assert.match(block, /commercial_enforcement_config/);
   assert.match(block, /stage_\"\+n\+\"_gap_seconds/);
   assert.match(block, /progression_interval_not_elapsed/);
-  assert.match(block, /restriction_type='temporary_24h'/);
+  assert.match(block, /restriction_type,'temporary_24h'/);
   assert.match(block, /NOW\(\)\+INTERVAL '24 hours'/);
   assert.match(block, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
   assert.match(block, /DELETE FROM public\.finance_access_tokens WHERE session_id/);
   assert.match(block, /session_revoked/);
-  assert.match(block, /restriction_type='penalty_pending'/);
+  assert.match(block, /restriction_type,'penalty_pending'/);
   assert.match(block, /recordCommercialAudit/);
 });
 
@@ -209,7 +209,7 @@ test("plan-change charge records the full initial payment and exposes its breakd
   assert.match(dashboard, /commercialMoney\(planAmount,charge\.currency\)/);
   assert.match(dashboard, /commercialMoney\(feeAmount,charge\.currency\)/);
   assert.match(dashboard, /commercialMoney\(totalAmount,charge\.currency\)/);
-  assert.match(dashboard, /Next monthly payment/);
+  assert.match(dashboard, /Next scheduled billing date/);
   assert.match(dashboard, /subscription\.next_billing_at/);
   assert.match(dashboard, /\[\"awaiting_payment\",\"failed\"\]\.includes\(charge\.status\)/);
   assert.match(dashboard, /charge\.metadata\?\.contestOutcome!==\"accepted\"/);
