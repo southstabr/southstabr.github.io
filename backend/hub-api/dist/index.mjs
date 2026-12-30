@@ -5968,12 +5968,11 @@ function createPaymentHandlers(dependencies) {
       STRIPE_PAYMENT_LINK2,
       STRIPE_PAYMENT_LINK_ID2
     );
-    const mappedOneTimePaymentLink = Boolean(configuredPlanPaymentLink) && session.payment_link === configuredPlanPaymentLink.id && payment.billing_mode !== "stripe_subscription";
-    const legacyPaymentLink = mappedOneTimePaymentLink && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    const legacyPaymentLink = Boolean(configuredPlanPaymentLink) && session.payment_link === configuredPlanPaymentLink.id && payment.billing_mode !== "stripe_subscription";
     const recurringPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID2 && payment.plan_code === "essential-monthly" && payment.billing_mode === "stripe_subscription" && typeof payment.stripe_recurring_price_id === "string" && payment.stripe_recurring_price_id.startsWith("price_") && typeof session.subscription === "string" && session.subscription.startsWith("sub_");
     const apiCreatedCheckout = !session.payment_link && session.metadata?.source === "southstabr_core" && session.metadata?.payment_id === payment.id && session.metadata?.plan_id === payment.plan_id && session.metadata?.user_id === payment.user_id;
     const validPaymentFields = sessionId.startsWith("cs_") && stripeEventMatchesConfiguredMode({ livemode: session.livemode }, STRIPE_SECRET_KEY2) && session.client_reference_id === orderReference && session.status === "complete" && session.payment_status === "paid" && String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() && Number(session.amount_total) === Number(payment.amount_cents);
-    const validSession = validPaymentFields && (mappedOneTimePaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_") || apiCreatedCheckout && session.mode === "payment" && paymentIntentId.startsWith("pi_") || recurringPaymentLink && session.mode === "subscription");
+    const validSession = validPaymentFields && (legacyPaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_") || apiCreatedCheckout && session.mode === "payment" && paymentIntentId.startsWith("pi_") || recurringPaymentLink && session.mode === "subscription");
     if (!validSession) {
       await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_plan_order" });
       return json2({ ok: true, manualReview: true }, 200);
