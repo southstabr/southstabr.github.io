@@ -50,6 +50,8 @@ test("new and legacy sessions repair a missing DIRECTORY route without overridin
 test("the customer sign-in page links to the separate owner Control entry point",async()=>{
   const auth = await readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
   assert.match(auth,/href="\/control\/">Open Southstabr Control/);
+  assert.match(auth,/result\.user\.role === "admin"/);
+  assert.match(auth,/navigate\("\/control\/", true\)/);
 });
 
 test("Core API distinguishes timeout, network and server failures",()=>{
