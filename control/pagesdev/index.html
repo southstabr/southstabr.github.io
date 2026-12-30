@@ -54,6 +54,7 @@
           <button class="nav-item" data-page="contests"><span>⚖</span><b>Contests</b><i class="nav-count" id="contest-nav-count">0</i></button>
           <button class="nav-item" data-page="accounts"><span>♙</span><b>Accounts</b></button>
           <button class="nav-item" data-page="plans"><span>◇</span><b>Plans & areas</b></button>
+          <button class="nav-item" data-page="commercial"><span>¤</span><b>Commercial control</b></button>
           <button class="nav-item" data-page="infrastructure"><span>▦</span><b>Infrastructure</b></button>
           <button class="nav-item" data-page="audit"><span>≋</span><b>Audit log</b></button>
           <button class="nav-item" data-page="security"><span>⌑</span><b>Security</b></button>
@@ -98,6 +99,37 @@
           <div class="page-intro"><div><span class="eyebrow">COMMERCIAL CATALOGUE</span><h2>Plans & areas</h2><p>Inspect the published plan catalogue and the independent access keys assigned to each area.</p></div></div>
           <div id="plans-list" class="plan-grid"><div class="empty-loading">Loading plan catalogue…</div></div>
           <div class="surface-card area-surface"><div class="surface-heading"><div><span class="eyebrow">AREA OPERATIONS</span><h2>Access registry</h2></div></div><div id="areas-list" class="data-list"></div></div>
+        </section>
+
+        <section id="page-commercial" class="page-panel" hidden>
+          <div class="page-intro"><div><span class="eyebrow">SUBSCRIPTIONS / ENFORCEMENT / PAYMENTS</span><h2>Commercial control</h2><p>Cross-shard subscription, plan-change, payment, session-conflict and penalty oversight. Every consequential action is server-authorised and audited.</p></div><button id="refresh-commercial" class="button-quiet">Refresh ↻</button></div>
+          <div id="commercial-metrics" class="metric-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+          <div class="review-policy"><span class="policy-icon">i</span><p>Plan changes and penalties remain unavailable until their customer-facing policy is published and effective. No test payment or browser success screen is treated as proof of payment. Do not publish legal terms until they have actually been approved.</p></div>
+          <div class="surface-card"><div class="surface-heading"><div><span class="eyebrow">CONCURRENT WRITES / MANUAL EVIDENCE REVIEW</span><h2>Pending session-conflict signals</h2></div></div><div id="commercial-signals" class="data-list"><div class="empty-loading">Loading session evidence…</div></div></div>
+          <div class="surface-card area-surface"><div class="surface-heading"><div><span class="eyebrow">OCCURRENCES / PENALTIES</span><h2>Confirmed occurrences</h2></div></div><div id="commercial-occurrences" class="data-list"><div class="empty-loading">Loading occurrences…</div></div></div>
+          <div class="surface-card area-surface"><div class="surface-heading"><div><span class="eyebrow">BILLING / PLAN CHANGES</span><h2>Subscriptions and plan-change requests</h2></div></div><div id="commercial-subscriptions" class="data-list"><div class="empty-loading">Loading subscriptions…</div></div><div id="commercial-plan-changes" class="data-list"></div></div>
+          <div class="surface-card area-surface"><div class="surface-heading"><div><span class="eyebrow">PAYMENT LEDGER / INTERNAL CHARGES</span><h2>Charges and penalties</h2></div></div><div id="commercial-charges" class="data-list"><div class="empty-loading">Loading charges…</div></div></div>
+          <div class="surface-card area-surface"><div class="surface-heading"><div><span class="eyebrow">POLICY / CUSTOMER TERMS</span><h2>Published commercial policies</h2></div></div><div id="commercial-policies" class="data-list"></div>
+            <form id="commercial-policy-form" class="policy-form">
+              <label>Policy type<select name="policyCode"><option value="plan_change_fee">Plan-change fee</option><option value="simultaneous_use_penalty">Simultaneous-use penalty</option></select></label>
+              <label>Version<input name="version" required maxlength="80" placeholder="e.g. plan-change-v1"></label>
+              <label>Published HTTPS policy URL<input name="documentUrl" type="url" required placeholder="https://southstabr.github.io/terms/..."></label>
+              <label>Effective date and time<input name="effectiveAt" type="datetime-local" required></label>
+              <label class="policy-confirm"><input name="legalApprovalConfirmed" type="checkbox" required><span>I confirm that the policy and amount have actually been approved by the owner and qualified legal reviewer.</span></label>
+              <button class="button-primary" type="submit">Publish approved policy</button>
+            </form>
+          </div>
+          <div class="surface-card area-surface"><div class="surface-heading"><div><span class="eyebrow">PROGRESSIVE WARNINGS / TOLERANCE</span><h2>Warning-stage intervals</h2></div></div><div id="commercial-enforcement" class="data-list"></div>
+            <form id="commercial-enforcement-form" class="policy-form">
+              <label>Stage 2 interval, seconds<input name="stage2GapSeconds" type="number" min="1" step="1" required></label>
+              <label>Stage 3 interval, seconds<input name="stage3GapSeconds" type="number" min="1" step="1" required></label>
+              <label>Stage 4 interval, seconds<input name="stage4GapSeconds" type="number" min="1" step="1" required></label>
+              <label>Published HTTPS policy URL<input name="documentUrl" type="url" required></label>
+              <label>Effective date and time<input name="effectiveAt" type="datetime-local" required></label>
+              <label class="policy-confirm"><input name="legalApprovalConfirmed" type="checkbox" required><span>I confirm that these tolerance intervals and the customer-facing policy have actually been approved.</span></label>
+              <button class="button-primary" type="submit">Publish approved intervals</button>
+            </form>
+          </div>
         </section>
 
         <section id="page-infrastructure" class="page-panel" hidden>
