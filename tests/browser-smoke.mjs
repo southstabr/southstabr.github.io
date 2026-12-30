@@ -310,7 +310,7 @@ async function waitForLanguage(page) {
 
 async function scrollToDocumentEnd(page) {
   await page.evaluate(() => {
-    const footer = document.querySelector("footer");
+    const footer = document.querySelector("footer, .site-footer");
     if (footer) {
       footer.scrollIntoView({ block: "end", inline: "nearest", behavior: "instant" });
       return;
@@ -320,7 +320,7 @@ async function scrollToDocumentEnd(page) {
     window.scrollTo({ top: Number.MAX_SAFE_INTEGER, left: 0, behavior: "instant" });
   });
   await page.waitForFunction(() => {
-    const footer = document.querySelector("footer");
+    const footer = document.querySelector("footer, .site-footer");
     const viewport = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
     if (footer) {
       const bounds = footer.getBoundingClientRect();
@@ -1589,7 +1589,7 @@ try {
     async function swipeUpToNextPage(expectedPath){
       const navigation=page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
       const evaluation=page.evaluate(async()=>{
-        const target=document.querySelector("footer a.footer-link")||document.querySelector("footer")||document.body;
+        const target=document.querySelector("footer a.footer-link")||document.querySelector("footer, .site-footer")||document.body;
         const bounds=target.getBoundingClientRect();
         const x=Math.round(bounds.left+bounds.width/2), startY=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2)), distance=220, steps=50;
         const makeTouch=clientY=>new Touch({identifier:52,target,clientX:x,clientY,screenX:x,screenY:clientY,pageX:x+window.scrollX,pageY:clientY+window.scrollY});
@@ -1667,7 +1667,7 @@ try {
     await waitForLanguage(page);
     await scrollToDocumentEnd(page);
     await page.evaluate(async()=>{
-      const target=document.querySelector("footer a.footer-link")||document.querySelector("footer");
+      const target=document.querySelector("footer a.footer-link")||document.querySelector("footer, .site-footer");
       const bounds=target.getBoundingClientRect();
       const x=Math.round(bounds.left+bounds.width/2);
       const y=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2));
