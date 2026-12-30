@@ -1401,3 +1401,34 @@ html[data-auth-presentation-profile="tablet"] .auth-register-panel--form .auth-c
   .auth-register-panel--alternatives .auth-access-item > span { font-size:9px;line-height:1.25; }
   .auth-register-panel--alternatives .auth-access-item > a { font-size:10px;line-height:1.3; }
 }
+
+
+/* Physical-phone account routes always remain a left/right pair, regardless of layout viewport. */
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-access-links,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-links {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:start!important;
+  gap:8px!important;
+  margin-top:10px!important;
+  padding-top:10px!important;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-access-item,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item {
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  text-align:left!important;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-access-item + .auth-access-item,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item + .auth-access-item {
+  align-items:flex-end!important;
+  padding:0!important;
+  border:0!important;
+  text-align:right!important;
+}
