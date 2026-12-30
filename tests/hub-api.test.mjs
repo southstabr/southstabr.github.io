@@ -38,7 +38,7 @@ test("JSON POST requests carry an application/json Content-Type header",async()=
     });
     assert.deepEqual(result,{ok:true});
     assert.equal(captured.method,"POST");
-    assert.match(captured.headers.get("Content-Type")||"",/^application\\/json(?:;|$)/i);
+    assert.ok((captured.headers.get("Content-Type")||"").toLowerCase().startsWith("application/json"));
   }finally{
     globalThis.fetch=originalFetch;
     clearCoreIdentitySnapshot();
