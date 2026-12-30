@@ -1119,7 +1119,7 @@ try {
   // Family invitations must be verified and explicitly accepted with both legal acknowledgements.
   {
     const invitedSignIn = await openPage();
-    await invitedSignIn.goto(origin + "/account/?code=" + encodeURIComponent(TEST_FAMILY_INVITATION));
+    await invitedSignIn.goto(origin + "/account/?mode=login&code=" + encodeURIComponent(TEST_FAMILY_INVITATION));
     await waitForLanguage(invitedSignIn);
     await invitedSignIn.locator("#login-form").waitFor();
     assert.equal(await invitedSignIn.locator(".auth-invitation-notice").count(),1);
