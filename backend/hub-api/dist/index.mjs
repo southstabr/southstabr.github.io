@@ -6542,8 +6542,8 @@ function createCommercialHandlers(deps) {
     try {
       await client.query("BEGIN");
       const r = await client.query("SELECT id,owner_user_id,user_id,session_id,signal_fingerprint,review_status,context,created_at FROM public.account_session_events WHERE id=$1 AND event_type='concurrent_write_detected' FOR UPDATE", [eventId]);
-      const signal = r.rows[0];
-      if (!signal || signal.review_status !== "pending") {
+      const signal2 = r.rows[0];
+      if (!signal2 || signal2.review_status !== "pending") {
         await client.query("ROLLBACK");
         return json2({ error: "signal_not_reviewable", message: "Only a new, unreviewed cross-session write conflict can be confirmed." }, 409, origin);
       }
@@ -6552,10 +6552,10 @@ function createCommercialHandlers(deps) {
         await client.query("COMMIT");
         return json2({ ok: true, decision: "dismissed" }, 200, origin);
       }
-      await client.query("SELECT id FROM public.users WHERE id=$1 FOR UPDATE", [signal.owner_user_id]);
+      await client.query("SELECT id FROM public.users WHERE id=$1 FOR UPDATE", [signal2.owner_user_id]);
       const openContest = await client.query(
         "SELECT c.id FROM public.account_occurrences o JOIN public.account_occurrence_contests c ON c.occurrence_id=o.id WHERE o.owner_user_id=$1 AND o.related_user_id=$2 AND c.status='pending' LIMIT 1",
-        [signal.owner_user_id, signal.user_id]
+        [signal2.owner_user_id, signal2.user_id]
       );
       if (openContest.rowCount) {
         await client.query("ROLLBACK");
@@ -6563,7 +6563,7 @@ function createCommercialHandlers(deps) {
       }
       const previous = await client.query(
         "SELECT count(*)::int AS total,max(detected_at) AS last_detected_at FROM public.account_occurrences WHERE owner_user_id=$1 AND related_user_id=$2 AND status<>'void'",
-        [signal.owner_user_id, signal.user_id]
+        [signal2.owner_user_id, signal2.user_id]
       );
       const n = Number(previous.rows[0]?.total || 0) + 1, action = progressiveOccurrenceAction(n);
       if (n >= 2) {
@@ -6576,7 +6576,7 @@ function createCommercialHandlers(deps) {
           return json2({ error: "progression_interval_not_approved", message: "The next warning stage remains inactive until its tolerance interval and customer policy are approved and published." }, 409, origin);
         }
         const previousAt = new Date(previous.rows[0].last_detected_at).getTime();
-        const detectedAt = new Date(signal.created_at).getTime();
+        const detectedAt = new Date(signal2.created_at).getTime();
         if (!Number.isFinite(previousAt) || !Number.isFinite(detectedAt) || detectedAt < previousAt + Number(gap) * 1e3) {
           await client.query("ROLLBACK");
           return json2({ error: "progression_interval_not_elapsed", requiredGapSeconds: Number(gap), message: "This is a new signal, but it occurred before the approved tolerance interval had elapsed." }, 409, origin);
@@ -6590,14 +6590,14 @@ function createCommercialHandlers(deps) {
       if (n >= 4 && penaltyPolicy && stripeReady()) {
         const planResult = await client.query(
           "SELECT s.id,s.price_cents,s.currency,p.name AS plan_name FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 AND s.status='active' AND s.current_period_end>NOW() AND public.subscription_has_valid_entitlement(s.id) ORDER BY s.current_period_end DESC LIMIT 1 FOR SHARE OF s",
-          [signal.owner_user_id]
+          [signal2.owner_user_id]
         );
         penaltyPlan = planResult.rows[0] || null;
         if (penaltyPlan && penaltyPlan.currency === penaltyPolicy.currency && Number(penaltyPlan.price_cents) > 0) {
           const order = randomUUID2(), chargeId = randomUUID2();
           const saved = await client.query(
             "INSERT INTO public.account_charges(id,owner_user_id,charge_type,status,provider,provider_order_id,idempotency_key,amount_cents,currency,related_occurrence_id,metadata) VALUES($1,$2,'penalty','draft','stripe',$3,$4,$5,$6,$7,$8::jsonb) RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,metadata",
-            [chargeId, signal.owner_user_id, order, "penalty:" + eventId, penaltyPlan.price_cents, penaltyPlan.currency, null, JSON.stringify({ sourceEventId: eventId, policyId: penaltyPolicy.id, policyVersion: penaltyPolicy.version, policyDocumentUrl: penaltyPolicy.policy_document_url, planId: penaltyPlan.id, planName: penaltyPlan.plan_name, monthlyPlanPriceCents: Number(penaltyPlan.price_cents), occurrenceNumber: 4, reviewReason: reason, checkoutAttempt: 1 })]
+            [chargeId, signal2.owner_user_id, order, "penalty:" + eventId, penaltyPlan.price_cents, penaltyPlan.currency, null, JSON.stringify({ sourceEventId: eventId, policyId: penaltyPolicy.id, policyVersion: penaltyPolicy.version, policyDocumentUrl: penaltyPolicy.policy_document_url, planId: penaltyPlan.id, planName: penaltyPlan.plan_name, monthlyPlanPriceCents: Number(penaltyPlan.price_cents), occurrenceNumber: 4, reviewReason: reason, checkoutAttempt: 1 })]
           );
           charge = saved.rows[0];
         }
@@ -6605,36 +6605,36 @@ function createCommercialHandlers(deps) {
       const occurrenceStatus = n >= 4 ? "penalty_pending" : "warning_issued";
       const occurrence = await client.query(
         "INSERT INTO public.account_occurrences(owner_user_id,related_user_id,occurrence_number,occurrence_type,status,context,source_session_event_id,reviewed_by,review_note,policy_version) VALUES($1,$2,$3,'simultaneous_profile_use',$4,$5::jsonb,$6,$7,$8,$9) RETURNING id,occurrence_number,status,detected_at",
-        [signal.owner_user_id, signal.user_id, Math.min(n, 4), occurrenceStatus, JSON.stringify({ ...signal.context, reviewDecision: "confirmed", confidence: "verified_concurrent_database_write", reviewReason: reason, reviewActor: { adminShardId: currentShardId2(), adminUserId: user.id } }), eventId, reviewerId, reason, POLICY_VERSION]
+        [signal2.owner_user_id, signal2.user_id, Math.min(n, 4), occurrenceStatus, JSON.stringify({ ...signal2.context, reviewDecision: "confirmed", confidence: "verified_concurrent_database_write", reviewReason: reason, reviewActor: { adminShardId: currentShardId2(), adminUserId: user.id } }), eventId, reviewerId, reason, POLICY_VERSION]
       );
       if (charge) await client.query("UPDATE public.account_charges SET related_occurrence_id=$2,metadata=metadata||jsonb_build_object('occurrenceId',$2) WHERE id=$1", [charge.id, occurrence.rows[0].id]);
       await client.query("UPDATE public.account_session_events SET review_status='confirmed',review_reason=$2,reviewed_by=$3,reviewed_at=NOW() WHERE id=$1", [eventId, reason, reviewerId]);
       if (n <= 3) {
         await client.query(
           "INSERT INTO public.account_warnings(occurrence_id,owner_user_id,warning_level,policy_version,state) VALUES($1,$2,$3,$4,'issued') ON CONFLICT(occurrence_id) DO NOTHING",
-          [occurrence.rows[0].id, signal.owner_user_id, n, POLICY_VERSION]
+          [occurrence.rows[0].id, signal2.owner_user_id, n, POLICY_VERSION]
         );
       }
       if (n === 2) {
         await client.query(
           "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'temporary_24h','active',NOW(),NOW()+INTERVAL '24 hours') ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",
-          [signal.owner_user_id, occurrence.rows[0].id]
+          [signal2.owner_user_id, occurrence.rows[0].id]
         );
       }
       if (n === 3) {
-        const targetSession = signal.context?.requestingSessionId || signal.session_id;
+        const targetSession = signal2.context?.requestingSessionId || signal2.session_id;
         if (UUID2.test(String(targetSession || ""))) {
-          const revoked = await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id", [targetSession, signal.user_id]);
+          const revoked = await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id", [targetSession, signal2.user_id]);
           if (revoked.rowCount) {
             revokedSessionId = targetSession;
-            revokedSessionUserId = signal.user_id;
+            revokedSessionUserId = signal2.user_id;
           } else responseBody = { sessionRevocation: "session_already_inactive" };
         }
       }
       if (n === 4 && charge) {
         await client.query(
           "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'penalty_created',$4::jsonb,'not_applicable')",
-          [signal.owner_user_id, signal.user_id, signal.session_id, JSON.stringify({ occurrenceId: occurrence.rows[0].id, chargeId: charge.id, amountCents: Number(charge.amount_cents), policyVersion: penaltyPolicy.version })]
+          [signal2.owner_user_id, signal2.user_id, signal2.session_id, JSON.stringify({ occurrenceId: occurrence.rows[0].id, chargeId: charge.id, amountCents: Number(charge.amount_cents), policyVersion: penaltyPolicy.version })]
         );
       }
       responseBody = {
@@ -6660,8 +6660,8 @@ function createCommercialHandlers(deps) {
     if (revokedSessionId) {
       const revokedTokens = await targetPool.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash", [revokedSessionId]).catch(() => ({ rows: [] }));
       await targetPool.query(
-        "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$1,$2,'session_revoked',$3::jsonb,'not_applicable')",
-        [revokedSessionUserId, revokedSessionId, JSON.stringify({ occurrenceId: responseBody.occurrence.id, reason: "third_confirmed_concurrent_write" })]
+        "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'session_revoked',$4::jsonb,'not_applicable')",
+        [signal.owner_user_id, revokedSessionUserId, revokedSessionId, JSON.stringify({ occurrenceId: responseBody.occurrence.id, reason: "third_confirmed_concurrent_write" })]
       ).catch(() => {
       });
       await directoryPool2.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE session_id=$1", [revokedSessionId]).catch(() => {
@@ -6671,8 +6671,8 @@ function createCommercialHandlers(deps) {
     }
     if (charge) {
       try {
-        const session = await createChargeCheckout(charge, { occurrence_id: responseBody.occurrence.id }, targetPool, targetShardId);
         await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL", [charge.owner_user_id, responseBody.occurrence.id]);
+        const session = await createChargeCheckout(charge, { occurrence_id: responseBody.occurrence.id }, targetPool, targetShardId);
         responseBody.penalty.checkoutUrl = session.url;
         responseBody.penalty.amountCents = Number(charge.amount_cents);
         responseBody.penalty.currency = charge.currency;
@@ -6787,8 +6787,8 @@ function createCommercialHandlers(deps) {
       return json2({ ok: true, status: "awaiting_payment", checkoutUrl: existingCheckout, reused: true, chargeId: charge.id, amountCents: Number(charge.amount_cents), currency: charge.currency }, 200, origin);
     }
     try {
-      const session = await createChargeCheckout(charge, { occurrence_id: occurrenceId, issued_by: user.id }, targetPool, targetShardId);
       await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL", [charge.owner_user_id, occurrenceId]);
+      const session = await createChargeCheckout(charge, { occurrence_id: occurrenceId, issued_by: user.id }, targetPool, targetShardId);
       return json2({ ok: true, status: "awaiting_payment", checkoutUrl: session.url, chargeId: charge.id, reused: false, amountCents: Number(charge.amount_cents), currency: charge.currency }, 201, origin);
     } catch (error) {
       await targetPool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'", [charge.id]).catch(() => {
@@ -6868,8 +6868,8 @@ function createCommercialHandlers(deps) {
       return json2({ ok: true, status: "awaiting_payment", checkoutUrl: existingCheckout, reused: true, chargeId: charge.id, amountCents: Number(charge.amount_cents), currency: charge.currency }, 200, origin);
     }
     try {
-      const session = await createChargeCheckout(charge, { occurrence_id: charge.related_occurrence_id, issued_by: user.id }, pool2, currentShardId2());
       await pool2.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL", [owner, charge.related_occurrence_id]);
+      const session = await createChargeCheckout(charge, { occurrence_id: charge.related_occurrence_id, issued_by: user.id }, pool2, currentShardId2());
       return json2({ ok: true, status: "awaiting_payment", checkoutUrl: session.url, reused: false, chargeId: charge.id, amountCents: Number(charge.amount_cents), currency: charge.currency }, 201, origin);
     } catch (error) {
       await pool2.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'", [charge.id]).catch(() => {
