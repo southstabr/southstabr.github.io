@@ -881,7 +881,9 @@ export function createCommercialHandlers(deps) {
           const paidCents=Number(current.provider_paid_amount_cents||current.amount_cents);
           const refundedCents=Number(refundObject.amount_refunded);
           const currency=String(refundObject.currency||"").toUpperCase();
-          const valid=paymentIntent.status==="succeeded"&&paymentIntent.livemode===event.livemode&&
+          const refundRows=Array.isArray(refundObject.refunds?.data)?refundObject.refunds.data:[];
+          const refundStatusesVerified=refundRows.length>0&&!refundObject.refunds?.has_more&&refundRows.every(item=>item?.status==="succeeded");
+          const valid=refundStatusesVerified&&paymentIntent.status==="succeeded"&&paymentIntent.livemode===event.livemode&&
             Number(paymentIntent.amount)===paidCents&&Number(refundObject.amount)===paidCents&&
             currency===String(current.currency).trim().toUpperCase()&&Number.isSafeInteger(refundedCents)&&
             refundedCents>0&&refundedCents<=paidCents;
@@ -889,7 +891,7 @@ export function createCommercialHandlers(deps) {
           const result={
             paymentIntentId,providerChargeId:refundObject.id||null,
             amountRefundedCents:Number.isFinite(refundedCents)?refundedCents:null,
-            originalAmountCents:paidCents,currency,fullyRefunded,requiresManualReview:true,
+            originalAmountCents:paidCents,currency,refundStatusesVerified,fullyRefunded,requiresManualReview:true,
             reason:valid?(fullyRefunded?"membership_payment_refunded":"membership_partial_refund_requires_review"):"membership_refund_validation_mismatch"
           };
           await membershipClient.query(
@@ -938,17 +940,19 @@ export function createCommercialHandlers(deps) {
       const totalCents=Number(refundObject.amount);
       const refundedCents=Number(refundObject.amount_refunded);
       const currency=String(refundObject.currency||"").toUpperCase();
-      const valid=paymentIntent.status==="succeeded"&&paymentIntent.livemode===event.livemode&&
+      const refundRows=Array.isArray(refundObject.refunds?.data)?refundObject.refunds.data:[];
+      const refundStatusesVerified=refundRows.length>0&&!refundObject.refunds?.has_more&&refundRows.every(item=>item?.status==="succeeded");
+      const valid=refundStatusesVerified&&paymentIntent.status==="succeeded"&&paymentIntent.livemode===event.livemode&&
         Number(paymentIntent.amount)===Number(charge.amount_cents)&&totalCents===Number(charge.amount_cents)&&
         currency===String(charge.currency).trim().toUpperCase()&&Number.isSafeInteger(refundedCents)&&
         refundedCents>0&&refundedCents<=Number(charge.amount_cents);
       const fullyRefunded=valid&&refundedCents>=Number(charge.amount_cents);
-      const refundIds=Array.isArray(refundObject.refunds?.data)?refundObject.refunds.data.map(item=>item?.id).filter(id=>typeof id==="string").slice(0,20):[];
+      const refundIds=refundRows.map(item=>item?.id).filter(id=>typeof id==="string").slice(0,20);
       const result={
         paymentIntentId,providerChargeId:refundObject.id||null,refundIds,
         amountRefundedCents:Number.isFinite(refundedCents)?refundedCents:null,
         originalAmountCents:Number(charge.amount_cents),currency,
-        fullyRefunded,requiresManualReview:true,
+        refundStatusesVerified,fullyRefunded,requiresManualReview:true,
         reason:valid?(fullyRefunded?"full_refund_recorded_pending_business_review":"partial_refund_requires_review"):"refund_validation_mismatch"
       };
       const nextStatus=valid&&fullyRefunded?"refunded":"manual_review";
