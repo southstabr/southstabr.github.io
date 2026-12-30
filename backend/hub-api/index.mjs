@@ -469,6 +469,15 @@ async function recordLoginFailure(key) {
 async function clearLoginFailures(key) {
   await pool.query("DELETE FROM public.auth_login_attempts WHERE attempt_key=$1",[key]);
 }
+function familyInvitationAttemptKey(req) {
+  return loginAttemptKey("family-invitation",clientAddress(req));
+}
+async function familyInvitationRateLimit(req) {
+  const key=familyInvitationAttemptKey(req);
+  const state=await loginRateLimitState(key);
+  const blockedUntil=state.blocked_until?new Date(state.blocked_until).getTime():0;
+  return {key,blockedUntil:Number.isFinite(blockedUntil)?blockedUntil:0};
+}
 const CORE_LOGIN_URL = "https://southstabr.github.io/account/";
 const CORE_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 
@@ -797,8 +806,11 @@ async function revokeFamilyInvitation(req, origin) {
 }
 
 async function verifyFamilyInvitation(req, origin) {
+  const attempt=await familyInvitationRateLimit(req);
+  if(attempt.blockedUntil>Date.now())return json({valid:false,error:"invitation_rate_limited",message:"Too many invitation attempts. Try again later."},429,origin,{"Retry-After":String(Math.ceil((attempt.blockedUntil-Date.now())/1000))});
   const code = new URL(req.url).searchParams.get("code") || "";
   if (code.length < 32 || code.length > 128) {
+    await recordLoginFailure(attempt.key);
     return json({ valid: false, message: "This invitation link is invalid or incomplete." }, 400, origin);
   }
   const result = await pool.query(
@@ -806,8 +818,10 @@ async function verifyFamilyInvitation(req, origin) {
     [digest(code)]
   );
   if (!result.rowCount) {
+    await recordLoginFailure(attempt.key);
     return json({ valid: false, message: "This invitation has expired, been revoked or is no longer eligible." }, 404, origin);
   }
+  await clearLoginFailures(attempt.key);
   if (Number(result.rows[0].active_guests) >= Number(result.rows[0].family_seats)) {
     return json({ valid: false, message: "This Family membership has no free guest places." }, 409, origin);
   }
@@ -891,7 +905,10 @@ async function acceptFamilyInvitation(req, origin) {
   const sessionHeaders = await refreshUserSession(req, user);
   const body = await bodyOf(req);
   const code = typeof body.code === "string" ? body.code.trim() : "";
+  const invitationAttempt=await familyInvitationRateLimit(req);
+  if(invitationAttempt.blockedUntil>Date.now())return json({error:"invitation_rate_limited",message:"Too many invitation attempts. Try again later."},429,origin,sessionHeaders);
   if (code.length < 32 || code.length > 128) {
+    await recordLoginFailure(invitationAttempt.key);
     return json({ error: "invalid_invitation_code", message: "The invitation code is invalid." }, 400, origin, sessionHeaders);
   }
   if(body.termsAccepted!==true||body.privacyAccepted!==true){
@@ -901,8 +918,10 @@ async function acceptFamilyInvitation(req, origin) {
     "SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
     [digest(code)]
   );
-  if(!invitationRoute.rowCount)
+  if(!invitationRoute.rowCount){
+    await recordLoginFailure(invitationAttempt.key);
     return json({error:"invitation_not_found",message:"This invitation is not registered in the central account directory."},404,origin,sessionHeaders);
+  }
   if(invitationRoute.rows[0].shard_id!==currentShardId())
     return json({error:"family_shard_mismatch",message:"This account and the Family owner are stored in different account shards. The invitation cannot be linked without a safe account migration."},409,origin,sessionHeaders);
   const client = await pool.connect();
@@ -911,6 +930,7 @@ async function acceptFamilyInvitation(req, origin) {
     await acceptFamilyInvitationForUser(client, user.id, code);
     await client.query("INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261230-r4','legal-20261230-r4','family_invitation_acceptance') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",[user.id]);
     await client.query("COMMIT");
+    await clearLoginFailures(invitationAttempt.key);
     return json({ ok: true, message: "Your account has joined the Family membership." }, 200, origin, sessionHeaders);
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
@@ -926,7 +946,9 @@ async function registerFamilyInvitation(req, origin) {
   const username = usernameOf(body.username);
   const password = typeof body.password === "string" ? body.password : "";
   const confirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
-  if (code.length < 32 || code.length > 128) return json({ error: "invalid_invitation_code" }, 400, origin);
+  const invitationAttempt=await familyInvitationRateLimit(req);
+  if(invitationAttempt.blockedUntil>Date.now())return json({error:"invitation_rate_limited",message:"Too many invitation attempts. Try again later."},429,origin,{"Retry-After":String(Math.ceil((invitationAttempt.blockedUntil-Date.now())/1000))});
+  if (code.length < 32 || code.length > 128) { await recordLoginFailure(invitationAttempt.key); return json({ error: "invalid_invitation_code" }, 400, origin); }
   if (!/^[A-Za-z0-9._-]{3,50}$/.test(username)) return json({ error: "invalid_username" }, 400, origin);
   if (password.length < 10 || password.length > 128) return json({ error: "invalid_password" }, 400, origin);
   if (password !== confirmation) return json({ error: "password_confirmation_mismatch" }, 400, origin);
@@ -945,6 +967,7 @@ async function registerFamilyInvitation(req, origin) {
     if (!invite || invite.status === "revoked" || invite.status !== "pending" && invite.status !== "accepted" ||
         invite.status === "pending" && new Date(invite.expires_at) <= new Date()) {
       await client.query("ROLLBACK");
+      await recordLoginFailure(invitationAttempt.key);
       return json({ error:"invitation_unavailable", message:"This Family invitation is invalid, expired or no longer available." }, 410, origin);
     }
 
@@ -1009,6 +1032,7 @@ async function registerFamilyInvitation(req, origin) {
     return json({error:"account_routing_unavailable",message:"The guest account is safely stored, but account routing could not be completed yet. Submit the same invitation, username and password again to resume the registration."},503,origin);
   }
 
+  await clearLoginFailures(invitationAttempt.key);
   const token = await createPersistentSession(createdUser.id,req);
   await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [createdUser.id]);
   return json({
