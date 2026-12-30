@@ -1229,7 +1229,9 @@ try {
     await invalidGuest.locator('input[name="privacyAccepted"]').check();
     await invalidGuest.locator('#guest-form button[type="submit"]').click();
     await invalidGuest.waitForFunction(()=>/invalid or no longer available/i.test(document.querySelector("[data-message]")?.textContent||""));
-    assert.equal(new URL(invalidGuest.url()).pathname,"/register/","An invalid invitation cannot complete guest registration");
+    const invalidGuestUrl=new URL(invalidGuest.url());
+    assert.equal(invalidGuestUrl.pathname,"/account/","The guest compatibility route resolves to the unified account page");
+    assert.equal(invalidGuestUrl.searchParams.get("mode"),"guest","Invalid invitations remain in guest mode for a clear correction path");
     assert.equal(await invalidGuest.locator("#guest-form").count(),1);
     assert.equal(invalidGuest.invitationRegistrationCalls.length,1,"The backend performs the authoritative validation before creating any guest account");
     assert.match(await invalidGuest.locator("[data-message]").innerText(),/invalid or no longer available/i);
