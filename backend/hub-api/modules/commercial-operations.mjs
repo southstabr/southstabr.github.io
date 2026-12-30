@@ -1184,7 +1184,11 @@ export function createCommercialHandlers(deps) {
           [row.user_id,row.id]);
         if(cooldown.rowCount)return await manualReview("plan_change_five_month_cooldown");
         let firstRecurringAt;
-        try{firstRecurringAt=calculateFirstRecurringDate(new Date(),Number(row.billing_day),row.billing_timezone);}
+        const paymentConfirmedAt=Number(event.created)>0&&Number.isSafeInteger(Number(event.created))
+          ?new Date(Number(event.created)*1000):null;
+        if(!paymentConfirmedAt||Number.isNaN(paymentConfirmedAt.getTime()))
+          return await manualReview("stripe_event_timestamp_invalid");
+        try{firstRecurringAt=calculateFirstRecurringDate(paymentConfirmedAt,Number(row.billing_day),row.billing_timezone);}
         catch{return await manualReview("plan_change_billing_schedule_invalid");}
         const updatedSubscription=await client.query(
           "UPDATE public.subscriptions SET plan_id=$2,price_cents=$3,currency=$4,current_period_start=NOW(),current_period_end=$5,billing_day=$6,billing_timezone=$7,next_billing_at=$5,updated_at=NOW() WHERE id=$1 AND status='active' AND current_period_end>NOW() RETURNING id",
