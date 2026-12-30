@@ -200,10 +200,10 @@ test("language selector is authorised on exactly the four Southstabr Core enviro
 
 
 test("only customer-facing entry routes are guarded for the single owner session", () => {
-  for (const path of ["/", "/account/", "/register/", "/dashboard/"]) {
+  for (const path of ["/", "/index.html", "/account/", "/account/index.html", "/register/", "/register/index.html", "/dashboard/", "/dashboard/index.html"]) {
     assert.equal(isOwnerRedirectRoute(path), true, path);
   }
-  for (const path of ["/control/", "/terms/", "/privacy/", "/dictionary/", "/moneta/"]) {
+  for (const path of ["/control/", "/control/index.html", "/terms/", "/privacy/", "/dictionary/", "/moneta/"]) {
     assert.equal(isOwnerRedirectRoute(path), false, path);
   }
 });
