@@ -837,7 +837,7 @@ try {
     await page.locator('input[name="planChoice"]').waitFor();
     await page.locator('#plan-select-form button[type="submit"]').click();
     await page.locator("#register-form").waitFor();
-    await page.waitForFunction(()=>document.querySelector("#auth-plan small")?.textContent.includes("30 days"));
+    await page.waitForFunction(()=>document.querySelector("#auth-plan span")?.textContent.includes("30 DAYS"));
     assert.equal(new URL(page.url()).pathname,"/register/","Create account opens the dedicated registration URL");
     assert.equal(await page.locator("#login-form").count(),0);
     assert.equal(await page.locator("#auth-confirmation").count(),1);
@@ -959,7 +959,7 @@ try {
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
     await registerPage.locator('#plan-select-form button[type="submit"]').click();
     await registerPage.locator("#register-form").waitFor();
-    await registerPage.waitForFunction(()=>document.querySelector("#auth-plan small")?.textContent.includes("30 days"));
+    await registerPage.waitForFunction(()=>document.querySelector("#auth-plan span")?.textContent.includes("30 DAYS"));
     assert.match(await registerPage.locator("#auth-plan strong").innerText(),/R\$\s?15/);
 
     await registerPage.locator("#auth-username").fill("browser-smoke-new");
