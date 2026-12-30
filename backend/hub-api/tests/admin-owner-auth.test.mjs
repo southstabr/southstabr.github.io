@@ -34,7 +34,7 @@ test("the customer login page hides Control and keeps administrator sessions out
   assert.match(auth, /api\\("\\/auth\\/logout", \\{ method: "POST" \\}\\)/);
   assert.match(auth, /navigate\\("\\/control\\/", true\\)/);
   assert.match(auth, /navigate\\("\\/dashboard\\/", true\\)/);
-  assert.match(auth, /api\\("\\/admin\\/auth\\/me"\\)/);
+  assert.ok(auth.includes('api("/admin/auth/me")'));
 });
 
 test("Control binds only the one existing active ADMIN and requires MFA before granting an owner session", async () => {
