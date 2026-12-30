@@ -38,6 +38,24 @@ const pool=new Proxy(Object.create(null),{
 });
 
 const ALLOWED_ORIGIN = "https://southstabr.github.io";
+const ADMIN_APP_ORIGIN = String(process.env.SOUTHSTABR_ADMIN_ORIGIN || "").replace(/\/$/, "");
+const ADMIN_ORIGIN_CONFIGURED = (() => {
+  try {
+    const parsed = new URL(ADMIN_APP_ORIGIN);
+    return parsed.protocol === "https:" && parsed.origin === ADMIN_APP_ORIGIN && ADMIN_APP_ORIGIN !== ALLOWED_ORIGIN;
+  } catch { return false; }
+})();
+const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN, ...(ADMIN_ORIGIN_CONFIGURED ? [ADMIN_APP_ORIGIN] : [])]);
+const OWNER_ONLY_COMMERCIAL_PATHS = new Set([
+  "/commercial/occurrences/review",
+  "/commercial/contests/review",
+  "/commercial/enforcement/config/publish",
+  "/commercial/penalties/create",
+  "/commercial/penalties/retry",
+  "/commercial/policies/publish",
+  "/commercial/plans/availability",
+  "/commercial/plans/save"
+]);
 const SESSION_DAYS = 30;
 const SESSION_ABSOLUTE_DAYS = 90;
 const SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
@@ -57,8 +75,8 @@ function json(body, status = 200, origin = null, extraHeaders = {}) {
     "Referrer-Policy": "no-referrer",
     "Vary": "Origin"
   };
-  if (origin === ALLOWED_ORIGIN) {
-    headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Credentials"] = "true";
     headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Device-ID";
@@ -71,7 +89,7 @@ function json(body, status = 200, origin = null, extraHeaders = {}) {
 }
 function originOf(req) {
   const origin = req.headers.get("origin");
-  return origin === ALLOWED_ORIGIN ? origin : null;
+  return origin && ALLOWED_ORIGINS.has(origin) ? origin : null;
 }
 function usernameOf(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -1391,6 +1409,11 @@ export default {
     }
     if (req.headers.has("origin") && !origin) return json({error:"origin_not_allowed"},403);
     const path = new URL(req.url).pathname.replace(/\/+$/,"") || "/";
+    const isAdminPath = path === "/admin" || path.startsWith("/admin/");
+    if ((isAdminPath || OWNER_ONLY_COMMERCIAL_PATHS.has(path)) &&
+        (!ADMIN_ORIGIN_CONFIGURED || origin !== ADMIN_APP_ORIGIN)) {
+      return json({error:"admin_origin_forbidden",message:"Administrative actions require the separate, configured Southstabr Control HTTPS origin."},403,origin);
+    }
     try {
       const requestContext=await resolveRequestShard(req,path);
       return await accountContext.run(requestContext,async()=>{
@@ -1426,7 +1449,8 @@ export default {
           payments:"stripe",
           stripeCheckoutConfigured,
           stripeWebhookConfigured,
-          stripeApiConfigured
+          stripeApiConfigured,
+          adminOriginConfigured: ADMIN_ORIGIN_CONFIGURED
         },ok?200:503,origin);
       }
       if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
