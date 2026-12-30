@@ -226,14 +226,39 @@ try {
     assert.equal(await page.locator("#policy-content #contact").count(), 0, "The operator contact block is removed");
     assert.equal(await page.locator(".legal-header-actions .language-switcher-host").count(), 1);
     await page.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
-    assert.equal(await page.locator('script[src*="public-page-journey.mjs?v=southstabr-upward-arrow-v2"]').count(), 1, "Legal pages load the gesture module");
-    assert.equal(await page.locator('link[href*="public-page-journey.css?v=southstabr-upward-arrow-v2"]').count(), 1, "Legal pages load the arrow stylesheet");
+    assert.equal(await page.locator('script[src*="public-page-journey.mjs?v=southstabr-circular-journey-v7"]').count(), 1, "Legal pages load the gesture module");
+    assert.equal(await page.locator('link[href*="public-page-journey.css?v=southstabr-circular-journey-v7"]').count(), 1, "Legal pages load the arrow stylesheet");
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(100);
-    const arrow = page.locator(".public-journey-arrow");
-    assert.equal(await arrow.count(), 1, "The single upward arrow is available on the legal page");
-    assert.equal(await arrow.isVisible(), false, "The arrow stays hidden until the user begins a deliberate gesture");
-    assert.equal((await arrow.textContent()).trim(), "", "The arrow has no instructional text");
+    const arrow = page.locator(".journey-indicator");
+    assert.equal(await arrow.count(), 0, "The journey indicator is not created before deliberate user input");
+    await page.evaluate(async () => {
+      if (typeof Touch !== "function" || typeof TouchEvent !== "function") {
+        throw new Error("The browser must support touch events for the legal journey gesture test.");
+      }
+      const target = document.body;
+      const x = Math.max(16, Math.floor(window.innerWidth / 2));
+      const startY = Math.max(16, window.innerHeight - 24);
+      const makeTouch = clientY => new Touch({
+        identifier: 17, target, clientX: x, clientY,
+        pageX: x, pageY: clientY, screenX: x, screenY: clientY
+      });
+      const start = makeTouch(startY);
+      document.dispatchEvent(new TouchEvent("touchstart", {
+        bubbles: true, cancelable: true,
+        touches: [start], targetTouches: [start], changedTouches: [start]
+      }));
+      await new Promise(resolve => setTimeout(resolve, 60));
+      const move = makeTouch(startY - 12);
+      document.dispatchEvent(new TouchEvent("touchmove", {
+        bubbles: true, cancelable: true,
+        touches: [move], targetTouches: [move], changedTouches: [move]
+      }));
+    });
+    await arrow.waitFor({ state: "visible" });
+    assert.equal(await arrow.count(), 1, "One journey indicator appears after an upward gesture at the document end");
+    assert.equal((await arrow.locator(".journey-indicator__arrow").textContent()).trim(), "↑", "The indicator contains one upward arrow");
+    assert.match(await arrow.getAttribute("aria-label") || "", /Pull up to continue/i, "The indicator exposes accessible gesture guidance");
     assert.equal(await page.locator(".journey-actions, .journey-next-link, [data-journey-continue]").count(), 0, "No button or clickable continuation control is created");
     assert.equal(await page.locator("footer a").count(), 2, "The ordinary legal footer links remain available");
     await page.evaluate(() => window.scrollTo(0, 0));
