@@ -9,6 +9,7 @@ const legalBootstrapSources = globalThis.window?.__SOUTHSTABR_LEGAL_BOOTSTRAP_SO
 let locale = "pt-BR", product = "hub";
 let theme = "light";
 let manualVersion = 0, observer = null, switcher = null, ready = null;
+let catalogLoader = null;
 let languageTransitionLayer = null;
 const languageRuntimeInstance = {};
 const languageShiftCoordinator = (() => {
@@ -557,6 +558,12 @@ export async function setLanguage(value) {
   if (!next) throw new TypeError("Unsupported SOUTHSTAR language.");
   if (next === locale) return true;
   const revision = ++manualVersion;
+  try {
+    if (catalogLoader) await catalogLoader(next);
+  } catch {
+    return false;
+  }
+  if (revision !== manualVersion) return false;
   const applied = await applyLanguageWithTransition(next);
   if (!applied || revision !== manualVersion) return true;
   return persistLocal(next);
@@ -592,6 +599,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
     setLanguage,
     setProduct(name) { product=["hub","moneta","dictionary"].includes(name)?name:"hub"; translateTree(document); },
     registerCatalog(name,catalog) { catalogs[name]=catalog || {}; translateTree(document); },
+    setCatalogLoader(loader) { catalogLoader = typeof loader === "function" ? loader : null; },
     supportedLanguages: LOCALES,
     languageNames: NAMES,
     translate
