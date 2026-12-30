@@ -7,7 +7,9 @@ const api = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 test("Finance tokens are issued only after HUB identity and entitlement checks", () => {
   assert.match(api, /async function createFinanceToken\(req,origin\)/);
   assert.match(api, /const user=await identity\(req\)/);
-  assert.match(api, /getAreaAccessDecision\(user\.id,"FINANCE"\)/);
+  assert.match(api, /getAreaAccessDecision\(user\.id,requestedKey\)/);
+  assert.match(api, /requestedKey!=="southstabr\.area\.finance\.access"/);
+  assert.match(api, /body=await bodyOf\(req\)/);
   assert.match(api, /financeDecision\.operations\?\.policy\?\.allow_reads/);
   assert.match(api, /financeDecision\.operations\?\.policy\?\.allow_writes/);
   assert.match(api, /path==="\/finance\/token"/);
@@ -18,7 +20,8 @@ test("Finance access tokens are short-lived HS256 JWTs signed only by the HUB", 
   assert.match(api, /FINANCE_TOKEN_LIFETIME_SECONDS = 120/);
   assert.match(api, /createHmac\("sha256",AUTH_TOKEN_SECRET\)/);
   assert.match(api, /iss:"southstabr-hub",aud:"southstabr-finance"/);
-  assert.match(api, /scope:"finance:readwrite",iat:issuedAt,exp:issuedAt\+FINANCE_TOKEN_LIFETIME_SECONDS/);
+  assert.match(api, /scope:"finance:readwrite",area_access_key:requestedKey/);
+  assert.match(api, /claims\.area_access_key!==undefined&&claims\.area_access_key!=="southstabr\.area\.finance\.access"/);
   assert.match(api, /sid:user\.session_id/);
   assert.doesNotMatch(api, /INSERT INTO public\.finance_access_tokens\(token_hash,user_id,session_id,scope,expires_at\)/);
   assert.doesNotMatch(api, /INSERT INTO public\.finance_token_directory\(token_hash,user_id,shard_id,expires_at\)/);
@@ -29,10 +32,18 @@ test("legacy opaque Finance tokens remain verifiable during the transition windo
   assert.match(api, /JOIN public\.sessions s ON s\.id=f\.session_id AND s\.user_id=f\.user_id/);
   assert.match(api, /s\.revoked_at IS NULL/);
   assert.match(api, /s\.expires_at>NOW\(\)/);
-  assert.match(api, /userHasProductEntitlement\(row\.user_id,"FINANCE"\)/);
+  assert.match(api, /getAreaAccessDecision\(row\.user_id,"southstabr\.area\.finance\.access"\)/);
+  assert.match(api, /if\(!unavailable\)[\s\S]*DELETE FROM public\.finance_access_tokens/);
   assert.match(api, /path==="\/finance\/token\/verify"/);
 });
 
+test("Finance temporary outages block new tokens without deleting an existing paid entitlement",()=>{
+ assert.match(api,/error:unavailable\?"area_temporarily_unavailable"/);
+ assert.match(api,/finance_read_write_restricted/);
+ assert.match(api,/reason:"area_temporarily_unavailable"/);
+ assert.match(api,/if\(!unavailable\)[\s\S]*finance_access_tokens/);
+ assert.match(api,/family_area_disabled/);
+});
 test("logout immediately revokes the session and clears the directory routing cache", () => {
   assert.match(api, /UPDATE public\.sessions SET revoked_at=NOW\(\) WHERE id=\$1/);
   assert.match(api, /UPDATE public\.session_directory SET revoked_at=NOW\(\) WHERE token_hash=\$1/);
