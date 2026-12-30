@@ -66,7 +66,7 @@ jobs:
             tests/finance-token-contract.test.mjs \
             tests/neon-pooler.test.mjs \
             tests/public-plan-cache-contract.test.mjs \
-            tests/identity-cache-contract.test.mjs
+            tests/identity-cache-contract.test.mjs \
             tests/family-management-contract.test.mjs
       - name: Build the self-contained Neon Function
         working-directory: backend/hub-api
