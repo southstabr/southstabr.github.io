@@ -774,8 +774,10 @@ async function verifyFinanceToken(req,origin) {
     const financeDecision=await getAreaAccessDecision(session.rows[0].user_id,tokenAreaKey);
     if(!financeDecision.allowed){
       const unavailable=financeDecision.reason==="area_temporarily_unavailable"||financeDecision.reason==="area_registry_unavailable";
-      return json({authenticated:false,error:unavailable?"area_temporarily_unavailable":"product_access_required",
+      const familyDisabled=financeDecision.reason==="family_area_disabled"||financeDecision.reason==="family_product_access_disabled";
+      return json({authenticated:false,error:unavailable?"area_temporarily_unavailable":familyDisabled?financeDecision.reason:"product_access_required",
         reason:financeDecision.reason,accessKey:financeDecision.accessKey||tokenAreaKey,
+        message:financeDecision.operations?.status_message||null,
         operations:financeDecision.operations?{state:financeDecision.operations.operational_state,retryAfter:financeDecision.operations.retry_after}:null
       },unavailable?503:403,origin);
     }
@@ -791,12 +793,15 @@ async function verifyFinanceToken(req,origin) {
   const financeDecision=await getAreaAccessDecision(row.user_id,"southstabr.area.finance.access");
   if(!financeDecision.allowed){
     const unavailable=financeDecision.reason==="area_temporarily_unavailable"||financeDecision.reason==="area_registry_unavailable";
+    const familyDisabled=financeDecision.reason==="family_area_disabled"||financeDecision.reason==="family_product_access_disabled";
     if(!unavailable){
       await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1",[row.token_id]);
       await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[digest(token)]);
     }
-    return json({authenticated:false,error:unavailable?"area_temporarily_unavailable":"product_access_required",
-      reason:financeDecision.reason,accessKey:financeDecision.accessKey||"southstabr.area.finance.access"},unavailable?503:403,origin);
+    return json({authenticated:false,error:unavailable?"area_temporarily_unavailable":familyDisabled?financeDecision.reason:"product_access_required",
+      reason:financeDecision.reason,accessKey:financeDecision.accessKey||"southstabr.area.finance.access",
+      message:financeDecision.operations?.status_message||null
+    },unavailable?503:403,origin);
   }
   if(financeDecision.operations?.policy?.allow_reads!==true||financeDecision.operations?.policy?.allow_writes!==true)
     return json({authenticated:false,error:"finance_read_write_restricted",reason:"area_temporarily_unavailable",accessKey:financeDecision.accessKey},503,origin);
