@@ -1370,8 +1370,9 @@ try {
         const state=await page.evaluate(()=>{
           const root=document.documentElement;
           const body=document.body;
-          const shell=document.querySelector(".auth-shell");
-          const experience=document.querySelector(".auth-experience");
+          const shell=document.querySelector(".auth-shell")||document.querySelector("main");
+          const experience=document.querySelector(".auth-experience, .auth-register-layout, .auth-card")||shell;
+          const heading=document.querySelector(".auth-card h1, .auth-register-heading, .auth-shell h1");
           const zoom=Number.parseFloat(getComputedStyle(body).zoom)||1;
           const viewportHeight=Number.parseFloat(getComputedStyle(root).getPropertyValue("--adaptive-viewport-height"));
           return {
@@ -1381,7 +1382,7 @@ try {
             desktopRequested:root.dataset.desktopLayoutRequested,
             width:getComputedStyle(shell).width,
             cardWidth:experience.getBoundingClientRect().width/zoom,
-            headingSize:Number.parseFloat(getComputedStyle(document.querySelector(".auth-card h1")).fontSize),
+            headingSize:heading?Number.parseFloat(getComputedStyle(heading).fontSize):0,
             viewportHeight,
             documentHeight:document.documentElement.scrollHeight,
             visibleHeight:window.innerHeight,
