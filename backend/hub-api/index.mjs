@@ -57,7 +57,9 @@ const OWNER_ONLY_COMMERCIAL_PATHS = new Set([
   "/commercial/plans/availability",
   "/commercial/plans/save",
   "/commercial/areas/save",
-  "/commercial/areas/operations"
+  "/commercial/areas/operations",
+  "/commercial/areas/capacity",
+  "/commercial/areas/capacity/save"
 ]);
 const SESSION_DAYS = 30;
 const SESSION_ABSOLUTE_DAYS = 90;
@@ -1632,6 +1634,8 @@ export default {
       if (req.method==="GET" && path==="/areas/status") return await areaOperationsHandlers.status(req,origin);
       if (req.method==="POST" && path==="/commercial/areas/save") return await areaOperationsHandlers.saveArea(req,origin);
       if (req.method==="POST" && path==="/commercial/areas/operations") return await areaOperationsHandlers.setOperations(req,origin);
+      if (req.method==="GET" && path==="/commercial/areas/capacity") return await areaOperationsHandlers.getCapacityPolicies(req,origin);
+      if (req.method==="POST" && path==="/commercial/areas/capacity/save") return await areaOperationsHandlers.saveCapacityPolicy(req,origin);
       if (req.method==="POST" && path==="/access/check") return await checkSystemAccess(req,origin);
       if (req.method==="GET" && path==="/plans") return await plans(origin);
       if (req.method==="GET" && path==="/commercial/overview") return await commercialHandlers.overview(req,origin);
