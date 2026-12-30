@@ -172,6 +172,10 @@ export function createFriendManagementHandlers({directoryPool,accountPools,ident
       if(Number(count.rows[0]?.total||0)>=REQUEST_LIMIT){
         await client.query("ROLLBACK");return json({error:"pending_request_limit",requestLimit:REQUEST_LIMIT},409,origin,headers);
       }
+      const recent=await client.query("SELECT count(*)::int AS total FROM public.account_friend_requests WHERE requester_user_id=$1 AND created_at>NOW()-INTERVAL '24 hours'",[user.id]);
+      if(Number(recent.rows[0]?.total||0)>=REQUEST_LIMIT){
+        await client.query("ROLLBACK");return json({error:"friend_request_rate_limited",requestLimit:REQUEST_LIMIT,windowHours:24},409,origin,headers);
+      }
       const saved=await client.query(
         "INSERT INTO public.account_friend_requests(requester_user_id,recipient_user_id,status) VALUES($1,$2,'pending') RETURNING id,created_at",
         [user.id,target.id]
