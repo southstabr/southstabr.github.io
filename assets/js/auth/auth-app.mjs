@@ -139,7 +139,7 @@ function login() {
         '<a class="auth-text-button" href="/account/?mode=recover" data-mode="recover">Forgot your password?</a>' +
         '<a class="auth-text-button" href="/account/?mode=guest" data-mode="guest">Join a Family account</a>' +
       '</div>' +
-      '<div class="auth-switch-row"><span>New to Southstabr?</span><a class="auth-create-link" href="/account/?mode=register" data-mode="register">Create an account <span aria-hidden="true">→</span></a></div>' +
+      '<div class="auth-switch-row"><span>New to Southstabr?</span><a class="auth-create-link" href="/register/">Create an account <span aria-hidden="true">→</span></a></div>' +
     '</section>'
   );
 

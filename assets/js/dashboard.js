@@ -454,6 +454,84 @@ async function recheckMembership(){
   membershipCheckRunning=false;
  }
 }
+const familyCopy={
+ "en-CA":{
+  eyebrow:"FAMILY / MEMBERS & ACCESS",title:"Family management",ownerActive:"FAMILY PLAN ACTIVE",ownerInactive:"FAMILY ACCESS INACTIVE",
+  ownerNoteActive:"Manage one-time invitations, member access and family relationships. The subscription stays with the primary account.",
+  ownerNoteInactive:"Existing family records remain visible, but new invitations require an active Family plan.",
+  guestPlaces:"Guest places: {members} members + {invites} pending invitations / {total} total",
+  invitations:"Invitations",createInvitation:"Create one-time invitation",creating:"Creating…",createAnother:"Create another one-time invitation",
+  invitationCreated:"One-time invitation created",copyInvitation:"Copy invitation",copied:"Copied",copyUnavailable:"Copy unavailable",
+  activeFamilyRequired:"An active Family plan is required.",allReserved:"All guest places are occupied or reserved.",
+  pendingInvitation:"Pending invitation",expires:"Expires {date}",revoke:"Revoke",revokeError:"Could not revoke invitation",
+  members:"Members",noMembers:"No invited members yet.",memberMeta:"{username} · joined {date}",
+  enableAccess:"Enable product access",disableAccess:"Disable product access",permissionError:"Permission update failed",
+  remove:"Remove",confirmRemove:"Confirm removal",removing:"Removing…",cancel:"Cancel",removeError:"Member removal failed",
+  guestActive:"FAMILY ACCESS ACTIVE",guestSuspended:"FAMILY ACCESS SUSPENDED",
+  guestNote:"You use your own identity and credentials. A family relationship does not expose either person's private workspace to the other.",
+  plan:"Plan: {plan}",productAccess:"Product access: {state}",enabled:"enabled",disabled:"disabled",
+  leaveFamily:"Leave family and keep my account",
+  leaveConfirm:"This ends the family relationship and changes this same identity into an individual account. Your own records and history remain attached to your identity. The family subscription is not transferred and no payment is created.",
+  confirmConvert:"Confirm and convert",converting:"Converting…",accountConverted:"ACCOUNT CONVERTED",
+  conversionNote:"Your individual identity and eligible data have been preserved. The family subscription was not transferred.",
+  convertedWithPlan:"Your account is now individual. Your own active plan remains available.",
+  convertedNoPlan:"Your account is now individual. Choose an individual plan to restore product access.",
+  familyUnavailable:"FAMILY DATA UNAVAILABLE",loadFailure:"No family change was made. Reload the Dashboard after the Core connection returns."
+ },
+ "pt-BR":{
+  eyebrow:"FAMÍLIA / MEMBROS E ACESSO",title:"Gerenciamento familiar",ownerActive:"PLANO FAMILIAR ATIVO",ownerInactive:"ACESSO FAMILIAR INATIVO",
+  ownerNoteActive:"Gerencie convites de uso único, acesso dos membros e vínculos familiares. A assinatura permanece na conta principal.",
+  ownerNoteInactive:"Os vínculos familiares existentes continuam visíveis, mas novos convites exigem um plano Familiar ativo.",
+  guestPlaces:"Vagas para convidados: {members} membros + {invites} convites pendentes / {total} no total",
+  invitations:"Convites",createInvitation:"Criar convite de uso único",creating:"Criando…",createAnother:"Criar outro convite de uso único",
+  invitationCreated:"Convite de uso único criado",copyInvitation:"Copiar convite",copied:"Copiado",copyUnavailable:"Cópia indisponível",
+  activeFamilyRequired:"É necessário ter um plano Familiar ativo.",allReserved:"Todas as vagas para convidados estão ocupadas ou reservadas.",
+  pendingInvitation:"Convite pendente",expires:"Expira em {date}",revoke:"Revogar",revokeError:"Não foi possível revogar o convite",
+  members:"Membros",noMembers:"Ainda não há convidados.",memberMeta:"{username} · entrou em {date}",
+  enableAccess:"Ativar acesso aos produtos",disableAccess:"Desativar acesso aos produtos",permissionError:"Não foi possível atualizar a permissão",
+  remove:"Remover",confirmRemove:"Confirmar remoção",removing:"Removendo…",cancel:"Cancelar",removeError:"Não foi possível remover o membro",
+  guestActive:"ACESSO FAMILIAR ATIVO",guestSuspended:"ACESSO FAMILIAR SUSPENSO",
+  guestNote:"Você utiliza sua própria identidade e suas próprias credenciais. O vínculo familiar não permite que uma pessoa acesse o espaço privado da outra.",
+  plan:"Plano: {plan}",productAccess:"Acesso aos produtos: {state}",enabled:"ativado",disabled:"desativado",
+  leaveFamily:"Sair da família e manter minha conta",
+  leaveConfirm:"Isso encerra o vínculo familiar e transforma esta mesma identidade em uma conta individual. Seus próprios registros e histórico continuam associados à sua identidade. A assinatura familiar não será transferida e nenhuma cobrança será criada.",
+  confirmConvert:"Confirmar e converter",converting:"Convertendo…",accountConverted:"CONTA CONVERTIDA",
+  conversionNote:"Sua identidade individual e os dados elegíveis foram preservados. A assinatura familiar não foi transferida.",
+  convertedWithPlan:"Sua conta agora é individual. Seu plano individual ativo continua disponível.",
+  convertedNoPlan:"Sua conta agora é individual. Escolha um plano individual para recuperar o acesso aos produtos.",
+  familyUnavailable:"DADOS FAMILIARES INDISPONÍVEIS",loadFailure:"Nenhuma alteração familiar foi feita. Recarregue o Dashboard quando a conexão com o Core voltar."
+ },
+ "es-AR":{
+  eyebrow:"FAMILIA / MIEMBROS Y ACCESO",title:"Administración familiar",ownerActive:"PLAN FAMILIAR ACTIVO",ownerInactive:"ACCESO FAMILIAR INACTIVO",
+  ownerNoteActive:"Administrá las invitaciones de un solo uso, el acceso de los miembros y los vínculos familiares. La suscripción permanece en la cuenta principal.",
+  ownerNoteInactive:"Los vínculos familiares existentes siguen visibles, pero las nuevas invitaciones requieren un plan Familiar activo.",
+  guestPlaces:"Cupos para invitados: {members} miembros + {invites} invitaciones pendientes / {total} en total",
+  invitations:"Invitaciones",createInvitation:"Crear invitación de un solo uso",creating:"Creando…",createAnother:"Crear otra invitación de un solo uso",
+  invitationCreated:"Invitación de un solo uso creada",copyInvitation:"Copiar invitación",copied:"Copiado",copyUnavailable:"No se pudo copiar",
+  activeFamilyRequired:"Se necesita un plan Familiar activo.",allReserved:"Todos los cupos para invitados están ocupados o reservados.",
+  pendingInvitation:"Invitación pendiente",expires:"Vence el {date}",revoke:"Revocar",revokeError:"No se pudo revocar la invitación",
+  members:"Miembros",noMembers:"Todavía no hay invitados.",memberMeta:"{username} · se unió el {date}",
+  enableAccess:"Activar acceso a los productos",disableAccess:"Desactivar acceso a los productos",permissionError:"No se pudo actualizar el permiso",
+  remove:"Quitar",confirmRemove:"Confirmar eliminación",removing:"Quitando…",cancel:"Cancelar",removeError:"No se pudo quitar al miembro",
+  guestActive:"ACCESO FAMILIAR ACTIVO",guestSuspended:"ACCESO FAMILIAR SUSPENDIDO",
+  guestNote:"Usás tu propia identidad y tus propias credenciales. El vínculo familiar no permite que una persona acceda al espacio privado de la otra.",
+  plan:"Plan: {plan}",productAccess:"Acceso a los productos: {state}",enabled:"activado",disabled:"desactivado",
+  leaveFamily:"Salir de la familia y conservar mi cuenta",
+  leaveConfirm:"Esto termina el vínculo familiar y convierte esta misma identidad en una cuenta individual. Tus propios registros e historial siguen asociados a tu identidad. La suscripción familiar no se transfiere y no se genera ningún cobro.",
+  confirmConvert:"Confirmar y convertir",converting:"Convirtiendo…",accountConverted:"CUENTA CONVERTIDA",
+  conversionNote:"Se conservaron tu identidad individual y los datos que te pertenecen. La suscripción familiar no se transfirió.",
+  convertedWithPlan:"Tu cuenta ahora es individual. Tu propio plan activo sigue disponible.",
+  convertedNoPlan:"Tu cuenta ahora es individual. Elegí un plan individual para recuperar el acceso a los productos.",
+  familyUnavailable:"DATOS FAMILIARES NO DISPONIBLES",loadFailure:"No se realizó ningún cambio familiar. Recargá el Dashboard cuando vuelva la conexión con Core."
+ }
+};
+function familyText(key,values={}){
+ const language=String(document.documentElement.lang||"en-CA").toLowerCase();
+ const locale=language.startsWith("pt")?"pt-BR":language.startsWith("es")?"es-AR":"en-CA";
+ let value=familyCopy[locale][key]||familyCopy["en-CA"][key]||key;
+ for(const [name,replacement] of Object.entries(values))value=value.replaceAll("{"+name+"}",String(replacement));
+ return value;
+}
 function familyElement(tag,className,text){
  const node=document.createElement(tag);
  if(className)node.className=className;
@@ -487,102 +565,114 @@ async function loadFamilyManagement(){
   const family=await api("/account/family");
   if(family.role==="owner"&&!family.enabled&&!family.family&&!family.guests?.length){panel.hidden=true;return;}
   if(!["owner","guest"].includes(family.role)){panel.hidden=true;return;}
+  const title=panel.querySelector("#family-management-title");
+  const eyebrow=panel.querySelector(".section-index");
+  if(title)title.textContent=familyText("title");
+  if(eyebrow)eyebrow.textContent=familyText("eyebrow");
   panel.hidden=false;content.replaceChildren();
   if(family.role==="owner"){
    const members=Array.isArray(family.guests)?family.guests:[];
    const invites=Array.isArray(family.invitations)?family.invitations:[];
-   state.textContent=family.enabled?"FAMILY PLAN ACTIVE":"FAMILY ACCESS INACTIVE";
-   note.textContent=family.enabled
-    ?"Manage one-time invitations, member access and family relationships. The subscription stays with the primary account."
-    :"Existing family records remain visible, but new invitations require an active Family plan.";
-   content.append(familyElement("div","family-stat-line","Guest places: "+members.length+" members + "+invites.length+" pending invitations / "+Number(family.guestSeats||0)+" total"));
-   content.append(familyElement("h3","","Invitations"));
-   const create=familyButton("Create one-time invitation",async()=>{
-    create.disabled=true;create.textContent="Creating…";
+   const total=Number(family.guestSeats||0);
+   let available=Number(family.availableSeats||0);
+   state.textContent=family.enabled?familyText("ownerActive"):familyText("ownerInactive");
+   note.textContent=family.enabled?familyText("ownerNoteActive"):familyText("ownerNoteInactive");
+   const stats=familyElement("div","family-stat-line",familyText("guestPlaces",{members:members.length,invites:invites.length,total}));
+   content.append(stats,familyElement("h3","",familyText("invitations")));
+   const create=familyButton(familyText("createInvitation"),async()=>{
+    create.disabled=true;create.textContent=familyText("creating");
     try{
      const result=await api("/account/family/invitations",{method:"POST",body:JSON.stringify({})});
      const output=familyElement("div","family-invite-created");
-     output.append(familyElement("strong","","One-time invitation created"));
+     output.append(familyElement("strong","",familyText("invitationCreated")));
      const link=familyElement("a","",result.invitationUrl);link.href=result.invitationUrl;link.target="_blank";link.rel="noopener noreferrer";
-     const copy=familyButton("Copy invitation",async()=>{
-      try{await navigator.clipboard.writeText(result.invitationUrl);copy.textContent="Copied";copy.disabled=true;}
-      catch{copy.textContent="Copy unavailable";copy.disabled=true;}
+     const copy=familyButton(familyText("copyInvitation"),async()=>{
+      try{await navigator.clipboard.writeText(result.invitationUrl);copy.textContent=familyText("copied");copy.disabled=true;}
+      catch{copy.textContent=familyText("copyUnavailable");copy.disabled=true;}
      });
-     output.append(link,copy);content.prepend(output);state.textContent="INVITATION CREATED";
-     void loadFamilyManagement();
-    }catch(error){state.textContent=error.message||"INVITATION FAILED";create.disabled=false;create.textContent="Create one-time invitation";}
-   },!family.enabled||Number(family.availableSeats||0)<=0);
+     output.append(link,copy);content.prepend(output);
+     available=Math.max(0,available-1);
+     stats.textContent=familyText("guestPlaces",{members:members.length,invites:invites.length+(Number(family.availableSeats||0)-available),total});
+     create.disabled=available===0;
+     create.textContent=available===0?familyText("allReserved"):familyText("createAnother");
+     state.textContent=familyText("invitationCreated");
+    }catch(error){state.textContent=error.message||familyText("revokeError");create.disabled=false;create.textContent=familyText("createInvitation");}
+   },!family.enabled||available<=0);
    content.append(create);
-   if(!family.enabled)content.append(familyElement("p","family-muted","An active Family plan is required."));
-   else if(Number(family.availableSeats||0)<=0)content.append(familyElement("p","family-muted","All guest places are occupied or reserved."));
+   if(!family.enabled)content.append(familyElement("p","family-muted",familyText("activeFamilyRequired")));
+   else if(available<=0)content.append(familyElement("p","family-muted",familyText("allReserved")));
    for(const invite of invites){
     const row=familyElement("div","family-member-row"),detail=familyElement("div","family-member-detail");
-    detail.append(familyElement("strong","","Pending invitation"),familyElement("small","","Expires "+fmtDate(invite.expires_at)));
-    const revoke=familyButton("Revoke",async()=>{
-     revoke.disabled=true;revoke.textContent="Revoking…";
+    detail.append(familyElement("strong","",familyText("pendingInvitation")),familyElement("small","",familyText("expires",{date:fmtDate(invite.expires_at)})));
+    const revoke=familyButton(familyText("revoke"),async()=>{
+     revoke.disabled=true;revoke.textContent=familyText("creating");
      try{await api("/account/family/invitations/revoke",{method:"POST",body:JSON.stringify({invitationId:invite.id})});void loadFamilyManagement();}
-     catch(error){state.textContent=error.message||"Could not revoke invitation";revoke.disabled=false;revoke.textContent="Revoke";}
+     catch(error){state.textContent=error.message||familyText("revokeError");revoke.disabled=false;revoke.textContent=familyText("revoke");}
     });
     row.append(detail,revoke);content.append(row);
    }
-   content.append(familyElement("h3","","Members"));
-   if(!members.length)content.append(familyElement("p","family-muted","No invited members yet."));
+   content.append(familyElement("h3","",familyText("members")));
+   if(!members.length)content.append(familyElement("p","family-muted",familyText("noMembers")));
    for(const member of members){
     const row=familyElement("div","family-member-row"),detail=familyElement("div","family-member-detail");
     detail.append(familyElement("strong","",member.display_name||member.username||"Family guest"));
-    detail.append(familyElement("small","",(member.username||"")+" · joined "+(member.joined_at?fmtDate(member.joined_at):"date unavailable")));
+    detail.append(familyElement("small","",familyText("memberMeta",{username:member.username||"",date:member.joined_at?fmtDate(member.joined_at):"date unavailable"})));
     const actions=familyElement("div","family-member-actions");
     const hasAccess=Array.isArray(member.permissions)&&member.permissions.includes("product_access");
-    actions.append(familyButton(hasAccess?"Disable product access":"Enable product access",async()=>{
+    actions.append(familyButton(hasAccess?familyText("disableAccess"):familyText("enableAccess"),async()=>{
      const button=actions.querySelector("button");if(button)button.disabled=true;
      try{await api("/account/family/members/permissions",{method:"POST",body:JSON.stringify({membershipId:member.id,productAccess:!hasAccess})});void loadFamilyManagement();}
-     catch(error){state.textContent=error.message||"Permission update failed";void loadFamilyManagement();}
+     catch(error){state.textContent=error.message||familyText("permissionError");void loadFamilyManagement();}
     }));
-    actions.append(familyButton("Remove",()=>{
+    actions.append(familyButton(familyText("remove"),()=>{
      actions.replaceChildren();
-     actions.append(familyButton("Confirm removal",async()=>{
-      const button=actions.querySelector("button");if(button){button.disabled=true;button.textContent="Removing…";}
+     actions.append(familyButton(familyText("confirmRemove"),async()=>{
+      const button=actions.querySelector("button");if(button){button.disabled=true;button.textContent=familyText("removing");}
       try{await api("/account/family/remove",{method:"POST",body:JSON.stringify({membershipId:member.id})});void loadFamilyManagement();}
-      catch(error){state.textContent=error.message||"Member removal failed";void loadFamilyManagement();}
+      catch(error){state.textContent=error.message||familyText("removeError");void loadFamilyManagement();}
      },false,"family-danger"));
-     actions.append(familyButton("Cancel",()=>void loadFamilyManagement()));
+     actions.append(familyButton(familyText("cancel"),()=>void loadFamilyManagement()));
     },false,"family-danger"));
     row.append(detail,actions);content.append(row);
    }
    renderFamilyHistory(content,family.history);
   }else{
    const permissions=Array.isArray(family.permissions)?family.permissions:[];
-   state.textContent=family.access==="active"?"FAMILY ACCESS ACTIVE":"FAMILY ACCESS SUSPENDED";
-   note.textContent="You use your own identity and credentials. A family relationship does not expose either person's private workspace to the other.";
+   state.textContent=family.access==="active"?familyText("guestActive"):familyText("guestSuspended");
+   note.textContent=familyText("guestNote");
    const details=familyElement("div","family-guest-summary");
    details.append(familyElement("strong","",family.owner?.username||"Family owner"));
-   details.append(familyElement("span","","Plan: "+(family.plan?.name||"not active")));
-   details.append(familyElement("span","","Product access: "+(permissions.includes("product_access")?"enabled":"disabled")));
+   details.append(familyElement("span","",familyText("plan",{plan:family.plan?.name||"not active"})));
+   details.append(familyElement("span","",familyText("productAccess",{state:permissions.includes("product_access")?familyText("enabled"):familyText("disabled")})));
    content.append(details);
    let confirming=false;
-   content.append(familyButton("Leave family and keep my account",()=>{
+   content.append(familyButton(familyText("leaveFamily"),()=>{
     if(confirming)return;confirming=true;
     const confirmation=familyElement("div","family-confirmation");
-    confirmation.append(familyElement("p","","This ends the family relationship and changes this same identity into an individual account. Your own records and history remain attached to your identity. The family subscription is not transferred and no payment is created."));
-    confirmation.append(familyButton("Confirm and convert",async()=>{
-     const button=confirmation.querySelector("button");if(button){button.disabled=true;button.textContent="Converting…";}
+    confirmation.append(familyElement("p","",familyText("leaveConfirm")));
+    confirmation.append(familyButton(familyText("confirmConvert"),async()=>{
+     const button=confirmation.querySelector("button");if(button){button.disabled=true;button.textContent=familyText("converting");}
      try{
       const result=await api("/account/family/convert",{method:"POST",body:JSON.stringify({confirm:true})});
-      state.textContent="ACCOUNT CONVERTED";
-      note.textContent="Your individual identity and eligible data have been preserved. The family subscription was not transferred.";
-      content.replaceChildren(familyElement("p","family-success","Your account is now individual. "+(result.individualPlanAvailable?"Your own active plan remains available.":"Choose an individual plan to restore product access.")));
+      state.textContent=familyText("accountConverted");
+      note.textContent=familyText("conversionNote");
+      content.replaceChildren(familyElement("p","family-success",result.individualPlanAvailable?familyText("convertedWithPlan"):familyText("convertedNoPlan")));
       if(!result.individualPlanAvailable)window.setTimeout(()=>window.location.replace("/renewal/"),1200);
-     }catch(error){state.textContent=error.message||"CONVERSION FAILED";confirming=false;void loadFamilyManagement();}
+     }catch(error){state.textContent=error.message||familyText("familyUnavailable");confirming=false;void loadFamilyManagement();}
     },false,"family-danger"));
-    confirmation.append(familyButton("Cancel",()=>{confirming=false;void loadFamilyManagement();}));
+    confirmation.append(familyButton(familyText("cancel"),()=>{confirming=false;void loadFamilyManagement();}));
     content.append(confirmation);
    },false,"family-danger"));
    renderFamilyHistory(content,family.history);
   }
  }catch(error){
-  panel.hidden=false;state.textContent="FAMILY DATA UNAVAILABLE";
-  note.textContent=error.message||"Southstabr Core could not load the current family relationship.";
-  content.replaceChildren(familyElement("p","family-muted","No family change was made. Reload the Dashboard after the Core connection returns."));
+  panel.hidden=false;
+  const title=panel.querySelector("#family-management-title"),eyebrow=panel.querySelector(".section-index");
+  if(title)title.textContent=familyText("title");
+  if(eyebrow)eyebrow.textContent=familyText("eyebrow");
+  state.textContent=familyText("familyUnavailable");
+  note.textContent=error.message||familyText("loadFailure");
+  content.replaceChildren(familyElement("p","family-muted",familyText("loadFailure")));
  }
 }
 
