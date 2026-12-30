@@ -322,7 +322,7 @@ async function register() {
       catalogueError:"Não foi possível carregar os planos. Nenhum pagamento foi iniciado.",
       monthly:"/ mês", term:"30 dias · pagamento único · renovação manual",
       individualDescription:"Acesso individual a {areas} áreas.",
-      familyDescription:"Acesso compartilhado para o titular e até {guests} {guestWord} convidados.",
+      familyDescription:"Acesso compartilhado para o titular e até {guests} {guestWord}.",
       already:"Já possui uma conta?", signIn:"Entrar", invitation:"Tenho um convite Família",
       createTitle:"Crie sua conta.", createIntro:"Informe seus dados para preparar o pagamento seguro deste plano. O acesso começa somente após a confirmação do pagamento.",
       change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
@@ -346,7 +346,7 @@ async function register() {
       catalogueError:"No se pudo cargar el catálogo. No se inició ningún pago.",
       monthly:"/ mes", term:"30 días · pago único · renovación manual",
       individualDescription:"Acceso individual a {areas} áreas.",
-      familyDescription:"Acceso compartido para el titular y hasta {guests} invitados.",
+      familyDescription:"Acceso compartido para el titular y hasta {guests} {guestWord}.",
       already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", invitation:"Tengo una invitación familiar",
       createTitle:"Creá tu cuenta.", createIntro:"Ingresá tus datos para preparar el pago seguro de esta membresía. El acceso comienza solo después de confirmar el pago.",
       change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
@@ -377,9 +377,12 @@ async function register() {
   const planDescription = item => {
     if (familyPlan(item)) {
       const guests = Math.max(1, Number(item.family_seats) || 1);
-      return format("familyDescription", { guests, guestWord: guests === 1 ? "guest" : "guests" })
-        .replace("guest", locale === "pt-BR" ? "convidado" : locale === "es-AR" ? "invitado" : "guest")
-        .replace("guests", locale === "pt-BR" ? "convidados" : locale === "es-AR" ? "invitados" : "guests");
+      const guestWord = locale === "pt-BR"
+        ? (guests === 1 ? "convidado" : "convidados")
+        : locale === "es-AR"
+          ? (guests === 1 ? "invitado" : "invitados")
+          : (guests === 1 ? "guest" : "guests");
+      return format("familyDescription", { guests, guestWord });
     }
     const areas = featureNumber(item, "areas.individual_limit", featureNumber(item, "areas.total_limit", 0));
     return format("individualDescription", { areas: areas || "—" });
