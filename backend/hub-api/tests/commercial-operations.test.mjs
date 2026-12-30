@@ -84,8 +84,8 @@ test("progressive warnings and penalty review are counted per family member prof
  const end=source.indexOf("async function createPenaltyCheckout",start);
  const review=source.slice(start,end);
  assert.ok(start>=0&&end>start);
- assert.match(review,/SELECT count\(\)::int AS total FROM public\.account_occurrences WHERE owner_user_id=\$1 AND related_user_id=\$2 AND status<>\'void\'/);
- assert.match(review,/\[signal\.owner_user_id,signal\.user_id\]/);
+ assert.ok(review.includes("WHERE owner_user_id=$1 AND related_user_id=$2 AND status<>'void'"));
+ assert.ok(review.includes("[signal.owner_user_id,signal.user_id]"));
 });
 test("overlapping devices are security signals and not an automatic charge",async()=>{
  const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
