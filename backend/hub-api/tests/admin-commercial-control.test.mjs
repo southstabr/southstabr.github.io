@@ -27,6 +27,8 @@ test("the independent owner console exposes cross-shard commercial control", asy
 test("owner commercial control does not create payments or trust browser checkout success", async () => {
   const admin = await read("../modules/admin-control.mjs");
   const commercial = await read("../modules/commercial-operations.mjs");
+  const router = await read("../index.mjs");
+  const ui = await read("../../../control/pagesdev/control.mjs");
   assert.match(admin, /SELECT c\.id,c\.owner_user_id,c\.charge_type,c\.status,c\.amount_cents/);
   assert.match(commercial, /stripeEventMatchesConfiguredMode\(event,STRIPE_SECRET_KEY\)/);
   assert.match(commercial, /ON CONFLICT\(provider,provider_event_id\)/);
@@ -34,6 +36,6 @@ test("owner commercial control does not create payments or trust browser checkou
   assert.match(commercial, /async function voidOccurrence\(req,origin\)/);
   assert.match(commercial, /refundReviewRequired/);
   assert.match(commercial, /account_access_restrictions SET state='lifted'/);
-  assert.match(router, /path==="\\/commercial\\/occurrences\\/void"\\) return await commercialHandlers\\.voidOccurrence/);
-  assert.match(ui, /\\/commercial\\/occurrences\\/void/);
+  assert.ok(router.includes('path==="/commercial/occurrences/void") return await commercialHandlers.voidOccurrence'));
+  assert.ok(ui.includes('"/commercial/occurrences/void"'));
 });
