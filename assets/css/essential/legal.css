@@ -240,10 +240,14 @@
   font:500 12px/1.2 system-ui,sans-serif;
   white-space:nowrap;
 }
-.legal-controls-placeholder__language [data-locale] { display:none; }
-html[lang="pt-BR"] .legal-controls-placeholder__language [data-locale="pt-BR"],
-html[lang="es-AR"] .legal-controls-placeholder__language [data-locale="es-AR"],
-html[lang="en-CA"] .legal-controls-placeholder__language [data-locale="en-CA"] { display:inline; }
+.legal-controls-placeholder__label {
+  display:block;
+  width:90px;
+  height:7px;
+  border-radius:99px;
+  background:currentColor;
+  opacity:.28;
+}
 .legal-controls-placeholder__language i {
   width:7px;
   height:7px;
