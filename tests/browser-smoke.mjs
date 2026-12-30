@@ -2216,7 +2216,10 @@ try {
       "Plus and Premium remain visible but unavailable");
 
     await page.locator('[data-plan-group="family"]').click();
-    await page.locator("#auth-plan-options .auth-plan-choice").first().waitFor();
+    const moreFamilyPlans=page.locator("#auth-plan-options details.auth-plan-unavailable summary");
+    await moreFamilyPlans.waitFor({state:"visible"});
+    await moreFamilyPlans.click();
+    await page.locator("#auth-plan-options .auth-plan-choice").first().waitFor({state:"visible"});
     assert.equal(await page.locator('[data-plan-group="family"]').getAttribute("aria-selected"),"true");
     assert.equal(await page.locator("#auth-plan-options .auth-plan-choice").count(),2,
       "Both Family plans are listed in the Family category");
