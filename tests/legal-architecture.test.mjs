@@ -49,7 +49,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal([...html.matchAll(/<h2>/g)].length, expectedSections, path + " has one heading per consolidated section");
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
-    assert.match(html, /data-publication-revision="legal-20261230-r4"/);
+    assert.match(html, /data-publication-revision="legal-20261230-r5"/);
     assert.match(html, /legal-first-paint\.js\?v=southstabr-family-disclosures-v13/);
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
@@ -114,15 +114,15 @@ test("registration records the exact revisions published by both legal documents
   const submit = await read("assets/js/auth/auth-app.mjs");
   const registration = await read("backend/hub-api/modules/registration-flow.mjs");
   const core = await read("backend/hub-api/index.mjs");
-  const revision = "legal-20261230-r4";
+  const revision = "legal-20261230-r5";
   assert.match(terms, new RegExp('data-publication-revision="' + revision + '"'));
   assert.match(privacy, new RegExp('data-publication-revision="' + revision + '"'));
-  assert.match(submit, /termsVersion:\s*"legal-20261230-r4"/);
-  assert.match(submit, /privacyVersion:\s*"legal-20261230-r4"/);
-  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261230-r4/);
+  assert.match(submit, /termsVersion:\s*"legal-20261230-r5"/);
+  assert.match(submit, /privacyVersion:\s*"legal-20261230-r5"/);
+  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261230-r5/);
   assert.match(registration, /accepted_at,acceptance_source/);
   assert.match(registration, /NOW\(\),'registration'/);
-  assert.match(core, /terms_acceptances[\s\S]*?legal-20261230-r4[\s\S]*?legal-20261230-r4[\s\S]*?family_invitation/);
+  assert.match(core, /terms_acceptances[\s\S]*?legal-20261230-r5[\s\S]*?legal-20261230-r5[\s\S]*?family_invitation/);
   assert.doesNotMatch(submit + registration + core, /2026-12-26/);
   assert.doesNotMatch(submit + registration + core, /2026-12-28-r2/);
 });
