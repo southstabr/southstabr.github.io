@@ -1432,3 +1432,54 @@ html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item 
   border:0!important;
   text-align:right!important;
 }
+
+/* REGISTER handset fallback: physical device identity wins over desktop-site viewport width. */
+html[data-device-class="handheld"] .auth-unified-page .auth-experience:has(.auth-register-layout),
+html[data-device-class="handheld"] .auth-unified-page .auth-stage:has(.auth-register-layout) {
+  display:block;width:100%;height:auto;min-height:0;overflow:visible;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-stage:has(.auth-register-layout) { padding:12px 16px 10px; }
+html[data-device-class="handheld"] .auth-register-layout {
+  display:grid;width:100%;height:auto;min-height:0;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:12px;
+}
+html[data-device-class="handheld"] .auth-register-panel {
+  min-width:0;min-height:0;overflow:visible;padding:18px 16px;border-radius:12px;
+}
+html[data-device-class="handheld"] .auth-register-panel--selected-plan {
+  display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:12px;
+}
+html[data-device-class="handheld"] .auth-selected-plan-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+html[data-device-class="handheld"] .auth-register-panel--selected-plan .auth-register-heading {
+  order:0;margin:0;font-size:clamp(21px,6vw,25px);
+}
+html[data-device-class="handheld"] .auth-selected-plan-copy { order:1; }
+html[data-device-class="handheld"] .auth-register-panel--form {
+  display:flex;flex-direction:column;justify-content:flex-start;gap:0;padding:18px 16px;
+}
+html[data-device-class="handheld"] .auth-credentials {
+  grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 12px;
+}
+html[data-device-class="handheld"] .auth-field input { min-height:45px;font-size:14px; }
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consents--registration { margin:8px 0 7px;padding:8px 10px 9px; }
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-row { min-height:38px;padding:8px 2px; }
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-copy { font-size:11px;line-height:1.45; }
+html[data-device-class="handheld"] .auth-register-panel--form .auth-primary { width:100%;min-height:47px;margin:5px 0 0; }
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-links {
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:start;gap:8px;margin-top:10px;padding-top:10px;
+}
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item {
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  min-width:0;min-height:0;margin:0;padding:0;border:0;text-align:left;
+}
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item + .auth-access-item {
+  align-items:flex-end;padding:0;border:0;text-align:right;
+}
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item > span { font-size:8px; }
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item > a { font-size:10px; }
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consents-legend { font-size:10px; }
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-outcome { font-size:9px;line-height:1.45; }

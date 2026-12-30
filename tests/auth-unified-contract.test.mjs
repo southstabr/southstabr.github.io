@@ -78,6 +78,7 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes('class="auth-register-panel auth-register-panel--form"'));
   const registrationDetails = app.slice(app.indexOf("function showRegistrationDetails()"), app.indexOf("function guest()"));
   assert.ok(registrationDetails.indexOf('class="auth-register-heading"') < registrationDetails.indexOf('id="register-form"'));
+  assert.ok(registrationDetails.indexOf('class="auth-selected-plan-heading"') < registrationDetails.indexOf('class="auth-selected-plan-copy"'));
   assert.ok(!registrationDetails.slice(registrationDetails.indexOf('id="register-form"')).includes('<h1>'));
   assert.ok(app.includes('maxlength="24" pattern="[A-Za-z0-9._-]{3,24}"'));
   assert.ok(app.includes('name="password" type="password" autocomplete="new-password" minlength="10" maxlength="64"'));
@@ -85,6 +86,10 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes('<nav class="auth-access-links" aria-label="Account access">'));
   assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
   assert.ok(css.includes(".auth-register-panel--form .auth-access-item + .auth-access-item"));
+  assert.ok(css.includes('html[data-device-class="handheld"] .auth-register-layout'));
+  assert.ok(css.includes('html[data-device-class="handheld"] .auth-register-panel--form .auth-access-links'));
+  assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important"));
+  assert.ok(handheld.includes("display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important"));
   assert.ok(css.includes(".auth-consents-required"));
   assert.ok(css.includes(".auth-consent-note-mark"));
   assert.ok(!app.includes('SOUTHSTABR CORE / ASSINATURA'));
