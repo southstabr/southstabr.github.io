@@ -8924,6 +8924,25 @@ function createAdminControlHandlers(deps) {
     const client = await directoryPool2.connect();
     try {
       await client.query("BEGIN");
+      const ownerLock = await client.query(
+        "SELECT singleton,user_id,shard_id,status FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
+      );
+      const lockedOwner = ownerLock.rows[0];
+      if (!lockedOwner || lockedOwner.status !== "active" || lockedOwner.user_id !== user.id || lockedOwner.shard_id !== owner.shard_id) {
+        await client.query("ROLLBACK");
+        return json2({ error: "owner_configuration_changed", message: "The owner configuration changed. Refresh the sign-in page and try again." }, 409, origin);
+      }
+      const activeSession = await client.query(
+        "SELECT id FROM public.platform_admin_sessions WHERE user_id=$1 AND shard_id=$2 AND revoked_at IS NULL AND idle_expires_at>NOW() AND absolute_expires_at>NOW() LIMIT 1 FOR UPDATE",
+        [user.id, owner.shard_id]
+      );
+      if (activeSession.rowCount) {
+        await client.query("ROLLBACK");
+        return json2({
+          error: "owner_session_in_use",
+          message: "The administrator account is already active on another session. Use LOG OUT on the active session before signing in here."
+        }, 409, origin);
+      }
       await client.query(
         "INSERT INTO public.platform_admin_sessions(token_hash,user_id,shard_id,idle_expires_at,absolute_expires_at,mfa_verified_at,ip_hash,user_agent_hash) VALUES($1,$2,$3,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '12 hours',NOW(),$4,$5)",
         [hash2(token), user.id, owner.shard_id, fingerprints.ip, fingerprints.agent]
@@ -9591,7 +9610,9 @@ async function identity(req) {
     "SELECT u.id,u.username,u.role,u.account_type,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
     [tokenHash, userId, SESSION_ABSOLUTE_DAYS]
   );
-  return result.rows[0] || null;
+  const authenticatedUser = result.rows[0] || null;
+  if (authenticatedUser?.role === "admin") return null;
+  return authenticatedUser;
 }
 async function createPersistentSession(userId, req) {
   const token = randomBytes2(32).toString("base64url");
@@ -9631,7 +9652,7 @@ async function getSessionForRequest(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT id,user_id FROM public.sessions WHERE token_hash=$1 AND revoked_at IS NULL AND expires_at>NOW() AND created_at>NOW()-($2::int*INTERVAL '1 day') LIMIT 1",
+    "SELECT s.id,s.user_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' AND u.role<>'admin' LIMIT 1",
     [digest(token), SESSION_ABSOLUTE_DAYS]
   );
   return result.rows[0] ? { ...result.rows[0], token } : null;
@@ -10515,6 +10536,9 @@ async function login(req, origin) {
     await recordLoginFailure(attemptKey);
     return json({ error: "invalid_credentials", message: "Your username or password is incorrect." }, 401, origin);
   }
+  if (user.role === "admin") {
+    return json({ error: "owner_auth_required", message: "This identity can sign in only through the dedicated Southstabr Control authentication." }, 403, origin);
+  }
   await clearLoginFailures(attemptKey);
   const token = await createPersistentSession(user.id, req);
   await pool.query("UPDATE public.users SET last_login_at=NOW(),updated_at=NOW() WHERE id=$1", [user.id]);
@@ -10550,7 +10574,7 @@ async function login(req, origin) {
 }
 async function createRecoveryCode(req, origin) {
   const user = await identity(req);
-  if (!user) return json({ error: "unauthorized" }, 401, origin);
+  if (!user || user.role === "admin") return json({ error: "unauthorized" }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   const code = randomBytes2(32).toString("base64url");
   const client = await pool.connect();
@@ -10582,9 +10606,9 @@ async function resetPasswordWithRecoveryCode(req, origin) {
   const limitState = await loginRateLimitState(attemptKey);
   if (limitState.blocked_until && new Date(limitState.blocked_until).getTime() > Date.now())
     return json({ error: "too_many_attempts", message: "Too many recovery attempts. Please wait 15 minutes before trying again." }, 429, origin);
-  const userResult = await pool.query("SELECT id,username FROM public.users WHERE username_normalized=$1 LIMIT 1", [username.toLowerCase()]);
+  const userResult = await pool.query("SELECT id,username,role FROM public.users WHERE username_normalized=$1 LIMIT 1", [username.toLowerCase()]);
   const target = userResult.rows[0];
-  if (!target) {
+  if (!target || target.role === "admin") {
     await recordLoginFailure(attemptKey);
     return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
   }
