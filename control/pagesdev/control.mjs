@@ -39,8 +39,8 @@ function updateDatabasePulse(data) {
   const names = ["DIRECTORY","ACCOUNTS A","ACCOUNTS B","ACCOUNTS C"];
   const connected = data?.databases
     ? names.filter(name => {
-        if (name === "DIRECTORY") return data.databases.directory === "connected";
-        return data.databases.accounts?.[name.slice(-1)] === "connected";
+        if (name === "DIRECTORY") return data.databases.directory?.state === "connected";
+        return data.databases.accounts?.[name.slice(-1)]?.state === "connected";
       }).length
     : 0;
   if (pulse) pulse.textContent = data?.databases ? connected + " of 4 data stores responding" : "Database connection status unavailable";
