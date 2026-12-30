@@ -820,8 +820,11 @@ try {
     assert.equal(await createAccountLink.count(),1,"Create account uses the supported registration compatibility route");
     await createAccountLink.click();
     await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="register");
+    await page.locator(".auth-register-layout--plans").waitFor();
+    await page.locator('input[name="planChoice"]:enabled').first().check({force:true});
+    await page.locator('#plan-select-form button[type="submit"]').click();
     await page.locator("#register-form").waitFor();
-    assert.equal(await page.locator(".auth-experience").count(),1,"Registration replaces the sign-in form in the existing authentication shell");
+    assert.equal(await page.locator(".auth-experience").count(),1,"Registration details render in the unified authentication shell after plan selection");
     await page.locator('a[data-mode="login"]').first().click();
     await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="login"&&!document.querySelector("#register-form"));
     await page.locator("#auth-username").waitFor();
