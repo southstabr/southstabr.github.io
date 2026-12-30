@@ -1067,7 +1067,7 @@ try {
     await registerPage.locator('input[name="planChoice"][value="browser-smoke-essential"]').check();
     await registerPage.locator('#plan-select-form button[type="submit"]').click();
     await registerPage.locator("#register-form").waitFor();
-    await registerPage.waitForFunction(()=>document.querySelector("#auth-plan span")?.textContent.includes("30 DAYS"));
+    await registerPage.waitForFunction(()=>document.querySelector("#auth-plan span")?.textContent.toUpperCase().includes("30 DAYS"));
     assert.match(await registerPage.locator("#auth-plan strong").innerText(),/BRL\s?15/);
 
     await registerPage.locator("#auth-username").fill("browser-smoke-new");
