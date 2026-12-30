@@ -215,3 +215,17 @@ test("penalty checkout retries use a new idempotency attempt and ignore stale we
   assert.match(commercial, /eventAttempt===expectedAttempt/);
   assert.match(commercial, /currentAttempt!==eventAttempt/);
 });
+
+test("customers can retry only an existing unresolved penalty through the dashboard", async () => {
+  const source = await read("../index.mjs");
+  const commercial = await read("../modules/commercial-operations.mjs");
+  const dashboard = await read("../../../assets/js/dashboard.js");
+  assert.match(source, /path===\"\/commercial\/penalties\/retry\"/);
+  assert.match(commercial, /async function retryPenaltyCheckout/);
+  assert.match(commercial, /WHERE id=\$1 AND owner_user_id=\$2 AND charge_type='penalty'/);
+  assert.match(commercial, /status IN \('failed','cancelled'\)/);
+  assert.match(commercial, /occurrenceResult\.rows\[0\]\.status!==\"penalty_pending\"/);
+  assert.match(commercial, /retryPenaltyCheckout,acknowledgeWarning/);
+  assert.match(dashboard, /Retry secure payment/);
+  assert.match(dashboard, /commercialPost\(\"\/commercial\/penalties\/retry\"/);
+});
