@@ -246,6 +246,7 @@ test("Stripe refunds are verified, routed to the originating shard, and recorded
   const commercial = await read("../modules/commercial-operations.mjs");
   const paymentFlow = await read("../modules/payment-flow.mjs");
   assert.match(commercial, /async function handleChargeRefundWebhook/);
+  assert.match(commercial, /Stripe API credentials are required to reconcile refund events/);
   assert.match(commercial, /event\?\.type===\"charge\.refunded\"/);
   assert.match(commercial, /account_charge_directory WHERE provider='stripe' AND charge_id=\$1/);
   assert.match(commercial, /paymentIntent\.metadata\?\.charge_id/);
