@@ -1404,6 +1404,7 @@ export default {
       if (req.method==="POST" && path==="/commercial/contests/review") return await commercialHandlers.reviewContest(req,origin);
       if (req.method==="POST" && path==="/commercial/enforcement/config/publish") return await commercialHandlers.publishEnforcementConfig(req,origin);
        if (req.method==="POST" && path==="/commercial/penalties/create") return await commercialHandlers.createPenaltyCheckout(req,origin);
+      if (req.method==="POST" && path==="/commercial/penalties/retry") return await commercialHandlers.retryPenaltyCheckout(req,origin);
       if (req.method==="POST" && path==="/commercial/warnings/acknowledge") return await commercialHandlers.acknowledgeWarning(req,origin);
       if (req.method==="POST" && path==="/commercial/policies/publish") return await commercialHandlers.publishPolicy(req,origin);
       if (req.method==="POST" && path==="/commercial/plans/availability") return await commercialHandlers.setPlanAvailability(req,origin);
