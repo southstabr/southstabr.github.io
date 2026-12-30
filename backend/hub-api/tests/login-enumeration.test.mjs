@@ -19,3 +19,10 @@ test("login rate-limit state is returned by its upsert without a second SELECT",
   assert.match(fn,/RETURNING failures,blocked_until/);
   assert.doesNotMatch(fn,/SELECT failures,blocked_until/);
 });
+test("successful login selects the account type returned to the client",()=>{
+  const start=source.indexOf("async function login(req, origin)");
+  const end=source.indexOf("\\nasync function createRecoveryCode",start);
+  const fn=source.slice(start,end);
+  assert.match(fn,/SELECT id,username,password_hash,role,status,account_type FROM public\\.users/);
+  assert.match(fn,/accountType:user\\.account_type/);
+});
