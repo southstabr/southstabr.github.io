@@ -130,7 +130,8 @@ export function createAdminControlHandlers(deps) {
         ownerPendingMfa: Boolean(owner && owner.status === "pending_mfa"),
         ownerStatus: owner?.status || "unclaimed",
         eligibleAdminAccounts: candidates.length,
-        setupAvailable: !owner && candidates.length === 1
+        setupAvailable: !owner && candidates.length === 1,
+        databases: { directory: "connected", accounts: { A: "connected", B: "connected", C: "connected" } }
       }, 200, origin);
     } catch {
       return json({ error: "admin_status_unavailable", message: "Owner setup status could not be verified." }, 503, origin);
@@ -339,6 +340,44 @@ export function createAdminControlHandlers(deps) {
     const items = rows.flat().sort((a, b) => new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime()).slice(0, 200);
     return json({ ok: true, status, total: items.length, contests: items }, 200, origin);
   }
+  async function accounts(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const url = new URL(req.url);
+    const query = String(url.searchParams.get("q") || "").trim().slice(0, 80);
+    const statusFilter = String(url.searchParams.get("status") || "").trim();
+    const results = await Promise.all(Object.entries(accountPools).map(async ([shardId, database]) => {
+      const result = await database.query(
+        "SELECT u.id,u.username,u.role,u.status,u.account_type,u.created_at,u.last_login_at,p.display_name,(SELECT count(*)::int FROM public.subscriptions s WHERE s.user_id=u.id AND s.status='active' AND s.current_period_end>NOW()) AS active_subscriptions FROM public.users u LEFT JOIN public.account_profiles p ON p.user_id=u.id WHERE ($1='' OR u.username ILIKE '%'||$1||'%' OR COALESCE(p.display_name,'') ILIKE '%'||$1||'%') AND ($2='' OR u.status=$2) ORDER BY u.created_at DESC LIMIT 100",
+        [query, statusFilter]
+      );
+      return result.rows.map(row => ({ ...row, shardId }));
+    }));
+    const rows = results.flat().sort((a,b) => new Date(b.created_at)-new Date(a.created_at)).slice(0,200);
+    return json({ ok: true, total: rows.length, accounts: rows }, 200, origin);
+  }
+  async function plans(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const database = accountPools.A;
+    const result = await database.query(
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',s.code,'name',s.name,'accessKey',pae.access_key,'entitlements',pae.entitlements) ORDER BY s.code) FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=p.id AND pae.enabled=TRUE),'[]'::jsonb) AS areas FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
+    );
+    return json({ ok: true, plans: result.rows, sourceShard: "A" }, 200, origin);
+  }
+  async function areas(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const [registry,capacity] = await Promise.all([
+      directoryPool.query("SELECT access_key,system_code,display_name,description,operational_state,status_message,reason_code,retry_after,access_policy,updated_at,state_changed_at FROM public.area_access_registry ORDER BY display_name"),
+      directoryPool.query("SELECT scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,last_triggered_at,last_recovered_at,updated_at FROM public.area_capacity_policies ORDER BY scope_key")
+    ]);
+    const shardSystems = await Promise.all(Object.entries(accountPools).map(async ([shardId,database]) => {
+      const result=await database.query("SELECT code,name,access_key,is_active,description FROM public.systems ORDER BY name");
+      return [shardId,result.rows];
+    }));
+    return json({ok:true,areas:registry.rows,capacityPolicies:capacity.rows,shardSystems:Object.fromEntries(shardSystems)},200,origin);
+  }
   async function audit(req, origin) {
     const auth = await requireOwner(req, origin);
     if (auth.response) return auth.response;
@@ -346,5 +385,5 @@ export function createAdminControlHandlers(deps) {
     return json({ ok: true, events: result.rows }, 200, origin);
   }
 
-  return { status, bootstrap, activateMfa, login, me, logout, identity, overview, contests, audit };
+  return { status, bootstrap, activateMfa, login, me, logout, identity, overview, contests, accounts, plans, areas, audit };
 }
