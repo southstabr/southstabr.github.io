@@ -50,7 +50,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20261230-r5"/);
-    assert.match(html, /legal-first-paint\.js\?v=southstabr-family-disclosures-v14/);
+    assert.match(html, /legal-first-paint\\.js\\?v=southstabr-first-paint-r1/);
     assert.ok(html.indexOf("legal-first-paint.js") < html.indexOf("global-compatibility.js"), "The synchronous locale bootstrap runs before the deferred shared runtime");
   }
 });
@@ -278,7 +278,7 @@ test("the Core naming migration records persisted identifiers that must not be r
   assert.match(plan, /dual-read/i);
 });
 
-test("the public page journey is a silent upward gesture ending at registration", async () => {
+test("the public page journey uses an immediate boundary cue and one deliberate upward pull", async () => {
   const home = await read("index.html");
   const privacy = await read("privacy/index.html");
   const terms = await read("terms/index.html");
@@ -287,52 +287,36 @@ test("the public page journey is a silent upward gesture ending at registration"
   const styles = await read("assets/css/essential/public-page-journey.css");
 
   for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
-    assert.match(html, /public-page-journey\.css\?v=southstabr-circular-journey-v\d+/, path + " loads the circular journey indicator and transition styles");
-    assert.match(html, /public-page-journey\.mjs\?v=southstabr-circular-journey-v\d+/, path + " loads the gesture module");
+    assert.match(html, /public-page-journey\\.css\\?v=southstabr-circular-journey-v\\d+/, path + " loads the circular journey indicator and transition styles");
+    assert.match(html, /public-page-journey\\.mjs\\?v=southstabr-bottom-pull-r1/, path + " loads the current gesture controller");
     assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
     assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
 
-  assert.match(register, /public-page-journey\.css\?v=southstabr-circular-journey-v\d+/, "Registration receives the incoming-page animation");
+  assert.match(register, /public-page-journey\\.css\\?v=southstabr-circular-journey-v\\d+/, "Registration receives the incoming-page animation");
   assert.equal(register.includes("public-page-journey.mjs"), false, "Registration does not load the gesture module");
 
   assert.ok(journey.includes('["/", "/privacy/"]'), "The homepage continues to Privacy first");
   assert.ok(journey.includes('["/privacy", "/terms/"]'), "Privacy continues to Terms");
   assert.ok(journey.includes('["/terms", "/register/"]'), "Terms continues to registration");
-  assert.ok(journey.includes("MIN_GESTURE_DURATION_MS = 200"), "Fast intentional gestures can complete in as little as 200 milliseconds");
-  assert.ok(journey.includes("MAX_GESTURE_DURATION_MS = 2000"), "Slow intentional gestures retain a two-second baseline");
-  assert.ok(journey.includes("gesture.durationMs"), "The required duration adapts continuously to finger velocity");
-  assert.ok(journey.includes("gesture.smoothedVelocity"), "Velocity is smoothed to prevent abrupt progress changes");
-  assert.ok(journey.includes("window.visualViewport?.height"), "Gesture sensitivity is normalised to the visible screen height");
-  assert.ok(journey.includes("gesture.recentDistance / viewportHeight"), "Finger travel is evaluated as a proportion of the screen");
-  assert.ok(journey.includes("acceleration = instantaneousVelocity - previousVelocity"), "Acceleration during the same swipe updates intent");
-  assert.ok(journey.includes("const durationBlend = targetDuration < gesture.durationMs ? 0.72 : 0.28"), "Increasing speed shortens the duration promptly while deceleration stays smooth");
-  assert.ok(journey.includes("INTENT_SAMPLE_WINDOW_MS = 420"), "Recent movement before reaching the page end contributes to intent");
-  assert.ok(journey.includes("MIN_MEANINGFUL_UPWARD_DELTA = 1.25"), "Small finger tremors do not count as intentional movement");
-  assert.ok(journey.includes("if (!isAtDocumentEnd() || !meaningfulUpwardMove) return;"), "A fast scroll can reach the document end before the upward journey activates");
-  assert.ok(journey.includes("if (progress >= 1) navigateForward();"), "Navigation starts on the same movement event that fills the ring, without another pull");
+  assert.ok(journey.includes("MIN_PULL_DISTANCE_PX = 42"), "A deliberate pull has a short fixed minimum");
+  assert.ok(journey.includes("MAX_PULL_DISTANCE_PX = 76"), "The pull threshold stays capped on tall screens");
+  assert.ok(journey.includes("function showBoundaryIndicator()"), "The indicator can appear when the page reaches its boundary");
+  assert.ok(journey.includes("function updateBoundaryIndicator()"), "Boundary state is recalculated as the page scrolls");
+  assert.ok(journey.includes("window.requestAnimationFrame(updateBoundaryIndicator)"), "The initial boundary state is checked on first paint");
+  assert.ok(journey.includes("window.addEventListener(\"scroll\", updateBoundaryIndicator"), "The indicator reacts immediately to scrolling");
+  assert.ok(journey.includes("if (progress >= 1) navigateForward();"), "A completed pull navigates on the same touch movement");
+  assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_INTENT|rapidAttempts|inertiaCandidate/, "No repeated-attempt or inertia quarantine remains");
   assert.ok(journey.includes("arrivedFromJourney"), "The destination consumes the forward-navigation handoff");
   assert.ok(journey.includes("sessionStorage.removeItem(STORAGE_KEY)"), "The destination consumes the handoff only once");
-  assert.ok(journey.includes("MAX_MOVEMENT_GAP_MS = 900"), "A single fast flick remains measurable when the browser coalesces touch events");
-  assert.ok(journey.includes("MAX_COUNTED_INTERVAL_MS = 150"), "Long pauses never inflate active gesture time");
-  assert.ok(journey.includes("touchmove"), "Progress is driven by moving touch input");
-  assert.ok(journey.includes("activeMovementMs / gesture.durationMs"), "Progress follows active movement time and the adaptive duration");
-  assert.ok(journey.includes("const distanceProgress = Math.min(1, screenTravel / Math.max(1, intentDistance))"), "A fast, deliberate screen sweep can complete without waiting for extra touch events");
-  assert.ok(journey.includes("Math.max(timeProgress, distanceProgress)"), "Progress responds to either sustained movement or a decisive fast swipe");
-  assert.ok(journey.includes("const progress = gesture.upwardDistance > 0"), "Only actual upward movement can advance the gesture");
-  assert.ok(journey.includes("const intentDistance = viewportHeight * (0.52 - velocityScore * 0.36)"), "The distance needed to complete shrinks as the user accelerates");
-  assert.ok(journey.includes("INERTIA_INTENT_WINDOW_MS = 1700"), "Fast downward flick intent survives briefly after touch release");
-  assert.ok(journey.includes("if (!movedDownward || !isAtDocumentEnd()) return;"), "Native inertial scrolling triggers the next page as it reaches the bottom");
-  assert.ok(journey.includes("RAPID_ATTEMPT_THRESHOLD = 3"), "Three consecutive fast upward attempts are recognised as deliberate navigation");
-  assert.ok(journey.includes("window.setTimeout(() => navigateForward(), 50)"), "The third rapid attempt completes the ring in approximately 50 milliseconds");
-  assert.ok(journey.includes("consumeEarlyJourneyIntent"), "A fast first-load scroll captured before module startup is consumed when the journey becomes ready");
+  assert.ok(journey.includes("consumeEarlyJourneyIntent"), "A first-load gesture captured before module startup is consumed");
   assert.ok(journey.includes("journey-indicator__ring"), "The gesture uses the original circular progress ring");
   assert.ok(journey.includes("Pull up to continue"), "The indicator includes concise adjacent guidance");
   assert.ok(styles.includes("conic-gradient"), "The ring fills smoothly as the gesture progresses");
-  assert.ok(styles.includes('body > *:not(script):not(style)'), "Every direct page interface element, including the indicator, participates in the exit and entrance transition");
+  assert.ok(styles.includes('body > *:not(script):not(style)'), "Every direct page interface element participates in transitions");
   assert.ok(styles.includes("opacity: 0 !important"), "The outgoing interface fades out while moving upward");
   assert.ok(styles.includes("opacity: 0;"), "The incoming interface fades in while moving upward");
-  assert.ok(journey.includes("touchend"), "Releasing early cancels rather than completes the gesture");
+  assert.ok(journey.includes("touchend"), "Releasing before the threshold cancels the gesture");
   assert.equal(journey.includes('closest("a,button'), false, "A gesture may begin on a footer link rather than being rejected");
   assert.ok(journey.includes("NAVIGATION_WATCHDOG_MS = 6500"), "A blocked navigation restores the original page");
   assert.ok(journey.includes("PREFLIGHT_TIMEOUT_MS = 6500"), "A missing destination times out before the current page leaves");
