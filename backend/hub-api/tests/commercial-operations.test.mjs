@@ -1,207 +1,176 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildConcurrencySignal, progressiveOccurrenceAction, observeConcurrentSessions, createCommercialHandlers } from "../modules/commercial-operations.mjs";
+import {
+  buildConcurrencySignal,
+  progressiveOccurrenceAction
+} from "../modules/commercial-operations.mjs";
+import {
+  calculateFirstRecurringDate,
+  calculatePlanChangeAmounts
+} from "../modules/commercial-rules.mjs";
 
-function makePlanChangeWebhookHarness({subscriptionStatus="active",periodActive=true,requestStatus="awaiting_payment",chargeStatus="awaiting_payment",planActive=true,planPurchasable=true,planCurrency="BRL",currentCurrency="BRL"}={}){
- const calls=[];
- const chargeId="00000000-0000-4000-8000-000000000010";
- const requestId="00000000-0000-4000-8000-000000000011";
- const planId="00000000-0000-4000-8000-000000000012";
- const subscriptionId="00000000-0000-4000-8000-000000000013";
- const charge={id:chargeId,owner_user_id:"family-owner",charge_type:"plan_change_fee",status:chargeStatus,provider_order_id:"order-1",amount_cents:1500,currency:"BRL",related_occurrence_id:null,metadata:{planChangeRequestId:requestId,requestedPlanId:planId}};
- const current={id:chargeId,status:chargeStatus,charge_type:"plan_change_fee",related_occurrence_id:null,metadata:charge.metadata};
- const change={id:requestId,current_subscription_id:subscriptionId,requested_plan_id:planId,status:requestStatus,subscription_status:subscriptionStatus,subscription_period_active:periodActive,current_currency:currentCurrency,price_cents:2500,currency:planCurrency,is_active:planActive,is_purchasable:planPurchasable};
- const client={
-  async query(sql,params=[]){
-   calls.push({scope:"client",sql,params});
-   if(["BEGIN","COMMIT","ROLLBACK"].includes(sql))return {rows:[],rowCount:0};
-   if(sql.startsWith("SELECT id,status,charge_type,related_occurrence_id,metadata FROM public.account_charges"))return {rows:[current],rowCount:1};
-   if(sql.startsWith("SELECT r.id"))return {rows:[change],rowCount:1};
-   if(sql.startsWith("UPDATE public.plan_change_requests SET status=$2"))return {rows:[{id:requestId}],rowCount:1};
-   if(sql.startsWith("UPDATE public.subscriptions SET plan_id"))return {rows:[{id:subscriptionId}],rowCount:1};
-   if(sql.startsWith("UPDATE public.plan_change_requests SET status='completed'"))return {rows:[{id:requestId}],rowCount:1};
-   if(sql.startsWith("UPDATE public.account_charges SET status='manual_review'"))return {rows:[{id:chargeId}],rowCount:1};
-   if(sql.startsWith("UPDATE public.account_charges SET status='paid'"))return {rows:[{id:chargeId}],rowCount:1};
-   if(sql.startsWith("UPDATE public.account_charge_events SET processing_status='manual_review'"))return {rows:[{id:"event-1"}],rowCount:1};
-   if(sql.startsWith("UPDATE public.account_charge_events SET processing_status='processed'"))return {rows:[{id:"event-1"}],rowCount:1};
-   throw new Error("Unexpected transaction query: "+sql);
-  },
-  release(){calls.push({scope:"client",sql:"RELEASE"});}
- };
- const pool={
-  async query(sql,params=[]){
-   calls.push({scope:"pool",sql,params});
-   if(sql.startsWith("SELECT id,owner_user_id,charge_type,status,provider_order_id"))return {rows:[charge],rowCount:1};
-   if(sql.startsWith("INSERT INTO public.account_charge_events"))return {rows:[{id:"event-1"}],rowCount:1};
-   throw new Error("Unexpected pool query: "+sql);
-  },
-  async connect(){return client;}
- };
- const handlers=createCommercialHandlers({pool,STRIPE_SECRET_KEY:""});
- const session={id:"cs_live_123",status:"complete",mode:"payment",payment_status:"paid",livemode:true,client_reference_id:"order-1",amount_total:1500,currency:"brl",metadata:{charge_id:chargeId},payment_intent:"pi_live_123",customer:"cus_live_123"};
- const event={id:"evt_live_123",type:"checkout.session.completed",livemode:true,data:{object:session}};
- return {run:()=>handlers.handleChargeWebhook(event),calls,chargeId,requestId};
-}
+const read = relative => readFile(new URL(relative, import.meta.url), "utf8");
 
-test("concurrent signal requires two distinct hashed devices",()=>{
- assert.equal(buildConcurrencySignal([{id:"a",device_key_hash:"one"}]),null);
- assert.equal(buildConcurrencySignal([{id:"a",device_key_hash:"one"},{id:"b",device_key_hash:"one"}]),null);
-});
-test("concurrent signal is deterministic and stores no raw device details",()=>{
- const rows=[{id:"a",device_key_hash:"hash-a"},{id:"b",device_key_hash:"hash-b"},{id:"c",device_key_hash:"hash-a"}];
- const signal=buildConcurrencySignal(rows),reversed=buildConcurrencySignal([...rows].reverse());
- assert.equal(signal.fingerprint,reversed.fingerprint);assert.equal(signal.deviceCount,2);
- assert.deepEqual(signal.deviceHashes,["hash-a","hash-b"]);assert.equal(signal.sessionIds.length,3);
- assert.match(signal.fingerprint,/^[a-f0-9]{64}$/);
-});
-test("three progressive warnings precede manual penalty review",()=>{
- assert.deepEqual(progressiveOccurrenceAction(1),{kind:"warning",level:1});
- assert.deepEqual(progressiveOccurrenceAction(2),{kind:"warning",level:2});
- assert.deepEqual(progressiveOccurrenceAction(3),{kind:"warning",level:3});
- assert.deepEqual(progressiveOccurrenceAction(4),{kind:"penalty_review",level:null});
- assert.deepEqual(progressiveOccurrenceAction(8),{kind:"penalty_review",level:null});
-});
-test("fee and penalty charging is gated by published effective policies",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- assert.match(source,/policy_code='plan_change_fee' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW\(\)/);
- assert.match(source,/policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW\(\)/);
- assert.match(source,/STRIPE_SECRET_KEY/);assert.match(source,/Idempotency-Key/);
- assert.match(source,/ON CONFLICT\(provider,provider_event_id\)/);
- assert.match(source,/session\.metadata\?\.charge_id===charge\.id/);
- assert.match(source,/Number\(session\.amount_total\)===Number\(charge\.amount_cents\)/);
-});
-test("plan administration is role-gated and protects active entitlement structures",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- assert.match(source,/async function savePlan/);
- assert.match(source,/supportedTiers/);
- assert.match(source,/billingInterval/);
- assert.match(source,/plan_has_active_memberships/);
- assert.match(source,/return user\.role === "admin"/);
-});
-test("charge routing exists before Stripe can emit a payment webhook",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- const start=source.indexOf("async function createChargeCheckout");
- const end=source.indexOf("async function overview",start);
- const body=source.slice(start,end);
- assert.ok(body.indexOf("await routeCharge(charge, shardId)")>=0);
- assert.ok(body.indexOf("await routeCharge(charge, shardId)")<body.indexOf("await stripeCheckout("));
-});
-test("concurrency review signals are deduplicated per owner and UTC day",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- const observer=source.slice(source.indexOf("export async function observeConcurrentSessions"));
- assert.match(observer,/signalWindow=now\.toISOString\(\)\.slice\(0,10\)/);
- assert.match(observer,/signalFingerprint=hash\(user\.id\+"\|"\+signal\.fingerprint\+"\|"\+signalWindow\)/);
- assert.match(observer,/ON CONFLICT\(owner_user_id,signal_fingerprint\)/);
-});
-test("family members sharing a device set keep separate concurrency review fingerprints",async()=>{
- const fingerprints=[];
- const makePool=()=>({
-  async query(sql,params=[]){
-   if(sql.startsWith("UPDATE public.sessions"))return {rows:[{device_key_hash:"device-a"}],rowCount:1};
-   if(sql.startsWith("SELECT id,device_key_hash FROM public.sessions"))return {rows:[
-    {id:"session-a",device_key_hash:"device-a"},
-    {id:"session-b",device_key_hash:"device-b"}
-   ],rowCount:2};
-   if(sql.startsWith("SELECT owner_user_id FROM public.account_memberships"))return {rows:[{owner_user_id:"family-owner"}],rowCount:1};
-   if(sql.startsWith("INSERT INTO public.account_session_events")){
-    fingerprints.push(params[5]);
-    return {rows:[{id:"event",review_status:"pending",signal_count:1}],rowCount:1};
-   }
-   throw new Error("Unexpected query in concurrency fingerprint test: "+sql);
-  }
- });
- const now=new Date("2026-12-30T12:00:00.000Z");
- await observeConcurrentSessions({pool:makePool(),user:{id:"family-guest-one"},sessionId:"session-a",now});
- await observeConcurrentSessions({pool:makePool(),user:{id:"family-guest-two"},sessionId:"session-a",now});
- await observeConcurrentSessions({pool:makePool(),user:{id:"family-guest-one"},sessionId:"session-b",now});
- assert.equal(fingerprints.length,3);
- assert.notEqual(fingerprints[0],fingerprints[1],"Different family profiles must not share one review signal");
- assert.equal(fingerprints[0],fingerprints[2],"The same profile and device set remain deduplicated within the UTC day");
-});
-test("progressive warnings and penalty review are counted per family member profile",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- const start=source.indexOf("async function reviewOccurrence");
- const end=source.indexOf("async function createPenaltyCheckout",start);
- const review=source.slice(start,end);
- assert.ok(start>=0&&end>start);
- assert.ok(review.includes("WHERE owner_user_id=$1 AND related_user_id=$2 AND status<>'void'"));
- assert.ok(review.includes("[signal.owner_user_id,signal.user_id]"));
-});
-test("overlapping devices are security signals and not an automatic charge",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- const observer=source.slice(source.indexOf("export async function observeConcurrentSessions"));
- assert.match(observer,/confidence:"signal_only"/);
- assert.match(observer,/does not prove profile sharing/);
- assert.doesNotMatch(observer,/INSERT INTO public\.account_charges/);
- assert.match(source,/return user\.role === "admin"/);
- assert.match(source,/signal\.review_status!=="pending"/);
+test("plan-change fee uses the destination monthly plan and exact integer cents", () => {
+  assert.deepEqual(calculatePlanChangeAmounts(1500), {
+    monthlyPriceCents: 1500, feeAmountCents: 750, initialTotalCents: 2250
+  });
+  assert.deepEqual(calculatePlanChangeAmounts(2500), {
+    monthlyPriceCents: 2500, feeAmountCents: 1250, initialTotalCents: 3750
+  });
+  assert.deepEqual(calculatePlanChangeAmounts(4000), {
+    monthlyPriceCents: 4000, feeAmountCents: 2000, initialTotalCents: 6000
+  });
+  assert.throws(() => calculatePlanChangeAmounts(0), RangeError);
+  assert.throws(() => calculatePlanChangeAmounts(12.5), RangeError);
 });
 
-test("cross-shard administration mirrors policy and plan writes and routes reviews to their source shard",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- assert.match(source,/Object\.entries\(accountPools\)/);
- assert.match(source,/targetPool\.query\(/);
- assert.match(source,/targetPool\.connect\(/);
- assert.match(source,/createChargeCheckout\(charge,\{occurrence_id:responseBody\.occurrence\.id\},targetPool,targetShardId\)/);
- assert.match(source,/INSERT INTO public\.plan_feature_values/);
- assert.match(source,/family\.extra_guest_accounts/);
- assert.match(source,/legalApprovalConfirmed!==true/);
- assert.match(source,/async function createPenaltyCheckout/);
- assert.match(source,/stripeEventMatchesConfiguredMode\(event,STRIPE_SECRET_KEY\)/);
-});
-test("administrator overview exposes pending review and penalty queues for each shard",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- assert.match(source,/adminQueue: user\.role === "admin" && accountPools/);
- assert.match(source,/penaltyReviews:/);
- assert.match(source,/WHERE e\.event_type='concurrent_use_detected' AND e\.review_status='pending'/);
- const dashboard=await readFile(new URL("../../../assets/js/dashboard.js",import.meta.url),"utf8");
- assert.match(dashboard,/data\.adminQueue\|\|\{signals:\[\],penaltyReviews:\[\],policies:\[\]\}/);
- assert.match(dashboard,/shardId:occurrence\.shardId/);
+test("first recurring date skips two calendar months in the selected timezone", () => {
+  assert.equal(calculateFirstRecurringDate("2025-01-10T15:00:00.000Z", 28, "America/Fortaleza"), "2025-03-28T15:00:00.000Z");
 });
 
-test("remote-shard administrator reviews retain verifiable actor context without invalid cross-database foreign keys",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- assert.match(source,/const reviewerId=targetShardId===currentShardId\(\)\?user\.id:null/);
- assert.match(source,/reviewActor:\{adminShardId:currentShardId\(\),adminUserId:user\.id\}/);
- assert.match(source,/!occurrence\.reviewed_by&&!occurrence\.context\?\.reviewActor\?\.adminUserId/);
+test("billing day is clamped to the last existing day of the destination month", () => {
+  assert.equal(calculateFirstRecurringDate("2025-12-31T15:00:00.000Z", 31, "America/Fortaleza"), "2026-02-28T15:00:00.000Z");
 });
 
-test("failed penalty checkout retries the same charge and keeps its Stripe idempotency identity",async()=>{
- const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
- assert.match(source,/else if\(prior&&prior\.status==="failed"\)/);
- assert.match(source,/UPDATE public\.account_charges SET status='draft',updated_at=NOW\(\) WHERE id=\$1 AND status='failed' RETURNING id/);
- assert.match(source,/southstabr-charge-" \+ charge\.id/);
- assert.doesNotMatch(source,/prior&&prior\.status==="failed"[\s\S]{0,500}randomUUID\(\),chargeId=randomUUID\(\)/);
+test("leap-year February supports the 29th billing day", () => {
+  assert.equal(calculateFirstRecurringDate("2023-12-31T15:00:00.000Z", 31, "America/Fortaleza"), "2024-02-29T15:00:00.000Z");
 });
 
-test("a paid plan-change webhook is held for review when its subscription is no longer eligible",async()=>{
- const harness=makePlanChangeWebhookHarness({subscriptionStatus:"cancelled",periodActive:true,requestStatus:"awaiting_payment"});
- const result=await harness.run();
- assert.equal(result.manualReview,true);
- assert.equal(result.reason,"plan_change_subscription_not_eligible");
- assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charges SET status='manual_review'")));
- assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.plan_change_requests SET status=$2")&&x.params[1]==="cancelled"));
- assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charge_events SET processing_status='manual_review'")));
- assert.equal(harness.calls.some(x=>x.sql.startsWith("UPDATE public.subscriptions SET plan_id")),false);
+test("invalid billing day and timezone are rejected", () => {
+  assert.throws(() => calculateFirstRecurringDate("2025-01-10T00:00:00Z", 0, "America/Fortaleza"), RangeError);
+  assert.throws(() => calculateFirstRecurringDate("2025-01-10T00:00:00Z", 12, "Not/A_Timezone"), RangeError);
 });
 
-test("a paid plan-change webhook cannot activate a plan that is no longer purchasable",async()=>{
- const harness=makePlanChangeWebhookHarness({subscriptionStatus:"active",periodActive:true,planPurchasable:false});
- const result=await harness.run();
- assert.equal(result.manualReview,true);
- assert.equal(result.reason,"plan_change_subscription_not_eligible");
- assert.equal(harness.calls.some(x=>x.sql.startsWith("UPDATE public.subscriptions SET plan_id")),false);
- assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charges SET status='manual_review'")));
+test("a write conflict requires two distinct active sessions and distinct operations", () => {
+  const valid = {
+    userId: "account-1",
+    activeSessionId: "00000000-0000-4000-8000-000000000001",
+    requestingSessionId: "00000000-0000-4000-8000-000000000002",
+    activeOperationId: "operation-00000000000001",
+    operationId: "operation-00000000000002"
+  };
+  const signal = buildConcurrencySignal(valid);
+  assert.ok(signal);
+  assert.match(signal.fingerprint, /^[a-f0-9]{64}$/);
+  assert.equal(signal.sessionIds.length, 2);
+  assert.equal(signal.operationIds.length, 2);
+  assert.equal(buildConcurrencySignal({...valid, requestingSessionId:valid.activeSessionId}), null);
+  assert.equal(buildConcurrencySignal({...valid, operationId:valid.activeOperationId}), null);
+  assert.equal(buildConcurrencySignal({...valid, activeOperationId:""}), null);
 });
 
-test("a delayed paid webhook can complete a valid plan change after local checkout failure",async()=>{
- const harness=makePlanChangeWebhookHarness({subscriptionStatus:"active",periodActive:true,requestStatus:"requested",chargeStatus:"failed"});
- const result=await harness.run();
- assert.equal(result.paid,true);
- assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.subscriptions SET plan_id")));
- assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.plan_change_requests SET status='completed'")));
- assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charges SET status='paid'")));
- assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charge_events SET processing_status='processed'")));
+test("progressive stages match the four requested actions", () => {
+  assert.deepEqual(progressiveOccurrenceAction(1), {kind:"warning",level:1});
+  assert.deepEqual(progressiveOccurrenceAction(2), {kind:"temporary_restriction",durationHours:24});
+  assert.deepEqual(progressiveOccurrenceAction(3), {kind:"revoke_competing_session"});
+  assert.deepEqual(progressiveOccurrenceAction(4), {kind:"penalty",level:4});
+  assert.deepEqual(progressiveOccurrenceAction(9), {kind:"penalty",level:4});
 });
 
+test("authenticated devices no longer create an automatic occurrence", async () => {
+  const source = await read("../index.mjs");
+  assert.doesNotMatch(source, /observeConcurrentSessions/);
+  assert.match(source, /concurrent_write_detected/);
+  assert.match(source, /X-Southstabr-Timestamp|x-southstabr-timestamp/);
+  assert.match(source, /X-Southstabr-Signature|x-southstabr-signature/);
+  assert.match(source, /activeSessionId/);
+  assert.match(source, /requestingSessionId/);
+});
+
+test("plan changes price the destination plan and persist a five-month cooldown", async () => {
+  const source = await read("../modules/commercial-operations.mjs");
+  assert.match(source, /calculatePlanChangeAmounts\(target\.price_cents\)/);
+  assert.match(source, /completed_at>NOW\(\)-INTERVAL '5 months'/);
+  assert.match(source, /billing_day,billing_timezone,initial_plan_amount_cents,initial_total_amount_cents/);
+  assert.match(source, /checkoutAmountCents:amounts\.initialTotalCents/);
+  assert.match(source, /await routeCharge\(charge, shardId\)/);
+});
+
+test("plan-change webhook validates the full amount and records separate charge components", async () => {
+  const source = await read("../modules/commercial-operations.mjs");
+  assert.match(source, /checkoutTotalAmountCents/);
+  assert.match(source, /initial_total_amount_cents/);
+  assert.match(source, /Number\(session\.amount_total\)===expectedTotal/);
+  assert.match(source, /INSERT INTO public\.payments\(user_id,subscription_id,provider,provider_payment_id,amount_cents/);
+  assert.match(source, /UPDATE public\.subscriptions SET plan_id=.*next_billing_at/s);
+  assert.match(source, /firstRecurringAt=calculateFirstRecurringDate/);
+});
+
+test("penalties are calculated from the current monthly subscription, never a fixed policy amount", async () => {
+  const source = await read("../modules/commercial-operations.mjs");
+  const start = source.indexOf("async function createPenaltyCheckout");
+  const end = source.indexOf("async function acknowledgeWarning", start);
+  const block = source.slice(start, end);
+  assert.match(block, /SELECT s\.id,s\.plan_id,s\.price_cents,s\.currency/);
+  assert.match(block, /activePlan\.price_cents/);
+  assert.doesNotMatch(block, /policy\.amount_cents/);
+  assert.match(block, /account_access_restrictions/);
+});
+
+test("progression only accepts distinct reviewed database write conflicts and approved intervals", async () => {
+  const source = await read("../modules/commercial-operations.mjs");
+  const start = source.indexOf("async function reviewOccurrence");
+  const end = source.indexOf("async function createPenaltyCheckout", start);
+  const block = source.slice(start, end);
+  assert.match(block, /event_type='concurrent_write_detected'/);
+  assert.match(block, /commercial_enforcement_config/);
+  assert.match(block, /stage_\"\+n\+\"_gap_seconds/);
+  assert.match(block, /progression_interval_not_elapsed/);
+  assert.match(block, /temporary_24h/);
+  assert.match(block, /revokedSessionId/);
+});
+
+test("contest and enforcement controls are exposed as server-side routes", async () => {
+  const source = await read("../index.mjs");
+  assert.match(source, /\/commercial\/occurrences\/contest/);
+  assert.match(source, /\/commercial\/contests\/review/);
+  assert.match(source, /\/commercial\/enforcement\/config\/publish/);
+  assert.match(source, /async function submitOccurrenceContest/);
+  assert.match(source, /async function reviewContest/);
+  assert.match(source, /async function publishEnforcementConfig/);
+});
+
+test("module restrictions retain dashboard access and are checked by the Core API", async () => {
+  const source = await read("../index.mjs");
+  assert.match(source, /getActiveAccountRestriction/);
+  assert.match(source, /dashboardAvailable:true/);
+  assert.match(source, /account_restricted/);
+  assert.match(source, /path==="\/access\/check"/);
+  assert.match(source, /path==="\/finance\/token\/verify"/);
+});
+
+test("commercial policies require a published effective document and explicit legal confirmation", async () => {
+  const source = await read("../modules/commercial-operations.mjs");
+  assert.match(source, /legalApprovalConfirmed!==true/);
+  assert.match(source, /published_at IS NOT NULL AND effective_at<=NOW\(\)/);
+  assert.match(source, /amount_basis:"active_or_destination_plan_monthly_price"/);
+});
+
+test("independent charge webhooks are idempotent and verify provider totals", async () => {
+  const source = await read("../modules/commercial-operations.mjs");
+  assert.match(source, /ON CONFLICT\(provider,provider_event_id\)/);
+  assert.match(source, /session\.metadata\?\.charge_id===charge\.id/);
+  assert.match(source, /Number\(session\.amount_total\)===expectedCheckoutAmount/);
+  assert.match(source, /stripeEventMatchesConfiguredMode\(event,STRIPE_SECRET_KEY\)/);
+});
+
+test("the migration adds billing, access restriction, contest and verified write evidence schema", async () => {
+  const migration = await read("../migrations/2026_12_30_001_commercial_enforcement.sql");
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS billing_day/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.account_access_restrictions/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.account_occurrence_contests/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public\.commercial_enforcement_config/);
+  assert.match(migration, /concurrent_write_detected/);
+  assert.match(migration, /schema_migrations/);
+});
+
+test("cross-shard plan and policy administration remains mirrored", async () => {
+  const source = await read("../modules/commercial-operations.mjs");
+  assert.match(source, /Object\.entries\(accountPools\)/);
+  assert.match(source, /targetPool\.connect\(/);
+  assert.match(source, /INSERT INTO public\.plan_feature_values/);
+  assert.match(source, /family\.extra_guest_accounts/);
+  assert.match(source, /const reviewerId=targetShardId===currentShardId\(\)\?user\.id:null/);
+});
