@@ -93,7 +93,7 @@ export function createCommercialHandlers(deps) {
     const ownerRes = await pool.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
     const owner = ownerRes.rows[0]?.owner_user_id || user.id;
     const [plans, subs, charges, warnings, signals, changes, restrictions, contests, occurrences] = await Promise.all([
-      pool.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order,ARRAY(SELECT system.code FROM public.plan_system_access psa JOIN public.systems system ON system.id=psa.system_id WHERE psa.plan_id=public.plans.id AND system.is_active=TRUE ORDER BY system.code) AS system_codes FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval",[user.role]),
+      pool.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order,ARRAY(SELECT system.code FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE ORDER BY system.code) AS system_codes,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',system.code,'name',system.name,'access_key',pae.access_key,'entitlements',pae.entitlements) ORDER BY system.code) FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE),'[]'::jsonb) AS area_entitlements FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval",[user.role]),
       pool.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
       pool.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,checkout_session_id,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
       pool.query("SELECT w.id,w.warning_level,w.policy_version,w.state,w.issued_at,w.acknowledged_at,o.occurrence_number,o.status AS occurrence_status,o.detected_at FROM public.account_warnings w JOIN public.account_occurrences o ON o.id=w.occurrence_id WHERE w.owner_user_id=$1 ORDER BY w.issued_at DESC LIMIT 20", [owner]),
@@ -107,7 +107,8 @@ export function createCommercialHandlers(deps) {
       charges:charges.rows, warnings:warnings.rows, restrictions:restrictions.rows, contests:contests.rows, occurrences:occurrences.rows, concurrencySignals:signals.rows.map(x=>({id:x.id,state:x.review_status,lastSeenAt:x.last_seen_at,createdAt:x.created_at,
         signalCount:Number(x.signal_count||1),deviceCount:Number(x.context?.deviceCount||0),description:"Concurrent sessions are a review signal, not proof of profile sharing."})),
       planChanges:changes.rows, stripeCheckoutAvailable:stripeReady(),
-      systemCatalog:(await pool.query("SELECT code,name FROM public.systems WHERE is_active=TRUE ORDER BY name")).rows,
+      systemCatalog:(await pool.query("SELECT code,name,description,access_key,area_metadata,entitlement_template FROM public.systems WHERE is_active=TRUE ORDER BY name")).rows,
+      areaCatalog:(await directoryPool.query("SELECT access_key,system_code,display_name,description,metadata,operational_state,status_message,reason_code,retry_after,access_policy,state_changed_at FROM public.area_access_registry ORDER BY display_name")).rows,
       adminQueue: user.role === "admin" && accountPools ? {
         signals: (await Promise.all(Object.entries(accountPools).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
@@ -747,13 +748,15 @@ export function createCommercialHandlers(deps) {
     const tier=typeof body.tierCode==="string"?body.tierCode:"",seats=Number(body.familySeats),sort=Number(body.sortOrder);
     const active=body.isActive===true,purchasable=body.isPurchasable===true;
     const includedSystems=Array.isArray(body.includedSystems)?[...new Set(body.includedSystems.filter(value=>typeof value==="string").map(value=>value.trim().toUpperCase()))]:null;
+    const includedAreas=Array.isArray(body.includedAreas)?body.includedAreas:null;
     const supportedTiers=new Set(["essential","plus","premium","family-premium","family-advanced","family-ultimate"]);
     const familyTier=tier.startsWith("family-");
     if(!UUID.test(planId)||(!requestedPlanId&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code))||
       (requestedPlanId&&code.length>0&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code))||
       name.length<2||name.length>100||!Number.isSafeInteger(price)||price<100||currency!=="BRL"||interval!=="monthly"||
       !supportedTiers.has(tier)||!Number.isInteger(seats)||seats<0||seats>20||(familyTier&&seats<1)||(!familyTier&&seats!==0)||
-      !Number.isInteger(sort)||sort<0||sort>9999||typeof body.isActive!=="boolean"||typeof body.isPurchasable!=="boolean"||!includedSystems||includedSystems.length>100||includedSystems.some(code=>!/^[A-Z0-9_-]{2,30}$/.test(code)))
+      !Number.isInteger(sort)||sort<0||sort>9999||typeof body.isActive!=="boolean"||typeof body.isPurchasable!=="boolean"||!includedSystems||includedSystems.length>100||includedSystems.some(code=>!/^[A-Z0-9_-]{2,30}$/.test(code))||
+      (includedAreas!==null&&(!includedAreas.every(area=>area&&typeof area==="object"&&typeof area.code==="string"&&typeof area.accessKey==="string"&&area.entitlements&&typeof area.entitlements==="object"&&!Array.isArray(area.entitlements)&&JSON.stringify(area.entitlements).length<=12000))))
       return json({error:"invalid_plan",message:"Use a unique plan code, name, BRL price, monthly interval, supported tier, a valid family-seat allowance and explicit availability settings."},400,origin);
     if(purchasable&&!active)return json({error:"inactive_plan_cannot_be_sold",message:"An inactive plan cannot be enabled for purchase."},409,origin);
     const targets=accountPools?Object.entries(accountPools):[[currentShardId(),pool]],clients=[],committed=[];
@@ -784,11 +787,21 @@ export function createCommercialHandlers(deps) {
           : await client.query("INSERT INTO public.plans(id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order",
               [planId,code,name,description||null,price,currency,interval,tier,seats,active,active&&purchasable,sort]);
         savedPlan=saved.rows[0];
-        const activeSystems=await client.query("SELECT id,code FROM public.systems WHERE is_active=TRUE ORDER BY code");
-        const systemMap=new Map(activeSystems.rows.map(row=>[row.code,row.id]));
-        if(includedSystems.some(code=>!systemMap.has(code)))throw Object.assign(new Error("One or more selected products are not active on every account shard."),{code:"plan_system_mismatch"});
+        const activeSystems=await client.query("SELECT id,code,access_key,entitlement_template FROM public.systems WHERE is_active=TRUE ORDER BY code");
+        const systemMap=new Map(activeSystems.rows.map(row=>[row.code,row]));
+        if(includedSystems.some(code=>!systemMap.has(code)))throw Object.assign(new Error("One or more selected areas are not active on every account shard."),{code:"plan_system_mismatch"});
+        const areaMap=new Map((includedAreas||includedSystems.map(code=>({code,accessKey:systemMap.get(code).access_key,entitlements:systemMap.get(code).entitlement_template||{}}))).map(area=>[area.code,area]));
+        if(areaMap.size!==includedSystems.length||includedSystems.some(code=>areaMap.get(code)?.accessKey!==systemMap.get(code).access_key))throw Object.assign(new Error("The selected area access keys do not match the canonical system registry."),{code:"plan_area_key_mismatch"});
+        await client.query("DELETE FROM public.plan_area_entitlements WHERE plan_id=$1",[planId]);
         await client.query("DELETE FROM public.plan_system_access WHERE plan_id=$1",[planId]);
-        for(const code of includedSystems)await client.query("INSERT INTO public.plan_system_access(plan_id,system_id) VALUES($1,$2)",[planId,systemMap.get(code)]);
+        for(const code of includedSystems){
+          const system=systemMap.get(code),area=areaMap.get(code);
+          await client.query("INSERT INTO public.plan_system_access(plan_id,system_id) VALUES($1,$2)",[planId,system.id]);
+          await client.query(
+            "INSERT INTO public.plan_area_entitlements(plan_id,system_id,access_key,enabled,entitlements,updated_at) VALUES($1,$2,$3,TRUE,$4::jsonb,NOW())",
+            [planId,system.id,system.access_key,JSON.stringify(area.entitlements||system.entitlement_template||{})]
+          );
+        }
         const areasLimit=includedSystems.length;
         const featureRows=[["areas.total_limit",areasLimit],["areas.individual_limit",areasLimit],["areas.family_exclusive_limit",0]];
         if(familyTier)featureRows.push(["family.extra_guest_accounts",seats]);
@@ -803,7 +816,7 @@ export function createCommercialHandlers(deps) {
       for(const entry of clients)if(!committed.includes(entry.shardId))await entry.client.query("ROLLBACK").catch(()=>{});
       if(committed.length)await Promise.all(committed.map(shardId=>(accountPools?.[shardId]||pool).query("UPDATE public.plans SET is_purchasable=FALSE WHERE id=$1",[planId]).catch(()=>{})));
       console.error("Commercial plan save failed",error.message);
-      const conflict=["plan_code_conflict","plan_code_immutable","plan_shard_mismatch","plan_has_active_memberships","plan_system_mismatch"].includes(error.code);
+      const conflict=["plan_code_conflict","plan_code_immutable","plan_shard_mismatch","plan_has_active_memberships","plan_system_mismatch","plan_area_key_mismatch"].includes(error.code);
       return json({error:error.code||"plan_save_failed",message:error.message||"The plan could not be saved on every account shard."},conflict?409:error.code==="stripe_not_configured"?409:503,origin);
     }finally{for(const entry of clients)entry.client.release();}
   }
