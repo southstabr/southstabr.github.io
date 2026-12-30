@@ -73,7 +73,8 @@ jobs:
           node-version: 24
       - name: Check all front-end JavaScript modules
         run: |
-          find assets/js -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+          find assets/js -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
+          find assets/js -type f -name '*.js' -print0 | xargs -0 -n1 sh -c 'node --input-type=module --check < "$1"' _
       - name: Test the homepage Centralizer
         run: node --test tests/centralizer.test.mjs
       - name: Test shared preference cookies and Core identity request coalescing
@@ -83,7 +84,7 @@ jobs:
       - name: Test public-route authentication and unified account experience
         run: node --test tests/auth-routing.test.mjs tests/auth-unified-contract.test.mjs
       - name: Check new browser modules
-        run: node --check assets/js/auth/auth-app.mjs && node --check assets/js/dashboard.js
+        run: node --check assets/js/auth/auth-app.mjs && node --input-type=module --check < assets/js/dashboard.js
       - name: Test shared first-paint preference bootstrap across Core pages
         run: node --test tests/shared-preference-bootstrap.test.mjs
       - name: Verify live Core health and public plan catalogue before browser tests
