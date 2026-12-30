@@ -13,6 +13,7 @@ import { createRenewalHandler } from "./modules/renewal-flow.mjs";
 import { createCommercialHandlers } from "./modules/commercial-operations.mjs";
 import { createFamilyManagementHandlers } from "./modules/family-management.mjs";
 import { createFriendManagementHandlers } from "./modules/friend-management.mjs";
+import { createAreaOperationsHandlers } from "./modules/area-operations.mjs";
 
 const scrypt = promisify(scryptCallback);
 const accountContext = new AsyncLocalStorage();
@@ -54,7 +55,9 @@ const OWNER_ONLY_COMMERCIAL_PATHS = new Set([
   "/commercial/penalties/retry",
   "/commercial/policies/publish",
   "/commercial/plans/availability",
-  "/commercial/plans/save"
+  "/commercial/plans/save",
+  "/commercial/areas/save",
+  "/commercial/areas/operations"
 ]);
 const SESSION_DAYS = 30;
 const SESSION_ABSOLUTE_DAYS = 90;
@@ -525,35 +528,119 @@ async function effectiveEntitlementUserId(userId) {
   return result.rows[0]?.entitlement_user_id||userId;
 }
 
+async function getAreaAccessDecision(userId, areaIdentifier) {
+  const identifier=String(areaIdentifier||"").trim();
+  const canonical=identifier.toUpperCase()==="MONETA"?"FINANCE":identifier.toUpperCase();
+  const system=await pool.query(
+    "SELECT code,name,access_key,is_active,entitlement_template FROM public.systems WHERE (code=$1 OR access_key=$2) LIMIT 1",
+    [canonical,identifier]
+  );
+  const area=system.rows[0];
+  if(!area||area.is_active!==true)return {allowed:false,reason:"area_not_registered"};
+  const [operation,membership]=await Promise.all([
+    directoryPool.query(
+      "SELECT access_key,operational_state,status_message,reason_code,retry_after,access_policy,metadata FROM public.area_access_registry WHERE access_key=$1 LIMIT 1",
+      [area.access_key]
+    ),
+    pool.query(
+      "SELECT m.id,m.status,m.permissions,COALESCE(p.decision,'inherit') AS area_decision,p.settings AS area_settings FROM public.account_memberships m LEFT JOIN public.account_membership_area_permissions p ON p.membership_id=m.id AND p.access_key=$2 WHERE m.member_user_id=$1 ORDER BY m.created_at DESC,m.id DESC LIMIT 1",
+      [userId,area.access_key]
+    )
+  ]);
+  const registry=operation.rows[0];
+  if(!registry)return {allowed:false,reason:"area_registry_unavailable",accessKey:area.access_key,system:area};
+  const policy=registry.access_policy&&typeof registry.access_policy==="object"?registry.access_policy:{};
+  if(!["available","degraded"].includes(registry.operational_state)||policy.allow_new_sessions!==true){
+    return {allowed:false,reason:"area_temporarily_unavailable",accessKey:area.access_key,system:area,operations:registry};
+  }
+  const family=membership.rows[0]||null;
+  if(family&&(
+    family.status!=="active"||
+    !Array.isArray(family.permissions)||
+    !family.permissions.includes("product_access")||
+    family.area_decision==="deny"
+  )){
+    return {allowed:false,reason:family.area_decision==="deny"?"family_area_disabled":"family_product_access_disabled",accessKey:area.access_key,system:area,operations:registry};
+  }
+  const entitlementUserId=await effectiveEntitlementUserId(userId);
+  const entitlement=await pool.query(
+    "SELECT s.code,s.name,s.access_key,sub.current_period_end,pae.entitlements,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_area_entitlements pae ON pae.system_id=s.id AND pae.access_key=s.access_key AND pae.enabled=TRUE JOIN public.subscriptions sub ON sub.plan_id=pae.plan_id WHERE s.access_key=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    [area.access_key,entitlementUserId]
+  );
+  if(!entitlement.rowCount)return {allowed:false,reason:"payment_required",accessKey:area.access_key,system:area,operations:registry};
+  let grants=entitlement.rows[0].entitlements||{};
+  if(family?.area_decision==="custom"&&family.area_settings&&typeof family.area_settings==="object"){
+    const custom=family.area_settings;
+    const grantedCapabilities=Array.isArray(grants.capabilities)?grants.capabilities:[];
+    if(Array.isArray(custom.capabilities))grants={...grants,capabilities:grantedCapabilities.filter(item=>custom.capabilities.includes(item))};
+    if(custom.limits&&typeof custom.limits==="object"&&grants.limits&&typeof grants.limits==="object"){
+      const limits={...grants.limits};
+      for(const [key,value] of Object.entries(custom.limits)){
+        if(Number.isFinite(Number(value))&&Number.isFinite(Number(limits[key])))limits[key]=Math.min(Number(value),Number(limits[key]));
+      }
+      grants={...grants,limits};
+    }
+  }
+  return {
+    allowed:true,
+    accessKey:area.access_key,
+    system:{code:entitlement.rows[0].code,name:entitlement.rows[0].name},
+    validUntil:entitlement.rows[0].current_period_end,
+    entitlements:grants,
+    features:entitlement.rows[0].features||{},
+    operations:{
+      state:registry.operational_state,
+      message:registry.status_message,
+      reasonCode:registry.reason_code,
+      retryAfter:registry.retry_after,
+      policy
+    }
+  };
+}
+
 async function checkSystemAccess(req, origin) {
-  const body = await bodyOf(req);
-  const requestedSystemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
-  const systemCode = requestedSystemCode === "MONETA" ? "FINANCE" : requestedSystemCode;
-  if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode)) {
-    return json({ authorized: false, reason: "invalid_system", message: "The requested Southstabr product is invalid." }, 400, origin);
+  const body=await bodyOf(req);
+  const requestedKey=typeof body.accessKey==="string"?body.accessKey.trim():"";
+  const requestedCode=typeof body.systemCode==="string"?body.systemCode.trim().toUpperCase():"";
+  const identifier=requestedKey||requestedCode;
+  if(!identifier||(!requestedKey&&!/^[A-Z0-9_-]{2,30}$/.test(requestedCode))||
+    (requestedKey&&!/^southstabr\.area\.[a-z0-9_]+\.access$/.test(requestedKey))){
+    return json({authorized:false,reason:"invalid_system",message:"The requested Southstabr area key is invalid."},400,origin);
   }
-  const user = await identity(req);
-  if (!user) {
-    return json({ authorized: false, reason: "login_required", redirectUrl: CORE_LOGIN_URL, message: "Sign in to Southstabr Core to continue." }, 401, origin);
-  }
-  const sessionHeaders = await refreshUserSession(req, user);
+  const user=await identity(req);
+  if(!user)return json({authorized:false,reason:"login_required",redirectUrl:CORE_LOGIN_URL,message:"Sign in to Southstabr Core to continue."},401,origin);
+  const sessionHeaders=await refreshUserSession(req,user);
   const restriction=await getActiveAccountRestriction(user.id);
   if(restriction)return json({authorized:false,reason:"account_restricted",restriction,dashboardAvailable:true,message:"Your dashboard remains available while contracted modules are restricted."},423,origin,sessionHeaders);
-  const entitlementUserId=await effectiveEntitlementUserId(user.id);
-  const access = await pool.query(
-    "SELECT s.code,s.name,sub.current_period_end,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
-    [systemCode, entitlementUserId]
-  );
-  if (!access.rowCount) {
-    return json({ authorized: false, reason: "payment_required", redirectUrl: CORE_RENEWAL_URL, message: "Your Southstabr membership needs to be renewed." }, 403, origin, sessionHeaders);
+  const decision=await getAreaAccessDecision(user.id,identifier);
+  if(!decision.allowed){
+    if(decision.reason==="area_temporarily_unavailable"||decision.reason==="area_registry_unavailable"){
+      return json({
+        authorized:false,reason:decision.reason,accessKey:decision.accessKey||requestedKey,
+        area:decision.system||null,operations:decision.operations?{
+          state:decision.operations.operational_state,
+          message:decision.operations.status_message,
+          reasonCode:decision.operations.reason_code,
+          retryAfter:decision.operations.retry_after
+        }:null,
+        message:decision.operations?.status_message||"This area is temporarily unavailable while Southstabr protects service capacity."
+      },503,origin,sessionHeaders);
+    }
+    const reason=decision.reason==="family_area_disabled"?"family_area_disabled":
+      decision.reason==="family_product_access_disabled"?"family_product_access_disabled":
+      decision.reason==="area_not_registered"?"area_not_registered":"payment_required";
+    return json({authorized:false,reason,accessKey:decision.accessKey||requestedKey,message:reason==="family_area_disabled"?"The Family owner has disabled this area for your account.":reason==="payment_required"?"Your current membership does not include this area.":"This area is not enabled for this account."},403,origin,sessionHeaders);
   }
   return json({
-    authorized: true,
-    reason: "membership_active",
-    system: { code: access.rows[0].code, name: access.rows[0].name },
-    validUntil: access.rows[0].current_period_end,
-    entitlements: access.rows[0].features || {}
-  }, 200, origin, sessionHeaders);
+    authorized:true,
+    reason:"membership_active",
+    accessKey:decision.accessKey,
+    system:decision.system,
+    validUntil:decision.validUntil,
+    entitlements:decision.entitlements,
+    features:decision.features,
+    operations:decision.operations
+  },200,origin,sessionHeaders);
 }
 
 function canonicalProductCode(value) {
@@ -561,12 +648,8 @@ function canonicalProductCode(value) {
   return code==="MONETA"?"FINANCE":code;
 }
 async function userHasProductEntitlement(userId, productCode) {
-  const entitlementUserId=await effectiveEntitlementUserId(userId);
-  const result=await pool.query(
-    "SELECT EXISTS (SELECT 1 FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS allowed",
-    [canonicalProductCode(productCode),entitlementUserId]
-  );
-  return result.rows[0]?.allowed===true;
+  const decision=await getAreaAccessDecision(userId,canonicalProductCode(productCode));
+  return decision.allowed===true;
 }
 
 function encodeJwtPart(value) {
@@ -578,9 +661,17 @@ async function createFinanceToken(req,origin) {
   const sessionHeaders=await refreshUserSession(req,user);
   const restriction=await getActiveAccountRestriction(user.id);
   if(restriction)return json({error:"account_restricted",restriction,dashboardAvailable:true},423,origin,sessionHeaders);
-  if(!await userHasProductEntitlement(user.id,"FINANCE")) {
-    return json({error:"product_access_required",message:"Your current membership does not include Finance."},403,origin,sessionHeaders);
+  const financeDecision=await getAreaAccessDecision(user.id,"FINANCE");
+  if(!financeDecision.allowed){
+    const unavailable=financeDecision.reason==="area_temporarily_unavailable"||financeDecision.reason==="area_registry_unavailable";
+    return json({error:unavailable?"area_temporarily_unavailable":"product_access_required",
+      message:financeDecision.operations?.status_message||"Your account does not currently have operational Finance access.",
+      accessKey:financeDecision.accessKey||"southstabr.area.finance.access",
+      operations:financeDecision.operations?{state:financeDecision.operations.operational_state,retryAfter:financeDecision.operations.retry_after}:null
+    },unavailable?503:403,origin,sessionHeaders);
   }
+  if(financeDecision.operations?.policy?.allow_reads!==true||financeDecision.operations?.policy?.allow_writes!==true)
+    return json({error:"finance_read_write_restricted",message:"Finance is temporarily running with restricted capabilities. New read-write sessions are paused."},503,origin,sessionHeaders);
   if(!user.session_id||AUTH_TOKEN_SECRET.length<32)return json({error:"finance_auth_unavailable"},503,origin,sessionHeaders);
   const issuedAt=Math.floor(Date.now()/1000);
   const expiresAt=new Date((issuedAt+FINANCE_TOKEN_LIFETIME_SECONDS)*1000);
@@ -1099,6 +1190,7 @@ const commercialHandlers = createCommercialHandlers({
   pool,directoryPool,accountPools,identity,bodyOf,json,randomUUID,currentShardId,
   STRIPE_SECRET_KEY,commitDirectoryPayment
 });
+const areaOperationsHandlers=createAreaOperationsHandlers({directoryPool,accountPools,identity,bodyOf,json});
 const createRenewalCheckout = STRIPE_SECRET_KEY
   ? commercialHandlers.createPlanCheckout
   : createLegacyRenewalCheckout;
