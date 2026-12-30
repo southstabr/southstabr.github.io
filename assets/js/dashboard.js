@@ -253,8 +253,8 @@ function renderCommercial(data){
       commercialNode("span","commercial-detail","New monthly price · "+commercialMoney(preview.requestedPlan.monthlyPriceCents,preview.requestedPlan.currency)),
       commercialNode("span","commercial-detail","Plan-change fee (50%) · "+commercialMoney(preview.feeAmountCents,preview.requestedPlan.currency)),
       commercialNode("span","commercial-detail","Initial payment · "+commercialMoney(preview.initialTotalCents,preview.requestedPlan.currency)),
-      commercialNode("span","commercial-detail","First regular monthly payment · "+fmtDate(preview.firstRecurringAt)+" · day "+preview.billingDay+" ("+preview.billingTimezone+")"),
-      commercialNode("span","commercial-detail","No monthly payment is scheduled for the intervening month. The plan-change fee is separate from the recurring membership price.")
+      commercialNode("span","commercial-detail","Estimated first regular monthly payment · "+fmtDate(preview.firstRecurringAt)+" · day "+preview.billingDay+" ("+preview.billingTimezone+")"),
+      commercialNode("span","commercial-detail","The final date is confirmed when the initial payment settles. No monthly payment is scheduled for the intervening month. The plan-change fee is separate from the recurring membership price.")
      );
      if(!preview.checkoutAvailable)panel.append(commercialNode("p","commercial-detail","Secure checkout is not configured. No payment has been started."));
      const previewActions=commercialNode("div","commercial-actions");
