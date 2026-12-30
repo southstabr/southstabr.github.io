@@ -1,7 +1,7 @@
 import{createRequire as ___cr}from'node:module';import{fileURLToPath as ___f}from'node:url';import{dirname as ___d}from'node:path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(import.meta.url);
 
 // index.mjs
-import { createHash as createHash4, createHmac as createHmac2, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+import { createHash as createHash5, createHmac as createHmac3, randomBytes as randomBytes2, randomUUID, scrypt as scryptCallback, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { promisify } from "node:util";
 
@@ -6094,6 +6094,7 @@ function createCommercialHandlers(deps) {
     pool: pool2,
     directoryPool: directoryPool2,
     identity: identity2,
+    adminIdentity = identity2,
     bodyOf: bodyOf2,
     json: json2,
     randomUUID: randomUUID2,
@@ -6109,9 +6110,14 @@ function createCommercialHandlers(deps) {
     return user || { response: json2({ error: "unauthorized", message: "Sign in to manage your membership." }, 401, origin) };
   }
   async function admin(req, origin) {
-    const user = await signedIn(req, origin);
-    if (user.response) return user;
-    return user.role === "admin" ? user : { response: json2({ error: "forbidden", message: "Administrator access is required." }, 403, origin) };
+    const user = await adminIdentity(req);
+    return user && user.role === "admin" ? user : { response: json2({ error: "admin_unauthorized", message: "A verified Southstabr Control owner session is required." }, 401, origin) };
+  }
+  async function recordCommercialAudit(client, actorUserId, eventType, entityType, entityId, details) {
+    await client.query(
+      "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,$2,$3,$4,$5::jsonb)",
+      [actorUserId || null, eventType, entityType, entityId || null, JSON.stringify(details || {})]
+    );
   }
   async function stripeCheckout(orderId, cents, currency, title, description, metadata, key) {
     if (!stripeReady()) throw Object.assign(new Error("Stripe API credentials are not configured."), { code: "stripe_not_configured" });
@@ -6181,9 +6187,10 @@ function createCommercialHandlers(deps) {
     if (user.response) return user.response;
     const ownerRes = await pool2.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
     const owner = ownerRes.rows[0]?.owner_user_id || user.id;
-    const [plans2, subs, charges, warnings, signals, changes, restrictions, contests, occurrences] = await Promise.all([
+    const [plans2, subs, payments, charges, warnings, signals, changes, restrictions, contests, occurrences] = await Promise.all([
       pool2.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order,ARRAY(SELECT system.code FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE ORDER BY system.code) AS system_codes,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',system.code,'name',system.name,'access_key',pae.access_key,'entitlements',pae.entitlements) ORDER BY system.code) FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE),'[]'::jsonb) AS area_entitlements FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval", [user.role]),
       pool2.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
+      pool2.query("SELECT id,status,amount_cents,currency,provider,paid_at,payment_confirmed_at,due_at,created_at,provider_order_id,provider_receipt_url FROM public.payments WHERE user_id=$1 ORDER BY COALESCE(payment_confirmed_at,paid_at,created_at) DESC LIMIT 20", [owner]),
       pool2.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,checkout_session_id,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
       pool2.query("SELECT w.id,w.warning_level,w.policy_version,w.state,w.issued_at,w.acknowledged_at,o.occurrence_number,o.status AS occurrence_status,o.detected_at FROM public.account_warnings w JOIN public.account_occurrences o ON o.id=w.occurrence_id WHERE w.owner_user_id=$1 ORDER BY w.issued_at DESC LIMIT 20", [owner]),
       pool2.query("SELECT id,event_type,review_status,signal_count,last_seen_at,created_at,context FROM public.account_session_events WHERE owner_user_id=$1 AND event_type IN ('concurrent_write_detected','concurrent_use_detected') ORDER BY last_seen_at DESC LIMIT 20", [owner]),
@@ -6197,6 +6204,7 @@ function createCommercialHandlers(deps) {
       account: { userId: user.id, ownerUserId: owner, role: user.role },
       catalogue: plans2.rows,
       subscription: subs.rows[0] || null,
+      payments: payments.rows,
       charges: charges.rows,
       warnings: warnings.rows,
       restrictions: restrictions.rows,
@@ -6541,15 +6549,15 @@ function createCommercialHandlers(deps) {
     const user = await admin(req, origin);
     if (user.response) return user.response;
     const body = await bodyOf2(req), eventId = typeof body.eventId === "string" ? body.eventId : "";
-    const targetShardId = typeof body.shardId === "string" ? body.shardId : currentShardId2();
+    const targetShardId = typeof body.shardId === "string" ? body.shardId : user.shardId || currentShardId2();
     const targetPool = accountPools2?.[targetShardId] || (targetShardId === currentShardId2() ? pool2 : null);
-    const reviewerId = targetShardId === currentShardId2() ? user.id : null;
+    const reviewerId = targetShardId === (user.shardId || currentShardId2()) ? user.id : null;
     if (!targetPool) return json2({ error: "invalid_shard", message: "Choose a valid account shard for this review." }, 400, origin);
     const decision = ["confirmed", "dismissed"].includes(body.decision) ? body.decision : "";
     const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1e3) : "";
     if (!UUID2.test(eventId) || !decision || reason.length < 8) return json2({ error: "invalid_review", message: "A valid write-conflict event, decision and review note of at least eight characters are required." }, 400, origin);
     const client = await targetPool.connect();
-    let charge = null, responseBody = null;
+    let charge = null, responseBody = null, revokedSession = null, revokedFinanceTokenHashes = [];
     try {
       await client.query("BEGIN");
       const r = await client.query("SELECT id,owner_user_id,user_id,session_id,signal_fingerprint,review_status,context,created_at FROM public.account_session_events WHERE id=$1 AND event_type='concurrent_write_detected' FOR UPDATE", [eventId]);
@@ -6560,6 +6568,7 @@ function createCommercialHandlers(deps) {
       }
       if (decision === "dismissed") {
         await client.query("UPDATE public.account_session_events SET review_status='dismissed',review_reason=$2,reviewed_by=$3,reviewed_at=NOW() WHERE id=$1", [eventId, reason, reviewerId]);
+        await recordCommercialAudit(client, reviewerId, "commercial_concurrency_signal_dismissed", "account_session_event", eventId, { adminUserId: user.id, adminShardId: currentShardId2(), reason });
         await client.query("COMMIT");
         return json2({ ok: true, decision: "dismissed" }, 200, origin);
       }
@@ -6626,19 +6635,63 @@ function createCommercialHandlers(deps) {
           [occurrence.rows[0].id, signal.owner_user_id, n, POLICY_VERSION]
         );
       }
+      let temporaryRestriction = null;
+      if (n === 2) {
+        const restricted = await client.query(
+          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'temporary_24h','active',NOW(),NOW()+INTERVAL '24 hours') ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING RETURNING id,applied_at,expires_at",
+          [signal.owner_user_id, occurrence.rows[0].id]
+        );
+        temporaryRestriction = restricted.rows[0] || null;
+      }
+      if (n === 3) {
+        const candidates = [...new Set([signal.session_id, signal.context?.requestingSessionId, signal.context?.activeSessionId].filter((value) => UUID2.test(String(value || ""))))];
+        if (candidates.length) {
+          const active = await client.query(
+            "SELECT id FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at>NOW() ORDER BY CASE WHEN id=$3::uuid THEN 0 ELSE 1 END,last_seen_at DESC LIMIT 1 FOR UPDATE",
+            [signal.user_id, candidates, signal.session_id || candidates[0]]
+          );
+          if (active.rowCount) {
+            const revoked = await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id", [active.rows[0].id, signal.user_id]);
+            if (revoked.rowCount) {
+              const tokens = await client.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash", [active.rows[0].id]);
+              revokedFinanceTokenHashes = tokens.rows.map((row) => row.token_hash);
+              revokedSession = { id: active.rows[0].id };
+              await client.query(
+                "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'session_revoked',$4::jsonb,'not_applicable')",
+                [signal.owner_user_id, signal.user_id, active.rows[0].id, JSON.stringify({ occurrenceId: occurrence.rows[0].id, reason: "third_confirmed_concurrent_write_occurrence", revokedByUserId: user.id, revokedByShardId: currentShardId2() })]
+              );
+            }
+          }
+        }
+      }
       if (n === 4 && charge) {
+        await client.query(
+          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'penalty_pending','active',NOW(),NULL) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",
+          [signal.owner_user_id, occurrence.rows[0].id]
+        );
         await client.query(
           "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'penalty_created',$4::jsonb,'not_applicable')",
           [signal.owner_user_id, signal.user_id, signal.session_id, JSON.stringify({ occurrenceId: occurrence.rows[0].id, chargeId: charge.id, amountCents: Number(charge.amount_cents), policyVersion: penaltyPolicy.version })]
         );
       }
+      await recordCommercialAudit(client, reviewerId, "commercial_occurrence_confirmed", "account_occurrence", occurrence.rows[0].id, {
+        adminUserId: user.id,
+        adminShardId: currentShardId2(),
+        sourceEventId: eventId,
+        stage: n,
+        reason,
+        temporaryRestrictionApplied: Boolean(temporaryRestriction),
+        sessionRevocationRequested: n === 3,
+        penaltyChargeCreated: Boolean(charge)
+      });
       responseBody = {
-        ...responseBody || {},
         ok: true,
         decision: "confirmed",
         occurrence: occurrence.rows[0],
         stage: n,
         warning: n <= 3 ? { level: n, policyVersion: POLICY_VERSION } : null,
+        restriction: temporaryRestriction ? { type: "temporary_24h", expiresAt: temporaryRestriction.expires_at } : n === 4 && charge ? { type: "penalty_pending" } : null,
+        sessionTermination: n === 3 ? { terminated: Boolean(revokedSession) } : null,
         penalty: n >= 4 ? { pending: Boolean(charge), chargeCreated: Boolean(charge), policyConfigured: Boolean(penaltyPolicy), checkoutConfigured: stripeReady(), amountCents: charge ? Number(charge.amount_cents) : null } : null
       };
       await client.query("COMMIT");
@@ -6649,6 +6702,16 @@ function createCommercialHandlers(deps) {
       return json2({ error: "review_failed", message: "The occurrence could not be reviewed safely." }, 503, origin);
     } finally {
       client.release();
+    }
+    if (revokedSession) {
+      try {
+        await directoryPool2.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE session_id=$1 AND revoked_at IS NULL", [revokedSession.id]);
+        for (const tokenHash of revokedFinanceTokenHashes) await directoryPool2.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1", [tokenHash]);
+        responseBody.sessionTermination.directoryPropagated = true;
+      } catch (error) {
+        responseBody.sessionTermination.directoryPropagated = false;
+        console.error("Session revocation directory propagation pending", error.message);
+      }
     }
     if (charge) {
       try {
@@ -6669,7 +6732,7 @@ function createCommercialHandlers(deps) {
     if (user.response) return user.response;
     if (!stripeReady()) return json2({ error: "stripe_not_configured", message: "The Stripe API key is missing. The confirmed occurrence remains in the review queue; no payment was started." }, 503, origin);
     const body = await bodyOf2(req), occurrenceId = typeof body.occurrenceId === "string" ? body.occurrenceId : "";
-    const targetShardId = typeof body.shardId === "string" ? body.shardId : currentShardId2();
+    const targetShardId = typeof body.shardId === "string" ? body.shardId : user.shardId || currentShardId2();
     const targetPool = accountPools2?.[targetShardId] || (targetShardId === currentShardId2() ? pool2 : null);
     const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1e3) : "";
     if (!targetPool || !UUID2.test(occurrenceId) || reason.length < 8) return json2({ error: "invalid_penalty_request", message: "Choose a valid occurrence and shard and enter an issuance note of at least eight characters." }, 400, origin);
@@ -6752,6 +6815,18 @@ function createCommercialHandlers(deps) {
         "UPDATE public.account_occurrences SET review_note=left(concat_ws(E'\\n',NULLIF(review_note,''),'Penalty checkout authorised: '||$2),2000) WHERE id=$1",
         [occurrenceId, reason]
       );
+      await client.query(
+        "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'penalty_pending','active',NOW(),NULL) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",
+        [occurrence.owner_user_id, occurrenceId]
+      );
+      await recordCommercialAudit(client, targetShardId === currentShardId2() ? user.id : null, "commercial_penalty_checkout_issued", "account_occurrence", occurrenceId, {
+        adminUserId: user.id,
+        adminShardId: currentShardId2(),
+        chargeId: charge.id,
+        amountCents: Number(charge.amount_cents),
+        currency: charge.currency,
+        reason
+      });
       await client.query("COMMIT");
       if (charge.status === "awaiting_payment" && charge.checkout_url) existingCheckout = charge.checkout_url;
     } catch (error) {
@@ -6902,7 +6977,7 @@ function createCommercialHandlers(deps) {
       }
       await client.query(
         "UPDATE public.account_occurrence_contests SET status=$2,resolution_note=$3,reviewed_by=$4,reviewer_shard_id=$5,reviewed_at=NOW() WHERE id=$1",
-        [contestId, decision, note, targetShardId === currentShardId2() ? user.id : null, targetShardId]
+        [contestId, decision, note, targetShardId === (user.shardId || currentShardId2()) ? user.id : null, user.shardId || currentShardId2()]
       );
       if (decision === "accepted") {
         await client.query(
@@ -6914,8 +6989,24 @@ function createCommercialHandlers(deps) {
         await client.query("UPDATE public.account_charges SET status='cancelled',updated_at=NOW(),metadata=metadata||jsonb_build_object('contestOutcome','accepted','contestResolution',$2) WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status IN ('draft','awaiting_payment','failed')", [contest.occurrence_id, note]);
         await client.query("UPDATE public.account_charges SET status='manual_review',updated_at=NOW(),metadata=metadata||jsonb_build_object('contestOutcome','accepted','refundReviewRequired',true,'contestResolution',$2) WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status='paid'", [contest.occurrence_id, note]);
       }
+      await recordCommercialAudit(client, targetShardId === currentShardId2() ? user.id : null, "commercial_contest_reviewed", "account_occurrence_contest", contestId, {
+        adminUserId: user.id,
+        adminShardId: currentShardId2(),
+        occurrenceId: contest.occurrence_id,
+        decision,
+        reason: note
+      });
       await client.query("COMMIT");
-      return json2({ ok: true, contest: { id: contestId, status: decision }, accessRestored: decision === "accepted" }, 200, origin);
+      let auditRecorded = true;
+      try {
+        await directoryPool2.query(
+          "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,$2,'occurrence_contest',$3,$4,$5::jsonb,$6::jsonb,'success',$7)",
+          [user.id, "contest_review_" + decision, contestId, note, JSON.stringify({ status: "pending", shardId: targetShardId }), JSON.stringify({ status: decision, accessRestored: decision === "accepted" }), origin]
+        );
+      } catch {
+        auditRecorded = false;
+      }
+      return json2({ ok: true, contest: { id: contestId, status: decision }, accessRestored: decision === "accepted", auditRecorded }, 200, origin);
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {
       });
@@ -6952,6 +7043,15 @@ function createCommercialHandlers(deps) {
           "INSERT INTO public.commercial_enforcement_config(config_key,stage_2_gap_seconds,stage_3_gap_seconds,stage_4_gap_seconds,policy_document_url,effective_at,approved_by,updated_at) VALUES('default',$1,$2,$3,$4,$5,$6,NOW()) ON CONFLICT(config_key) DO UPDATE SET stage_2_gap_seconds=EXCLUDED.stage_2_gap_seconds,stage_3_gap_seconds=EXCLUDED.stage_3_gap_seconds,stage_4_gap_seconds=EXCLUDED.stage_4_gap_seconds,policy_document_url=EXCLUDED.policy_document_url,effective_at=EXCLUDED.effective_at,approved_by=EXCLUDED.approved_by,updated_at=NOW()",
           [stage2, stage3, stage4, url, effective.toISOString(), shardId === currentShardId2() ? user.id : null]
         );
+        await recordCommercialAudit(client, shardId === currentShardId2() ? user.id : null, "commercial_enforcement_config_published", "commercial_enforcement_config", null, {
+          adminUserId: user.id,
+          adminShardId: currentShardId2(),
+          stage2GapSeconds: stage2,
+          stage3GapSeconds: stage3,
+          stage4GapSeconds: stage4,
+          documentUrl: url,
+          effectiveAt: effective.toISOString()
+        });
       }
       for (const entry of clients) {
         await entry.client.query("COMMIT");
@@ -6998,6 +7098,14 @@ function createCommercialHandlers(deps) {
           "INSERT INTO public.commercial_policies(id,policy_code,version,amount_cents,currency,enabled,policy_document_url,published_at,effective_at,created_by) VALUES($1,$2,$3,NULL,'BRL',TRUE,$4,NOW(),$5,$6)",
           [policyId, code, version, url, effective.toISOString(), shardId === currentShardId2() ? user.id : null]
         );
+        await recordCommercialAudit(client, shardId === currentShardId2() ? user.id : null, "commercial_policy_published", "commercial_policy", policyId, {
+          adminUserId: user.id,
+          adminShardId: currentShardId2(),
+          policyCode: code,
+          version,
+          documentUrl: url,
+          effectiveAt: effective.toISOString()
+        });
       }
       for (const entry of clients) {
         await entry.client.query("COMMIT");
@@ -7964,9 +8072,9 @@ function policyForState(state, provided) {
   if (state === "degraded") return { allow_new_sessions: true, allow_reads: true, allow_writes: false };
   return { allow_new_sessions: false, allow_reads: false, allow_writes: false };
 }
-function createAreaOperationsHandlers({ directoryPool: directoryPool2, accountPools: accountPools2, identity: identity2, bodyOf: bodyOf2, json: json2 }) {
+function createAreaOperationsHandlers({ directoryPool: directoryPool2, accountPools: accountPools2, identity: identity2, adminIdentity = identity2, bodyOf: bodyOf2, json: json2 }) {
   async function admin(req, origin) {
-    const user = await identity2(req);
+    const user = await adminIdentity(req);
     if (!user) return { response: json2({ error: "unauthorized" }, 401, origin) };
     return user.role === "admin" ? { user } : { response: json2({ error: "forbidden", message: "Administrator access is required." }, 403, origin) };
   }
@@ -8172,6 +8280,442 @@ function createAreaOperationsHandlers({ directoryPool: directoryPool2, accountPo
   return { status, saveArea, setOperations, getCapacityPolicies, saveCapacityPolicy };
 }
 
+// modules/admin-control.mjs
+import { createHash as createHash4, createHmac as createHmac2, createCipheriv, createDecipheriv, randomBytes, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+var COOKIE = "__Host-southstabr-control";
+var IDLE_SECONDS = 30 * 60;
+var ABSOLUTE_SECONDS = 12 * 60 * 60;
+function createAdminControlHandlers(deps) {
+  const { directoryPool: directoryPool2, accountPools: accountPools2, bodyOf: bodyOf2, json: json2, passwordMatches: passwordMatches2, AUTH_TOKEN_SECRET: AUTH_TOKEN_SECRET2, clientAddress: clientAddress2 } = deps;
+  const hash2 = (value) => createHash4("sha256").update(String(value)).digest("hex");
+  const encryptionKey = createHash4("sha256").update(String(AUTH_TOKEN_SECRET2 || "")).update(":southstabr-control-mfa:v1").digest();
+  function cookieToken(req) {
+    const source = String(req.headers.get("cookie") || "");
+    const part = source.split(";").map((value) => value.trim()).find((value) => value.startsWith(COOKIE + "="));
+    return part ? part.slice(COOKIE.length + 1) : "";
+  }
+  function cookie(token, maxAge) {
+    return COOKIE + "=" + (token || "") + "; Path=/; Max-Age=" + maxAge + "; Secure; HttpOnly; SameSite=None; Partitioned";
+  }
+  function encryptSecret(secret) {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv);
+    const encrypted = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
+    return { secret_ciphertext: encrypted.toString("base64url"), secret_iv: iv.toString("base64url"), secret_tag: cipher.getAuthTag().toString("base64url") };
+  }
+  function decryptSecret(row) {
+    const decipher = createDecipheriv("aes-256-gcm", encryptionKey, Buffer.from(String(row.secret_iv).trim(), "base64url"));
+    decipher.setAuthTag(Buffer.from(String(row.secret_tag).trim(), "base64url"));
+    return Buffer.concat([decipher.update(Buffer.from(row.secret_ciphertext, "base64url")), decipher.final()]).toString("utf8");
+  }
+  function base32Encode(buffer) {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    let bits = 0, value = 0, output = "";
+    for (const byte of buffer) {
+      value = value << 8 | byte;
+      bits += 8;
+      while (bits >= 5) {
+        output += alphabet[value >>> bits - 5 & 31];
+        bits -= 5;
+        value &= (1 << bits) - 1;
+      }
+    }
+    if (bits) output += alphabet[value << 5 - bits & 31];
+    return output;
+  }
+  function base32Decode(input) {
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    let bits = 0, value = 0;
+    const bytes = [];
+    for (const char of String(input).toUpperCase().replace(/=+$/g, "").replace(/\s/g, "")) {
+      const digit = alphabet.indexOf(char);
+      if (digit < 0) throw new Error("Invalid MFA secret.");
+      value = value << 5 | digit;
+      bits += 5;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push(value >>> bits & 255);
+        value &= (1 << bits) - 1;
+      }
+    }
+    return Buffer.from(bytes);
+  }
+  function totp(secret, timestamp = Date.now()) {
+    const counter = BigInt(Math.floor(timestamp / 3e4));
+    const message = Buffer.alloc(8);
+    message.writeBigUInt64BE(counter);
+    const digest2 = createHmac2("sha1", base32Decode(secret)).update(message).digest();
+    const offset = digest2[digest2.length - 1] & 15;
+    const binary = (digest2[offset] & 127) << 24 | (digest2[offset + 1] & 255) << 16 | (digest2[offset + 2] & 255) << 8 | digest2[offset + 3] & 255;
+    return String(binary % 1e6).padStart(6, "0");
+  }
+  function verifyTotp(secret, value) {
+    const code = String(value || "").replace(/\s/g, "");
+    if (!/^\d{6}$/.test(code)) return false;
+    const expected = Buffer.from(code);
+    for (const offset of [-3e4, 0, 3e4]) {
+      const actual = Buffer.from(totp(secret, Date.now() + offset));
+      if (actual.length === expected.length && timingSafeEqual2(actual, expected)) return true;
+    }
+    return false;
+  }
+  function requestFingerprints(req) {
+    const address = String(clientAddress2?.(req) || "unknown");
+    const agent = String(req.headers.get("user-agent") || "unknown").slice(0, 512);
+    return { ip: hash2(address), agent: hash2(agent) };
+  }
+  function attemptKey(username, req) {
+    const fingerprints = requestFingerprints(req);
+    return hash2("owner-auth:" + String(username || "").toLowerCase().trim() + ":" + fingerprints.ip);
+  }
+  async function blocked(key) {
+    const result = await directoryPool2.query("SELECT blocked_until FROM public.platform_admin_auth_attempts WHERE attempt_key=$1", [key]);
+    return Boolean(result.rows[0]?.blocked_until && new Date(result.rows[0].blocked_until).getTime() > Date.now());
+  }
+  async function failed(key) {
+    await directoryPool2.query(
+      "INSERT INTO public.platform_admin_auth_attempts(attempt_key,failures,window_started_at,updated_at) VALUES($1,1,NOW(),NOW()) ON CONFLICT(attempt_key) DO UPDATE SET failures=CASE WHEN public.platform_admin_auth_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN 1 ELSE public.platform_admin_auth_attempts.failures+1 END,window_started_at=CASE WHEN public.platform_admin_auth_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN NOW() ELSE public.platform_admin_auth_attempts.window_started_at END,blocked_until=CASE WHEN (CASE WHEN public.platform_admin_auth_attempts.window_started_at < NOW()-INTERVAL '15 minutes' THEN 1 ELSE public.platform_admin_auth_attempts.failures+1 END)>=5 THEN NOW()+INTERVAL '15 minutes' ELSE NULL END,updated_at=NOW()",
+      [key]
+    );
+  }
+  async function success(key) {
+    await directoryPool2.query("DELETE FROM public.platform_admin_auth_attempts WHERE attempt_key=$1", [key]);
+  }
+  async function ownerCandidate(username) {
+    const candidates = [];
+    for (const [shardId, database] of Object.entries(accountPools2)) {
+      const result = await database.query("SELECT id,username,username_normalized,password_hash,role,status FROM public.users WHERE username_normalized=$1 LIMIT 2", [username.toLowerCase()]);
+      for (const row of result.rows) candidates.push({ ...row, shardId });
+    }
+    return candidates;
+  }
+  async function allAdminCandidates() {
+    const candidates = [];
+    for (const [shardId, database] of Object.entries(accountPools2)) {
+      const result = await database.query("SELECT id,username,username_normalized,password_hash,role,status FROM public.users WHERE role='admin' AND status='active' LIMIT 2");
+      for (const row of result.rows) candidates.push({ ...row, shardId });
+    }
+    return candidates;
+  }
+  async function readOwner() {
+    const result = await directoryPool2.query("SELECT singleton,user_id,shard_id,status,created_at,verified_at FROM public.platform_administrator WHERE singleton=TRUE LIMIT 1");
+    return result.rows[0] || null;
+  }
+  async function status(_req, origin) {
+    try {
+      const [owner, candidates] = await Promise.all([readOwner(), allAdminCandidates()]);
+      return json2({
+        ok: true,
+        ownerConfigured: Boolean(owner && owner.status === "active"),
+        ownerPendingMfa: Boolean(owner && owner.status === "pending_mfa"),
+        ownerStatus: owner?.status || "unclaimed",
+        eligibleAdminAccounts: candidates.length,
+        setupAvailable: !owner && candidates.length === 1,
+        databases: { directory: "connected", accounts: { A: "connected", B: "connected", C: "connected" } }
+      }, 200, origin);
+    } catch {
+      return json2({ error: "admin_status_unavailable", message: "Owner setup status could not be verified." }, 503, origin);
+    }
+  }
+  async function bootstrap(req, origin) {
+    const body = await bodyOf2(req, 12e3);
+    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const key = attemptKey(username, req);
+    if (await blocked(key)) return json2({ error: "too_many_attempts", message: "Too many owner setup attempts. Try again in 15 minutes." }, 429, origin);
+    if (!/^[a-z0-9._-]{3,50}$/.test(username) || password.length < 1 || password.length > 128) {
+      await failed(key);
+      return json2({ error: "invalid_owner_credentials", message: "The administrator account could not be verified." }, 400, origin);
+    }
+    const existingOwner = await readOwner();
+    if (existingOwner) return json2({ error: "owner_already_claimed", message: "The single administrator slot has already been claimed." }, 409, origin);
+    const [matches, allAdmins] = await Promise.all([ownerCandidate(username), allAdminCandidates()]);
+    const candidate = matches[0];
+    const valid = matches.length === 1 && allAdmins.length === 1 && allAdmins[0].id === candidate?.id && allAdmins[0].shardId === candidate?.shardId && candidate.role === "admin" && candidate.status === "active" && await passwordMatches2(password, candidate.password_hash);
+    if (!valid) {
+      await failed(key);
+      return json2({ error: "owner_account_not_eligible", message: "An active administrator account with these credentials was not found as the only admin account across the three connected account databases. No new account was created." }, 403, origin);
+    }
+    const secret = base32Encode(randomBytes(20));
+    const encrypted = encryptSecret(secret);
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      const locked = await client.query("SELECT singleton FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE");
+      if (locked.rowCount) {
+        await client.query("ROLLBACK");
+        return json2({ error: "owner_already_claimed", message: "The single administrator slot has already been claimed." }, 409, origin);
+      }
+      await client.query("INSERT INTO public.platform_administrator(singleton,user_id,shard_id,status) VALUES(TRUE,$1,$2,'pending_mfa')", [candidate.id, candidate.shardId]);
+      await client.query("INSERT INTO public.platform_admin_mfa(user_id,shard_id,secret_ciphertext,secret_iv,secret_tag) VALUES($1,$2,$3,$4,$5)", [candidate.id, candidate.shardId, encrypted.secret_ciphertext, encrypted.secret_iv, encrypted.secret_tag]);
+      await client.query(
+        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'owner_mfa_enrolment_started','platform_administrator',$1,'Initial single-owner binding', '{}'::jsonb, $2::jsonb, 'success', $3)",
+        [candidate.id, JSON.stringify({ status: "pending_mfa", shardId: candidate.shardId }), origin]
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+    await success(key);
+    const label = encodeURIComponent("Southstabr Control:" + candidate.username);
+    const uri = "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Southstabr%20Control&algorithm=SHA1&digits=6&period=30";
+    return json2({ ok: true, mfaSetupRequired: true, secret, otpauthUri: uri, message: "Save this authenticator secret. It is shown only during initial owner enrolment." }, 201, origin);
+  }
+  async function mfaSetup(req, origin) {
+    const body = await bodyOf2(req, 8e3);
+    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const key = attemptKey(username, req);
+    if (await blocked(key)) return json2({ error: "too_many_attempts", message: "Too many MFA setup attempts. Try again in 15 minutes." }, 429, origin);
+    const owner = await readOwner();
+    if (!owner || owner.status !== "pending_mfa") {
+      return json2({ error: "owner_setup_unavailable", message: "No pending owner MFA enrolment is available." }, 409, origin);
+    }
+    const database = accountPools2[owner.shard_id];
+    const result = await database.query("SELECT id,username,password_hash,role,status FROM public.users WHERE id=$1 AND username_normalized=$2 LIMIT 1", [owner.user_id, username]);
+    const user = result.rows[0];
+    const mfa = await directoryPool2.query("SELECT secret_ciphertext,secret_iv,secret_tag FROM public.platform_admin_mfa WHERE user_id=$1 AND shard_id=$2 LIMIT 1", [owner.user_id, owner.shard_id]);
+    if (!user || user.role !== "admin" || user.status !== "active" || !await passwordMatches2(password, user.password_hash) || !mfa.rowCount) {
+      await failed(key);
+      return json2({ error: "owner_setup_invalid", message: "The administrator credentials are invalid." }, 403, origin);
+    }
+    try {
+      const secret = decryptSecret(mfa.rows[0]);
+      const label = encodeURIComponent("Southstabr Control:" + user.username);
+      const otpauthUri = "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Southstabr%20Control&algorithm=SHA1&digits=6&period=30";
+      await success(key);
+      return json2({ ok: true, secret, otpauthUri }, 200, origin);
+    } catch {
+      return json2({ error: "mfa_secret_unavailable" }, 503, origin);
+    }
+  }
+  async function activateMfa(req, origin) {
+    const body = await bodyOf2(req, 8e3);
+    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const key = attemptKey(username, req);
+    if (await blocked(key)) return json2({ error: "too_many_attempts", message: "Too many MFA verification attempts. Try again in 15 minutes." }, 429, origin);
+    const owner = await readOwner();
+    if (!owner || owner.status !== "pending_mfa" || !/^[a-z0-9._-]{3,50}$/.test(username)) {
+      await failed(key);
+      return json2({ error: "owner_setup_unavailable", message: "No pending owner MFA enrolment is available." }, 409, origin);
+    }
+    const database = accountPools2[owner.shard_id];
+    const result = await database.query("SELECT id,username,password_hash,role,status FROM public.users WHERE id=$1 AND username_normalized=$2 LIMIT 1", [owner.user_id, username]);
+    const user = result.rows[0];
+    const mfa = await directoryPool2.query("SELECT secret_ciphertext,secret_iv,secret_tag FROM public.platform_admin_mfa WHERE user_id=$1 AND shard_id=$2 LIMIT 1", [owner.user_id, owner.shard_id]);
+    if (!user || user.role !== "admin" || user.status !== "active" || !await passwordMatches2(password, user.password_hash) || !mfa.rowCount) {
+      await failed(key);
+      return json2({ error: "owner_setup_invalid", message: "The administrator credentials or MFA setup are invalid." }, 403, origin);
+    }
+    let secret = "";
+    try {
+      secret = decryptSecret(mfa.rows[0]);
+    } catch {
+      return json2({ error: "mfa_secret_unavailable" }, 503, origin);
+    }
+    if (!verifyTotp(secret, body.code)) {
+      await failed(key);
+      return json2({ error: "invalid_mfa_code", message: "The authenticator code is invalid or expired." }, 401, origin);
+    }
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("UPDATE public.platform_admin_mfa SET enabled_at=NOW(),updated_at=NOW() WHERE user_id=$1 AND shard_id=$2 AND enabled_at IS NULL", [owner.user_id, owner.shard_id]);
+      await client.query("UPDATE public.platform_administrator SET status='active',verified_at=NOW() WHERE singleton=TRUE AND user_id=$1 AND shard_id=$2 AND status='pending_mfa'", [owner.user_id, owner.shard_id]);
+      await client.query(
+        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'owner_mfa_activated','platform_administrator',$1,'Initial owner MFA verification', $2::jsonb, $3::jsonb, 'success', $4)",
+        [owner.user_id, JSON.stringify({ status: "pending_mfa" }), JSON.stringify({ status: "active", mfa: "enabled" }), origin]
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+    await success(key);
+    return json2({ ok: true, ownerActivated: true, message: "Owner identity and MFA are active. Sign in with your password and authenticator code." }, 200, origin);
+  }
+  async function identity2(req) {
+    const token = cookieToken(req);
+    if (!token || token.length < 40) return null;
+    const result = await directoryPool2.query(
+      "SELECT s.id AS session_id,s.user_id,s.shard_id,a.status AS owner_status FROM public.platform_admin_sessions s JOIN public.platform_administrator a ON a.singleton=TRUE AND a.user_id=s.user_id AND a.shard_id=s.shard_id JOIN public.platform_admin_mfa m ON m.user_id=s.user_id AND m.shard_id=s.shard_id AND m.enabled_at IS NOT NULL WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.idle_expires_at>NOW() AND s.absolute_expires_at>NOW() AND a.status='active' LIMIT 1",
+      [hash2(token)]
+    );
+    const session = result.rows[0];
+    if (!session) return null;
+    const database = accountPools2[session.shard_id];
+    if (!database) return null;
+    const account = await database.query("SELECT id,username,role,status FROM public.users WHERE id=$1 LIMIT 1", [session.user_id]);
+    const user = account.rows[0];
+    if (!user || user.role !== "admin" || user.status !== "active") return null;
+    await directoryPool2.query("UPDATE public.platform_admin_sessions SET last_seen_at=NOW(),idle_expires_at=LEAST(NOW()+INTERVAL '30 minutes',absolute_expires_at) WHERE id=$1 AND revoked_at IS NULL", [session.session_id]);
+    return { id: user.id, username: user.username, role: "admin", shardId: session.shard_id, adminSessionId: session.session_id };
+  }
+  async function login2(req, origin) {
+    const body = await bodyOf2(req, 8e3);
+    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const key = attemptKey(username, req);
+    if (await blocked(key)) return json2({ error: "too_many_attempts", message: "Too many administrator sign-in attempts. Try again in 15 minutes." }, 429, origin);
+    const owner = await readOwner();
+    if (!owner || owner.status !== "active" || !/^[a-z0-9._-]{3,50}$/.test(username)) {
+      await failed(key);
+      return json2({ error: "invalid_owner_credentials", message: "Administrator credentials or authenticator code are invalid." }, 401, origin);
+    }
+    const database = accountPools2[owner.shard_id];
+    const result = await database.query("SELECT id,username,password_hash,role,status FROM public.users WHERE id=$1 AND username_normalized=$2 LIMIT 1", [owner.user_id, username]);
+    const user = result.rows[0];
+    const mfa = await directoryPool2.query("SELECT secret_ciphertext,secret_iv,secret_tag,enabled_at FROM public.platform_admin_mfa WHERE user_id=$1 AND shard_id=$2 LIMIT 1", [owner.user_id, owner.shard_id]);
+    const validPassword = Boolean(user && user.role === "admin" && user.status === "active") && await passwordMatches2(password, user?.password_hash || "");
+    let validCode = false;
+    if (validPassword && mfa.rows[0]?.enabled_at) {
+      try {
+        validCode = verifyTotp(decryptSecret(mfa.rows[0]), body.code);
+      } catch {
+        validCode = false;
+      }
+    }
+    if (!validPassword || !validCode) {
+      await failed(key);
+      return json2({ error: "invalid_owner_credentials", message: "Administrator credentials or authenticator code are invalid." }, 401, origin);
+    }
+    const token = randomBytes(32).toString("base64url");
+    const fingerprints = requestFingerprints(req);
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
+        "INSERT INTO public.platform_admin_sessions(token_hash,user_id,shard_id,idle_expires_at,absolute_expires_at,mfa_verified_at,ip_hash,user_agent_hash) VALUES($1,$2,$3,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '12 hours',NOW(),$4,$5)",
+        [hash2(token), user.id, owner.shard_id, fingerprints.ip, fingerprints.agent]
+      );
+      await client.query(
+        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'owner_signed_in','platform_administrator',$1,'Owner sign-in with MFA', '{}'::jsonb, $2::jsonb, 'success', $3)",
+        [user.id, JSON.stringify({ shardId: owner.shard_id, mfa: "verified" }), origin]
+      );
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+    await success(key);
+    return json2({ ok: true, user: { username: user.username, role: "admin" }, expiresIn: ABSOLUTE_SECONDS }, 200, origin, { "Set-Cookie": cookie(token, ABSOLUTE_SECONDS) });
+  }
+  async function me2(req, origin) {
+    const user = await identity2(req);
+    if (!user) return json2({ error: "unauthorized" }, 401, origin, { "Set-Cookie": cookie("", 0) });
+    return json2({ ok: true, user: { username: user.username, role: user.role, shardId: user.shardId } }, 200, origin);
+  }
+  async function logout2(req, origin) {
+    const token = cookieToken(req);
+    if (token) await directoryPool2.query("UPDATE public.platform_admin_sessions SET revoked_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL", [hash2(token)]);
+    return json2({ ok: true }, 200, origin, { "Set-Cookie": cookie("", 0) });
+  }
+  async function requireOwner(req, origin) {
+    const user = await identity2(req);
+    return user || { response: json2({ error: "admin_unauthorized", message: "An active owner session with verified MFA is required." }, 401, origin) };
+  }
+  async function overview(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const safe = async (task) => {
+      try {
+        return await task();
+      } catch {
+        return null;
+      }
+    };
+    const directory = await safe(async () => {
+      const result = await directoryPool2.query(
+        "SELECT (SELECT count(*)::int FROM public.account_directory WHERE account_status<>'deleted') AS mapped_accounts,(SELECT count(*)::int FROM public.account_directory WHERE account_status='active') AS active_accounts,(SELECT count(*)::int FROM public.shard_registry WHERE enabled=TRUE) AS active_shards,(SELECT count(*)::int FROM public.payment_directory) AS routed_payments,(SELECT count(*)::int FROM public.invitation_directory) AS invitations,(SELECT count(*)::int FROM public.area_access_registry) AS registered_areas,(SELECT count(*)::int FROM public.platform_admin_audit) AS audit_events"
+      );
+      const shards = await directoryPool2.query("SELECT shard_id,enabled,account_count,reserved_count,max_accounts,max_pending_reservations,connection_limit,updated_at FROM public.shard_registry ORDER BY shard_id");
+      return { state: "connected", metrics: result.rows[0], shards: shards.rows };
+    });
+    const shardResults = await Promise.all(Object.entries(accountPools2).map(async ([shardId, database]) => {
+      const data = await safe(async () => {
+        const result = await database.query(
+          "SELECT (SELECT count(*)::int FROM public.users) AS total_users,(SELECT count(*)::int FROM public.users WHERE status='active') AS active_users,(SELECT count(*)::int FROM public.users WHERE role='admin') AS admin_users,(SELECT count(*)::int FROM public.subscriptions WHERE status='active') AS active_subscriptions,(SELECT count(*)::int FROM public.account_occurrence_contests WHERE status='pending') AS pending_contests,(SELECT count(*)::int FROM public.account_occurrences) AS occurrences,(SELECT count(*)::int FROM public.account_charges WHERE status IN ('draft','awaiting_payment','manual_review','overdue')) AS open_charges,(SELECT count(*)::int FROM public.payments) AS payment_records"
+        );
+        return { state: "connected", ...result.rows[0] };
+      });
+      return [shardId, data || { state: "unavailable" }];
+    }));
+    return json2({ ok: true, owner: { username: auth.username, shardId: auth.shardId }, databases: { directory: directory || { state: "unavailable" }, accounts: Object.fromEntries(shardResults) } }, 200, origin);
+  }
+  async function contests(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const statusParam = new URL(req.url).searchParams.get("status") || "pending";
+    const statuses = ["pending", "accepted", "rejected", "withdrawn"];
+    const status2 = statuses.includes(statusParam) ? statusParam : "pending";
+    const rows = await Promise.all(Object.entries(accountPools2).map(async ([shardId, database]) => {
+      const result = await database.query(
+        "SELECT c.id,c.occurrence_id,c.owner_user_id,c.submitted_by_user_id,c.reason,c.status,c.resolution_note,c.submitted_at,c.reviewed_at,o.occurrence_number,o.occurrence_type,o.status AS occurrence_status,o.detected_at,o.context,o.review_note,COALESCE(p.display_name,u.username,'Account') AS account_display_name,u.username AS account_username,COALESCE(su.username,'Account') AS submitted_by_username FROM public.account_occurrence_contests c JOIN public.account_occurrences o ON o.id=c.occurrence_id AND o.owner_user_id=c.owner_user_id LEFT JOIN public.users u ON u.id=c.owner_user_id LEFT JOIN public.account_profiles p ON p.user_id=u.id LEFT JOIN public.users su ON su.id=c.submitted_by_user_id WHERE c.status=$1 ORDER BY c.submitted_at DESC LIMIT 100",
+        [status2]
+      );
+      return result.rows.map((row) => ({ ...row, shardId }));
+    }));
+    const items = rows.flat().sort((a2, b2) => new Date(b2.submitted_at).getTime() - new Date(a2.submitted_at).getTime()).slice(0, 200);
+    return json2({ ok: true, status: status2, total: items.length, contests: items }, 200, origin);
+  }
+  async function accounts(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const url = new URL(req.url);
+    const query = String(url.searchParams.get("q") || "").trim().slice(0, 80);
+    const statusFilter = String(url.searchParams.get("status") || "").trim();
+    const results = await Promise.all(Object.entries(accountPools2).map(async ([shardId, database]) => {
+      const result = await database.query(
+        "SELECT u.id,u.username,u.role,u.status,u.account_type,u.created_at,u.last_login_at,p.display_name,(SELECT count(*)::int FROM public.subscriptions s WHERE s.user_id=u.id AND s.status='active' AND s.current_period_end>NOW()) AS active_subscriptions FROM public.users u LEFT JOIN public.account_profiles p ON p.user_id=u.id WHERE ($1='' OR u.username ILIKE '%'||$1||'%' OR COALESCE(p.display_name,'') ILIKE '%'||$1||'%') AND ($2='' OR u.status=$2) ORDER BY u.created_at DESC LIMIT 100",
+        [query, statusFilter]
+      );
+      return result.rows.map((row) => ({ ...row, shardId }));
+    }));
+    const rows = results.flat().sort((a2, b2) => new Date(b2.created_at) - new Date(a2.created_at)).slice(0, 200);
+    return json2({ ok: true, total: rows.length, accounts: rows }, 200, origin);
+  }
+  async function plans2(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const database = accountPools2.A;
+    const result = await database.query(
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',s.code,'name',s.name,'accessKey',pae.access_key,'entitlements',pae.entitlements) ORDER BY s.code) FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=p.id AND pae.enabled=TRUE),'[]'::jsonb) AS areas FROM public.plans p ORDER BY p.sort_order,p.billing_interval"
+    );
+    return json2({ ok: true, plans: result.rows, sourceShard: "A" }, 200, origin);
+  }
+  async function areas(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const [registry, capacity] = await Promise.all([
+      directoryPool2.query("SELECT access_key,system_code,display_name,description,operational_state,status_message,reason_code,retry_after,access_policy,updated_at,state_changed_at FROM public.area_access_registry ORDER BY display_name"),
+      directoryPool2.query("SELECT scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,last_triggered_at,last_recovered_at,updated_at FROM public.area_capacity_policies ORDER BY scope_key")
+    ]);
+    const shardSystems = await Promise.all(Object.entries(accountPools2).map(async ([shardId, database]) => {
+      const result = await database.query("SELECT code,name,access_key,is_active,description FROM public.systems ORDER BY name");
+      return [shardId, result.rows];
+    }));
+    return json2({ ok: true, areas: registry.rows, capacityPolicies: capacity.rows, shardSystems: Object.fromEntries(shardSystems) }, 200, origin);
+  }
+  async function audit(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const result = await directoryPool2.query("SELECT id,actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin,batch_id,created_at FROM public.platform_admin_audit ORDER BY created_at DESC LIMIT 200");
+    return json2({ ok: true, events: result.rows }, 200, origin);
+  }
+  return { status, bootstrap, mfaSetup, activateMfa, login: login2, me: me2, logout: logout2, identity: identity2, overview, contests, accounts, plans: plans2, areas, audit };
+}
+
 // index.mjs
 var scrypt = promisify(scryptCallback);
 var accountContext = new AsyncLocalStorage();
@@ -8196,16 +8740,7 @@ var pool = new Proxy(/* @__PURE__ */ Object.create(null), {
   }
 });
 var ALLOWED_ORIGIN = "https://southstabr.github.io";
-var ADMIN_APP_ORIGIN = String(process.env.SOUTHSTABR_ADMIN_ORIGIN || "").replace(/\/$/, "");
-var ADMIN_ORIGIN_CONFIGURED = (() => {
-  try {
-    const parsed = new URL(ADMIN_APP_ORIGIN);
-    return parsed.protocol === "https:" && parsed.origin === ADMIN_APP_ORIGIN && ADMIN_APP_ORIGIN !== ALLOWED_ORIGIN;
-  } catch {
-    return false;
-  }
-})();
-var ALLOWED_ORIGINS = /* @__PURE__ */ new Set([ALLOWED_ORIGIN, ...ADMIN_ORIGIN_CONFIGURED ? [ADMIN_APP_ORIGIN] : []]);
+var ALLOWED_ORIGINS = /* @__PURE__ */ new Set([ALLOWED_ORIGIN]);
 var OWNER_ONLY_COMMERCIAL_PATHS = /* @__PURE__ */ new Set([
   "/commercial/occurrences/review",
   "/commercial/contests/review",
@@ -8270,7 +8805,7 @@ async function bodyOf(req, maxLength = 1e4) {
   }
 }
 async function passwordHash(password) {
-  const salt = randomBytes(16);
+  const salt = randomBytes2(16);
   const derived = await scrypt(password, salt, 64, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
   return "scrypt$32768$8$1$" + salt.toString("hex") + "$" + Buffer.from(derived).toString("hex");
 }
@@ -8286,13 +8821,13 @@ async function passwordMatches(password, stored) {
       p: Number(p),
       maxmem: 64 * 1024 * 1024
     }));
-    return actual.length === expected.length && timingSafeEqual2(actual, expected);
+    return actual.length === expected.length && timingSafeEqual3(actual, expected);
   } catch {
     return false;
   }
 }
 var DUMMY_PASSWORD_HASH = "scrypt$32768$8$1$2e8ae4ecf79aedd5fd757d01d24ddc73$0684431ddb428d4a013090296eca53423f78cce0bddaa15222888e00f4dbf2f673c075e2693cc554722c9882d779f30f035a47c5dc650aa10402773b618505a9";
-var digest = (value) => createHash4("sha256").update(value).digest("hex");
+var digest = (value) => createHash5("sha256").update(value).digest("hex");
 function bearer(req) {
   const match = /^Bearer ([A-Za-z0-9_.-]{40,2048})$/.exec(req.headers.get("authorization") || "");
   return match ? match[1] : null;
@@ -8589,7 +9124,7 @@ async function identity(req) {
   return result.rows[0] || null;
 }
 async function createPersistentSession(userId, req) {
-  const token = randomBytes(32).toString("base64url");
+  const token = randomBytes2(32).toString("base64url");
   const device = sessionDeviceContext(req);
   const saved = await pool.query(
     "INSERT INTO public.sessions(user_id,token_hash,expires_at,device_key_hash,user_agent_hash,client_ip_hash,last_seen_at) VALUES($1,$2,NOW()+($3::int*INTERVAL '1 day'),$4,$5,$6,NOW()) RETURNING id,expires_at",
@@ -8605,7 +9140,7 @@ async function createPersistentSession(userId, req) {
   return token;
 }
 async function createPendingRegistrationSession(userId, req) {
-  const token = randomBytes(32).toString("base64url");
+  const token = randomBytes2(32).toString("base64url");
   const device = sessionDeviceContext(req);
   await pool.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [userId]);
   await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [userId]);
@@ -8706,7 +9241,7 @@ async function getAreaAccessDecision(userId, areaIdentifier) {
   const registry = operation.rows[0];
   if (!registry) return { allowed: false, reason: "area_registry_unavailable", accessKey: area.access_key, system: area };
   const policy = registry.access_policy && typeof registry.access_policy === "object" ? registry.access_policy : {};
-  if (!["available", "degraded"].includes(registry.operational_state) || policy.allow_new_sessions !== true) {
+  if (!["available", "degraded"].includes(registry.operational_state) || policy.allow_new_sessions !== true || policy.allow_reads !== true || policy.allow_writes !== true) {
     return { allowed: false, reason: "area_temporarily_unavailable", accessKey: area.access_key, system: area, operations: registry };
   }
   const family = membership.rows[0] || null;
@@ -8730,6 +9265,14 @@ async function getAreaAccessDecision(userId, areaIdentifier) {
         if (Number.isFinite(Number(value)) && Number.isFinite(Number(limits[key]))) limits[key] = Math.min(Number(value), Number(limits[key]));
       }
       grants = { ...grants, limits };
+    }
+    if (custom.features && typeof custom.features === "object" && !Array.isArray(custom.features) && grants.features && typeof grants.features === "object" && !Array.isArray(grants.features)) {
+      const features = { ...grants.features };
+      for (const [key, value] of Object.entries(custom.features)) {
+        if (typeof features[key] === "boolean" && typeof value === "boolean") features[key] = features[key] && value;
+        else if (Number.isFinite(Number(features[key])) && Number.isFinite(Number(value))) features[key] = Math.min(Number(features[key]), Number(value));
+      }
+      grants = { ...grants, features };
     }
   }
   return {
@@ -8792,14 +9335,6 @@ async function checkSystemAccess(req, origin) {
     operations: decision.operations
   }, 200, origin, sessionHeaders);
 }
-function canonicalProductCode(value) {
-  const code = String(value || "").trim().toUpperCase();
-  return code === "MONETA" ? "FINANCE" : code;
-}
-async function userHasProductEntitlement(userId, productCode) {
-  const decision = await getAreaAccessDecision(userId, canonicalProductCode(productCode));
-  return decision.allowed === true;
-}
 function encodeJwtPart(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
@@ -8807,20 +9342,26 @@ async function createFinanceToken(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Sign in to Southstabr Core before opening Finance." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
+  const body = await bodyOf(req);
+  const requestedKey = typeof body.accessKey === "string" ? body.accessKey.trim() : "southstabr.area.finance.access";
+  if (requestedKey !== "southstabr.area.finance.access")
+    return json({ error: "invalid_area_key", reason: "area_not_registered", message: "The Finance token endpoint only issues access for the canonical Finance area key." }, 400, origin, sessionHeaders);
   const restriction = await getActiveAccountRestriction(user.id);
   if (restriction) return json({ error: "account_restricted", restriction, dashboardAvailable: true }, 423, origin, sessionHeaders);
-  const financeDecision = await getAreaAccessDecision(user.id, "FINANCE");
+  const financeDecision = await getAreaAccessDecision(user.id, requestedKey);
   if (!financeDecision.allowed) {
     const unavailable = financeDecision.reason === "area_temporarily_unavailable" || financeDecision.reason === "area_registry_unavailable";
+    const familyDisabled = financeDecision.reason === "family_area_disabled" || financeDecision.reason === "family_product_access_disabled";
     return json({
-      error: unavailable ? "area_temporarily_unavailable" : "product_access_required",
+      error: unavailable ? "area_temporarily_unavailable" : familyDisabled ? financeDecision.reason : "product_access_required",
+      reason: financeDecision.reason,
       message: financeDecision.operations?.status_message || "Your account does not currently have operational Finance access.",
-      accessKey: financeDecision.accessKey || "southstabr.area.finance.access",
+      accessKey: financeDecision.accessKey || requestedKey,
       operations: financeDecision.operations ? { state: financeDecision.operations.operational_state, retryAfter: financeDecision.operations.retry_after } : null
     }, unavailable ? 503 : 403, origin, sessionHeaders);
   }
   if (financeDecision.operations?.policy?.allow_reads !== true || financeDecision.operations?.policy?.allow_writes !== true)
-    return json({ error: "finance_read_write_restricted", message: "Finance is temporarily running with restricted capabilities. New read-write sessions are paused." }, 503, origin, sessionHeaders);
+    return json({ error: "finance_read_write_restricted", reason: "area_temporarily_unavailable", message: "Finance is temporarily running with restricted capabilities. New read-write sessions are paused.", accessKey: requestedKey }, 503, origin, sessionHeaders);
   if (!user.session_id || AUTH_TOKEN_SECRET.length < 32) return json({ error: "finance_auth_unavailable" }, 503, origin, sessionHeaders);
   const issuedAt = Math.floor(Date.now() / 1e3);
   const expiresAt = new Date((issuedAt + FINANCE_TOKEN_LIFETIME_SECONDS) * 1e3);
@@ -8831,14 +9372,15 @@ async function createFinanceToken(req, origin) {
     sub: user.id,
     sid: user.session_id,
     scope: "finance:readwrite",
+    area_access_key: requestedKey,
     iat: issuedAt,
     exp: issuedAt + FINANCE_TOKEN_LIFETIME_SECONDS,
     jti: randomUUID()
   });
   const signingInput = header + "." + payload;
-  const signature = createHmac2("sha256", AUTH_TOKEN_SECRET).update(signingInput).digest("base64url");
+  const signature = createHmac3("sha256", AUTH_TOKEN_SECRET).update(signingInput).digest("base64url");
   const token = signingInput + "." + signature;
-  return json({ token, tokenType: "Bearer", expiresAt: expiresAt.toISOString(), userId: user.id, scope: "finance:readwrite" }, 200, origin, sessionHeaders);
+  return json({ token, tokenType: "Bearer", expiresAt: expiresAt.toISOString(), userId: user.id, scope: "finance:readwrite", accessKey: requestedKey }, 200, origin, sessionHeaders);
 }
 async function getActiveAccountRestriction(userId) {
   const result = await pool.query(
@@ -8854,9 +9396,9 @@ async function recordFinanceWriteConflict(req, origin) {
   if (!/^\d{13}$/.test(timestamp) || !/^[a-f0-9]{64}$/i.test(signature) || Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1e3)
     return json({ error: "invalid_service_signature" }, 401, origin);
   const raw = await req.text();
-  const expected = createHmac2("sha256", AUTH_TOKEN_SECRET).update(timestamp + "." + raw).digest();
+  const expected = createHmac3("sha256", AUTH_TOKEN_SECRET).update(timestamp + "." + raw).digest();
   const supplied = Buffer.from(signature, "hex");
-  if (expected.length !== supplied.length || !timingSafeEqual2(expected, supplied))
+  if (expected.length !== supplied.length || !timingSafeEqual3(expected, supplied))
     return json({ error: "invalid_service_signature" }, 401, origin);
   let body;
   try {
@@ -8877,7 +9419,8 @@ async function recordFinanceWriteConflict(req, origin) {
     "SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",
     [body.userId]
   );
-  const accountOwnerId = membership.rows[0]?.owner_user_id || body.userId;
+  if (membership.rowCount) return json({ ok: true, recorded: false, reason: "family_guest_identity_independent" }, 202, origin);
+  const accountOwnerId = body.userId;
   const fingerprint = digest([body.userId, ...[body.activeSessionId, body.requestingSessionId].sort(), ...[body.activeOperationId, body.operationId].sort()].join("|"));
   const context = {
     confidence: "confirmed_write_lock_conflict",
@@ -8909,7 +9452,7 @@ async function verifyFinanceToken(req, origin) {
     } catch {
       return json({ authenticated: false, error: "unauthorized" }, 401, origin);
     }
-    const expected = createHmac2("sha256", AUTH_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
+    const expected = createHmac3("sha256", AUTH_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
     let supplied;
     try {
       supplied = Buffer.from(parts[2], "base64url");
@@ -8917,25 +9460,53 @@ async function verifyFinanceToken(req, origin) {
       return json({ authenticated: false, error: "unauthorized" }, 401, origin);
     }
     const now = Math.floor(Date.now() / 1e3);
-    if (header.alg !== "HS256" || header.typ !== "JWT" || expected.length !== supplied.length || !timingSafeEqual2(expected, supplied) || claims.iss !== "southstabr-hub" || claims.aud !== "southstabr-finance" || claims.scope !== "finance:readwrite" || !/^[0-9a-f-]{36}$/i.test(claims.sub || "") || !/^[0-9a-f-]{36}$/i.test(claims.sid || "") || !Number.isInteger(claims.exp) || claims.exp <= now || claims.exp - now > 120)
+    const tokenAreaKey = claims.area_access_key || "southstabr.area.finance.access";
+    if (header.alg !== "HS256" || header.typ !== "JWT" || expected.length !== supplied.length || !timingSafeEqual3(expected, supplied) || claims.iss !== "southstabr-hub" || claims.aud !== "southstabr-finance" || claims.scope !== "finance:readwrite" || tokenAreaKey !== "southstabr.area.finance.access" || !/^[0-9a-f-]{36}$/i.test(claims.sub || "") || !/^[0-9a-f-]{36}$/i.test(claims.sid || "") || !Number.isInteger(claims.exp) || claims.exp <= now || claims.exp - now > 120)
       return json({ authenticated: false, error: "unauthorized" }, 401, origin);
     const session = await pool.query("SELECT u.id AS user_id,s.id AS session_id,s.expires_at FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1", [claims.sid, claims.sub, SESSION_ABSOLUTE_DAYS]);
     if (!session.rowCount) return json({ authenticated: false, error: "unauthorized" }, 401, origin);
     const restriction2 = await getActiveAccountRestriction(session.rows[0].user_id);
     if (restriction2) return json({ authenticated: false, error: "account_restricted", restriction: restriction2 }, 403, origin);
-    if (!await userHasProductEntitlement(session.rows[0].user_id, "FINANCE")) return json({ authenticated: false, error: "product_access_required" }, 403, origin);
-    return json({ authenticated: true, userId: session.rows[0].user_id, sessionId: session.rows[0].session_id, scope: "finance:readwrite", expiresAt: new Date(claims.exp * 1e3).toISOString() }, 200, origin);
+    const financeDecision2 = await getAreaAccessDecision(session.rows[0].user_id, tokenAreaKey);
+    if (!financeDecision2.allowed) {
+      const unavailable = financeDecision2.reason === "area_temporarily_unavailable" || financeDecision2.reason === "area_registry_unavailable";
+      const familyDisabled = financeDecision2.reason === "family_area_disabled" || financeDecision2.reason === "family_product_access_disabled";
+      return json({
+        authenticated: false,
+        error: unavailable ? "area_temporarily_unavailable" : familyDisabled ? financeDecision2.reason : "product_access_required",
+        reason: financeDecision2.reason,
+        accessKey: financeDecision2.accessKey || tokenAreaKey,
+        message: financeDecision2.operations?.status_message || null,
+        operations: financeDecision2.operations ? { state: financeDecision2.operations.operational_state, retryAfter: financeDecision2.operations.retry_after } : null
+      }, unavailable ? 503 : 403, origin);
+    }
+    if (financeDecision2.operations?.policy?.allow_reads !== true || financeDecision2.operations?.policy?.allow_writes !== true)
+      return json({ authenticated: false, error: "finance_read_write_restricted", reason: "area_temporarily_unavailable", accessKey: financeDecision2.accessKey }, 503, origin);
+    return json({ authenticated: true, userId: session.rows[0].user_id, sessionId: session.rows[0].session_id, scope: "finance:readwrite", accessKey: financeDecision2.accessKey, expiresAt: new Date(claims.exp * 1e3).toISOString() }, 200, origin);
   }
   const result = await pool.query("SELECT u.id AS user_id,f.id AS token_id,s.id AS session_id,f.expires_at FROM public.finance_access_tokens f JOIN public.sessions s ON s.id=f.session_id AND s.user_id=f.user_id JOIN public.users u ON u.id=f.user_id WHERE f.token_hash=$1 AND f.scope='finance:readwrite' AND f.expires_at>NOW() AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1", [digest(token), SESSION_ABSOLUTE_DAYS]);
   const row = result.rows[0];
   if (!row) return json({ authenticated: false, error: "unauthorized" }, 401, origin);
   const restriction = await getActiveAccountRestriction(row.user_id);
   if (restriction) return json({ authenticated: false, error: "account_restricted", restriction }, 403, origin);
-  if (!await userHasProductEntitlement(row.user_id, "FINANCE")) {
-    await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1", [row.token_id]);
-    await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1", [digest(token)]);
-    return json({ authenticated: false, error: "product_access_required" }, 403, origin);
+  const financeDecision = await getAreaAccessDecision(row.user_id, "southstabr.area.finance.access");
+  if (!financeDecision.allowed) {
+    const unavailable = financeDecision.reason === "area_temporarily_unavailable" || financeDecision.reason === "area_registry_unavailable";
+    const familyDisabled = financeDecision.reason === "family_area_disabled" || financeDecision.reason === "family_product_access_disabled";
+    if (!unavailable) {
+      await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1", [row.token_id]);
+      await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1", [digest(token)]);
+    }
+    return json({
+      authenticated: false,
+      error: unavailable ? "area_temporarily_unavailable" : familyDisabled ? financeDecision.reason : "product_access_required",
+      reason: financeDecision.reason,
+      accessKey: financeDecision.accessKey || "southstabr.area.finance.access",
+      message: financeDecision.operations?.status_message || null
+    }, unavailable ? 503 : 403, origin);
   }
+  if (financeDecision.operations?.policy?.allow_reads !== true || financeDecision.operations?.policy?.allow_writes !== true)
+    return json({ authenticated: false, error: "finance_read_write_restricted", reason: "area_temporarily_unavailable", accessKey: financeDecision.accessKey }, 503, origin);
   await pool.query("UPDATE public.finance_access_tokens SET last_used_at=NOW() WHERE id=$1", [row.token_id]);
   return json({ authenticated: true, userId: row.user_id, sessionId: row.session_id, scope: "finance:readwrite", expiresAt: row.expires_at }, 200, origin);
 }
@@ -9023,7 +9594,7 @@ async function createFamilyInvitation(req, origin) {
     return json({ error: "family_guest_cannot_invite", message: "A guest account cannot create invitations for another Family membership." }, 403, origin, sessionHeaders);
   }
   const client = await pool.connect();
-  const token = randomBytes(32).toString("base64url");
+  const token = randomBytes2(32).toString("base64url");
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('family-seats'))", [user.id]);
@@ -9398,11 +9969,21 @@ var createLegacyRenewalCheckout = createRenewalHandler({
   AUDIT_SQL,
   commitDirectoryPayment
 });
+var adminControl = createAdminControlHandlers({
+  directoryPool,
+  accountPools,
+  bodyOf,
+  json,
+  passwordMatches,
+  AUTH_TOKEN_SECRET,
+  clientAddress
+});
 var commercialHandlers = createCommercialHandlers({
   pool,
   directoryPool,
   accountPools,
   identity,
+  adminIdentity: adminControl.identity,
   bodyOf,
   json,
   randomUUID,
@@ -9410,7 +9991,7 @@ var commercialHandlers = createCommercialHandlers({
   STRIPE_SECRET_KEY,
   commitDirectoryPayment
 });
-var areaOperationsHandlers = createAreaOperationsHandlers({ directoryPool, accountPools, identity, bodyOf, json });
+var areaOperationsHandlers = createAreaOperationsHandlers({ directoryPool, accountPools, identity, adminIdentity: adminControl.identity, bodyOf, json });
 var createRenewalCheckout = STRIPE_SECRET_KEY ? commercialHandlers.createPlanCheckout : createLegacyRenewalCheckout;
 var { stripeWebhook } = createPaymentHandlers({
   pool,
@@ -9463,7 +10044,7 @@ async function login(req, origin) {
     await recoveryClient.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('account-recovery-code'))", [user.id]);
     const activeRecovery = await recoveryClient.query("SELECT id FROM public.account_recovery_codes WHERE user_id=$1 AND used_at IS NULL AND revoked_at IS NULL LIMIT 1", [user.id]);
     if (!activeRecovery.rowCount) {
-      recoveryCode = randomBytes(32).toString("base64url");
+      recoveryCode = randomBytes2(32).toString("base64url");
       await recoveryClient.query("INSERT INTO public.account_recovery_codes(user_id,code_hash) VALUES($1,$2)", [user.id, digest(recoveryCode)]);
       await recoveryClient.query("INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'account_recovery_code_created','user',$1,'{}'::jsonb)", [user.id]);
     }
@@ -9490,7 +10071,7 @@ async function createRecoveryCode(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized" }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
-  const code = randomBytes(32).toString("base64url");
+  const code = randomBytes2(32).toString("base64url");
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -9685,7 +10266,7 @@ async function me(req, origin) {
       const state = statusByKey.get(item.access_key);
       const policy = state?.access_policy || {};
       const familyAllowed = item.family_allowed !== false;
-      const available = Boolean(familyAllowed && state && ["available", "degraded"].includes(state.operational_state) && policy.allow_new_sessions === true);
+      const available = Boolean(familyAllowed && state && ["available", "degraded"].includes(state.operational_state) && policy.allow_new_sessions === true && policy.allow_reads === true && policy.allow_writes === true);
       return { ...item, familyAllowed, available, operationalState: state?.operational_state || "unknown", statusMessage: state?.status_message || null, reasonCode: !familyAllowed ? "family_area_disabled" : state?.reason_code || "area_registry_unavailable", retryAfter: state?.retry_after || null };
     });
     availableSystems = areaStatuses.filter((item) => item.available);
@@ -9768,8 +10349,8 @@ var index_default = {
     if (req.headers.has("origin") && !origin) return json({ error: "origin_not_allowed" }, 403);
     const path = new URL(req.url).pathname.replace(/\/+$/, "") || "/";
     const isAdminPath = path === "/admin" || path.startsWith("/admin/");
-    if ((isAdminPath || OWNER_ONLY_COMMERCIAL_PATHS.has(path)) && (!ADMIN_ORIGIN_CONFIGURED || origin !== ADMIN_APP_ORIGIN)) {
-      return json({ error: "admin_origin_forbidden", message: "Administrative actions require the separate, configured Southstabr Control HTTPS origin." }, 403, origin);
+    if ((isAdminPath || OWNER_ONLY_COMMERCIAL_PATHS.has(path)) && origin !== ALLOWED_ORIGIN) {
+      return json({ error: "admin_origin_forbidden", message: "Administrator endpoints are restricted to the Southstabr GitHub Pages origin and a verified owner session." }, 403, origin);
     }
     try {
       const requestContext = await resolveRequestShard(req, path);
@@ -9796,9 +10377,24 @@ var index_default = {
               stripeCheckoutConfigured,
               stripeWebhookConfigured,
               stripeApiConfigured,
-              adminOriginConfigured: ADMIN_ORIGIN_CONFIGURED
+              adminAccessMode: "github-pages-same-origin-owner-session",
+              adminOwnerRegistryEnabled: true
             }, ok ? 200 : 503, origin);
           }
+          if (req.method === "GET" && path === "/admin/auth/status") return await adminControl.status(req, origin);
+          if (req.method === "POST" && path === "/admin/auth/bootstrap") return await adminControl.bootstrap(req, origin);
+          if (req.method === "POST" && path === "/admin/auth/mfa-setup") return await adminControl.mfaSetup(req, origin);
+          if (req.method === "POST" && path === "/admin/auth/activate-mfa") return await adminControl.activateMfa(req, origin);
+          if (req.method === "POST" && path === "/admin/auth/login") return await adminControl.login(req, origin);
+          if (req.method === "GET" && path === "/admin/auth/me") return await adminControl.me(req, origin);
+          if (req.method === "POST" && path === "/admin/auth/logout") return await adminControl.logout(req, origin);
+          if (req.method === "GET" && path === "/admin/overview") return await adminControl.overview(req, origin);
+          if (req.method === "GET" && path === "/admin/contests") return await adminControl.contests(req, origin);
+          if (req.method === "GET" && path === "/admin/accounts") return await adminControl.accounts(req, origin);
+          if (req.method === "GET" && path === "/admin/plans") return await adminControl.plans(req, origin);
+          if (req.method === "GET" && path === "/admin/areas") return await adminControl.areas(req, origin);
+          if (req.method === "POST" && path === "/admin/contests/review") return await commercialHandlers.reviewContest(req, origin);
+          if (req.method === "GET" && path === "/admin/audit") return await adminControl.audit(req, origin);
           if (req.method === "POST" && path === "/finance/token") return await createFinanceToken(req, origin);
           if (req.method === "POST" && path === "/finance/token/verify") return await verifyFinanceToken(req, origin);
           if (req.method === "POST" && path === "/commercial/write-conflict") return await recordFinanceWriteConflict(req, origin);
