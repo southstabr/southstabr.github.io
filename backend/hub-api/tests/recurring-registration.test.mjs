@@ -78,7 +78,7 @@ test("an explicitly staged recurring plan uses its configured subscription Payme
     privacyAccepted: true
   } }, "https://southstabr.github.io");
 
-  assert.equal(response.status, 201);
+  assert.equal(response.status, 201, JSON.stringify(response.body));
   assert.equal(response.body.status, "awaiting_payment");
   assert.equal(response.body.renewal, "automatic");
   assert.equal(response.body.amountCents, 1500);

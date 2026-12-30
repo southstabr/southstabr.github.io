@@ -29,7 +29,7 @@ test("verified Checkout Sessions accept the legacy Essential link and server-cre
   assert.match(source, /session\.metadata\?\.source === "southstabr_core"/);
   assert.match(source, /Number\(session\.amount_total\) === Number\(payment\.amount_cents\)/);
   assert.match(source, /String\(session\.currency \|\| ""\)\.toLowerCase\(\)/);
-  assert.match(source, /payment\.plan_code === "essential-monthly"/);
+  assert.match(source, /resolvePlanStripePaymentLink\(\s*payment\.plan_code, STRIPE_PAYMENT_LINKS/);
   assert.match(source, /legacyPaymentLink/);
   assert.match(source, /resolvePlanStripePaymentLink/);
   assert.match(source, /String\(session\.currency \|\| ""\)\.toLowerCase\(\) === String\(payment\.currency \|\| ""\)\.toLowerCase\(\)/);
