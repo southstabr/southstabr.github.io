@@ -127,9 +127,10 @@ test("contest and enforcement controls are exposed as server-side routes", async
   assert.match(source, /\/commercial\/occurrences\/contest/);
   assert.match(source, /\/commercial\/contests\/review/);
   assert.match(source, /\/commercial\/enforcement\/config\/publish/);
-  assert.match(source, /async function submitOccurrenceContest/);
-  assert.match(source, /async function reviewContest/);
-  assert.match(source, /async function publishEnforcementConfig/);
+  const operations = await read("../modules/commercial-operations.mjs");
+  assert.match(operations, /async function submitOccurrenceContest/);
+  assert.match(operations, /async function reviewContest/);
+  assert.match(operations, /async function publishEnforcementConfig/);
 });
 
 test("module restrictions retain dashboard access and are checked by the Core API", async () => {
