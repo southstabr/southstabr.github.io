@@ -110,12 +110,74 @@ export function createAreaOperationsHandlers({directoryPool,accountPools,identit
         "INSERT INTO public.area_access_audit(access_key,actor_user_id,action,previous_state,new_state,reason_code,details) VALUES($1,$2,'configuration_saved',$3,$4,$5,$6::jsonb)",
         [accessKey,auth.user.id,prior.rows[0]?.operational_state||null,state,reasonCode,JSON.stringify({systemCode,displayName,metadataKeys:Object.keys(metadata),entitlementKeys:Object.keys(entitlementTemplate)})]
       );
+      await directoryClient.query(
+        "INSERT INTO public.area_capacity_policies(scope_key,enabled) VALUES($1,FALSE) ON CONFLICT(scope_key) DO NOTHING",
+        [accessKey]
+      );
       await directoryClient.query("COMMIT");
       return json({ok:true,area:saved.rows[0],shards:committed},200,origin);
     }catch(error){
       await directoryClient.query("ROLLBACK").catch(()=>{});
       return json({error:error.code||"area_registry_failed",message:"The area exists on the account shards but the central operations registry could not be saved. Access checks fail closed until this record is repaired."},503,origin);
     }finally{directoryClient.release();}
+  }
+
+  async function getCapacityPolicies(req,origin){
+    const auth=await admin(req,origin);if(auth.response)return auth.response;
+    const result=await directoryPool.query(
+      "SELECT scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,last_triggered_at,last_recovered_at,updated_at FROM public.area_capacity_policies ORDER BY scope_key"
+    );
+    return json({ok:true,policies:result.rows},200,origin);
+  }
+
+  function validMetricPolicy(value){
+    if(!isObject(value))return false;
+    const allowed=["requests_per_minute","active_sessions","queue_depth","error_rate_percent"];
+    if(Object.keys(value).some(key=>!allowed.includes(key)))return false;
+    return allowed.every(key=>value[key]===undefined||value[key]===null||
+      (Number.isFinite(Number(value[key]))&&Number(value[key])>=0&&Number(value[key])<=100000000));
+  }
+
+  async function saveCapacityPolicy(req,origin){
+    const auth=await admin(req,origin);if(auth.response)return auth.response;
+    const body=await bodyOf(req,20000);
+    const scopeKey=typeof body.scopeKey==="string"?body.scopeKey.trim():"";
+    const enabled=body.enabled===true;
+    const sampleWindow=Number(body.sampleWindowSeconds);
+    const triggerWindows=Number(body.consecutiveTriggerWindows);
+    const recoveryWindows=Number(body.consecutiveRecoveryWindows);
+    const cooldown=Number(body.cooldownSeconds);
+    const targetState=body.targetState||"capacity_limited";
+    if(!(scopeKey==="*"||ACCESS_KEY.test(scopeKey))||
+      typeof body.enabled!=="boolean"||!Number.isInteger(sampleWindow)||sampleWindow<5||sampleWindow>3600||
+      !Number.isInteger(triggerWindows)||triggerWindows<1||triggerWindows>20||
+      !Number.isInteger(recoveryWindows)||recoveryWindows<1||recoveryWindows>50||
+      !Number.isInteger(cooldown)||cooldown<0||cooldown>86400||
+      !["capacity_limited","degraded","maintenance"].includes(targetState)||
+      !validMetricPolicy(body.triggerPolicy)||!validMetricPolicy(body.recoveryPolicy)){
+      return json({error:"invalid_capacity_policy",message:"Provide valid scope, metric thresholds, sample window, hysteresis windows, cooldown and target state."},400,origin);
+    }
+    const client=await directoryPool.connect();
+    try{
+      await client.query("BEGIN");
+      if(scopeKey!=="*"){
+        const area=await client.query("SELECT 1 FROM public.area_access_registry WHERE access_key=$1 LIMIT 1",[scopeKey]);
+        if(!area.rowCount){await client.query("ROLLBACK");return json({error:"area_not_found"},404,origin);}
+      }
+      const saved=await client.query(
+        "INSERT INTO public.area_capacity_policies(scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,updated_by,updated_at) VALUES($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7,$8,$9,$10,NOW()) ON CONFLICT(scope_key) DO UPDATE SET enabled=EXCLUDED.enabled,sample_window_seconds=EXCLUDED.sample_window_seconds,trigger_policy=EXCLUDED.trigger_policy,recovery_policy=EXCLUDED.recovery_policy,consecutive_trigger_windows=EXCLUDED.consecutive_trigger_windows,consecutive_recovery_windows=EXCLUDED.consecutive_recovery_windows,cooldown_seconds=EXCLUDED.cooldown_seconds,target_state=EXCLUDED.target_state,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,updated_at",
+        [scopeKey,enabled,sampleWindow,JSON.stringify(body.triggerPolicy),JSON.stringify(body.recoveryPolicy),triggerWindows,recoveryWindows,cooldown,targetState,auth.user.id]
+      );
+      await client.query(
+        "INSERT INTO public.area_access_audit(access_key,actor_user_id,action,reason_code,details) VALUES($1,$2,'capacity_policy_saved','capacity_policy_configuration',$3::jsonb)",
+        [scopeKey,auth.user.id,JSON.stringify({enabled,sampleWindowSeconds:sampleWindow,targetState,consecutiveTriggerWindows:triggerWindows,consecutiveRecoveryWindows:recoveryWindows,cooldownSeconds:cooldown})]
+      );
+      await client.query("COMMIT");
+      return json({ok:true,policy:saved.rows[0]},200,origin);
+    }catch(error){
+      await client.query("ROLLBACK").catch(()=>{});
+      return json({error:"capacity_policy_save_failed",message:error.message||"Capacity policy could not be saved."},503,origin);
+    }finally{client.release();}
   }
 
   async function setOperations(req,origin){
@@ -159,5 +221,5 @@ export function createAreaOperationsHandlers({directoryPool,accountPools,identit
     }finally{client.release();}
   }
 
-  return {status,saveArea,setOperations};
+  return {status,saveArea,setOperations,getCapacityPolicies,saveCapacityPolicy};
 }
