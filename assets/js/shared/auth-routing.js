@@ -18,6 +18,47 @@ export function isGuardedPublicRoute(pathname = "/", search = "") {
   return true;
 }
 
+const OWNER_REDIRECT_ROUTES = new Set(["/", "/account", "/register", "/dashboard"]);
+
+export function isOwnerRedirectRoute(pathname = "/") {
+  return OWNER_REDIRECT_ROUTES.has(normaliseRoute(pathname));
+}
+
+/**
+ * Resolve the separately protected owner session. A missing owner session is
+ * distinct from a failed owner service so an outage never silently signs out
+ * or changes a visitor's route.
+ */
+export async function getOwnerSessionState(request) {
+  if (typeof request !== "function") throw new TypeError("A session request function is required.");
+  try {
+    const session = await request("/admin/auth/me");
+    return session?.ok === true && session?.user?.role === "admin" ? "authenticated" : "unavailable";
+  } catch (error) {
+    return Number(error?.status) === 401 ? "unauthenticated" : "unavailable";
+  }
+}
+
+export async function guardOwnerRoute({
+  pathname = globalThis.location?.pathname || "/",
+  request,
+  replace = destination => globalThis.location?.replace?.(destination),
+  documentElement = globalThis.document?.documentElement
+} = {}) {
+  const route = normaliseRoute(pathname);
+  if (!isOwnerRedirectRoute(route)) return "not-applicable";
+  const state = await getOwnerSessionState(request);
+  if (documentElement) {
+    documentElement.dataset.ownerRouteStatus = state;
+    delete documentElement.dataset.ownerRoutePending;
+  }
+  if (state === "authenticated") {
+    replace("/control/");
+    return "redirected";
+  }
+  return state;
+}
+
 export function hasAuthenticatedProfile(profile) {
   return Boolean(
     profile?.user &&
