@@ -1,4 +1,4 @@
-import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v3";
+import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v4";
 
 const root = document.querySelector("#auth-app");
 const path = location.pathname.replace(/\/+$/, "") || "/";
