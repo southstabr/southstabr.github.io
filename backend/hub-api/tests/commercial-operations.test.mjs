@@ -11,7 +11,7 @@ function makePlanChangeWebhookHarness({subscriptionStatus="active",periodActive=
  const subscriptionId="00000000-0000-4000-8000-000000000013";
  const charge={id:chargeId,owner_user_id:"family-owner",charge_type:"plan_change_fee",status:chargeStatus,provider_order_id:"order-1",amount_cents:1500,currency:"BRL",related_occurrence_id:null,metadata:{planChangeRequestId:requestId,requestedPlanId:planId}};
  const current={id:chargeId,status:chargeStatus,charge_type:"plan_change_fee",related_occurrence_id:null,metadata:charge.metadata};
- const change={id:requestId,current_subscription_id:subscriptionId,requested_plan_id:planId,status:requestStatus,subscription_status:subscriptionStatus,subscription_period_active:periodActive,price_cents:2500,currency:"BRL"};
+ const change={id:requestId,current_subscription_id:subscriptionId,requested_plan_id:planId,status:requestStatus,subscription_status:subscriptionStatus,subscription_period_active:periodActive,current_currency:"BRL",price_cents:2500,currency:"BRL",is_active:true,is_purchasable:true};
  const client={
   async query(sql,params=[]){
    calls.push({scope:"client",sql,params});
