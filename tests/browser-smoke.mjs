@@ -2047,7 +2047,7 @@ try {
       localStorage.setItem("personal-dictionary.library.v2","preserve-dictionary");
       localStorage.setItem("moneta.profile-index.v2","preserve-finance");
     });
-    await page.locator("#signout-button").click();
+    await page.locator("#dashboard-signout").click();
     await page.waitForURL("**/",{waitUntil:"commit"});
     await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     await waitForLanguage(page);
@@ -2082,10 +2082,10 @@ try {
     const page = await openPage({ authenticated: true, logoutStatus: 503 });
     await page.goto(origin + "/dashboard/");
     await page.locator("#account-state").filter({ hasText: "ACCOUNT CONNECTED" }).waitFor();
-    await page.locator("#signout-button").click();
+    await page.locator("#dashboard-signout").click();
     await page.locator("#account-state").filter({ hasText: "SIGN OUT FAILED" }).waitFor();
     assert.equal(new URL(page.url()).pathname, "/dashboard/");
-    assert.equal(await page.locator("#signout-button").isEnabled(), true);
+    assert.equal(await page.locator("#dashboard-signout").isEnabled(), true);
     await page.close();
   }
 
@@ -2180,7 +2180,7 @@ try {
     const page = await openPage({ authenticated: true, accessStatus: "renewal_due" });
     await page.goto(origin + "/renewal/");
     await page.locator("#renewal-username").filter({ hasText: "BROWSER-SMOKE" }).waitFor();
-    await page.locator("#signout-button").click();
+    await page.locator("#dashboard-signout").click();
     await page.waitForURL("**/",{waitUntil:"commit"});
     await page.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     assert.equal(new URL(page.url()).pathname, "/");
