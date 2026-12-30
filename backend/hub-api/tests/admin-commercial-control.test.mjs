@@ -59,3 +59,14 @@ test("owner commercial control does not create payments or trust browser checkou
   assert.ok(router.includes('path==="/commercial/occurrences/void") return await commercialHandlers.voidOccurrence'));
   assert.ok(ui.includes('"/commercial/occurrences/void"'));
 });
+
+
+test("administrator identities are excluded from customer sessions and all customer password recovery paths", async () => {
+  const core = await read("../index.mjs");
+  assert.match(core, /if\(authenticatedUser\?\.role==="admin"\)return null/);
+  assert.match(core, /u\.role<>'admin'/);
+  assert.match(core, /if\(user\.role==="admin"\)[\s\S]*?owner_auth_required/);
+  assert.match(core, /if\(!user\|\|user\.role==="admin"\)return json\(\{error:"unauthorized"\}/);
+  assert.match(core, /SELECT id,username,role FROM public\.users WHERE username_normalized=/);
+  assert.match(core, /if\(!target\|\|target\.role==="admin"\)/);
+});
