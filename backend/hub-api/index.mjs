@@ -10,7 +10,7 @@ import { createRegistrationHandler } from "./modules/registration-flow.mjs";
 import { createPaymentHandlers } from "./modules/payment-flow.mjs";
 import { createPaymentStatusHandler } from "./modules/payment-status.mjs";
 import { createRenewalHandler } from "./modules/renewal-flow.mjs";
-import { createCommercialHandlers, observeConcurrentSessions } from "./modules/commercial-operations.mjs";
+import { createCommercialHandlers } from "./modules/commercial-operations.mjs";
 
 const scrypt = promisify(scryptCallback);
 const accountContext = new AsyncLocalStorage();
@@ -208,6 +208,15 @@ function forgetDirectorySession(token) {
   if(token)directorySessionCache.delete(digest(token));
 }
 async function resolveRequestShard(req,path) {
+  if(path==="/commercial/write-conflict"&&req.method==="POST"){
+    const payload=await req.clone().json().catch(()=>({}));
+    const userId=typeof payload.userId==="string"?payload.userId:"";
+    if(/^[0-9a-f-]{36}$/i.test(userId)){
+      const mapped=await directoryPool.query("SELECT shard_id FROM public.account_directory WHERE user_id=$1 AND account_status='active' LIMIT 1",[userId]);
+      return {shardId:mapped.rows[0]?.shard_id||"A",reservationId:null};
+    }
+    return {shardId:"A",reservationId:null};
+  }
   if(path==="/health"||path==="/plans")return {shardId:"A",reservationId:null};
   if(path==="/finance/token/verify"){
     const token=bearer(req);
@@ -384,12 +393,7 @@ async function identity(req) {
     "SELECT u.id,u.username,u.role,u.account_type,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
     [tokenHash,userId,SESSION_ABSOLUTE_DAYS]
   );
-  const authenticatedUser=result.rows[0]||null;
-  if(authenticatedUser){
-    observeConcurrentSessions({pool,user:authenticatedUser,sessionId:authenticatedUser.session_id})
-      .catch(error=>console.error("[southstabr-core-api] concurrent-session observation failed",error.message));
-  }
-  return authenticatedUser;
+  return result.rows[0]||null;
 }
 
 async function createPersistentSession(userId,req) {
@@ -496,6 +500,8 @@ async function checkSystemAccess(req, origin) {
     return json({ authorized: false, reason: "login_required", redirectUrl: CORE_LOGIN_URL, message: "Sign in to Southstabr Core to continue." }, 401, origin);
   }
   const sessionHeaders = await refreshUserSession(req, user);
+  const restriction=await getActiveAccountRestriction(user.id);
+  if(restriction)return json({authorized:false,reason:"account_restricted",restriction,dashboardAvailable:true,message:"Your dashboard remains available while contracted modules are restricted."},423,origin,sessionHeaders);
   const access = await pool.query(
     "SELECT s.code,s.name,sub.current_period_end,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$2 AND status='active' LIMIT 1),$2) AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
     [systemCode, user.id]
@@ -531,6 +537,8 @@ async function createFinanceToken(req,origin) {
   const user=await identity(req);
   if(!user)return json({error:"unauthorized",message:"Sign in to Southstabr Core before opening Finance."},401,origin);
   const sessionHeaders=await refreshUserSession(req,user);
+  const restriction=await getActiveAccountRestriction(user.id);
+  if(restriction)return json({error:"account_restricted",restriction,dashboardAvailable:true},423,origin,sessionHeaders);
   if(!await userHasProductEntitlement(user.id,"FINANCE")) {
     return json({error:"product_access_required",message:"Your current membership does not include Finance."},403,origin,sessionHeaders);
   }
@@ -548,27 +556,92 @@ async function createFinanceToken(req,origin) {
   return json({token,tokenType:"Bearer",expiresAt:expiresAt.toISOString(),userId:user.id,scope:"finance:readwrite"},200,origin,sessionHeaders);
 }
 
+async function getActiveAccountRestriction(userId) {
+  const result=await pool.query(
+    "SELECT id,restriction_type,source_occurrence_id,applied_at,expires_at FROM public.account_access_restrictions WHERE owner_user_id=$1 AND state='active' AND applied_at<=NOW() AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY CASE restriction_type WHEN 'penalty_pending' THEN 0 ELSE 1 END,applied_at DESC LIMIT 1",
+    [userId]
+  );
+  const row=result.rows[0];
+  return row?{id:row.id,type:row.restriction_type,sourceOccurrenceId:row.source_occurrence_id,appliedAt:row.applied_at,expiresAt:row.expires_at,dashboardAvailable:true,modulesRestricted:true}:null;
+}
+
+async function recordFinanceWriteConflict(req,origin) {
+  const timestamp=req.headers.get("x-southstabr-timestamp")||"";
+  const signature=req.headers.get("x-southstabr-signature")||"";
+  if(!/^\\d{13}$/.test(timestamp)||!/^[a-f0-9]{64}$/i.test(signature)||Math.abs(Date.now()-Number(timestamp))>5*60*1000)
+    return json({error:"invalid_service_signature"},401,origin);
+  const raw=await req.text();
+  const expected=createHmac("sha256",AUTH_TOKEN_SECRET).update(timestamp+"."+raw).digest();
+  const supplied=Buffer.from(signature,"hex");
+  if(expected.length!==supplied.length||!timingSafeEqual(expected,supplied))
+    return json({error:"invalid_service_signature"},401,origin);
+  let body;
+  try{body=JSON.parse(raw);}catch{return json({error:"invalid_service_payload"},400,origin);}
+  const uuid=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  const operationId=value=>typeof value==="string"&&value.length>=16&&value.length<=160&&!/[\\u0000-\\u001f]/.test(value);
+  if(!uuid(body.userId)||!uuid(body.activeSessionId)||!uuid(body.requestingSessionId)||
+     body.activeSessionId===body.requestingSessionId||!operationId(body.activeOperationId)||
+     !operationId(body.operationId)||body.activeOperationId===body.operationId||
+     !["profile_save","manual_backup","import"].includes(body.operationType)||
+     !["BRL","CAD","USD"].includes(body.currency))
+    return json({error:"invalid_service_payload"},400,origin);
+  const sessions=await pool.query(
+    "SELECT id FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at>NOW() AND created_at>NOW()-INTERVAL '90 days'",
+    [body.userId,[body.activeSessionId,body.requestingSessionId]]
+  );
+  if(sessions.rowCount!==2)return json({error:"sessions_not_active_or_not_same_account"},409,origin);
+  const fingerprint=digest([body.userId,...[body.activeSessionId,body.requestingSessionId].sort(),...[body.activeOperationId,body.operationId].sort()].join("|"));
+  const context={
+    confidence:"confirmed_write_lock_conflict",operationType:body.operationType,currency:body.currency,
+    activeSessionId:body.activeSessionId,requestingSessionId:body.requestingSessionId,
+    activeOperationId:body.activeOperationId,operationId:body.operationId,
+    detectedAt:new Date(Number(timestamp)).toISOString(),
+    explanation:"Two distinct active sessions attempted overlapping server-side database writes. Device count, open tabs and read-only requests were not used as evidence."
+  };
+  const saved=await pool.query(
+    "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) VALUES($1,$1,$2,'concurrent_write_detected',$3::jsonb,$4,NOW(),1,'pending') ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='concurrent_write_detected' AND signal_fingerprint IS NOT NULL DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context RETURNING id,review_status,signal_count",
+    [body.userId,body.requestingSessionId,JSON.stringify(context),fingerprint]
+  );
+  return json({ok:true,recorded:true,event:saved.rows[0]},202,origin);
+}
+
 async function verifyFinanceToken(req,origin) {
   const token=bearer(req);
   if(!token)return json({authenticated:false,error:"unauthorized"},401,origin);
-  const result=await pool.query(
-    "SELECT u.id AS user_id,f.id AS token_id,f.expires_at FROM public.finance_access_tokens f JOIN public.sessions s ON s.id=f.session_id AND s.user_id=f.user_id JOIN public.users u ON u.id=f.user_id WHERE f.token_hash=$1 AND f.scope='finance:readwrite' AND f.expires_at>NOW() AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
-    [digest(token),SESSION_ABSOLUTE_DAYS]
-  );
+  if(token.includes(".")){
+    const parts=token.split(".");
+    if(parts.length!==3||AUTH_TOKEN_SECRET.length<32)return json({authenticated:false,error:"unauthorized"},401,origin);
+    let header,claims;
+    try{header=JSON.parse(Buffer.from(parts[0],"base64url").toString("utf8"));claims=JSON.parse(Buffer.from(parts[1],"base64url").toString("utf8"));}
+    catch{return json({authenticated:false,error:"unauthorized"},401,origin);}
+    const expected=createHmac("sha256",AUTH_TOKEN_SECRET).update(parts[0]+"."+parts[1]).digest();
+    let supplied;
+    try{supplied=Buffer.from(parts[2],"base64url");}catch{return json({authenticated:false,error:"unauthorized"},401,origin);}
+    const now=Math.floor(Date.now()/1000);
+    if(header.alg!=="HS256"||header.typ!=="JWT"||expected.length!==supplied.length||!timingSafeEqual(expected,supplied)||
+       claims.iss!=="southstabr-hub"||claims.aud!=="southstabr-finance"||claims.scope!=="finance:readwrite"||
+       !/^[0-9a-f-]{36}$/i.test(claims.sub||"")||!/^[0-9a-f-]{36}$/i.test(claims.sid||"")||
+       !Number.isInteger(claims.exp)||claims.exp<=now||claims.exp-now>120)
+      return json({authenticated:false,error:"unauthorized"},401,origin);
+    const session=await pool.query("SELECT u.id AS user_id,s.id AS session_id,s.expires_at FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",[claims.sid,claims.sub,SESSION_ABSOLUTE_DAYS]);
+    if(!session.rowCount)return json({authenticated:false,error:"unauthorized"},401,origin);
+    const restriction=await getActiveAccountRestriction(session.rows[0].user_id);
+    if(restriction)return json({authenticated:false,error:"account_restricted",restriction},403,origin);
+    if(!await userHasProductEntitlement(session.rows[0].user_id,"FINANCE"))return json({authenticated:false,error:"product_access_required"},403,origin);
+    return json({authenticated:true,userId:session.rows[0].user_id,sessionId:session.rows[0].session_id,scope:"finance:readwrite",expiresAt:new Date(claims.exp*1000).toISOString()},200,origin);
+  }
+  const result=await pool.query("SELECT u.id AS user_id,f.id AS token_id,s.id AS session_id,f.expires_at FROM public.finance_access_tokens f JOIN public.sessions s ON s.id=f.session_id AND s.user_id=f.user_id JOIN public.users u ON u.id=f.user_id WHERE f.token_hash=$1 AND f.scope='finance:readwrite' AND f.expires_at>NOW() AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",[digest(token),SESSION_ABSOLUTE_DAYS]);
   const row=result.rows[0];
   if(!row)return json({authenticated:false,error:"unauthorized"},401,origin);
+  const restriction=await getActiveAccountRestriction(row.user_id);
+  if(restriction)return json({authenticated:false,error:"account_restricted",restriction},403,origin);
   if(!await userHasProductEntitlement(row.user_id,"FINANCE")) {
     await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1",[row.token_id]);
     await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[digest(token)]);
     return json({authenticated:false,error:"product_access_required"},403,origin);
   }
   await pool.query("UPDATE public.finance_access_tokens SET last_used_at=NOW() WHERE id=$1",[row.token_id]);
-  return json({
-    authenticated:true,
-    userId:row.user_id,
-    scope:"finance:readwrite",
-    expiresAt:row.expires_at
-  },200,origin);
+  return json({authenticated:true,userId:row.user_id,sessionId:row.session_id,scope:"finance:readwrite",expiresAt:row.expires_at},200,origin);
 }
 
 async function activeFamilyPlan(db, ownerUserId) {
@@ -1304,6 +1377,7 @@ export default {
       }
       if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
       if (req.method==="POST" && path==="/finance/token/verify") return await verifyFinanceToken(req,origin);
+      if (req.method==="POST" && path==="/commercial/write-conflict") return await recordFinanceWriteConflict(req,origin);
       if (req.method==="GET" && path==="/account/family") return await getFamilyOverview(req,origin);
       if (req.method==="POST" && path==="/account/family/invitations") return await createFamilyInvitation(req,origin);
       if (req.method==="POST" && path==="/account/family/remove") return await revokeFamilyGuest(req,origin);
