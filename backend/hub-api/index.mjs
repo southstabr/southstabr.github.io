@@ -568,7 +568,7 @@ async function getActiveAccountRestriction(userId) {
 async function recordFinanceWriteConflict(req,origin) {
   const timestamp=req.headers.get("x-southstabr-timestamp")||"";
   const signature=req.headers.get("x-southstabr-signature")||"";
-  if(!/^\\d{13}$/.test(timestamp)||!/^[a-f0-9]{64}$/i.test(signature)||Math.abs(Date.now()-Number(timestamp))>5*60*1000)
+  if(!/^\d{13}$/.test(timestamp)||!/^[a-f0-9]{64}$/i.test(signature)||Math.abs(Date.now()-Number(timestamp))>5*60*1000)
     return json({error:"invalid_service_signature"},401,origin);
   const raw=await req.text();
   const expected=createHmac("sha256",AUTH_TOKEN_SECRET).update(timestamp+"."+raw).digest();
@@ -578,7 +578,7 @@ async function recordFinanceWriteConflict(req,origin) {
   let body;
   try{body=JSON.parse(raw);}catch{return json({error:"invalid_service_payload"},400,origin);}
   const uuid=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-  const operationId=value=>typeof value==="string"&&value.length>=16&&value.length<=160&&!/[\\u0000-\\u001f]/.test(value);
+  const operationId=value=>typeof value==="string"&&value.length>=16&&value.length<=160&&/[\u0000-\u001f]/.test(value);
   if(!uuid(body.userId)||!uuid(body.activeSessionId)||!uuid(body.requestingSessionId)||
      body.activeSessionId===body.requestingSessionId||!operationId(body.activeOperationId)||
      !operationId(body.operationId)||body.activeOperationId===body.operationId||

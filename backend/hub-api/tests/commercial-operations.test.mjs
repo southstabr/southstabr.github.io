@@ -254,3 +254,11 @@ test("Stripe refunds are verified, routed to the originating shard, and recorded
   assert.match(commercial, /processing_status='manual_review'/);
   assert.match(paymentFlow, /\"charge\.refunded\"/);
 });
+
+
+test("signed write-conflict requests accept real millisecond timestamps and reject control characters", async () => {
+  const index = await read("../index.mjs");
+  assert.ok(index.includes("if(!/^\\d{13}$/.test(timestamp)"));
+  assert.ok(index.includes("!/[\\u0000-\\u001f]/.test(value)"));
+  assert.ok(!index.includes("if(!/^\\\\d{13}$/.test(timestamp)"));
+});
