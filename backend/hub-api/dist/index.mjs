@@ -6182,7 +6182,7 @@ function createCommercialHandlers(deps) {
     const ownerRes = await pool2.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
     const owner = ownerRes.rows[0]?.owner_user_id || user.id;
     const [plans2, subs, charges, warnings, signals, changes, restrictions, contests, occurrences] = await Promise.all([
-      pool2.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order,ARRAY(SELECT system.code FROM public.plan_system_access psa JOIN public.systems system ON system.id=psa.system_id WHERE psa.plan_id=public.plans.id AND system.is_active=TRUE ORDER BY system.code) AS system_codes FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval", [user.role]),
+      pool2.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order,ARRAY(SELECT system.code FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE ORDER BY system.code) AS system_codes,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',system.code,'name',system.name,'access_key',pae.access_key,'entitlements',pae.entitlements) ORDER BY system.code) FROM public.plan_area_entitlements pae JOIN public.systems system ON system.id=pae.system_id AND system.access_key=pae.access_key WHERE pae.plan_id=public.plans.id AND pae.enabled=TRUE AND system.is_active=TRUE),'[]'::jsonb) AS area_entitlements FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval", [user.role]),
       pool2.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
       pool2.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,checkout_session_id,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
       pool2.query("SELECT w.id,w.warning_level,w.policy_version,w.state,w.issued_at,w.acknowledged_at,o.occurrence_number,o.status AS occurrence_status,o.detected_at FROM public.account_warnings w JOIN public.account_occurrences o ON o.id=w.occurrence_id WHERE w.owner_user_id=$1 ORDER BY w.issued_at DESC LIMIT 20", [owner]),
@@ -6213,7 +6213,9 @@ function createCommercialHandlers(deps) {
       })),
       planChanges: changes.rows,
       stripeCheckoutAvailable: stripeReady(),
-      systemCatalog: (await pool2.query("SELECT code,name FROM public.systems WHERE is_active=TRUE ORDER BY name")).rows,
+      systemCatalog: (await pool2.query("SELECT code,name,description,access_key,area_metadata,entitlement_template FROM public.systems WHERE is_active=TRUE ORDER BY name")).rows,
+      areaCatalog: (await directoryPool2.query("SELECT access_key,system_code,display_name,description,metadata,operational_state,status_message,reason_code,retry_after,access_policy,state_changed_at FROM public.area_access_registry ORDER BY display_name")).rows,
+      areaCapacityPolicies: user.role === "admin" ? (await directoryPool2.query("SELECT scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,last_triggered_at,last_recovered_at,updated_at FROM public.area_capacity_policies ORDER BY scope_key")).rows : [],
       adminQueue: user.role === "admin" && accountPools2 ? {
         signals: (await Promise.all(Object.entries(accountPools2).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
@@ -7023,9 +7025,10 @@ function createCommercialHandlers(deps) {
     const tier = typeof body.tierCode === "string" ? body.tierCode : "", seats = Number(body.familySeats), sort = Number(body.sortOrder);
     const active = body.isActive === true, purchasable = body.isPurchasable === true;
     const includedSystems = Array.isArray(body.includedSystems) ? [...new Set(body.includedSystems.filter((value) => typeof value === "string").map((value) => value.trim().toUpperCase()))] : null;
+    const includedAreas = Array.isArray(body.includedAreas) ? body.includedAreas : null;
     const supportedTiers = /* @__PURE__ */ new Set(["essential", "plus", "premium", "family-premium", "family-advanced", "family-ultimate"]);
     const familyTier = tier.startsWith("family-");
-    if (!UUID2.test(planId) || !requestedPlanId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || requestedPlanId && code.length > 0 && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || name.length < 2 || name.length > 100 || !Number.isSafeInteger(price) || price < 100 || currency !== "BRL" || interval !== "monthly" || !supportedTiers.has(tier) || !Number.isInteger(seats) || seats < 0 || seats > 20 || familyTier && seats < 1 || !familyTier && seats !== 0 || !Number.isInteger(sort) || sort < 0 || sort > 9999 || typeof body.isActive !== "boolean" || typeof body.isPurchasable !== "boolean" || !includedSystems || includedSystems.length > 100 || includedSystems.some((code2) => !/^[A-Z0-9_-]{2,30}$/.test(code2)))
+    if (!UUID2.test(planId) || !requestedPlanId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || requestedPlanId && code.length > 0 && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(code) || name.length < 2 || name.length > 100 || !Number.isSafeInteger(price) || price < 100 || currency !== "BRL" || interval !== "monthly" || !supportedTiers.has(tier) || !Number.isInteger(seats) || seats < 0 || seats > 20 || familyTier && seats < 1 || !familyTier && seats !== 0 || !Number.isInteger(sort) || sort < 0 || sort > 9999 || typeof body.isActive !== "boolean" || typeof body.isPurchasable !== "boolean" || !includedSystems || includedSystems.length > 100 || includedSystems.some((code2) => !/^[A-Z0-9_-]{2,30}$/.test(code2)) || includedAreas !== null && !includedAreas.every((area) => area && typeof area === "object" && typeof area.code === "string" && typeof area.accessKey === "string" && area.entitlements && typeof area.entitlements === "object" && !Array.isArray(area.entitlements) && JSON.stringify(area.entitlements).length <= 12e3))
       return json2({ error: "invalid_plan", message: "Use a unique plan code, name, BRL price, monthly interval, supported tier, a valid family-seat allowance and explicit availability settings." }, 400, origin);
     if (purchasable && !active) return json2({ error: "inactive_plan_cannot_be_sold", message: "An inactive plan cannot be enabled for purchase." }, 409, origin);
     const targets = accountPools2 ? Object.entries(accountPools2) : [[currentShardId2(), pool2]], clients = [], committed = [];
@@ -7060,11 +7063,21 @@ function createCommercialHandlers(deps) {
           [planId, code, name, description || null, price, currency, interval, tier, seats, active, active && purchasable, sort]
         );
         savedPlan = saved.rows[0];
-        const activeSystems = await client.query("SELECT id,code FROM public.systems WHERE is_active=TRUE ORDER BY code");
-        const systemMap = new Map(activeSystems.rows.map((row) => [row.code, row.id]));
-        if (includedSystems.some((code2) => !systemMap.has(code2))) throw Object.assign(new Error("One or more selected products are not active on every account shard."), { code: "plan_system_mismatch" });
+        const activeSystems = await client.query("SELECT id,code,access_key,entitlement_template FROM public.systems WHERE is_active=TRUE ORDER BY code");
+        const systemMap = new Map(activeSystems.rows.map((row) => [row.code, row]));
+        if (includedSystems.some((code2) => !systemMap.has(code2))) throw Object.assign(new Error("One or more selected areas are not active on every account shard."), { code: "plan_system_mismatch" });
+        const areaMap = new Map((includedAreas || includedSystems.map((code2) => ({ code: code2, accessKey: systemMap.get(code2).access_key, entitlements: systemMap.get(code2).entitlement_template || {} }))).map((area) => [area.code, area]));
+        if (areaMap.size !== includedSystems.length || includedSystems.some((code2) => areaMap.get(code2)?.accessKey !== systemMap.get(code2).access_key)) throw Object.assign(new Error("The selected area access keys do not match the canonical system registry."), { code: "plan_area_key_mismatch" });
+        await client.query("DELETE FROM public.plan_area_entitlements WHERE plan_id=$1", [planId]);
         await client.query("DELETE FROM public.plan_system_access WHERE plan_id=$1", [planId]);
-        for (const code2 of includedSystems) await client.query("INSERT INTO public.plan_system_access(plan_id,system_id) VALUES($1,$2)", [planId, systemMap.get(code2)]);
+        for (const code2 of includedSystems) {
+          const system = systemMap.get(code2), area = areaMap.get(code2);
+          await client.query("INSERT INTO public.plan_system_access(plan_id,system_id) VALUES($1,$2)", [planId, system.id]);
+          await client.query(
+            "INSERT INTO public.plan_area_entitlements(plan_id,system_id,access_key,enabled,entitlements,updated_at) VALUES($1,$2,$3,TRUE,$4::jsonb,NOW())",
+            [planId, system.id, system.access_key, JSON.stringify(area.entitlements || system.entitlement_template || {})]
+          );
+        }
         const areasLimit = includedSystems.length;
         const featureRows = [["areas.total_limit", areasLimit], ["areas.individual_limit", areasLimit], ["areas.family_exclusive_limit", 0]];
         if (familyTier) featureRows.push(["family.extra_guest_accounts", seats]);
@@ -7085,7 +7098,7 @@ function createCommercialHandlers(deps) {
       if (committed.length) await Promise.all(committed.map((shardId) => (accountPools2?.[shardId] || pool2).query("UPDATE public.plans SET is_purchasable=FALSE WHERE id=$1", [planId]).catch(() => {
       })));
       console.error("Commercial plan save failed", error.message);
-      const conflict = ["plan_code_conflict", "plan_code_immutable", "plan_shard_mismatch", "plan_has_active_memberships", "plan_system_mismatch"].includes(error.code);
+      const conflict = ["plan_code_conflict", "plan_code_immutable", "plan_shard_mismatch", "plan_has_active_memberships", "plan_system_mismatch", "plan_area_key_mismatch"].includes(error.code);
       return json2({ error: error.code || "plan_save_failed", message: error.message || "The plan could not be saved on every account shard." }, conflict ? 409 : error.code === "stripe_not_configured" ? 409 : 503, origin);
     } finally {
       for (const entry of clients) entry.client.release();
@@ -7488,7 +7501,13 @@ function createFamilyManagementHandlers({ pool: pool2, directoryPool: directoryP
     const headers = await refreshUserSession2(req, owner);
     const body = await bodyOf2(req);
     const membershipId = typeof body.membershipId === "string" ? body.membershipId.trim() : "";
-    if (!/^[0-9a-f-]{36}$/i.test(membershipId) || typeof body.productAccess !== "boolean") return json2({ error: "invalid_permission_request" }, 400, origin, headers);
+    const hasProductAccess = Object.prototype.hasOwnProperty.call(body, "productAccess");
+    const hasAreaPermissions = Array.isArray(body.areaPermissions);
+    const areaPermissions = hasAreaPermissions ? body.areaPermissions : [];
+    const accessKeyPattern = /^southstabr\.area\.[a-z0-9_]+\.access$/;
+    if (!/^[0-9a-f-]{36}$/i.test(membershipId) || hasProductAccess && typeof body.productAccess !== "boolean" || !hasProductAccess && !hasAreaPermissions || areaPermissions.length > 100 || areaPermissions.some((item) => !item || typeof item !== "object" || typeof item.accessKey !== "string" || !accessKeyPattern.test(item.accessKey) || !["inherit", "allow", "deny", "custom"].includes(item.decision) || item.settings !== void 0 && (!item.settings || typeof item.settings !== "object" || Array.isArray(item.settings) || JSON.stringify(item.settings).length > 8e3))) {
+      return json2({ error: "invalid_permission_request" }, 400, origin, headers);
+    }
     const client = await pool2.connect();
     try {
       await client.query("BEGIN");
@@ -7502,19 +7521,40 @@ function createFamilyManagementHandlers({ pool: pool2, directoryPool: directoryP
         await client.query("ROLLBACK");
         return json2({ error: "guest_not_found" }, 404, origin, headers);
       }
-      const permissions = body.productAccess ? ["product_access"] : [];
-      const old = Array.isArray(current.rows[0].permissions) ? current.rows[0].permissions : [];
-      if (old.length === permissions.length && old.every((item) => permissions.includes(item))) {
-        await client.query("COMMIT");
-        return json2({ ok: true, unchanged: true, permissions }, 200, origin, headers);
+      let permissions = Array.isArray(current.rows[0].permissions) ? current.rows[0].permissions : [];
+      if (hasProductAccess) permissions = body.productAccess ? ["product_access"] : [];
+      if (hasProductAccess) {
+        await client.query("UPDATE public.account_memberships SET permissions=$1::jsonb WHERE id=$2 AND owner_user_id=$3 AND status='active'", [JSON.stringify(permissions), membershipId, owner.id]);
       }
-      await client.query("UPDATE public.account_memberships SET permissions=$1::jsonb WHERE id=$2 AND owner_user_id=$3 AND status='active'", [JSON.stringify(permissions), membershipId, owner.id]);
+      if (hasAreaPermissions) {
+        const included = await client.query(
+          "SELECT pae.access_key FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key JOIN public.subscriptions sub ON sub.plan_id=pae.plan_id WHERE sub.user_id=$1 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) AND s.is_active=TRUE AND pae.enabled=TRUE",
+          [owner.id]
+        );
+        const allowedKeys = new Set(included.rows.map((row) => row.access_key));
+        if (areaPermissions.some((item) => !allowedKeys.has(item.accessKey))) {
+          await client.query("ROLLBACK");
+          return json2({ error: "area_not_in_family_plan", message: "A Family owner can only manage area keys included in the active Family plan." }, 409, origin, headers);
+        }
+        for (const item of areaPermissions) {
+          if (item.decision === "inherit") {
+            await client.query("DELETE FROM public.account_membership_area_permissions WHERE membership_id=$1 AND access_key=$2", [membershipId, item.accessKey]);
+          } else {
+            const settings = item.settings && typeof item.settings === "object" ? item.settings : {};
+            await client.query(
+              "INSERT INTO public.account_membership_area_permissions(membership_id,access_key,decision,settings,updated_by,updated_at) VALUES($1,$2,$3,$4::jsonb,$5,NOW()) ON CONFLICT(membership_id,access_key) DO UPDATE SET decision=EXCLUDED.decision,settings=EXCLUDED.settings,updated_by=EXCLUDED.updated_by,updated_at=NOW()",
+              [membershipId, item.accessKey, item.decision, JSON.stringify(settings), owner.id]
+            );
+          }
+        }
+      }
+      const action = hasAreaPermissions && !hasProductAccess ? "guest_area_permissions_updated" : hasProductAccess && !body.productAccess ? "guest_suspended" : hasProductAccess && body.productAccess ? "guest_restored" : "guest_area_permissions_updated";
       await client.query(
-        "INSERT INTO public.account_relationship_history(family_id,owner_user_id,member_user_id,actor_user_id,action,details) VALUES($1,$2,$3,$2,$4,jsonb_build_object('membershipId',$5::text,'permissions',$6::jsonb))",
-        [current.rows[0].family_id, owner.id, current.rows[0].member_user_id, body.productAccess ? "guest_restored" : "guest_suspended", membershipId, JSON.stringify(permissions)]
+        "INSERT INTO public.account_relationship_history(family_id,owner_user_id,member_user_id,actor_user_id,action,details) VALUES($1,$2,$3,$2,$4,$5::jsonb)",
+        [current.rows[0].family_id, owner.id, current.rows[0].member_user_id, action, JSON.stringify({ membershipId, permissions, areaPermissions })]
       );
       await client.query("COMMIT");
-      return json2({ ok: true, permissions, cacheInvalidated: true }, 200, origin, headers);
+      return json2({ ok: true, permissions, areaPermissions, cacheInvalidated: true }, 200, origin, headers);
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {
       });
@@ -7904,6 +7944,234 @@ function createFriendManagementHandlers({ directoryPool: directoryPool2, account
   };
 }
 
+// modules/area-operations.mjs
+var ACCESS_KEY = /^southstabr\.area\.[a-z0-9_]+\.access$/;
+var AREA_CODE = /^[A-Z0-9_-]{2,30}$/;
+var STATES = /* @__PURE__ */ new Set(["available", "degraded", "maintenance", "offline", "capacity_limited"]);
+var isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+var boundedObject = (value, max = 12e3) => isObject(value) && JSON.stringify(value).length <= max;
+function policyForState(state, provided) {
+  if (provided !== void 0) {
+    if (!isObject(provided)) return null;
+    const allowed = ["allow_new_sessions", "allow_reads", "allow_writes"];
+    if (allowed.some((key) => typeof provided[key] !== "boolean")) return null;
+    for (const key of ["max_concurrent_sessions", "requests_per_minute", "writes_per_minute"]) {
+      if (provided[key] !== void 0 && (!Number.isInteger(provided[key]) || provided[key] < 0 || provided[key] > 1e6)) return null;
+    }
+    return provided;
+  }
+  if (state === "available") return { allow_new_sessions: true, allow_reads: true, allow_writes: true };
+  if (state === "degraded") return { allow_new_sessions: true, allow_reads: true, allow_writes: false };
+  return { allow_new_sessions: false, allow_reads: false, allow_writes: false };
+}
+function createAreaOperationsHandlers({ directoryPool: directoryPool2, accountPools: accountPools2, identity: identity2, bodyOf: bodyOf2, json: json2 }) {
+  async function admin(req, origin) {
+    const user = await identity2(req);
+    if (!user) return { response: json2({ error: "unauthorized" }, 401, origin) };
+    return user.role === "admin" ? { user } : { response: json2({ error: "forbidden", message: "Administrator access is required." }, 403, origin) };
+  }
+  async function status(_req, origin) {
+    try {
+      const result = await directoryPool2.query(
+        "SELECT access_key,system_code,display_name,operational_state,status_message,reason_code,retry_after,access_policy,state_changed_at FROM public.area_access_registry ORDER BY display_name"
+      );
+      return json2({ ok: true, areas: result.rows }, 200, origin);
+    } catch {
+      return json2({ error: "area_status_unavailable", message: "Area availability could not be verified." }, 503, origin);
+    }
+  }
+  async function saveArea(req, origin) {
+    const auth = await admin(req, origin);
+    if (auth.response) return auth.response;
+    const body = await bodyOf2(req, 3e4);
+    const systemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
+    const accessKey = typeof body.accessKey === "string" ? body.accessKey.trim() : "";
+    const displayName = typeof body.displayName === "string" ? body.displayName.trim() : "";
+    const description = typeof body.description === "string" ? body.description.trim().slice(0, 2e3) : "";
+    const metadata = body.metadata === void 0 ? {} : body.metadata;
+    const entitlementTemplate = body.entitlementTemplate === void 0 ? { capabilities: ["read", "write"], limits: {}, features: {} } : body.entitlementTemplate;
+    const state = body.operationalState === void 0 ? "available" : body.operationalState;
+    const message = typeof body.statusMessage === "string" ? body.statusMessage.trim().slice(0, 500) : "";
+    const reasonCode = typeof body.reasonCode === "string" && /^[a-z0-9_-]{2,40}$/.test(body.reasonCode) ? body.reasonCode : "admin_configuration";
+    const retryAfter = body.retryAfter ? new Date(body.retryAfter) : null;
+    const policy = policyForState(state, body.accessPolicy);
+    if (!AREA_CODE.test(systemCode) || !ACCESS_KEY.test(accessKey) || displayName.length < 2 || displayName.length > 100 || body.description !== void 0 && typeof body.description !== "string" || !boundedObject(metadata) || !boundedObject(entitlementTemplate) || !STATES.has(state) || !policy || retryAfter && Number.isNaN(retryAfter.getTime()) || body.retryAfter !== void 0 && body.retryAfter !== null && !retryAfter) {
+      return json2({ error: "invalid_area_configuration", message: "Provide a valid system code, stable access key, name, metadata, entitlement template and operational state." }, 400, origin);
+    }
+    const targets = accountPools2 ? Object.entries(accountPools2) : [];
+    if (targets.length !== 3) return json2({ error: "area_shards_unavailable", message: "All three account shards must be connected before registering or changing an area." }, 503, origin);
+    const clients = [], committed = [];
+    try {
+      for (const [shardId, database] of targets) {
+        const client = await database.connect();
+        clients.push({ shardId, database, client });
+        await client.query("BEGIN");
+        const found = await client.query(
+          "SELECT id,code,access_key FROM public.systems WHERE code=$1 OR access_key=$2 FOR UPDATE",
+          [systemCode, accessKey]
+        );
+        if (found.rows.length > 1) throw Object.assign(new Error("The system code and access key resolve to different area records."), { code: "area_identity_conflict" });
+        const existing = found.rows[0] || null;
+        if (existing && existing.code !== systemCode) throw Object.assign(new Error("An access key is already assigned to another area."), { code: "area_key_conflict" });
+        if (existing && existing.access_key !== accessKey) throw Object.assign(new Error("An area's access key is immutable after creation. Create a new area with a new key instead."), { code: "area_key_immutable" });
+        if (existing) {
+          await client.query(
+            "UPDATE public.systems SET name=$2,description=$3,area_metadata=$4::jsonb,entitlement_template=$5::jsonb,is_active=TRUE WHERE id=$1",
+            [existing.id, displayName, description || null, JSON.stringify(metadata), JSON.stringify(entitlementTemplate)]
+          );
+        } else {
+          await client.query(
+            "INSERT INTO public.systems(code,name,description,is_active,access_key,area_metadata,entitlement_template) VALUES($1,$2,$3,TRUE,$4,$5::jsonb,$6::jsonb)",
+            [systemCode, displayName, description || null, accessKey, JSON.stringify(metadata), JSON.stringify(entitlementTemplate)]
+          );
+        }
+      }
+      for (const entry of clients) {
+        await entry.client.query("COMMIT");
+        committed.push(entry.shardId);
+      }
+    } catch (error) {
+      for (const entry of clients) if (!committed.includes(entry.shardId)) await entry.client.query("ROLLBACK").catch(() => {
+      });
+      if (committed.length) {
+        await Promise.all(Object.values(accountPools2).map((database) => database.query("UPDATE public.systems SET is_active=FALSE WHERE code=$1", [systemCode]).catch(() => {
+        })));
+      }
+      const code = error.code || "area_save_failed";
+      return json2({ error: code, message: error.message || "The area could not be replicated across all account shards." }, code === "area_identity_conflict" || code === "area_key_conflict" || code === "area_key_immutable" ? 409 : 503, origin);
+    } finally {
+      for (const entry of clients) entry.client.release();
+    }
+    const directoryClient = await directoryPool2.connect();
+    try {
+      await directoryClient.query("BEGIN");
+      const prior = await directoryClient.query("SELECT operational_state FROM public.area_access_registry WHERE access_key=$1 FOR UPDATE", [accessKey]);
+      const saved = await directoryClient.query(
+        "INSERT INTO public.area_access_registry(access_key,system_code,display_name,description,metadata,operational_state,status_message,reason_code,retry_after,access_policy,updated_by,updated_at,state_changed_at) VALUES($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9,$10::jsonb,$11,NOW(),NOW()) ON CONFLICT(access_key) DO UPDATE SET display_name=EXCLUDED.display_name,description=EXCLUDED.description,metadata=EXCLUDED.metadata,operational_state=EXCLUDED.operational_state,status_message=EXCLUDED.status_message,reason_code=EXCLUDED.reason_code,retry_after=EXCLUDED.retry_after,access_policy=EXCLUDED.access_policy,updated_by=EXCLUDED.updated_by,updated_at=NOW(),state_changed_at=CASE WHEN public.area_access_registry.operational_state<>EXCLUDED.operational_state THEN NOW() ELSE public.area_access_registry.state_changed_at END WHERE public.area_access_registry.system_code=EXCLUDED.system_code RETURNING access_key,system_code,display_name,operational_state",
+        [accessKey, systemCode, displayName, description || null, JSON.stringify(metadata), state, message || null, reasonCode, retryAfter, JSON.stringify(policy), auth.user.id]
+      );
+      if (!saved.rowCount) throw Object.assign(new Error("The central area registry has a conflicting system code."), { code: "area_registry_conflict" });
+      await directoryClient.query(
+        "INSERT INTO public.area_access_audit(access_key,actor_user_id,action,previous_state,new_state,reason_code,details) VALUES($1,$2,'configuration_saved',$3,$4,$5,$6::jsonb)",
+        [accessKey, auth.user.id, prior.rows[0]?.operational_state || null, state, reasonCode, JSON.stringify({ systemCode, displayName, metadataKeys: Object.keys(metadata), entitlementKeys: Object.keys(entitlementTemplate) })]
+      );
+      await directoryClient.query(
+        "INSERT INTO public.area_capacity_policies(scope_key,enabled) VALUES($1,FALSE) ON CONFLICT(scope_key) DO NOTHING",
+        [accessKey]
+      );
+      await directoryClient.query("COMMIT");
+      return json2({ ok: true, area: saved.rows[0], shards: committed }, 200, origin);
+    } catch (error) {
+      await directoryClient.query("ROLLBACK").catch(() => {
+      });
+      return json2({ error: error.code || "area_registry_failed", message: "The area exists on the account shards but the central operations registry could not be saved. Access checks fail closed until this record is repaired." }, 503, origin);
+    } finally {
+      directoryClient.release();
+    }
+  }
+  async function getCapacityPolicies(req, origin) {
+    const auth = await admin(req, origin);
+    if (auth.response) return auth.response;
+    const result = await directoryPool2.query(
+      "SELECT scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,last_triggered_at,last_recovered_at,updated_at FROM public.area_capacity_policies ORDER BY scope_key"
+    );
+    return json2({ ok: true, policies: result.rows }, 200, origin);
+  }
+  function validMetricPolicy(value) {
+    if (!isObject(value)) return false;
+    const allowed = ["requests_per_minute", "active_sessions", "queue_depth", "error_rate_percent"];
+    if (Object.keys(value).some((key) => !allowed.includes(key))) return false;
+    return allowed.every((key) => value[key] === void 0 || value[key] === null || Number.isFinite(Number(value[key])) && Number(value[key]) >= 0 && Number(value[key]) <= 1e8);
+  }
+  async function saveCapacityPolicy(req, origin) {
+    const auth = await admin(req, origin);
+    if (auth.response) return auth.response;
+    const body = await bodyOf2(req, 2e4);
+    const scopeKey = typeof body.scopeKey === "string" ? body.scopeKey.trim() : "";
+    const enabled = body.enabled === true;
+    const sampleWindow = Number(body.sampleWindowSeconds);
+    const triggerWindows = Number(body.consecutiveTriggerWindows);
+    const recoveryWindows = Number(body.consecutiveRecoveryWindows);
+    const cooldown = Number(body.cooldownSeconds);
+    const targetState = body.targetState || "capacity_limited";
+    if (!(scopeKey === "*" || ACCESS_KEY.test(scopeKey)) || typeof body.enabled !== "boolean" || !Number.isInteger(sampleWindow) || sampleWindow < 5 || sampleWindow > 3600 || !Number.isInteger(triggerWindows) || triggerWindows < 1 || triggerWindows > 20 || !Number.isInteger(recoveryWindows) || recoveryWindows < 1 || recoveryWindows > 50 || !Number.isInteger(cooldown) || cooldown < 0 || cooldown > 86400 || !["capacity_limited", "degraded", "maintenance"].includes(targetState) || !validMetricPolicy(body.triggerPolicy) || !validMetricPolicy(body.recoveryPolicy)) {
+      return json2({ error: "invalid_capacity_policy", message: "Provide valid scope, metric thresholds, sample window, hysteresis windows, cooldown and target state." }, 400, origin);
+    }
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      if (scopeKey !== "*") {
+        const area = await client.query("SELECT 1 FROM public.area_access_registry WHERE access_key=$1 LIMIT 1", [scopeKey]);
+        if (!area.rowCount) {
+          await client.query("ROLLBACK");
+          return json2({ error: "area_not_found" }, 404, origin);
+        }
+      }
+      const saved = await client.query(
+        "INSERT INTO public.area_capacity_policies(scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,updated_by,updated_at) VALUES($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7,$8,$9,$10,NOW()) ON CONFLICT(scope_key) DO UPDATE SET enabled=EXCLUDED.enabled,sample_window_seconds=EXCLUDED.sample_window_seconds,trigger_policy=EXCLUDED.trigger_policy,recovery_policy=EXCLUDED.recovery_policy,consecutive_trigger_windows=EXCLUDED.consecutive_trigger_windows,consecutive_recovery_windows=EXCLUDED.consecutive_recovery_windows,cooldown_seconds=EXCLUDED.cooldown_seconds,target_state=EXCLUDED.target_state,updated_by=EXCLUDED.updated_by,updated_at=NOW() RETURNING scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,updated_at",
+        [scopeKey, enabled, sampleWindow, JSON.stringify(body.triggerPolicy), JSON.stringify(body.recoveryPolicy), triggerWindows, recoveryWindows, cooldown, targetState, auth.user.id]
+      );
+      await client.query(
+        "INSERT INTO public.area_access_audit(access_key,actor_user_id,action,reason_code,details) VALUES($1,$2,'capacity_policy_saved','capacity_policy_configuration',$3::jsonb)",
+        [scopeKey, auth.user.id, JSON.stringify({ enabled, sampleWindowSeconds: sampleWindow, targetState, consecutiveTriggerWindows: triggerWindows, consecutiveRecoveryWindows: recoveryWindows, cooldownSeconds: cooldown })]
+      );
+      await client.query("COMMIT");
+      return json2({ ok: true, policy: saved.rows[0] }, 200, origin);
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      return json2({ error: "capacity_policy_save_failed", message: error.message || "Capacity policy could not be saved." }, 503, origin);
+    } finally {
+      client.release();
+    }
+  }
+  async function setOperations(req, origin) {
+    const auth = await admin(req, origin);
+    if (auth.response) return auth.response;
+    const body = await bodyOf2(req, 12e3);
+    const scope = body.scope === "all" ? "all" : "area";
+    const accessKey = typeof body.accessKey === "string" ? body.accessKey.trim() : "";
+    const state = body.operationalState;
+    const message = typeof body.statusMessage === "string" ? body.statusMessage.trim().slice(0, 500) : "";
+    const reasonCode = typeof body.reasonCode === "string" && /^[a-z0-9_-]{2,40}$/.test(body.reasonCode) ? body.reasonCode : scope === "all" ? "capacity_defence" : "admin_operation";
+    const retryAfter = body.retryAfter ? new Date(body.retryAfter) : null;
+    const policy = policyForState(state, body.accessPolicy);
+    if (!STATES.has(state) || !policy || scope === "area" && !ACCESS_KEY.test(accessKey) || retryAfter && Number.isNaN(retryAfter.getTime()) || body.retryAfter !== void 0 && body.retryAfter !== null && !retryAfter) {
+      return json2({ error: "invalid_area_operation", message: "Choose a valid area scope, operational state, retry time and access policy." }, 400, origin);
+    }
+    const client = await directoryPool2.connect();
+    try {
+      await client.query("BEGIN");
+      const selected = scope === "all" ? await client.query("SELECT access_key,operational_state FROM public.area_access_registry ORDER BY access_key FOR UPDATE") : await client.query("SELECT access_key,operational_state FROM public.area_access_registry WHERE access_key=$1 FOR UPDATE", [accessKey]);
+      if (!selected.rowCount) {
+        await client.query("ROLLBACK");
+        return json2({ error: "area_not_found" }, 404, origin);
+      }
+      const changed = [];
+      for (const area of selected.rows) {
+        const result = await client.query(
+          "UPDATE public.area_access_registry SET operational_state=$2,status_message=$3,reason_code=$4,retry_after=$5,access_policy=$6::jsonb,state_changed_at=CASE WHEN operational_state<>$2 THEN NOW() ELSE state_changed_at END,updated_by=$7,updated_at=NOW() WHERE access_key=$1 RETURNING access_key,system_code,display_name,operational_state,status_message,reason_code,retry_after,access_policy,state_changed_at",
+          [area.access_key, state, message || null, reasonCode, retryAfter, JSON.stringify(policy), auth.user.id]
+        );
+        changed.push(result.rows[0]);
+        await client.query(
+          "INSERT INTO public.area_access_audit(access_key,actor_user_id,action,previous_state,new_state,reason_code,details) VALUES($1,$2,$3,$4,$5,$6,$7::jsonb)",
+          [area.access_key, auth.user.id, scope === "all" ? "bulk_operational_override" : "operational_override", area.operational_state, state, reasonCode, JSON.stringify({ scope, statusMessage: message, retryAfter: retryAfter?.toISOString() || null, accessPolicy: policy })]
+        );
+      }
+      await client.query("COMMIT");
+      return json2({ ok: true, scope, updatedCount: changed.length, areas: changed }, 200, origin);
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      return json2({ error: "area_operation_failed", message: error.message || "Area operational state could not be updated." }, 503, origin);
+    } finally {
+      client.release();
+    }
+  }
+  return { status, saveArea, setOperations, getCapacityPolicies, saveCapacityPolicy };
+}
+
 // index.mjs
 var scrypt = promisify(scryptCallback);
 var accountContext = new AsyncLocalStorage();
@@ -7946,7 +8214,11 @@ var OWNER_ONLY_COMMERCIAL_PATHS = /* @__PURE__ */ new Set([
   "/commercial/penalties/retry",
   "/commercial/policies/publish",
   "/commercial/plans/availability",
-  "/commercial/plans/save"
+  "/commercial/plans/save",
+  "/commercial/areas/save",
+  "/commercial/areas/operations",
+  "/commercial/areas/capacity",
+  "/commercial/areas/capacity/save"
 ]);
 var SESSION_DAYS = 30;
 var SESSION_ABSOLUTE_DAYS = 90;
@@ -8391,7 +8663,6 @@ async function familyInvitationRateLimit(req) {
   return { key, blockedUntil: Number.isFinite(blockedUntil) ? blockedUntil : 0 };
 }
 var CORE_LOGIN_URL = "https://southstabr.github.io/account/";
-var CORE_RENEWAL_URL = "https://southstabr.github.io/renewal/";
 async function refreshUserSession(req, user) {
   await pool.query("UPDATE public.sessions SET last_seen_at=NOW() WHERE id=$1 AND revoked_at IS NULL AND last_seen_at<NOW()-INTERVAL '5 minutes'", [user.session_id]);
   const saved = await pool.query(
@@ -8413,34 +8684,112 @@ async function effectiveEntitlementUserId(userId) {
   );
   return result.rows[0]?.entitlement_user_id || userId;
 }
+async function getAreaAccessDecision(userId, areaIdentifier) {
+  const identifier = String(areaIdentifier || "").trim();
+  const canonical = identifier.toUpperCase() === "MONETA" ? "FINANCE" : identifier.toUpperCase();
+  const system = await pool.query(
+    "SELECT code,name,access_key,is_active,entitlement_template FROM public.systems WHERE (code=$1 OR access_key=$2) LIMIT 1",
+    [canonical, identifier]
+  );
+  const area = system.rows[0];
+  if (!area || area.is_active !== true) return { allowed: false, reason: "area_not_registered" };
+  const [operation, membership] = await Promise.all([
+    directoryPool.query(
+      "SELECT access_key,operational_state,status_message,reason_code,retry_after,access_policy,metadata FROM public.area_access_registry WHERE access_key=$1 LIMIT 1",
+      [area.access_key]
+    ),
+    pool.query(
+      "SELECT m.id,m.status,m.permissions,COALESCE(p.decision,'inherit') AS area_decision,p.settings AS area_settings FROM public.account_memberships m LEFT JOIN public.account_membership_area_permissions p ON p.membership_id=m.id AND p.access_key=$2 WHERE m.member_user_id=$1 ORDER BY m.created_at DESC,m.id DESC LIMIT 1",
+      [userId, area.access_key]
+    )
+  ]);
+  const registry = operation.rows[0];
+  if (!registry) return { allowed: false, reason: "area_registry_unavailable", accessKey: area.access_key, system: area };
+  const policy = registry.access_policy && typeof registry.access_policy === "object" ? registry.access_policy : {};
+  if (!["available", "degraded"].includes(registry.operational_state) || policy.allow_new_sessions !== true) {
+    return { allowed: false, reason: "area_temporarily_unavailable", accessKey: area.access_key, system: area, operations: registry };
+  }
+  const family = membership.rows[0] || null;
+  if (family && (family.status !== "active" || !Array.isArray(family.permissions) || !family.permissions.includes("product_access") || family.area_decision === "deny")) {
+    return { allowed: false, reason: family.area_decision === "deny" ? "family_area_disabled" : "family_product_access_disabled", accessKey: area.access_key, system: area, operations: registry };
+  }
+  const entitlementUserId = await effectiveEntitlementUserId(userId);
+  const entitlement = await pool.query(
+    "SELECT s.code,s.name,s.access_key,sub.current_period_end,pae.entitlements,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_area_entitlements pae ON pae.system_id=s.id AND pae.access_key=s.access_key AND pae.enabled=TRUE JOIN public.subscriptions sub ON sub.plan_id=pae.plan_id WHERE s.access_key=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
+    [area.access_key, entitlementUserId]
+  );
+  if (!entitlement.rowCount) return { allowed: false, reason: "payment_required", accessKey: area.access_key, system: area, operations: registry };
+  let grants = entitlement.rows[0].entitlements || {};
+  if (family?.area_decision === "custom" && family.area_settings && typeof family.area_settings === "object") {
+    const custom = family.area_settings;
+    const grantedCapabilities = Array.isArray(grants.capabilities) ? grants.capabilities : [];
+    if (Array.isArray(custom.capabilities)) grants = { ...grants, capabilities: grantedCapabilities.filter((item) => custom.capabilities.includes(item)) };
+    if (custom.limits && typeof custom.limits === "object" && grants.limits && typeof grants.limits === "object") {
+      const limits = { ...grants.limits };
+      for (const [key, value] of Object.entries(custom.limits)) {
+        if (Number.isFinite(Number(value)) && Number.isFinite(Number(limits[key]))) limits[key] = Math.min(Number(value), Number(limits[key]));
+      }
+      grants = { ...grants, limits };
+    }
+  }
+  return {
+    allowed: true,
+    accessKey: area.access_key,
+    system: { code: entitlement.rows[0].code, name: entitlement.rows[0].name },
+    validUntil: entitlement.rows[0].current_period_end,
+    entitlements: grants,
+    features: entitlement.rows[0].features || {},
+    operations: {
+      state: registry.operational_state,
+      message: registry.status_message,
+      reasonCode: registry.reason_code,
+      retryAfter: registry.retry_after,
+      policy
+    }
+  };
+}
 async function checkSystemAccess(req, origin) {
   const body = await bodyOf(req);
-  const requestedSystemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
-  const systemCode = requestedSystemCode === "MONETA" ? "FINANCE" : requestedSystemCode;
-  if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode)) {
-    return json({ authorized: false, reason: "invalid_system", message: "The requested Southstabr product is invalid." }, 400, origin);
+  const requestedKey = typeof body.accessKey === "string" ? body.accessKey.trim() : "";
+  const requestedCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
+  const identifier = requestedKey || requestedCode;
+  if (!identifier || !requestedKey && !/^[A-Z0-9_-]{2,30}$/.test(requestedCode) || requestedKey && !/^southstabr\.area\.[a-z0-9_]+\.access$/.test(requestedKey)) {
+    return json({ authorized: false, reason: "invalid_system", message: "The requested Southstabr area key is invalid." }, 400, origin);
   }
   const user = await identity(req);
-  if (!user) {
-    return json({ authorized: false, reason: "login_required", redirectUrl: CORE_LOGIN_URL, message: "Sign in to Southstabr Core to continue." }, 401, origin);
-  }
+  if (!user) return json({ authorized: false, reason: "login_required", redirectUrl: CORE_LOGIN_URL, message: "Sign in to Southstabr Core to continue." }, 401, origin);
   const sessionHeaders = await refreshUserSession(req, user);
   const restriction = await getActiveAccountRestriction(user.id);
   if (restriction) return json({ authorized: false, reason: "account_restricted", restriction, dashboardAvailable: true, message: "Your dashboard remains available while contracted modules are restricted." }, 423, origin, sessionHeaders);
-  const entitlementUserId = await effectiveEntitlementUserId(user.id);
-  const access = await pool.query(
-    "SELECT s.code,s.name,sub.current_period_end,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=sub.plan_id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end IS NOT NULL AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id) ORDER BY sub.current_period_end DESC LIMIT 1",
-    [systemCode, entitlementUserId]
-  );
-  if (!access.rowCount) {
-    return json({ authorized: false, reason: "payment_required", redirectUrl: CORE_RENEWAL_URL, message: "Your Southstabr membership needs to be renewed." }, 403, origin, sessionHeaders);
+  const decision = await getAreaAccessDecision(user.id, identifier);
+  if (!decision.allowed) {
+    if (decision.reason === "area_temporarily_unavailable" || decision.reason === "area_registry_unavailable") {
+      return json({
+        authorized: false,
+        reason: decision.reason,
+        accessKey: decision.accessKey || requestedKey,
+        area: decision.system || null,
+        operations: decision.operations ? {
+          state: decision.operations.operational_state,
+          message: decision.operations.status_message,
+          reasonCode: decision.operations.reason_code,
+          retryAfter: decision.operations.retry_after
+        } : null,
+        message: decision.operations?.status_message || "This area is temporarily unavailable while Southstabr protects service capacity."
+      }, 503, origin, sessionHeaders);
+    }
+    const reason = decision.reason === "family_area_disabled" ? "family_area_disabled" : decision.reason === "family_product_access_disabled" ? "family_product_access_disabled" : decision.reason === "area_not_registered" ? "area_not_registered" : "payment_required";
+    return json({ authorized: false, reason, accessKey: decision.accessKey || requestedKey, message: reason === "family_area_disabled" ? "The Family owner has disabled this area for your account." : reason === "payment_required" ? "Your current membership does not include this area." : "This area is not enabled for this account." }, 403, origin, sessionHeaders);
   }
   return json({
     authorized: true,
     reason: "membership_active",
-    system: { code: access.rows[0].code, name: access.rows[0].name },
-    validUntil: access.rows[0].current_period_end,
-    entitlements: access.rows[0].features || {}
+    accessKey: decision.accessKey,
+    system: decision.system,
+    validUntil: decision.validUntil,
+    entitlements: decision.entitlements,
+    features: decision.features,
+    operations: decision.operations
   }, 200, origin, sessionHeaders);
 }
 function canonicalProductCode(value) {
@@ -8448,12 +8797,8 @@ function canonicalProductCode(value) {
   return code === "MONETA" ? "FINANCE" : code;
 }
 async function userHasProductEntitlement(userId, productCode) {
-  const entitlementUserId = await effectiveEntitlementUserId(userId);
-  const result = await pool.query(
-    "SELECT EXISTS (SELECT 1 FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND sub.current_period_end>NOW() AND public.subscription_has_valid_entitlement(sub.id)) AS allowed",
-    [canonicalProductCode(productCode), entitlementUserId]
-  );
-  return result.rows[0]?.allowed === true;
+  const decision = await getAreaAccessDecision(userId, canonicalProductCode(productCode));
+  return decision.allowed === true;
 }
 function encodeJwtPart(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -8464,9 +8809,18 @@ async function createFinanceToken(req, origin) {
   const sessionHeaders = await refreshUserSession(req, user);
   const restriction = await getActiveAccountRestriction(user.id);
   if (restriction) return json({ error: "account_restricted", restriction, dashboardAvailable: true }, 423, origin, sessionHeaders);
-  if (!await userHasProductEntitlement(user.id, "FINANCE")) {
-    return json({ error: "product_access_required", message: "Your current membership does not include Finance." }, 403, origin, sessionHeaders);
+  const financeDecision = await getAreaAccessDecision(user.id, "FINANCE");
+  if (!financeDecision.allowed) {
+    const unavailable = financeDecision.reason === "area_temporarily_unavailable" || financeDecision.reason === "area_registry_unavailable";
+    return json({
+      error: unavailable ? "area_temporarily_unavailable" : "product_access_required",
+      message: financeDecision.operations?.status_message || "Your account does not currently have operational Finance access.",
+      accessKey: financeDecision.accessKey || "southstabr.area.finance.access",
+      operations: financeDecision.operations ? { state: financeDecision.operations.operational_state, retryAfter: financeDecision.operations.retry_after } : null
+    }, unavailable ? 503 : 403, origin, sessionHeaders);
   }
+  if (financeDecision.operations?.policy?.allow_reads !== true || financeDecision.operations?.policy?.allow_writes !== true)
+    return json({ error: "finance_read_write_restricted", message: "Finance is temporarily running with restricted capabilities. New read-write sessions are paused." }, 503, origin, sessionHeaders);
   if (!user.session_id || AUTH_TOKEN_SECRET.length < 32) return json({ error: "finance_auth_unavailable" }, 503, origin, sessionHeaders);
   const issuedAt = Math.floor(Date.now() / 1e3);
   const expiresAt = new Date((issuedAt + FINANCE_TOKEN_LIFETIME_SECONDS) * 1e3);
@@ -8601,20 +8955,61 @@ async function getFamilyOverview(req, origin) {
   const member = await pool.query("SELECT m.id AS membership_id,m.family_id,m.owner_user_id,m.joined_at,m.status,m.permissions,owner.username AS owner_username FROM public.account_memberships m JOIN public.users owner ON owner.id=m.owner_user_id WHERE m.member_user_id=$1 AND m.status IN ('active','suspended') ORDER BY m.joined_at DESC NULLS LAST,m.id DESC LIMIT 1", [user.id]);
   if (member.rowCount) {
     const row = member.rows[0], plan2 = await activeFamilyPlan(pool, row.owner_user_id);
-    const history2 = await pool.query("SELECT action,details,created_at FROM public.account_relationship_history WHERE family_id=$1 AND member_user_id=$2 ORDER BY created_at DESC LIMIT 20", [row.family_id, user.id]);
+    const [history2, areaRows] = await Promise.all([
+      pool.query("SELECT action,details,created_at FROM public.account_relationship_history WHERE family_id=$1 AND member_user_id=$2 ORDER BY created_at DESC LIMIT 20", [row.family_id, user.id]),
+      plan2 ? pool.query(
+        "SELECT s.code,s.name,s.access_key,pae.entitlements,COALESCE(mape.decision,'inherit') AS decision,mape.settings FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key LEFT JOIN public.account_membership_area_permissions mape ON mape.membership_id=$2 AND mape.access_key=pae.access_key WHERE pae.plan_id=(SELECT plan_id FROM public.subscriptions WHERE id=$1) AND pae.enabled=TRUE AND s.is_active=TRUE ORDER BY s.name",
+        [plan2.id, row.membership_id]
+      ) : Promise.resolve({ rows: [] })
+    ]);
     const permissions = Array.isArray(row.permissions) ? row.permissions : [];
-    return json({ role: "guest", accountType: user.account_type, familyId: row.family_id, membershipId: row.membership_id, relationshipStatus: row.status, joinedAt: row.joined_at, permissions, owner: { username: row.owner_username }, plan: plan2 ? { name: plan2.plan_name, guestSeats: Number(plan2.family_seats), validUntil: plan2.current_period_end } : null, access: plan2 && row.status === "active" && permissions.includes("product_access") ? "active" : "suspended", history: history2.rows }, 200, origin, headers);
+    const areas = areaRows.rows.map((area) => ({ ...area, enabled: area.decision !== "deny" && row.status === "active" && permissions.includes("product_access") }));
+    return json({
+      role: "guest",
+      accountType: user.account_type,
+      familyId: row.family_id,
+      membershipId: row.membership_id,
+      relationshipStatus: row.status,
+      joinedAt: row.joined_at,
+      permissions,
+      areaPermissions: areas,
+      owner: { username: row.owner_username },
+      plan: plan2 ? { name: plan2.plan_name, guestSeats: Number(plan2.family_seats), validUntil: plan2.current_period_end } : null,
+      access: plan2 && row.status === "active" && permissions.includes("product_access") ? "active" : "suspended",
+      history: history2.rows
+    }, 200, origin, headers);
   }
   const plan = await activeFamilyPlan(pool, user.id);
   const family = await pool.query("SELECT id,status,created_at FROM public.account_families WHERE owner_user_id=$1 LIMIT 1", [user.id]);
-  const [guests, invitations, history] = await Promise.all([
-    pool.query("SELECT m.id,m.status,m.joined_at,m.permissions,u.username,COALESCE(profile.display_name,u.username) AS display_name FROM public.account_memberships m JOIN public.users u ON u.id=m.member_user_id LEFT JOIN public.account_profiles profile ON profile.user_id=u.id WHERE m.owner_user_id=$1 AND m.status='active' ORDER BY m.joined_at DESC NULLS LAST,m.id", [user.id]),
+  const [guests, invitations, history, availableAreas] = await Promise.all([
+    pool.query(
+      "SELECT m.id,m.status,m.joined_at,m.permissions,u.username,COALESCE(profile.display_name,u.username) AS display_name,COALESCE((SELECT jsonb_object_agg(map.access_key,jsonb_build_object('decision',map.decision,'settings',map.settings)) FROM public.account_membership_area_permissions map WHERE map.membership_id=m.id),'{}'::jsonb) AS area_permissions FROM public.account_memberships m JOIN public.users u ON u.id=m.member_user_id LEFT JOIN public.account_profiles profile ON profile.user_id=u.id WHERE m.owner_user_id=$1 AND m.status='active' ORDER BY m.joined_at DESC NULLS LAST,m.id",
+      [user.id]
+    ),
     pool.query("SELECT id,status,created_at,expires_at FROM public.account_invitations WHERE owner_user_id=$1 AND status='pending' AND expires_at>NOW() ORDER BY created_at DESC", [user.id]),
-    pool.query("SELECT action,details,created_at,member_user_id FROM public.account_relationship_history WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 30", [user.id])
+    pool.query("SELECT action,details,created_at,member_user_id FROM public.account_relationship_history WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 30", [user.id]),
+    plan ? pool.query(
+      "SELECT s.code,s.name,s.access_key,pae.entitlements FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=(SELECT plan_id FROM public.subscriptions WHERE id=$1) AND pae.enabled=TRUE AND s.is_active=TRUE ORDER BY s.name",
+      [plan.id]
+    ) : Promise.resolve({ rows: [] })
   ]);
   if (plan) await pool.query("UPDATE public.users SET account_type='family_owner',updated_at=NOW() WHERE id=$1 AND account_type='individual'", [user.id]);
   const seats = plan ? Number(plan.family_seats) : 0;
-  return json({ role: "owner", accountType: plan ? "family_owner" : user.account_type, enabled: Boolean(plan), family: family.rows[0] ? { id: family.rows[0].id, status: family.rows[0].status, createdAt: family.rows[0].created_at } : null, plan: plan ? { name: plan.plan_name, guestSeats: seats, validUntil: plan.current_period_end } : null, guestSeats: seats, guestCount: guests.rowCount, pendingInvitationCount: invitations.rowCount, availableSeats: Math.max(0, seats - guests.rowCount - invitations.rowCount), guests: guests.rows.map((row) => ({ ...row, permissions: Array.isArray(row.permissions) ? row.permissions : [] })), invitations: invitations.rows, history: history.rows }, 200, origin, headers);
+  return json({
+    role: "owner",
+    accountType: plan ? "family_owner" : user.account_type,
+    enabled: Boolean(plan),
+    family: family.rows[0] ? { id: family.rows[0].id, status: family.rows[0].status, createdAt: family.rows[0].created_at } : null,
+    plan: plan ? { name: plan.plan_name, guestSeats: seats, validUntil: plan.current_period_end } : null,
+    guestSeats: seats,
+    guestCount: guests.rowCount,
+    pendingInvitationCount: invitations.rowCount,
+    availableSeats: Math.max(0, seats - guests.rowCount - invitations.rowCount),
+    availableAreas: availableAreas.rows,
+    guests: guests.rows.map((row) => ({ ...row, permissions: Array.isArray(row.permissions) ? row.permissions : [], areaPermissions: row.area_permissions || {} })),
+    invitations: invitations.rows,
+    history: history.rows
+  }, 200, origin, headers);
 }
 async function createFamilyInvitation(req, origin) {
   const user = await identity(req);
@@ -8963,7 +9358,7 @@ async function plans(origin) {
   }
   if (!publicPlansPromise) {
     publicPlansPromise = pool.query(
-      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,ARRAY(SELECT s.code FROM public.plan_system_access psa JOIN public.systems s ON s.id=psa.system_id WHERE psa.plan_id=p.id AND s.is_active=TRUE ORDER BY s.code) AS system_codes,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',s.code,'name',s.name) ORDER BY s.code) FROM public.plan_system_access psa JOIN public.systems s ON s.id=psa.system_id WHERE psa.plan_id=p.id AND s.is_active=TRUE),'[]'::jsonb) AS systems,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE ORDER BY p.sort_order,p.billing_interval"
+      "SELECT p.id,p.code,p.tier_code,p.name,p.description,p.price_cents,p.currency,p.billing_interval,p.is_active,p.is_purchasable,p.family_seats,p.sort_order,ARRAY(SELECT s.code FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=p.id AND pae.enabled=TRUE AND s.is_active=TRUE ORDER BY s.code) AS system_codes,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',s.code,'name',s.name,'access_key',pae.access_key,'entitlements',pae.entitlements) ORDER BY s.code) FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=p.id AND pae.enabled=TRUE AND s.is_active=TRUE),'[]'::jsonb) AS systems,COALESCE((SELECT jsonb_agg(jsonb_build_object('code',s.code,'accessKey',pae.access_key,'entitlements',pae.entitlements) ORDER BY s.code) FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=p.id AND pae.enabled=TRUE AND s.is_active=TRUE),'[]'::jsonb) AS area_entitlements,30 AS access_days,'one_time' AS payment_mode,COALESCE((SELECT jsonb_object_agg(f.feature_code,f.feature_value) FROM public.plan_feature_values f WHERE f.plan_id=p.id AND f.product_code IN ('CORE','HUB')),'{}'::jsonb) AS features FROM public.plans p WHERE p.is_active=TRUE ORDER BY p.sort_order,p.billing_interval"
     ).then((result) => result.rows);
   }
   try {
@@ -9015,6 +9410,7 @@ var commercialHandlers = createCommercialHandlers({
   STRIPE_SECRET_KEY,
   commitDirectoryPayment
 });
+var areaOperationsHandlers = createAreaOperationsHandlers({ directoryPool, accountPools, identity, bodyOf, json });
 var createRenewalCheckout = STRIPE_SECRET_KEY ? commercialHandlers.createPlanCheckout : createLegacyRenewalCheckout;
 var { stripeWebhook } = createPaymentHandlers({
   pool,
@@ -9210,15 +9606,18 @@ async function me(req, origin) {
        ) AS active
      ),
      systems AS (
-       SELECT s.code,s.name
+       SELECT s.code,s.name,s.access_key,pae.entitlements,
+         (membership.id IS NULL OR (membership.status='active' AND membership.permissions @> '["product_access"]'::jsonb AND COALESCE(area_permission.decision,'inherit')<>'deny')) AS family_allowed
        FROM public.subscriptions sub
-       JOIN public.plan_system_access psa ON psa.plan_id=sub.plan_id
-       JOIN public.systems s ON s.id=psa.system_id
+       JOIN public.plan_area_entitlements pae ON pae.plan_id=sub.plan_id AND pae.enabled=TRUE
+       JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key
+       LEFT JOIN public.account_memberships membership ON membership.member_user_id=$1
+       LEFT JOIN public.account_membership_area_permissions area_permission ON area_permission.membership_id=membership.id AND area_permission.access_key=s.access_key
        WHERE sub.user_id=(SELECT user_id FROM owner)
          AND sub.status='active'
          AND public.subscription_has_valid_entitlement(sub.id)
          AND sub.current_period_end>NOW() AND s.is_active=TRUE
-       GROUP BY s.code,s.name
+       GROUP BY s.code,s.name,s.access_key,pae.entitlements,family_allowed
      ),
      pending_row AS (
        SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,
@@ -9271,6 +9670,30 @@ async function me(req, origin) {
   const hasAccess = row.has_access === true;
   const pendingCheckout = row.pending_checkout || null;
   const accessStatus = hasAccess ? "active" : pendingCheckout ? "payment_pending" : "renewal_due";
+  let availableSystems = [];
+  let areaStatuses = [];
+  let areaAvailabilityVerified = false;
+  const candidateSystems = hasAccess ? Array.isArray(row.systems) ? row.systems : [] : [];
+  try {
+    const keys = candidateSystems.map((item) => item.access_key).filter(Boolean);
+    const operational = keys.length ? await directoryPool.query(
+      "SELECT access_key,operational_state,status_message,reason_code,retry_after,access_policy FROM public.area_access_registry WHERE access_key=ANY($1::text[])",
+      [keys]
+    ) : { rows: [] };
+    const statusByKey = new Map(operational.rows.map((item) => [item.access_key, item]));
+    areaStatuses = candidateSystems.map((item) => {
+      const state = statusByKey.get(item.access_key);
+      const policy = state?.access_policy || {};
+      const familyAllowed = item.family_allowed !== false;
+      const available = Boolean(familyAllowed && state && ["available", "degraded"].includes(state.operational_state) && policy.allow_new_sessions === true);
+      return { ...item, familyAllowed, available, operationalState: state?.operational_state || "unknown", statusMessage: state?.status_message || null, reasonCode: !familyAllowed ? "family_area_disabled" : state?.reason_code || "area_registry_unavailable", retryAfter: state?.retry_after || null };
+    });
+    availableSystems = areaStatuses.filter((item) => item.available);
+    areaAvailabilityVerified = true;
+  } catch (error) {
+    areaStatuses = candidateSystems.map((item) => ({ ...item, available: false, operationalState: "unknown", reasonCode: "area_registry_unavailable", statusMessage: "Area availability could not be verified." }));
+    console.error("[southstabr-core-api] area availability could not be loaded", error.message);
+  }
   return json({
     user: { id: user.id, username: user.username, role: user.role, accountType: accountRow.account_type || user.account_type, lastLoginAt: user.last_login_at },
     profile: { publicId: profileRow.public_profile_id || null, displayName: profileRow.display_name || user.username },
@@ -9289,7 +9712,9 @@ async function me(req, origin) {
     access: { status: accessStatus, validUntil: hasAccess ? row.valid_until ?? null : null },
     subscription: row.subscription || null,
     pendingCheckout,
-    systems: hasAccess ? row.systems || [] : [],
+    systems: availableSystems,
+    areaStatuses,
+    areaAvailabilityVerified,
     recentActivity: row.recent_activity || []
   }, 200, origin, sessionHeaders);
 }
@@ -9297,18 +9722,19 @@ async function trackAccess(req, origin) {
   const user = await identity(req);
   if (!user) return json({ error: "unauthorized", message: "Your session is invalid or has expired." }, 401, origin);
   const body = await bodyOf(req);
-  const systemCode = typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
-  if (!/^[A-Z0-9_-]{2,30}$/.test(systemCode))
-    return json({ error: "invalid_system", message: "Choose a valid Southstabr product." }, 400, origin);
-  const entitlementUserId = await effectiveEntitlementUserId(user.id);
-  const allowed = await pool.query(
-    "SELECT s.id,s.code,s.name FROM public.systems s JOIN public.plan_system_access psa ON psa.system_id=s.id JOIN public.subscriptions sub ON sub.plan_id=psa.plan_id WHERE s.code=$1 AND s.is_active=TRUE AND sub.user_id=$2 AND sub.status='active' AND public.subscription_has_valid_entitlement(sub.id) AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) LIMIT 1",
-    [systemCode, entitlementUserId]
-  );
-  if (!allowed.rowCount)
-    return json({ error: "access_not_included", message: "This system is not currently included in your active subscription." }, 403, origin);
-  await pool.query(AUDIT_SQL.systemOpened, [user.id, allowed.rows[0].id, allowed.rows[0].code]);
-  return json({ ok: true, system: { code: allowed.rows[0].code, name: allowed.rows[0].name } }, 201, origin);
+  const requested = typeof body.accessKey === "string" ? body.accessKey.trim() : typeof body.systemCode === "string" ? body.systemCode.trim().toUpperCase() : "";
+  if (!requested) return json({ error: "invalid_system", message: "Choose an area access key." }, 400, origin);
+  const decision = await getAreaAccessDecision(user.id, requested);
+  if (!decision.allowed) return json({
+    error: decision.reason || "access_not_included",
+    message: decision.operations?.status_message || "This area is not available to this account.",
+    accessKey: decision.accessKey || requested,
+    operations: decision.operations ? { state: decision.operations.operational_state, retryAfter: decision.operations.retry_after } : null
+  }, decision.reason === "area_temporarily_unavailable" || decision.reason === "area_registry_unavailable" ? 503 : 403, origin);
+  const system = await pool.query("SELECT id,code,name FROM public.systems WHERE access_key=$1 AND is_active=TRUE LIMIT 1", [decision.accessKey]);
+  if (!system.rowCount) return json({ error: "area_not_registered" }, 503, origin);
+  await pool.query(AUDIT_SQL.systemOpened, [user.id, system.rows[0].id, system.rows[0].code]);
+  return json({ ok: true, system: { code: system.rows[0].code, name: system.rows[0].name, accessKey: decision.accessKey } }, 201, origin);
 }
 async function logout(req, origin) {
   const token = sessionToken(req);
@@ -9351,16 +9777,16 @@ var index_default = {
         try {
           if (req.method === "GET" && path === "/health") {
             const [accountsA, accountsB, directory] = await Promise.all([
-              accountPools.A.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_003_two_area_plan_access') AS plan_area_access_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_004_social_friend_entitlement') AS social_entitlements_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_005_stripe_plan_catalogue') AS stripe_plan_catalogue_ready").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists, accountIntegrityMigration: result.rows[0].account_integrity_migration, familyMembershipRequired: result.rows[0].family_membership_required, guestPermissionsConstrained: result.rows[0].guest_permissions_constrained, profileIdentityReady: result.rows[0].profile_identity_ready, planAreaAccessReady: result.rows[0].plan_area_access_ready, socialEntitlementsReady: result.rows[0].social_entitlements_ready, stripePlanCatalogueReady: result.rows[0].stripe_plan_catalogue_ready })).catch(() => ({ state: "unavailable" })),
-              accountPools.B.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_003_two_area_plan_access') AS plan_area_access_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_004_social_friend_entitlement') AS social_entitlements_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_005_stripe_plan_catalogue') AS stripe_plan_catalogue_ready").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists, accountIntegrityMigration: result.rows[0].account_integrity_migration, familyMembershipRequired: result.rows[0].family_membership_required, guestPermissionsConstrained: result.rows[0].guest_permissions_constrained, profileIdentityReady: result.rows[0].profile_identity_ready, planAreaAccessReady: result.rows[0].plan_area_access_ready, socialEntitlementsReady: result.rows[0].social_entitlements_ready, stripePlanCatalogueReady: result.rows[0].stripe_plan_catalogue_ready })).catch(() => ({ state: "unavailable" })),
-              directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_002_friend_relationships') AS friend_relationships_ready").then((result) => ({ state: "connected", database: result.rows[0].database_name, activeShards: result.rows[0].active_shards, mappedAccounts: result.rows[0].mapped_accounts, friendRelationshipsReady: result.rows[0].friend_relationships_ready })).catch(() => ({ state: "unavailable" }))
+              accountPools.A.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_003_two_area_plan_access') AS plan_area_access_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_004_social_friend_entitlement') AS social_entitlements_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_005_stripe_plan_catalogue') AS stripe_plan_catalogue_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_006_keyed_area_entitlements') AS keyed_area_entitlements_ready,to_regclass('public.plan_area_entitlements') IS NOT NULL AS plan_area_entitlements_table,to_regclass('public.account_membership_area_permissions') IS NOT NULL AS membership_area_permissions_table").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists, accountIntegrityMigration: result.rows[0].account_integrity_migration, familyMembershipRequired: result.rows[0].family_membership_required, guestPermissionsConstrained: result.rows[0].guest_permissions_constrained, profileIdentityReady: result.rows[0].profile_identity_ready, planAreaAccessReady: result.rows[0].plan_area_access_ready, socialEntitlementsReady: result.rows[0].social_entitlements_ready, stripePlanCatalogueReady: result.rows[0].stripe_plan_catalogue_ready, keyedAreaEntitlementsReady: result.rows[0].keyed_area_entitlements_ready, planAreaEntitlementsTable: result.rows[0].plan_area_entitlements_table, membershipAreaPermissionsTable: result.rows[0].membership_area_permissions_table })).catch(() => ({ state: "unavailable" })),
+              accountPools.B.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_003_two_area_plan_access') AS plan_area_access_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_004_social_friend_entitlement') AS social_entitlements_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_005_stripe_plan_catalogue') AS stripe_plan_catalogue_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_006_keyed_area_entitlements') AS keyed_area_entitlements_ready,to_regclass('public.plan_area_entitlements') IS NOT NULL AS plan_area_entitlements_table,to_regclass('public.account_membership_area_permissions') IS NOT NULL AS membership_area_permissions_table").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists, accountIntegrityMigration: result.rows[0].account_integrity_migration, familyMembershipRequired: result.rows[0].family_membership_required, guestPermissionsConstrained: result.rows[0].guest_permissions_constrained, profileIdentityReady: result.rows[0].profile_identity_ready, planAreaAccessReady: result.rows[0].plan_area_access_ready, socialEntitlementsReady: result.rows[0].social_entitlements_ready, stripePlanCatalogueReady: result.rows[0].stripe_plan_catalogue_ready, keyedAreaEntitlementsReady: result.rows[0].keyed_area_entitlements_ready, planAreaEntitlementsTable: result.rows[0].plan_area_entitlements_table, membershipAreaPermissionsTable: result.rows[0].membership_area_permissions_table })).catch(() => ({ state: "unavailable" })),
+              directoryPool.query("SELECT current_database() AS database_name,(SELECT count(*)::int FROM public.shard_registry WHERE enabled) AS active_shards,(SELECT count(*)::int FROM public.account_directory) AS mapped_accounts,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_002_friend_relationships') AS friend_relationships_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_007_global_area_operations') AS area_operations_ready,to_regclass('public.area_access_registry') IS NOT NULL AS area_registry_table,to_regclass('public.area_access_audit') IS NOT NULL AS area_access_audit_table,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_008_area_capacity_policies') AS area_capacity_policies_ready,to_regclass('public.area_capacity_policies') IS NOT NULL AS area_capacity_policies_table").then((result) => ({ state: "connected", database: result.rows[0].database_name, activeShards: result.rows[0].active_shards, mappedAccounts: result.rows[0].mapped_accounts, friendRelationshipsReady: result.rows[0].friend_relationships_ready, areaOperationsReady: result.rows[0].area_operations_ready, areaRegistryTable: result.rows[0].area_registry_table, areaAccessAuditTable: result.rows[0].area_access_audit_table, areaCapacityPoliciesReady: result.rows[0].area_capacity_policies_ready, areaCapacityPoliciesTable: result.rows[0].area_capacity_policies_table })).catch(() => ({ state: "unavailable" }))
             ]);
-            const accountsC = await accountPools.C.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_003_two_area_plan_access') AS plan_area_access_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_004_social_friend_entitlement') AS social_entitlements_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_005_stripe_plan_catalogue') AS stripe_plan_catalogue_ready").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists, accountIntegrityMigration: result.rows[0].account_integrity_migration, familyMembershipRequired: result.rows[0].family_membership_required, guestPermissionsConstrained: result.rows[0].guest_permissions_constrained, profileIdentityReady: result.rows[0].profile_identity_ready, planAreaAccessReady: result.rows[0].plan_area_access_ready, socialEntitlementsReady: result.rows[0].social_entitlements_ready, stripePlanCatalogueReady: result.rows[0].stripe_plan_catalogue_ready })).catch(() => ({ state: "unavailable" }));
+            const accountsC = await accountPools.C.query("SELECT current_database() AS database_name,to_regclass('public.users') IS NOT NULL AS account_table_exists,to_regclass('public.plans') IS NOT NULL AS plans_table_exists,to_regprocedure('public.subscription_has_valid_entitlement(uuid)') IS NOT NULL AS entitlement_function_exists,(EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_006_account_relationship_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_007_family_history_owner_integrity') AND EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_008_family_guest_account_invariant')) AS account_integrity_migration,(SELECT is_nullable='NO' FROM information_schema.columns WHERE table_schema='public' AND table_name='account_memberships' AND column_name='family_id') AS family_membership_required,EXISTS(SELECT 1 FROM pg_constraint WHERE conname='account_memberships_guest_permissions_check' AND convalidated) AS guest_permissions_constrained,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_29_009_account_profiles') AS profile_identity_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_003_two_area_plan_access') AS plan_area_access_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_004_social_friend_entitlement') AS social_entitlements_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_005_stripe_plan_catalogue') AS stripe_plan_catalogue_ready,EXISTS(SELECT 1 FROM public.schema_migrations WHERE version='2026_12_30_006_keyed_area_entitlements') AS keyed_area_entitlements_ready,to_regclass('public.plan_area_entitlements') IS NOT NULL AS plan_area_entitlements_table,to_regclass('public.account_membership_area_permissions') IS NOT NULL AS membership_area_permissions_table").then((result) => ({ state: "connected", database: result.rows[0].database_name, accountTableExists: result.rows[0].account_table_exists, plansTableExists: result.rows[0].plans_table_exists, entitlementFunctionExists: result.rows[0].entitlement_function_exists, accountIntegrityMigration: result.rows[0].account_integrity_migration, familyMembershipRequired: result.rows[0].family_membership_required, guestPermissionsConstrained: result.rows[0].guest_permissions_constrained, profileIdentityReady: result.rows[0].profile_identity_ready, planAreaAccessReady: result.rows[0].plan_area_access_ready, socialEntitlementsReady: result.rows[0].social_entitlements_ready, stripePlanCatalogueReady: result.rows[0].stripe_plan_catalogue_ready, keyedAreaEntitlementsReady: result.rows[0].keyed_area_entitlements_ready, planAreaEntitlementsTable: result.rows[0].plan_area_entitlements_table, membershipAreaPermissionsTable: result.rows[0].membership_area_permissions_table })).catch(() => ({ state: "unavailable" }));
             const legacyStripeCheckoutConfigured = typeof STRIPE_PAYMENT_LINK === "string" && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) && /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
             const stripeApiConfigured = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY);
             const stripeCheckoutConfigured = stripeApiConfigured || legacyStripeCheckoutConfigured;
             const stripeWebhookConfigured = typeof STRIPE_WEBHOOK_SECRET === "string" && STRIPE_WEBHOOK_SECRET.startsWith("whsec_");
-            const ok = stripeCheckoutConfigured && stripeWebhookConfigured && accountsA.state === "connected" && accountsA.accountTableExists === true && accountsA.plansTableExists === true && accountsA.entitlementFunctionExists === true && accountsA.accountIntegrityMigration === true && accountsA.familyMembershipRequired === true && accountsA.guestPermissionsConstrained === true && accountsA.profileIdentityReady === true && accountsA.planAreaAccessReady === true && accountsA.socialEntitlementsReady === true && accountsA.stripePlanCatalogueReady === true && accountsB.state === "connected" && accountsB.accountTableExists === true && accountsB.plansTableExists === true && accountsB.entitlementFunctionExists === true && accountsB.accountIntegrityMigration === true && accountsB.familyMembershipRequired === true && accountsB.guestPermissionsConstrained === true && accountsB.profileIdentityReady === true && accountsB.planAreaAccessReady === true && accountsB.socialEntitlementsReady === true && accountsB.stripePlanCatalogueReady === true && accountsC.state === "connected" && accountsC.accountTableExists === true && accountsC.plansTableExists === true && accountsC.entitlementFunctionExists === true && accountsC.accountIntegrityMigration === true && accountsC.familyMembershipRequired === true && accountsC.guestPermissionsConstrained === true && accountsC.profileIdentityReady === true && accountsC.planAreaAccessReady === true && accountsC.socialEntitlementsReady === true && accountsC.stripePlanCatalogueReady === true && directory.state === "connected" && directory.activeShards === 3 && directory.friendRelationshipsReady === true;
+            const ok = stripeCheckoutConfigured && stripeWebhookConfigured && accountsA.state === "connected" && accountsA.accountTableExists === true && accountsA.plansTableExists === true && accountsA.entitlementFunctionExists === true && accountsA.accountIntegrityMigration === true && accountsA.familyMembershipRequired === true && accountsA.guestPermissionsConstrained === true && accountsA.profileIdentityReady === true && accountsA.planAreaAccessReady === true && accountsA.socialEntitlementsReady === true && accountsA.stripePlanCatalogueReady === true && accountsA.keyedAreaEntitlementsReady === true && accountsA.planAreaEntitlementsTable === true && accountsA.membershipAreaPermissionsTable === true && accountsB.state === "connected" && accountsB.accountTableExists === true && accountsB.plansTableExists === true && accountsB.entitlementFunctionExists === true && accountsB.accountIntegrityMigration === true && accountsB.familyMembershipRequired === true && accountsB.guestPermissionsConstrained === true && accountsB.profileIdentityReady === true && accountsB.planAreaAccessReady === true && accountsB.socialEntitlementsReady === true && accountsB.stripePlanCatalogueReady === true && accountsB.keyedAreaEntitlementsReady === true && accountsB.planAreaEntitlementsTable === true && accountsB.membershipAreaPermissionsTable === true && accountsC.state === "connected" && accountsC.accountTableExists === true && accountsC.plansTableExists === true && accountsC.entitlementFunctionExists === true && accountsC.accountIntegrityMigration === true && accountsC.familyMembershipRequired === true && accountsC.guestPermissionsConstrained === true && accountsC.profileIdentityReady === true && accountsC.planAreaAccessReady === true && accountsC.socialEntitlementsReady === true && accountsC.stripePlanCatalogueReady === true && accountsC.keyedAreaEntitlementsReady === true && accountsC.planAreaEntitlementsTable === true && accountsC.membershipAreaPermissionsTable === true && directory.state === "connected" && directory.activeShards === 3 && directory.friendRelationshipsReady === true && directory.areaOperationsReady === true && directory.areaRegistryTable === true && directory.areaAccessAuditTable === true && directory.areaCapacityPoliciesReady === true && directory.areaCapacityPoliciesTable === true;
             return json({
               ok,
               service: "Southstabr Core API",
@@ -9394,6 +9820,11 @@ var index_default = {
           if (req.method === "GET" && path === "/account/invitations/verify") return await verifyFamilyInvitation(req, origin);
           if (req.method === "POST" && path === "/account/invitations/accept") return await acceptFamilyInvitation(req, origin);
           if (req.method === "POST" && path === "/account/invitations/register") return await registerFamilyInvitation(req, origin);
+          if (req.method === "GET" && path === "/areas/status") return await areaOperationsHandlers.status(req, origin);
+          if (req.method === "POST" && path === "/commercial/areas/save") return await areaOperationsHandlers.saveArea(req, origin);
+          if (req.method === "POST" && path === "/commercial/areas/operations") return await areaOperationsHandlers.setOperations(req, origin);
+          if (req.method === "GET" && path === "/commercial/areas/capacity") return await areaOperationsHandlers.getCapacityPolicies(req, origin);
+          if (req.method === "POST" && path === "/commercial/areas/capacity/save") return await areaOperationsHandlers.saveCapacityPolicy(req, origin);
           if (req.method === "POST" && path === "/access/check") return await checkSystemAccess(req, origin);
           if (req.method === "GET" && path === "/plans") return await plans(origin);
           if (req.method === "GET" && path === "/commercial/overview") return await commercialHandlers.overview(req, origin);
