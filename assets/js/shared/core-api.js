@@ -13,6 +13,24 @@ let meSnapshot = null;
 let meSnapshotAt = 0;
 let meSnapshotPromise = null;
 
+const DEVICE_ID_STORAGE_KEY = "southstabr.device-id";
+
+function browserDeviceId() {
+  try {
+    const storage=window.localStorage;
+    let identifier=storage.getItem(DEVICE_ID_STORAGE_KEY)||"";
+    if(!/^[a-f0-9]{64}$/.test(identifier)){
+      const bytes=new Uint8Array(32);
+      window.crypto.getRandomValues(bytes);
+      identifier=Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("");
+      storage.setItem(DEVICE_ID_STORAGE_KEY,identifier);
+    }
+    return identifier;
+  } catch {
+    return "";
+  }
+}
+
 function clearMeSnapshot() {
   meSnapshot = null;
   meSnapshotAt = 0;
@@ -48,10 +66,16 @@ export async function coreRequest(path, options = {}) {
     const timer=setTimeout(()=>controller.abort(),5000);
     let response;
     try{
+      const headers=new Headers(options.headers||{});
+      if(method==="POST"){
+        const identifier=browserDeviceId();
+        if(identifier)headers.set("X-Device-ID",identifier);
+      }
       response = await fetch(CORE_API_BASE + path, {
         credentials: "include",
         cache: "no-store",
         ...options,
+        headers,
         signal:options.signal||controller.signal
       });
     }finally{clearTimeout(timer);}
