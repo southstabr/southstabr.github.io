@@ -275,10 +275,10 @@ jobs:
           const catalogue = await plansResponse.json();
           const expected = new Map([
             ["essential-monthly", { price: 1500, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: true, friends: false }],
-            ["plus-monthly", { price: 2500, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: false, friends: true }],
-            ["premium-monthly", { price: 4000, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: false, friends: true }],
-            ["family-premium-monthly", { price: 5500, total: 2, individual: 2, exclusive: 0, guests: 2, purchasable: false, friends: false }],
-            ["family-advanced-monthly", { price: 7000, total: 2, individual: 2, exclusive: 0, guests: 4, purchasable: false, friends: false }]
+            ["plus-monthly", { price: 2500, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: true, friends: true }],
+            ["premium-monthly", { price: 4000, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: true, friends: true }],
+            ["family-premium-monthly", { price: 5500, total: 2, individual: 2, exclusive: 0, guests: 2, purchasable: true, friends: false }],
+            ["family-advanced-monthly", { price: 7000, total: 2, individual: 2, exclusive: 0, guests: 4, purchasable: true, friends: false }]
           ]);
           if (!Array.isArray(catalogue.plans) || catalogue.plans.length !== expected.size) throw new Error("The live API did not return exactly five plans.");
           for (const plan of catalogue.plans) {
