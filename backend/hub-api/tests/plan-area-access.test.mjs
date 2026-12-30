@@ -24,8 +24,8 @@ test("administrator chooses active product areas rather than a stale hard-coded 
  assert.match(commercial,/INSERT INTO public\.plan_system_access/);
  assert.match(commercial,/const areasLimit=includedSystems\.length/);
  assert.match(commercial,/systemCatalog:/);
- assert.match(dashboard,/Areas included in this plan/);
- assert.match(dashboard,/includedInputs\.filter\(input=>input\.checked\)/);
+ assert.match(dashboard,/Area access keys included in this plan/);
+ assert.match(dashboard,/includedRows\.filter\(item=>item\.input\.checked\)/);
 });
 
 test("current plans map to the verified active one-time Stripe prices",()=>{
@@ -53,7 +53,7 @@ test("operational states and global capacity policies are stored centrally and d
  for(const state of ["available","degraded","maintenance","offline","capacity_limited"])assert.ok(operationsMigration.includes("'"+state+"'"));
  assert.match(operationsMigration,/area_access_registry/);
  assert.match(operationsMigration,/area_access_audit/);
- assert.match(capacityMigration,/scope_key='\*'/);
+ assert.ok(capacityMigration.includes("scope_key='*'"));
  assert.match(capacityMigration,/enabled,FALSE/);
  assert.match(capacityMigration,/consecutive_trigger_windows/);
  assert.match(capacityMigration,/consecutive_recovery_windows/);
