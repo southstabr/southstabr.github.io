@@ -1918,7 +1918,7 @@ try {
       assert.equal(note.shadow,"none","Notes have no card shadow");
     }
 
-    const expectedSections=5,expectedSubheadings=path==="/privacy/"?11:8,expectedLists=path==="/privacy/"?4:1,expectedItems=path==="/privacy/"?21:5;
+    const expectedSections=5,expectedSubheadings=path==="/privacy/"?11:8,expectedLists=path==="/privacy/"?4:1,expectedItems=path==="/privacy/"?22:5;
     assert.equal(await page.locator(".legal-content > section").count(),expectedSections,"Legal documents use five main chapters");
     assert.equal(await page.locator(".legal-content .legal-subheading").count(),expectedSubheadings,"Legal chapters expose their lettered subtopics");
     assert.equal(await page.locator(".legal-content ul").count(),0,"Legal lists never use bullet markers");
