@@ -1,6 +1,6 @@
 import { initialiseLanguage } from "./shared/language-runtime.js?v=southstabr-cookie-preferences-v3";
 import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v2";
-import { guardPublicRoute, isGuardedPublicRoute } from "./shared/auth-routing.js?v=southstabr-context-routing-v8";
+import { guardPublicRoute, guardOwnerRoute, isGuardedPublicRoute, isOwnerRedirectRoute } from "./shared/auth-routing.js?v=southstabr-owner-route-guard-v9";
 import { LANGUAGE_CATALOG as PT_BR_CATALOG } from "./shared/language-catalog.pt-BR.js?v=southstabr-cookie-preferences-v10";
 import { LANGUAGE_CATALOG as ES_AR_CATALOG } from "./shared/language-catalog.es-AR.js?v=southstabr-cookie-preferences-v10";
 import { LANGUAGE_CATALOG as EN_CA_CATALOG } from "./shared/language-catalog.en-CA.js?v=southstar-language-enca-v3";
@@ -17,9 +17,25 @@ const product = pathname.startsWith("/dictionary/") || declaredProduct === "pers
   pathname.startsWith("/moneta/") || declaredProduct === "moneta" ? "moneta" : "hub";
 const languageReady = initialiseLanguage(SOUTHSTAR_LANGUAGE_CATALOGS, product);
 let authRouteCheck = null;
+let ownerRouteCheck = null;
+function verifyOwnerRoute() {
+  const pathname = window.location.pathname;
+  if (!isOwnerRedirectRoute(pathname) || ownerRouteCheck) return;
+  const checkedPath = pathname;
+  document.documentElement.dataset.ownerRoutePending = "true";
+  ownerRouteCheck = guardOwnerRoute({
+    pathname,
+    request: coreRequest,
+    replace: destination => {
+      if (window.location.pathname === checkedPath) window.location.replace(destination);
+    },
+    documentElement: document.documentElement
+  }).finally(() => { ownerRouteCheck = null; });
+}
 function verifyPublicRoute() {
-  const authPath=window.location.pathname.replace(/\/+$/,"")||"/";
-  // The route-specific auth app owns one profile check and keeps sign-in and registration on separate URLs.
+  verifyOwnerRoute();
+  const authPath=window.location.pathname.replace(/\\/+$/,"")||"/";
+  // The route-specific auth app owns customer sign-in and registration.
   if(authPath==="/account"||authPath==="/register"){
     delete document.documentElement.dataset.authRoutePending;
     return;
