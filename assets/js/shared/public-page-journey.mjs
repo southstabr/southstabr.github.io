@@ -251,7 +251,8 @@ if (nextPath) {
       }
     }, prefersReducedMotion() ? 0 : EXIT_DURATION_MS);
   }
-  createArrow();
+  // Populate the accessibility guidance before the first gesture while keeping the indicator hidden.
+  renderProgress(0);
 
   // The head bootstrap may have captured a fast first-load flick before this
   // module was downloaded and executed. Consume that intent once the journey
