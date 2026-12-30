@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 const migration=await readFile(new URL("../migrations/2026_12_30_003_two_area_plan_access.sql",import.meta.url),"utf8");
+const keyedMigration=await readFile(new URL("../migrations/2026_12_30_006_keyed_area_entitlements.sql",import.meta.url),"utf8");
+const operationsMigration=await readFile(new URL("../migrations/2026_12_30_007_global_area_operations.sql",import.meta.url),"utf8");
+const capacityMigration=await readFile(new URL("../migrations/2026_12_30_008_area_capacity_policies.sql",import.meta.url),"utf8");
 const stripeMigration=await readFile(new URL("../migrations/2026_12_30_005_stripe_plan_catalogue.sql",import.meta.url),"utf8");
 const socialMigration=await readFile(new URL("../migrations/2026_12_30_004_social_friend_entitlement.sql",import.meta.url),"utf8");
 const commercial=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
@@ -39,6 +42,21 @@ test("friendship feature is included for Plus and Premium only",()=>{
  assert.match(socialMigration, /'premium-monthly',TRUE/);
  assert.match(socialMigration, /'family-premium-monthly',FALSE/);
  assert.match(socialMigration, /'family-advanced-monthly',FALSE/);
+});
+test("keyed access migration gives Personal Dictionary and Finance stable access keys",()=>{
+ assert.match(keyedMigration,/southstabr\.area\.personal_dictionary\.access/);
+ assert.match(keyedMigration,/southstabr\.area\.finance\.access/);
+ assert.match(keyedMigration,/plan_area_entitlements/);
+ assert.match(keyedMigration,/account_membership_area_permissions/);
+});
+test("operational states and global capacity policies are stored centrally and disabled by default",()=>{
+ for(const state of ["available","degraded","maintenance","offline","capacity_limited"])assert.ok(operationsMigration.includes("'"+state+"'"));
+ assert.match(operationsMigration,/area_access_registry/);
+ assert.match(operationsMigration,/area_access_audit/);
+ assert.match(capacityMigration,/scope_key='\\*'/);
+ assert.match(capacityMigration,/enabled,FALSE/);
+ assert.match(capacityMigration,/consecutive_trigger_windows/);
+ assert.match(capacityMigration,/consecutive_recovery_windows/);
 });
 test("public plan catalogue exposes the live product area list",()=>{
  assert.match(index,/AS system_codes/);
