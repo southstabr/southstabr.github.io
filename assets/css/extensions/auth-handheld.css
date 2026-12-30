@@ -139,3 +139,87 @@ html[data-auth-presentation-profile="handheld"] .auth-footer {
     margin-top: 6px;
   }
 }
+
+
+/* REGISTER follows the physical handset profile, not the browser's desktop-site width. */
+html[data-auth-presentation-profile="handheld"] .auth-unified-page .auth-experience:has(.auth-register-layout),
+html[data-device-class="handheld"] .auth-unified-page .auth-experience:has(.auth-register-layout) {
+  display:block;width:100%;height:auto;min-height:0;overflow:visible;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+html[data-auth-presentation-profile="handheld"] .auth-unified-page .auth-stage:has(.auth-register-layout),
+html[data-device-class="handheld"] .auth-unified-page .auth-stage:has(.auth-register-layout) {
+  display:block;width:100%;height:auto;min-height:0;padding:12px 16px 10px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-layout,
+html[data-device-class="handheld"] .auth-register-layout {
+  display:grid;width:100%;height:auto;min-height:0;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:12px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel,
+html[data-device-class="handheld"] .auth-register-panel {
+  min-width:0;min-height:0;overflow:visible;padding:19px 16px;border-radius:12px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--plan-picker .auth-plan-grid,
+html[data-device-class="handheld"] .auth-register-panel--plan-picker .auth-plan-grid {
+  grid-template-columns:minmax(0,1fr);gap:8px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--plan-picker .auth-plan-actions,
+html[data-device-class="handheld"] .auth-register-panel--plan-picker .auth-plan-actions {
+  grid-template-columns:minmax(0,1fr);gap:8px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--alternatives,
+html[data-device-class="handheld"] .auth-register-panel--alternatives { padding:12px 16px; }
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--selected-plan,
+html[data-device-class="handheld"] .auth-register-panel--selected-plan {
+  display:flex;flex-direction:column;gap:12px;padding:18px 16px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-selected-plan-heading,
+html[data-device-class="handheld"] .auth-selected-plan-heading { align-items:center;gap:10px; }
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--selected-plan .auth-register-heading,
+html[data-device-class="handheld"] .auth-register-panel--selected-plan .auth-register-heading {
+  font-size:clamp(21px,6vw,25px);
+}
+html[data-auth-presentation-profile="handheld"] .auth-selected-plan-copy,
+html[data-device-class="handheld"] .auth-selected-plan-copy { gap:5px 10px; }
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form,
+html[data-device-class="handheld"] .auth-register-panel--form {
+  display:flex;flex-direction:column;justify-content:flex-start;gap:0;padding:18px 16px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-credentials,
+html[data-device-class="handheld"] .auth-credentials {
+  grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 12px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-field input,
+html[data-device-class="handheld"] .auth-field input { min-height:45px;font-size:14px; }
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-consents--registration,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consents--registration {
+  grid-template-columns:minmax(0,1fr);gap:0;margin:8px 0 7px;padding:8px 10px 9px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-consent-row,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-row {
+  min-height:38px;padding:8px 2px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-consent-copy,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-copy {
+  font-size:11px;line-height:1.45;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-consent-outcome,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-outcome {
+  font-size:9px;line-height:1.45;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-primary,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-primary {
+  width:100%;min-height:47px;margin:5px 0 0;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-access-links,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-links {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:8px;margin-top:10px;padding-top:10px;
+}
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-access-item,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item { min-width:0;gap:3px; }
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-access-item > span,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item > span { font-size:8px; }
+html[data-auth-presentation-profile="handheld"] .auth-register-panel--form .auth-access-item > a,
+html[data-device-class="handheld"] .auth-register-panel--form .auth-access-item > a { font-size:10px; }
