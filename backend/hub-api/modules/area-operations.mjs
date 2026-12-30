@@ -20,9 +20,9 @@ function policyForState(state,provided){
   return {allow_new_sessions:false,allow_reads:false,allow_writes:false};
 }
 
-export function createAreaOperationsHandlers({directoryPool,accountPools,identity,bodyOf,json}){
+export function createAreaOperationsHandlers({directoryPool,accountPools,identity,adminIdentity=identity,bodyOf,json}){
   async function admin(req,origin){
-    const user=await identity(req);
+    const user=await adminIdentity(req);
     if(!user)return {response:json({error:"unauthorized"},401,origin)};
     return user.role==="admin"?{user}:{response:json({error:"forbidden",message:"Administrator access is required."},403,origin)};
   }
