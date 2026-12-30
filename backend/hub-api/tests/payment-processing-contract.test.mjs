@@ -24,7 +24,7 @@ test("verified Checkout Sessions accept the legacy Essential link and server-cre
   assert.match(source, /session\.payment_status === "paid"/);
   assert.match(source, /session\.mode === "payment"/);
   assert.match(source, /legacyPaymentLink/);
-  assert.match(source, /session\.payment_link === STRIPE_PAYMENT_LINK_ID/);
+  assert.match(source, /configuredPlanPaymentLink\.id === session\.payment_link/);
   assert.match(source, /apiCreatedCheckout/);
   assert.match(source, /session\.metadata\?\.source === "southstabr_core"/);
   assert.match(source, /Number\(session\.amount_total\) === Number\(payment\.amount_cents\)/);
