@@ -411,9 +411,17 @@ export function createCommercialHandlers(deps) {
         "SELECT id,version,amount_cents,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1 FOR SHARE"
       );
       const policy=policyResult.rows[0];
-      if(!policy||!Number.isSafeInteger(Number(policy.amount_cents))||Number(policy.amount_cents)<100){
+      if(!policy||!policy.policy_document_url){
         await client.query("ROLLBACK");
         return json({error:"penalty_policy_unavailable",message:"No approved, effective penalty policy is published on this account shard."},409,origin);
+      }
+      const activePlanResult=await client.query(
+        "SELECT s.id,s.plan_id,s.price_cents,s.currency,p.name AS plan_name FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 AND s.status='active' AND s.current_period_end>NOW() AND public.subscription_has_valid_entitlement(s.id) ORDER BY s.current_period_end DESC LIMIT 1 FOR SHARE OF s",
+        [occurrence.owner_user_id]);
+      const activePlan=activePlanResult.rows[0];
+      if(!activePlan||activePlan.currency!==policy.currency||Number(activePlan.price_cents)<100){
+        await client.query("ROLLBACK");
+        return json({error:"active_plan_price_unavailable",message:"The current monthly plan price could not be verified. No penalty was created."},409,origin);
       }
       const priorResult=await client.query(
         "SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,checkout_url FROM public.account_charges WHERE related_occurrence_id=$1 AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
@@ -424,11 +432,17 @@ export function createCommercialHandlers(deps) {
         await client.query("ROLLBACK");
         return json({error:"penalty_charge_already_resolved",message:"A charge for this occurrence already exists in a non-retryable state."},409,origin);
       }
-      if(prior&&["draft","awaiting_payment"].includes(prior.status))charge=prior;
+      if(prior&&["draft","awaiting_payment"].includes(prior.status)){
+        if(Number(prior.amount_cents)!==Number(activePlan.price_cents)){
+          await client.query("ROLLBACK");
+          return json({error:"penalty_amount_changed",message:"The plan price changed after this penalty was prepared. An administrator must review the amount before retrying."},409,origin);
+        }
+        charge=prior;
+      }
       else if(prior&&prior.status==="failed"){
         const retry=await client.query(
-          "UPDATE public.account_charges SET status='draft',updated_at=NOW() WHERE id=$1 AND status='failed' RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,checkout_url",
-          [prior.id]
+          "UPDATE public.account_charges SET status='draft',amount_cents=$2,currency=$3,metadata=metadata||$4::jsonb,updated_at=NOW() WHERE id=$1 AND status='failed' RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,checkout_url,metadata",
+          [prior.id,activePlan.price_cents,activePlan.currency,JSON.stringify({monthlyPlanPriceCents:Number(activePlan.price_cents),planId:activePlan.plan_id,planName:activePlan.plan_name})]
         );
         charge=retry.rows[0]||null;
         if(!charge)throw Object.assign(new Error("The previous penalty charge is being processed and cannot be retried yet."),{code:"penalty_retry_conflict"});
@@ -436,8 +450,8 @@ export function createCommercialHandlers(deps) {
         const order=randomUUID(),chargeId=randomUUID();
         const inserted=await client.query(
           "INSERT INTO public.account_charges(id,owner_user_id,charge_type,status,provider,provider_order_id,idempotency_key,amount_cents,currency,related_occurrence_id,metadata) VALUES($1,$2,'penalty','draft','stripe',$3,$4,$5,$6,$7,$8::jsonb) RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,checkout_url",
-          [chargeId,occurrence.owner_user_id,order,"penalty:"+occurrenceId+":"+chargeId,policy.amount_cents,policy.currency,occurrenceId,
-            JSON.stringify({occurrenceId,policyId:policy.id,policyVersion:policy.version,policyDocumentUrl:policy.policy_document_url,reviewReason:reason,reviewedBy:user.id,issuedBy:user.id})]
+          [chargeId,occurrence.owner_user_id,order,"penalty:"+occurrenceId+":"+chargeId,activePlan.price_cents,activePlan.currency,occurrenceId,
+            JSON.stringify({occurrenceId,policyId:policy.id,policyVersion:policy.version,policyDocumentUrl:policy.policy_document_url,reviewReason:reason,reviewedBy:user.id,issuedBy:user.id,monthlyPlanPriceCents:Number(activePlan.price_cents),planId:activePlan.plan_id,planName:activePlan.plan_name})]
         );
         charge=inserted.rows[0];
       }
@@ -452,9 +466,13 @@ export function createCommercialHandlers(deps) {
       console.error("Penalty checkout preparation failed",error.message);
       return json({error:"penalty_prepare_failed",message:"The penalty could not be prepared. No payment should be made."},503,origin);
     }finally{client.release();}
-    if(existingCheckout)return json({ok:true,status:"awaiting_payment",checkoutUrl:existingCheckout,reused:true,chargeId:charge.id},200,origin);
+    if(existingCheckout){
+      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[charge.owner_user_id,occurrenceId]);
+      return json({ok:true,status:"awaiting_payment",checkoutUrl:existingCheckout,reused:true,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},200,origin);
+    }
     try{
       const session=await createChargeCheckout(charge,{occurrence_id:occurrenceId,issued_by:user.id},targetPool,targetShardId);
+      await targetPool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[charge.owner_user_id,occurrenceId]);
       return json({ok:true,status:"awaiting_payment",checkoutUrl:session.url,chargeId:charge.id,reused:false,amountCents:Number(charge.amount_cents),currency:charge.currency},201,origin);
     }catch(error){
       await targetPool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
@@ -548,11 +566,11 @@ export function createCommercialHandlers(deps) {
   async function publishPolicy(req,origin){
     const user=await admin(req,origin);if(user.response)return user.response;
     const body=await bodyOf(req),code=["plan_change_fee","simultaneous_use_penalty"].includes(body.policyCode)?body.policyCode:"";
-    const version=typeof body.version==="string"?body.version.trim().slice(0,80):"",amount=Number(body.amountCents);
+    const version=typeof body.version==="string"?body.version.trim().slice(0,80):"";
     const url=typeof body.documentUrl==="string"?body.documentUrl.trim():"",effective=typeof body.effectiveAt==="string"?new Date(body.effectiveAt):null;
     const validUrl=(()=>{try{const parsed=new URL(url);return parsed.protocol==="https:"&&parsed.origin===SITE&&parsed.pathname!=="/";}catch{return false;}})();
-    if(!code||!version||!Number.isSafeInteger(amount)||amount<100||!validUrl||!effective||Number.isNaN(effective.getTime())||effective.getTime()<Date.now()-60000||body.legalApprovalConfirmed!==true)
-      return json({error:"invalid_policy",message:"Confirm legal approval and provide a version, positive BRL amount, published official policy URL and valid effective date."},400,origin);
+    if(!code||!version||!validUrl||!effective||Number.isNaN(effective.getTime())||effective.getTime()<Date.now()-60000||body.legalApprovalConfirmed!==true)
+      return json({error:"invalid_policy",message:"Confirm legal approval and provide a version, published official policy URL and valid effective date. Amounts are calculated from the applicable monthly plan."},400,origin);
     const targets=accountPools?Object.entries(accountPools):[[currentShardId(),pool]];
     const clients=[],committed=[],policyId=randomUUID();
     try{
@@ -562,11 +580,11 @@ export function createCommercialHandlers(deps) {
         const duplicate=await client.query("SELECT id FROM public.commercial_policies WHERE policy_code=$1 AND version=$2 LIMIT 1",[code,version]);
         if(duplicate.rowCount)throw Object.assign(new Error("A policy with this version already exists."),{code:"policy_version_conflict"});
         await client.query("UPDATE public.commercial_policies SET enabled=FALSE,updated_at=NOW() WHERE policy_code=$1 AND enabled=TRUE",[code]);
-        await client.query("INSERT INTO public.commercial_policies(id,policy_code,version,amount_cents,currency,enabled,policy_document_url,published_at,effective_at,created_by) VALUES($1,$2,$3,$4,'BRL',TRUE,$5,NOW(),$6,$7)",
-          [policyId,code,version,amount,url,effective.toISOString(),shardId===currentShardId()?user.id:null]);
+        await client.query("INSERT INTO public.commercial_policies(id,policy_code,version,amount_cents,currency,enabled,policy_document_url,published_at,effective_at,created_by) VALUES($1,$2,$3,NULL,'BRL',TRUE,$4,NOW(),$5,$6)",
+          [policyId,code,version,url,effective.toISOString(),shardId===currentShardId()?user.id:null]);
       }
       for(const entry of clients){await entry.client.query("COMMIT");committed.push(entry.shardId);}
-      return json({ok:true,policy:{id:policyId,policy_code:code,version,amount_cents:amount,currency:"BRL",enabled:true,policy_document_url:url,published_at:new Date().toISOString(),effective_at:effective.toISOString()},shards:committed},201,origin);
+      return json({ok:true,policy:{id:policyId,policy_code:code,amount_basis:"active_or_destination_plan_monthly_price",version,amount_cents:null,currency:"BRL",enabled:true,policy_document_url:url,published_at:new Date().toISOString(),effective_at:effective.toISOString()},shards:committed},201,origin);
     }catch(error){
       for(const entry of clients)if(!committed.includes(entry.shardId))await entry.client.query("ROLLBACK").catch(()=>{});
       if(committed.length)await Promise.all(committed.map(shardId=>(accountPools?.[shardId]||pool).query("UPDATE public.commercial_policies SET enabled=FALSE,updated_at=NOW() WHERE id=$1",[policyId]).catch(()=>{})));
