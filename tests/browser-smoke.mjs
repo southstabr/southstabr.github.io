@@ -322,6 +322,8 @@ async function scrollToDocumentEnd(page) {
       }
       footer.scrollIntoView({ block: "end", inline: "nearest", behavior: "instant" });
     }
+    const main = document.querySelector("main");
+    if (main && main.scrollHeight > main.clientHeight + 2) main.scrollTop = main.scrollHeight;
     const scroller = document.scrollingElement || document.documentElement;
     scroller.scrollTop = scroller.scrollHeight;
     window.scrollTo({ top: Number.MAX_SAFE_INTEGER, left: 0, behavior: "instant" });
@@ -339,6 +341,12 @@ async function scrollToDocumentEnd(page) {
             ancestor.scrollHeight - (ancestor.scrollTop + ancestor.clientHeight) <= Math.max(32, Math.round(ancestor.clientHeight * 0.035))) return true;
         ancestor = ancestor.parentElement;
       }
+    }
+    const main = document.querySelector("main");
+    if (main && main.scrollHeight > main.clientHeight + 2) {
+      const style = getComputedStyle(main);
+      if (/(auto|scroll|overlay)/.test(style.overflowY) &&
+          main.scrollHeight - (main.scrollTop + main.clientHeight) <= Math.max(32, Math.round(main.clientHeight * 0.035))) return true;
     }
     const scroller = document.scrollingElement || document.documentElement;
     const layoutHeight = Math.max(1, scroller.clientHeight || viewport);
