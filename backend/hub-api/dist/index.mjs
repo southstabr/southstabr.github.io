@@ -5830,7 +5830,7 @@ function createPaymentHandlers(dependencies) {
     if (chargeOutcome) return json2(chargeOutcome, 200);
     const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
     const paymentResult = orderReference ? await pool2.query(
-      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.id AS plan_id,p.stripe_product_id,p.stripe_price_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
+      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.id AS plan_id,p.stripe_product_id,p.stripe_price_id,p.stripe_recurring_price_id,p.billing_mode FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
       [orderReference]
     ) : { rows: [] };
     const payment = paymentResult.rows[0] || null;
@@ -5898,9 +5898,11 @@ function createPaymentHandlers(dependencies) {
     const sessionId = typeof session.id === "string" ? session.id : "";
     const paymentIntentId = typeof session.payment_intent === "string" ? session.payment_intent : typeof session.payment_intent?.id === "string" ? session.payment_intent.id : "";
     const customerId = typeof session.customer === "string" ? session.customer : typeof session.customer?.id === "string" ? session.customer.id : "";
-    const legacyPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID2 && payment.plan_code === "essential-monthly" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    const legacyPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID2 && payment.plan_code === "essential-monthly" && payment.billing_mode !== "stripe_subscription" && Number(payment.amount_cents) === 1500 && payment.currency === "BRL";
+    const recurringPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID2 && payment.plan_code === "essential-monthly" && payment.billing_mode === "stripe_subscription" && typeof payment.stripe_recurring_price_id === "string" && payment.stripe_recurring_price_id.startsWith("price_") && typeof session.subscription === "string" && session.subscription.startsWith("sub_");
     const apiCreatedCheckout = !session.payment_link && session.metadata?.source === "southstabr_core" && session.metadata?.payment_id === payment.id && session.metadata?.plan_id === payment.plan_id && session.metadata?.user_id === payment.user_id;
-    const validSession = sessionId.startsWith("cs_") && stripeEventMatchesConfiguredMode({ livemode: session.livemode }, STRIPE_SECRET_KEY2) && session.client_reference_id === orderReference && session.mode === "payment" && session.status === "complete" && session.payment_status === "paid" && (legacyPaymentLink || apiCreatedCheckout) && String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() && Number(session.amount_total) === Number(payment.amount_cents) && paymentIntentId.startsWith("pi_");
+    const validPaymentFields = sessionId.startsWith("cs_") && stripeEventMatchesConfiguredMode({ livemode: session.livemode }, STRIPE_SECRET_KEY2) && session.client_reference_id === orderReference && session.status === "complete" && session.payment_status === "paid" && String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() && Number(session.amount_total) === Number(payment.amount_cents);
+    const validSession = validPaymentFields && (legacyPaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_") || apiCreatedCheckout && session.mode === "payment" && paymentIntentId.startsWith("pi_") || recurringPaymentLink && session.mode === "subscription");
     if (!validSession) {
       await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_plan_order" });
       return json2({ ok: true, manualReview: true }, 200);
@@ -5951,20 +5953,20 @@ function createPaymentHandlers(dependencies) {
       } else {
         await client.query(
           "UPDATE public.payments SET status='approved',provider_payment_id=$2,provider_transaction_id=$3,provider_invoice_slug=$4,provider_capture_method='stripe_checkout',provider_paid_amount_cents=$5,provider_customer_id=$6,provider_product_id=$7,provider_price_id=$8,paid_at=NOW(),payment_confirmed_at=NOW() WHERE id=$1",
-          [current.id, session.id, paymentIntentId, session.payment_link, Number(session.amount_total), customerId || null, payment.stripe_product_id, payment.stripe_price_id]
+          [current.id, session.id, paymentIntentId || null, session.payment_link, Number(session.amount_total), customerId || null, payment.stripe_product_id, recurringPaymentLink ? payment.stripe_recurring_price_id : payment.stripe_price_id]
         );
         if (customerId) {
           await client.query("INSERT INTO public.billing_customers(user_id,provider,provider_customer_id,currency) VALUES($1,'stripe',$2,'BRL') ON CONFLICT(provider,provider_customer_id) DO NOTHING", [current.user_id, customerId]);
         }
         await client.query(
-          "UPDATE public.subscriptions SET status='active',current_period_start=NOW(),current_period_end=NOW()+INTERVAL '30 days',cancel_at_period_end=FALSE,updated_at=NOW() WHERE id=$1",
-          [current.subscription_id]
+          recurringPaymentLink ? "UPDATE public.subscriptions SET status='active',current_period_start=to_timestamp($2),current_period_end=to_timestamp($2)+INTERVAL '1 month',next_billing_at=to_timestamp($2)+INTERVAL '1 month',billing_day=EXTRACT(DAY FROM (to_timestamp($2) AT TIME ZONE 'America/Fortaleza'))::smallint,billing_timezone='America/Fortaleza',billing_mode='stripe_subscription',provider_subscription_id=$3,provider_customer_id=$4,cancel_at_period_end=FALSE,updated_at=NOW() WHERE id=$1" : "UPDATE public.subscriptions SET status='active',current_period_start=NOW(),current_period_end=NOW()+INTERVAL '30 days',cancel_at_period_end=FALSE,updated_at=NOW() WHERE id=$1",
+          recurringPaymentLink ? [current.subscription_id, Number(session.created || Math.floor(Date.now() / 1e3)), session.subscription, customerId || null] : [current.subscription_id]
         );
         await client.query("UPDATE public.users SET status='active',updated_at=NOW() WHERE id=$1", [current.user_id]);
         await client.query(AUDIT_SQL2.paymentConfirmed, [current.id, current.provider_order_id, session.id, session.payment_link, Number(session.amount_total)]);
         await client.query(
           "UPDATE public.payment_events SET processing_status='processed',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
-          [eventRowId, JSON.stringify({ checkoutSessionId: session.id, paymentIntentId, customerId: customerId || null, amountCents: Number(session.amount_total), accessDays: 30 })]
+          [eventRowId, JSON.stringify({ checkoutSessionId: session.id, paymentIntentId: paymentIntentId || null, customerId: customerId || null, amountCents: Number(session.amount_total), accessDays: 30, billingMode: recurringPaymentLink ? "stripe_subscription" : "manual", providerSubscriptionId: recurringPaymentLink ? session.subscription : null })]
         );
         confirmedUserId = current.user_id;
         await client.query("COMMIT");
