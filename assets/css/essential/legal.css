@@ -219,8 +219,8 @@
   justify-content:center;
   min-height:48px;
   border:1px solid var(--legal-line,rgba(150,160,155,.28));
-  background:var(--legal-panel,rgba(255,255,255,.025));
-  color:var(--legal-text,#e8ebe8);
+  background:var(--legal-surface,rgba(255,255,255,.025));
+  color:var(--legal-ink,#171d19);
   border-radius:0;
 }
 .legal-controls-placeholder__theme { width:48px; }
