@@ -48,6 +48,11 @@ test("Dashboard exposes owner management and guest self-service controls",()=>{
  assert.ok(dashboard.includes('profile.user?.accountType!=="family_guest"'));
 });
 
+test("Invitation verification reports unavailable Family capacity before confirmation",()=>{
+ assert.match(api,/AS active_guests/);
+ assert.match(api,/Number\(result\.rows\[0\]\.active_guests\) >= Number\(result\.rows\[0\]\.family_seats\)/);
+ assert.match(api,/availableSeats: Number\(result\.rows\[0\]\.family_seats\) - Number\(result\.rows\[0\]\.active_guests\)/);
+});
 test("Generated Family invitation links open the existing guest account flow",()=>{
  assert.ok(api.includes('/account/?mode=guest&code='));
  assert.ok(authApp.includes('pendingInvitationCode = params.get("code")'));
