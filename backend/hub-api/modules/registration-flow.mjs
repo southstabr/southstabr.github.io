@@ -34,7 +34,7 @@ export function createRegistrationHandler(dependencies) {
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.is_active !== true || plan.is_purchasable !== true || Number(plan.family_seats || 0) > 0 ||
+    if (!plan || plan.is_active !== true || plan.is_purchasable !== true ||
         !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents)<100 ||
         plan.currency !== "BRL" || plan.billing_interval !== "monthly" ||
         (!dynamicCheckoutReady&&(plan.code!=="essential-monthly"||Number(plan.price_cents)!==1500))) {
@@ -64,12 +64,16 @@ export function createRegistrationHandler(dependencies) {
         createdUser = row;
       } else {
         const inserted = await client.query(
-          "INSERT INTO public.users(username,username_normalized,password_hash,status,role) VALUES($1,$2,$3,'pending','customer') RETURNING id,username,password_hash,status",
-          [username, normalized, passwordDigest]
+          "INSERT INTO public.users(username,username_normalized,password_hash,status,role,account_type) VALUES($1,$2,$3,'pending','customer',$4) RETURNING id,username,password_hash,status",
+          [username, normalized, passwordDigest, Number(plan.family_seats||0)>0?"family_owner":"individual"]
         );
         createdUser = inserted.rows[0];
       }
 
+      await client.query(
+        "UPDATE public.users SET account_type=$2,updated_at=NOW() WHERE id=$1 AND status='pending'",
+        [createdUser.id,Number(plan.family_seats||0)>0?"family_owner":"individual"]
+      );
       await client.query(
         "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261230-r4','legal-20261230-r4',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
