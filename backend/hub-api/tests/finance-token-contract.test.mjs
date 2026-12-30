@@ -7,7 +7,9 @@ const api = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 test("Finance tokens are issued only after HUB identity and entitlement checks", () => {
   assert.match(api, /async function createFinanceToken\(req,origin\)/);
   assert.match(api, /const user=await identity\(req\)/);
-  assert.match(api, /userHasProductEntitlement\(user\.id,"FINANCE"\)/);
+  assert.match(api, /getAreaAccessDecision\(user\.id,"FINANCE"\)/);
+  assert.match(api, /financeDecision\.operations\?\.policy\?\.allow_reads/);
+  assert.match(api, /financeDecision\.operations\?\.policy\?\.allow_writes/);
   assert.match(api, /path==="\/finance\/token"/);
 });
 
@@ -51,6 +53,6 @@ test("authenticated session renewal avoids writes until fewer than seven days re
 });
 
 test("old MONETA entitlement requests are mapped to the canonical Finance system", () => {
-  assert.match(api, /requestedSystemCode === "MONETA" \? "FINANCE"/);
+  assert.match(api, /identifier\.toUpperCase\(\)==="MONETA"\?"FINANCE"/);
   assert.match(api, /code==="MONETA"\?"FINANCE":code/);
 });
