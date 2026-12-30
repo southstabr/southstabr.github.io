@@ -571,6 +571,82 @@ export function createCommercialHandlers(deps) {
     }
   }
 
+  async function retryPenaltyCheckout(req,origin){
+    const user=await signedIn(req,origin);if(user.response)return user.response;
+    if(!stripeReady())return json({error:"stripe_not_configured",message:"Secure penalty checkout is unavailable. No new payment was started."},503,origin);
+    const body=await bodyOf(req),chargeId=typeof body.chargeId==="string"?body.chargeId:"";
+    if(!UUID.test(chargeId))return json({error:"invalid_penalty_charge",message:"Choose a valid penalty charge."},400,origin);
+    const ownerResult=await pool.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",[user.id]);
+    const owner=ownerResult.rows[0]?.owner_user_id||user.id;
+    const client=await pool.connect();let charge=null,existingCheckout=null;
+    try{
+      await client.query("BEGIN");
+      const result=await client.query(
+        "SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,related_occurrence_id,checkout_url,checkout_session_id,metadata FROM public.account_charges WHERE id=$1 AND owner_user_id=$2 AND charge_type='penalty' FOR UPDATE",
+        [chargeId,owner]
+      );
+      const current=result.rows[0];
+      if(!current){
+        await client.query("ROLLBACK");
+        return json({error:"penalty_charge_not_found",message:"This penalty charge is not available for this account."},404,origin);
+      }
+      const occurrenceResult=await client.query(
+        "SELECT id,status FROM public.account_occurrences WHERE id=$1 AND owner_user_id=$2 FOR UPDATE",
+        [current.related_occurrence_id,owner]
+      );
+      if(!occurrenceResult.rowCount||occurrenceResult.rows[0].status!=="penalty_pending"){
+        await client.query("ROLLBACK");
+        return json({error:"penalty_not_pending",message:"This penalty is no longer awaiting payment."},409,origin);
+      }
+      if(!["draft","awaiting_payment","failed","cancelled"].includes(current.status)){
+        await client.query("ROLLBACK");
+        return json({error:"penalty_not_retryable",message:"This charge is already paid or requires administrator review."},409,origin);
+      }
+      const policyId=typeof current.metadata?.policyId==="string"?current.metadata.policyId:"";
+      const policyResult=await client.query(
+        "SELECT id,policy_document_url,currency FROM public.commercial_policies WHERE id=$1 AND policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() LIMIT 1 FOR SHARE",
+        [policyId]
+      );
+      const policy=policyResult.rows[0];
+      if(!policy||!policy.policy_document_url||policy.currency!==current.currency||
+        Number(current.amount_cents)<100||Number(current.metadata?.monthlyPlanPriceCents)!==Number(current.amount_cents)){
+        await client.query("ROLLBACK");
+        return json({error:"penalty_policy_unavailable",message:"The approved penalty policy or original monthly amount could not be verified. No payment was started."},409,origin);
+      }
+      if(current.status==="awaiting_payment"&&current.checkout_url){
+        charge=current;existingCheckout=current.checkout_url;
+      }else if(["failed","cancelled"].includes(current.status)){
+        const previousAttempt=Math.max(1,Number(current.metadata?.checkoutAttempt||1));
+        const nextAttempt=previousAttempt+(current.checkout_session_id?1:0);
+        const updated=await client.query(
+          "UPDATE public.account_charges SET status='draft',checkout_url=NULL,checkout_session_id=NULL,metadata=metadata||$2::jsonb,updated_at=NOW() WHERE id=$1 AND status IN ('failed','cancelled') RETURNING id,owner_user_id,charge_type,provider_order_id,amount_cents,currency,status,related_occurrence_id,checkout_url,checkout_session_id,metadata",
+          [current.id,JSON.stringify({checkoutAttempt:nextAttempt})]
+        );
+        charge=updated.rows[0]||null;
+        if(!charge)throw Object.assign(new Error("The penalty charge changed while retrying."),{code:"penalty_retry_conflict"});
+      }else{
+        charge=current;
+      }
+      await client.query("COMMIT");
+    }catch(error){
+      await client.query("ROLLBACK").catch(()=>{});
+      console.error("Penalty payment retry preparation failed",error.message);
+      return json({error:error.code||"penalty_retry_failed",message:"The penalty payment could not be prepared. No new charge was created."},503,origin);
+    }finally{client.release();}
+    if(existingCheckout){
+      await pool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[owner,charge.related_occurrence_id]);
+      return json({ok:true,status:"awaiting_payment",checkoutUrl:existingCheckout,reused:true,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},200,origin);
+    }
+    try{
+      const session=await createChargeCheckout(charge,{occurrence_id:charge.related_occurrence_id,issued_by:user.id},pool,currentShardId());
+      await pool.query("INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) VALUES($1,$2,'penalty_pending','active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",[owner,charge.related_occurrence_id]);
+      return json({ok:true,status:"awaiting_payment",checkoutUrl:session.url,reused:false,chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency},201,origin);
+    }catch(error){
+      await pool.query("UPDATE public.account_charges SET status='failed',updated_at=NOW() WHERE id=$1 AND status='draft'",[charge.id]).catch(()=>{});
+      return json({error:error.code||"stripe_checkout_failed",message:"The secure checkout could not be created. The existing penalty remains unresolved."},502,origin);
+    }
+  }
+
   async function acknowledgeWarning(req,origin){
     const user=await signedIn(req,origin);if(user.response)return user.response;
     const body=await bodyOf(req),id=typeof body.warningId==="string"?body.warningId:"";
