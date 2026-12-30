@@ -5,7 +5,7 @@ const IDLE_SECONDS = 30 * 60;
 const ABSOLUTE_SECONDS = 12 * 60 * 60;
 
 export function createAdminControlHandlers(deps) {
-  const { directoryPool, accountPools, bodyOf, json, passwordMatches, AUTH_TOKEN_SECRET, clientAddress } = deps;
+  const { directoryPool, accountPools, bodyOf, json, passwordMatches, AUTH_TOKEN_SECRET, clientAddress, stripeCheckoutAvailable = false } = deps;
   const hash = value => createHash("sha256").update(String(value)).digest("hex");
   const encryptionKey = createHash("sha256").update(String(AUTH_TOKEN_SECRET || "")).update(":southstabr-control-mfa:v1").digest();
 
@@ -432,7 +432,7 @@ export function createAdminControlHandlers(deps) {
       occurrences:all("occurrences").sort(sortDate("detected_at")),
       restrictions:all("restrictions").sort(sortDate("applied_at")),
       policies:all("policies").sort(sortDate("created_at")),
-      enforcement:shards.map(shard=>({shardId:shard.shardId,...(shard.enforcement||{})}))
+      enforcement:shards.map(shard=>({shardId:shard.shardId,...(shard.enforcement||{})})), stripeCheckoutAvailable:Boolean(stripeCheckoutAvailable)
     },200,origin);
   }
   async function audit(req, origin) {
