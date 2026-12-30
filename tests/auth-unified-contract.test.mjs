@@ -76,6 +76,17 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes('class="auth-register-layout auth-register-layout--details"'));
   assert.ok(app.includes('class="auth-register-panel auth-register-panel--selected-plan"'));
   assert.ok(app.includes('class="auth-register-panel auth-register-panel--form"'));
+  const registrationDetails = app.slice(app.indexOf("function showRegistrationDetails()"), app.indexOf("function guest()"));
+  assert.ok(registrationDetails.indexOf('class="auth-register-heading"') < registrationDetails.indexOf('id="register-form"'));
+  assert.ok(!registrationDetails.slice(registrationDetails.indexOf('id="register-form"')).includes('<h1>'));
+  assert.ok(app.includes('maxlength="24" pattern="[A-Za-z0-9._-]{3,24}"'));
+  assert.ok(app.includes('name="password" type="password" autocomplete="new-password" minlength="10" maxlength="64"'));
+  assert.ok(app.includes('name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="64"'));
+  assert.ok(app.includes('<nav class="auth-access-links" aria-label="Account access">'));
+  assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
+  assert.ok(css.includes(".auth-register-panel--form .auth-access-item + .auth-access-item"));
+  assert.ok(css.includes(".auth-consents-required"));
+  assert.ok(css.includes(".auth-consent-note-mark"));
   assert.ok(!app.includes('SOUTHSTABR CORE / ASSINATURA'));
   assert.ok(!app.includes('Defina seus dados de acesso.'));
   assert.ok(app.includes('class="auth-billing-note"'));
@@ -99,10 +110,12 @@ test("registration requires both current legal acknowledgements and preserves ac
   assert.ok(app.includes('class="auth-consent-row"'));
   assert.ok(app.includes('name="termsAccepted" type="checkbox" required'));
   assert.ok(app.includes('name="privacyAccepted" type="checkbox" required'));
-  assert.ok(app.includes('Your account will be created only after payment is confirmed and will be subject to the Terms of Service you accepted.'));
-  assert.ok(app.includes('Após a confirmação do pagamento, sua conta será criada e ficará sujeita aos Termos de Serviço aceitos.'));
+  assert.ok(app.includes('After payment confirmation, your account will be created and governed by the Terms of Service.'));
+  assert.ok(app.includes('Após a confirmação do pagamento, sua conta será criada e regida pelos Termos de Serviço.'));
   assert.ok(app.includes('id="auth-terms-consent" name="termsAccepted" type="checkbox" required aria-describedby="auth-consent-outcome"'));
   assert.ok(app.includes('id="auth-privacy-consent" name="privacyAccepted" type="checkbox" required aria-describedby="auth-consent-outcome"'));
+  assert.ok(app.includes('class="auth-consents-required"'));
+  assert.ok(app.includes('class="auth-consent-note-mark"'));
   assert.ok(app.includes('Li e concordo com os'));
   assert.ok(app.includes('Li e compreendo o'));
   assert.ok(!app.includes("termsConsentHint") && !app.includes("privacyConsentHint"));
@@ -138,6 +151,12 @@ test("desktop-site handset sizing uses the physical viewport height without a bl
   assert.ok(css.includes("min-height: var(--adaptive-viewport-height, var(--adaptive-screen-height, 100svh)) !important"));
   assert.ok(css.includes(".auth-unified-page [hidden]"));
   assert.ok(css.includes("display: none !important"));
+  assert.ok(handheld.includes('html[data-auth-presentation-profile="handheld"] .auth-register-layout'));
+  assert.ok(handheld.includes('.auth-register-panel--selected-plan'));
+  assert.ok(handheld.includes('.auth-register-panel--form'));
+  assert.ok(handheld.includes('.auth-register-panel--plan-picker .auth-plan-grid'));
+  assert.ok(centralizer.includes("Math.min(layoutWidth, physicalWidth)"));
+  assert.ok(catalogue.includes("auth-handheld.css?v=20261230-auth-centralizer-r6"));
 });
 
 test("Family invitation acceptance verifies the invitation and records explicit legal consent", () => {
