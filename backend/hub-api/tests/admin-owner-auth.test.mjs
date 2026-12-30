@@ -18,7 +18,9 @@ test("an account login repairs a missing DIRECTORY mapping before a persistent s
   assert.match(sync, /INSERT INTO public\.account_directory/);
   assert.match(sync, /SELECT shard_id FROM public\.shard_registry/);
   assert.match(sync, /current\.shard_id !== shardId/);
-  assert.match(sync, /accountStatus!==?["']active["']/);
+  assert.match(sync, /return "blocked";/);
+  const statusGuard = mapper.indexOf('mapping.accountStatus!=="active"');
+  assert.ok(statusGuard >= 0 && insertPosition > statusGuard, "Only active accounts can receive a persistent DIRECTORY session.");
   const sessionStart = core.indexOf("async function createPersistentSession(");
   const sessionEnd = core.indexOf("async function createPendingRegistrationSession(", sessionStart);
   assert.ok(sessionStart >= 0 && sessionEnd > sessionStart);
