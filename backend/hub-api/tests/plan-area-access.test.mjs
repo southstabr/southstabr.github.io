@@ -53,7 +53,7 @@ test("operational states and global capacity policies are stored centrally and d
  for(const state of ["available","degraded","maintenance","offline","capacity_limited"])assert.ok(operationsMigration.includes("'"+state+"'"));
  assert.match(operationsMigration,/area_access_registry/);
  assert.match(operationsMigration,/area_access_audit/);
- assert.match(capacityMigration,/scope_key='\\*'/);
+ assert.match(capacityMigration,/scope_key='\*'/);
  assert.match(capacityMigration,/enabled,FALSE/);
  assert.match(capacityMigration,/consecutive_trigger_windows/);
  assert.match(capacityMigration,/consecutive_recovery_windows/);
