@@ -302,11 +302,9 @@ async function register() {
       createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
       password:"Password", passwordHint:"At least 10 characters", confirm:"Confirm password",
       confirmHint:"Re-enter your password", terms:"I have read and agree to the", termsLink:"Terms of Service",
-      privacy:"I have read and acknowledge the", privacyLink:"Privacy Notice",
+      privacy:"I have read and understand the", privacyLink:"Privacy Notice",
       consentHeading:"LEGAL CONFIRMATION",
-      termsConsentHint:"The terms that govern your Southstabr membership and account.",
-      privacyConsentHint:"How your personal information is collected, used and protected.",
-      consentOutcome:"Your account will be created only after payment is confirmed and will be governed by the Terms of Service.",
+      consentOutcome:"Your account will be created only after payment is confirmed and will be subject to the Terms of Service you accepted.",
       payment:"Continue to secure payment",
       chooseError:"Choose a plan before continuing.", unavailableError:"This plan is not available for purchase yet.",
       credentialsError:"Check your username and password requirements.",
@@ -329,11 +327,9 @@ async function register() {
       createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
       password:"Senha", passwordHint:"Pelo menos 10 caracteres", confirm:"Confirmar senha",
       confirmHint:"Digite sua senha novamente", terms:"Li e concordo com os", termsLink:"Termos de Serviço",
-      privacy:"Li e reconheço o", privacyLink:"Aviso de Privacidade",
+      privacy:"Li e compreendo o", privacyLink:"Aviso de Privacidade",
       consentHeading:"CONFIRMAÇÃO LEGAL",
-      termsConsentHint:"As regras que regem sua assinatura e sua conta Southstabr.",
-      privacyConsentHint:"Como seus dados pessoais são coletados, utilizados e protegidos.",
-      consentOutcome:"Sua conta será criada somente após a confirmação do pagamento e estará sujeita aos Termos de Serviço.",
+      consentOutcome:"Após a confirmação do pagamento, sua conta será criada e ficará sujeita aos Termos de Serviço aceitos.",
       payment:"Continuar para o pagamento seguro",
       chooseError:"Escolha um plano antes de continuar.", unavailableError:"Este plano ainda não está disponível para contratação.",
       credentialsError:"Verifique os requisitos do nome de usuário e da senha.",
@@ -356,11 +352,9 @@ async function register() {
       createTitle:"Creá tu cuenta.", change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
       password:"Contraseña", passwordHint:"Al menos 10 caracteres", confirm:"Confirmar contraseña",
       confirmHint:"Volvé a ingresar tu contraseña", terms:"Leí y acepto los", termsLink:"Términos del Servicio",
-      privacy:"Leí y reconozco el", privacyLink:"Aviso de Privacidad",
+      privacy:"Leí y comprendo el", privacyLink:"Aviso de Privacidad",
       consentHeading:"CONFIRMACIÓN LEGAL",
-      termsConsentHint:"Las reglas que rigen tu membresía y tu cuenta de Southstabr.",
-      privacyConsentHint:"Cómo se recopilan, utilizan y protegen tus datos personales.",
-      consentOutcome:"Tu cuenta se creará únicamente después de confirmar el pago y estará sujeta a los Términos del Servicio.",
+      consentOutcome:"Una vez confirmado el pago, se creará tu cuenta y quedará sujeta a los Términos del Servicio aceptados.",
       payment:"Continuar al pago seguro",
       chooseError:"Elegí un plan antes de continuar.", unavailableError:"Este plan todavía no está disponible para contratar.",
       credentialsError:"Revisá los requisitos del nombre de usuario y la contraseña.",
@@ -545,20 +539,16 @@ async function register() {
     return '<fieldset class="auth-consents auth-consents--registration">' +
       '<legend class="auth-consents-legend">' + escapeHTML(t("consentHeading")) + '</legend>' +
       '<label class="auth-consent-row">' +
-        '<input name="termsAccepted" type="checkbox" required>' +
-        '<span class="auth-consent-copy"><strong>' + escapeHTML(t("terms")) +
-          ' <a href="/terms/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("termsLink")) + '</a></strong>' +
-          '<small>' + escapeHTML(t("termsConsentHint")) + '</small></span>' +
-        '<span class="auth-consent-mark" aria-hidden="true"></span>' +
+        '<input id="auth-terms-consent" name="termsAccepted" type="checkbox" required aria-describedby="auth-consent-outcome">' +
+        '<span class="auth-consent-copy">' + escapeHTML(t("terms")) +
+          ' <a href="/terms/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("termsLink")) + '</a>.</span>' +
       '</label>' +
       '<label class="auth-consent-row">' +
-        '<input name="privacyAccepted" type="checkbox" required>' +
-        '<span class="auth-consent-copy"><strong>' + escapeHTML(t("privacy")) +
-          ' <a href="/privacy/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("privacyLink")) + '</a></strong>' +
-          '<small>' + escapeHTML(t("privacyConsentHint")) + '</small></span>' +
-        '<span class="auth-consent-mark" aria-hidden="true"></span>' +
+        '<input id="auth-privacy-consent" name="privacyAccepted" type="checkbox" required aria-describedby="auth-consent-outcome">' +
+        '<span class="auth-consent-copy">' + escapeHTML(t("privacy")) +
+          ' <a href="/privacy/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("privacyLink")) + '</a>.</span>' +
       '</label>' +
-      '<p class="auth-consent-outcome">' + escapeHTML(t("consentOutcome")) + '</p>' +
+      '<p id="auth-consent-outcome" class="auth-consent-outcome">' + escapeHTML(t("consentOutcome")) + '</p>' +
     '</fieldset>';
   }
 
