@@ -1750,7 +1750,8 @@ try {
     },null,{timeout:3000});
     assert.equal(await page.locator("body.home-page>main").isVisible(),true,"Failed navigation restores visible homepage content");
     assert.equal(await page.locator("body").evaluate(element=>element.hasAttribute("aria-busy")),false,"Failed navigation clears the busy state");
-    assert.equal(await page.locator(".journey-indicator").isVisible(),false,"The completed progress indicator is reset after recovery");
+    assert.equal(await page.locator(".journey-indicator").isVisible(),true,"A failed navigation restores the boundary indicator instead of hiding it");
+    assert.equal(await page.locator(".journey-indicator").getAttribute("data-progress"),"0","A failed navigation resets gesture progress while preserving the boundary cue");
     await page.close();
   }
 
