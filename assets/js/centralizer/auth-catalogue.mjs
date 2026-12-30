@@ -14,9 +14,9 @@ export function resolveAuthPresentationProfile(context = {}) {
 
 export function createAuthExtensionDefinitions() {
   const definitions = [
-    ["A1", "handheld", 100, "/assets/css/extensions/auth-handheld.css?v=20261229-auth-centralizer-r4"],
-    ["A2", "tablet", 82, "/assets/css/extensions/auth-tablet.css?v=20261229-auth-centralizer-r4"],
-    ["A3", "wide", 76, "/assets/css/extensions/auth-wide.css?v=20261229-auth-centralizer-r4"]
+    ["A1", "handheld", 100, "/assets/css/extensions/auth-handheld.css?v=20261230-auth-centralizer-r5"],
+    ["A2", "tablet", 82, "/assets/css/extensions/auth-tablet.css?v=20261230-auth-centralizer-r5"],
+    ["A3", "wide", 76, "/assets/css/extensions/auth-wide.css?v=20261230-auth-centralizer-r5"]
   ];
 
   return definitions.map(([id, profile, priority, stylesheet]) => ({
