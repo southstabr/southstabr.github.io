@@ -525,9 +525,9 @@ export function createCommercialHandlers(deps) {
         charge=prior;
       }
       else if(prior&&["failed","cancelled"].includes(prior.status)){
-        if(Number(prior.amount_cents)!==Number(activePlan.price_cents)||prior.currency!==activePlan.currency){
+        if(Number(prior.amount_cents)!==Number(prior.metadata?.monthlyPlanPriceCents)||prior.currency!==policy.currency){
           await client.query("ROLLBACK");
-          return json({error:"penalty_amount_changed",message:"The active plan price changed after this penalty was created. An administrator must review the original amount before retrying."},409,origin);
+          return json({error:"penalty_amount_changed",message:"The original penalty amount or currency could not be verified. An administrator must review the existing charge before retrying."},409,origin);
         }
         const oldAttempt=Math.max(1,Number(prior.metadata?.checkoutAttempt||1));
         const nextAttempt=oldAttempt+(prior.checkout_session_id?1:0);
