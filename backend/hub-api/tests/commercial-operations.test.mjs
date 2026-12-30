@@ -189,3 +189,15 @@ test("account restrictions follow the family subscription owner without merging 
   assert.match(commercial, /VALUES\(\$1,\$2,\$3,'penalty_created'/);
   assert.match(commercial, /signal\.session_id/);
 });
+
+test("plan-change charge records the full initial payment and exposes its breakdown and next billing date", async () => {
+  const commercial = await read("../modules/commercial-operations.mjs");
+  const dashboard = await read("../../../assets/js/dashboard.js");
+  assert.match(commercial, /\[user\.id,order,\"plan-change:\"\+savedReq\.rows\[0\]\.id,amounts\.initialTotalCents,target\.currency/);
+  assert.match(commercial, /Number\(charge\.amount_cents\)===expectedTotal/);
+  assert.match(commercial, /Number\(current\.metadata\?\.feeAmountCents\)===fee/);
+  assert.match(dashboard, /Plan change payment/);
+  assert.match(dashboard, /Plan \+commercialMoney\(planAmount,charge\.currency\)\+\" \+ fee \"/);
+  assert.match(dashboard, /Next monthly payment/);
+  assert.match(dashboard, /subscription\.next_billing_at/);
+});
