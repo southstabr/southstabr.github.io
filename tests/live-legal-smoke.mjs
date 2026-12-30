@@ -231,7 +231,17 @@ try {
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await page.waitForTimeout(100);
     const arrow = page.locator(".journey-indicator");
-    assert.equal(await arrow.count(), 0, "The journey indicator is not created before deliberate user input");
+    assert.equal(await arrow.count(), 1, "The journey indicator has one reusable, initially hidden element");
+    const preGestureState = await arrow.evaluate(element => ({
+      hidden: element.hidden,
+      visibleClass: element.classList.contains("is-visible"),
+      progress: element.dataset.progress ?? null,
+      ariaValue: element.getAttribute("aria-valuenow")
+    }));
+    assert.equal(preGestureState.hidden, true, "The indicator stays hidden before deliberate user input");
+    assert.equal(preGestureState.visibleClass, false, "The indicator has no visible state before deliberate user input");
+    if (preGestureState.progress !== null) assert.equal(preGestureState.progress, "0.000", "A hidden indicator must not show progress before a gesture");
+    if (preGestureState.ariaValue !== null) assert.equal(preGestureState.ariaValue, "0", "A hidden indicator must expose zero progress before a gesture");
     await page.evaluate(async () => {
       if (typeof Touch !== "function" || typeof TouchEvent !== "function") {
         throw new Error("The browser must support touch events for the legal journey gesture test.");
