@@ -968,6 +968,6 @@ export function createCommercialHandlers(deps) {
     }finally{client.release();}
   }
 
-  return { overview,createPlanCheckout,previewPlanChange,changePlan,cancelPlanChange,reviewOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
+  return { overview,createPlanCheckout,previewPlanChange,changePlan,cancelPlanChange,reviewOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,retryPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
 }
 
