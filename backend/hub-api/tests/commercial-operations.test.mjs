@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { buildConcurrencySignal, progressiveOccurrenceAction, observeConcurrentSessions, createCommercialHandlers } from "../modules/commercial-operations.mjs";
 
-function makePlanChangeWebhookHarness({subscriptionStatus="active",periodActive=true,requestStatus="awaiting_payment",chargeStatus="awaiting_payment"}={}){
+function makePlanChangeWebhookHarness({subscriptionStatus="active",periodActive=true,requestStatus="awaiting_payment",chargeStatus="awaiting_payment",planActive=true,planPurchasable=true,planCurrency="BRL",currentCurrency="BRL"}={}){
  const calls=[];
  const chargeId="00000000-0000-4000-8000-000000000010";
  const requestId="00000000-0000-4000-8000-000000000011";
@@ -11,7 +11,7 @@ function makePlanChangeWebhookHarness({subscriptionStatus="active",periodActive=
  const subscriptionId="00000000-0000-4000-8000-000000000013";
  const charge={id:chargeId,owner_user_id:"family-owner",charge_type:"plan_change_fee",status:chargeStatus,provider_order_id:"order-1",amount_cents:1500,currency:"BRL",related_occurrence_id:null,metadata:{planChangeRequestId:requestId,requestedPlanId:planId}};
  const current={id:chargeId,status:chargeStatus,charge_type:"plan_change_fee",related_occurrence_id:null,metadata:charge.metadata};
- const change={id:requestId,current_subscription_id:subscriptionId,requested_plan_id:planId,status:requestStatus,subscription_status:subscriptionStatus,subscription_period_active:periodActive,current_currency:"BRL",price_cents:2500,currency:"BRL",is_active:true,is_purchasable:true};
+ const change={id:requestId,current_subscription_id:subscriptionId,requested_plan_id:planId,status:requestStatus,subscription_status:subscriptionStatus,subscription_period_active:periodActive,current_currency:currentCurrency,price_cents:2500,currency:planCurrency,is_active:planActive,is_purchasable:planPurchasable};
  const client={
   async query(sql,params=[]){
    calls.push({scope:"client",sql,params});
@@ -184,6 +184,15 @@ test("a paid plan-change webhook is held for review when its subscription is no 
  assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.plan_change_requests SET status=$2")&&x.params[1]==="cancelled"));
  assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charge_events SET processing_status='manual_review'")));
  assert.equal(harness.calls.some(x=>x.sql.startsWith("UPDATE public.subscriptions SET plan_id")),false);
+});
+
+test("a paid plan-change webhook cannot activate a plan that is no longer purchasable",async()=>{
+ const harness=makePlanChangeWebhookHarness({subscriptionStatus:"active",periodActive:true,planPurchasable:false});
+ const result=await harness.run();
+ assert.equal(result.manualReview,true);
+ assert.equal(result.reason,"plan_change_subscription_not_eligible");
+ assert.equal(harness.calls.some(x=>x.sql.startsWith("UPDATE public.subscriptions SET plan_id")),false);
+ assert.ok(harness.calls.some(x=>x.sql.startsWith("UPDATE public.account_charges SET status='manual_review'")));
 });
 
 test("a delayed paid webhook can complete a valid plan change after local checkout failure",async()=>{
