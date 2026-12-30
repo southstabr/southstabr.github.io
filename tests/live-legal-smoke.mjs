@@ -39,7 +39,7 @@ const documents = [
 
 async function scrollToDocumentEnd(page) {
   await page.evaluate(() => {
-    const footer = document.querySelector("footer");
+    const footer = document.querySelector("footer, .site-footer");
     if (footer) {
       footer.scrollIntoView({ block: "end", inline: "nearest", behavior: "instant" });
       return;
@@ -49,7 +49,7 @@ async function scrollToDocumentEnd(page) {
     window.scrollTo({ top: Number.MAX_SAFE_INTEGER, left: 0, behavior: "instant" });
   });
   await page.waitForFunction(() => {
-    const footer = document.querySelector("footer");
+    const footer = document.querySelector("footer, .site-footer");
     const viewport = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
     if (footer) {
       const bounds = footer.getBoundingClientRect();
