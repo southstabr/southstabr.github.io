@@ -2027,11 +2027,11 @@ try {
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, ptFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, ptFirstSubheading);
     const sourceLead = path === "/terms/"
-      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is in its fourth revision and was last updated on 30 December 2026."
-      : "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its fourth revision and was last updated on 30 December 2026.";
+      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is in its fifth revision and was last updated on 30 December 2026."
+      : "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its fifth revision and was last updated on 30 December 2026.";
     const portugueseIntro = await page.locator(".lede").textContent();
     assert.notEqual(portugueseIntro,sourceLead,"Legal body copy follows the selected locale");
-    assert.match(portugueseIntro,/quarta revisão/i,"The full Portuguese introduction retains the revision detail");
+    assert.match(portugueseIntro,/quinta revisão/i,"The full Portuguese introduction retains the revision detail");
     assert.match(portugueseIntro,/30 de dezembro de 2026/,"The full Portuguese introduction retains the update date");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
