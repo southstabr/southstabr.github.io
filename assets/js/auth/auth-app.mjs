@@ -142,7 +142,6 @@ function login() {
         '<a class="auth-text-button" href="/account/?mode=guest" data-mode="guest">Join a Family account</a>' +
       '</div>' +
       '<div class="auth-switch-row"><span>New to Southstabr?</span><a class="auth-create-link" href="/register/" data-mode="register">Create an account <span aria-hidden="true">→</span></a></div>' +
-      '<div class="auth-switch-row"><span>Administrator?</span><a class="auth-create-link" href="/control/">Open Southstabr Control <span aria-hidden="true">→</span></a></div>' +
     '</section>'
   );
 
@@ -1064,6 +1063,22 @@ function forwardLegacyRoutes() {
   return true;
 }
 
+async function redirectActiveOwnerSession() {
+  try {
+    const ownerSession = await api("/admin/auth/me");
+    if (ownerSession?.ok === true && ownerSession?.user?.role === "admin") {
+      navigate("/control/", true);
+      return true;
+    }
+    authUnavailable();
+    return true;
+  } catch (error) {
+    if (Number(error?.status) === 401) return false;
+    authUnavailable();
+    return true;
+  }
+}
+
 async function boot() {
   const year = document.querySelector("#year");
   if (year) year.textContent = String(new Date().getFullYear());
@@ -1072,6 +1087,9 @@ async function boot() {
     navigate("/", true);
     return;
   }
+  // The owner cookie is separate from customer authentication. Check it first
+  // so an administrator can never be left on a customer login/register screen.
+  if (await redirectActiveOwnerSession()) return;
   if (forwardLegacyRoutes()) return;
 
   if (["pending", "return"].includes(params.get("payment"))) {
