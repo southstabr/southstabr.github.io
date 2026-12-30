@@ -1509,10 +1509,10 @@ try {
       };
       send("touchstart",y);
       for(let step=1;step<=55;step++){
-        send("touchmove",y-220*step/55);
+        send("touchmove",y-270*step/55);
         await new Promise(resolve=>setTimeout(resolve,40));
       }
-      send("touchend",y-220);
+      send("touchend",y-270);
     });
     await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true",null,{timeout:5000});
     assert.equal(new URL(page.url()).pathname,"/","A failed preflight leaves the visitor on the current page");
