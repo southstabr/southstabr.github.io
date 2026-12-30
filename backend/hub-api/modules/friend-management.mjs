@@ -145,6 +145,7 @@ export function createFriendManagementHandlers({directoryPool,accountPools,ident
     const target=await resolveTarget(body.profileId||body.username);
     if(!target)return json({error:"profile_not_found",message:"No active Southstabr profile matched that username or profile ID."},404,origin,headers);
     if(target.id===user.id)return json({error:"cannot_add_self"},409,origin,headers);
+    if(!await hasFriendFeature(target.id))return json({error:"recipient_friend_feature_not_included",message:"The other account must have an eligible individual plan to accept a friendship."},409,origin,headers);
     const client=await directoryPool.connect();
     try{
       await client.query("BEGIN");
