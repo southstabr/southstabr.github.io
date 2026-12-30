@@ -43,6 +43,7 @@ const ALLOWED_ORIGIN = "https://southstabr.github.io";
 const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN]);
 const OWNER_ONLY_COMMERCIAL_PATHS = new Set([
   "/commercial/occurrences/review",
+  "/commercial/occurrences/void",
   "/commercial/contests/review",
   "/commercial/enforcement/config/publish",
   "/commercial/penalties/create",
@@ -1702,6 +1703,7 @@ export default {
       if (req.method==="POST" && path==="/subscriptions/change") return await commercialHandlers.changePlan(req,origin);
       if (req.method==="POST" && path==="/subscriptions/change/cancel") return await commercialHandlers.cancelPlanChange(req,origin);
       if (req.method==="POST" && path==="/commercial/occurrences/review") return await commercialHandlers.reviewOccurrence(req,origin);
+      if (req.method==="POST" && path==="/commercial/occurrences/void") return await commercialHandlers.voidOccurrence(req,origin);
       if (req.method==="POST" && path==="/commercial/occurrences/contest") return await commercialHandlers.submitOccurrenceContest(req,origin);
       if (req.method==="POST" && path==="/commercial/contests/review") return await commercialHandlers.reviewContest(req,origin);
       if (req.method==="POST" && path==="/commercial/enforcement/config/publish") return await commercialHandlers.publishEnforcementConfig(req,origin);
