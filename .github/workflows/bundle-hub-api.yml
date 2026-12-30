@@ -176,6 +176,20 @@ jobs:
           if (financeHealth.ok !== true || financeHealth.database !== "connected") {
             throw new Error("Finance D1 is not connected: " + JSON.stringify(financeHealth));
           }
+          const financePreflight = await fetch(financeBase + "/v1/finance/backup?currency=BRL", {
+            method:"OPTIONS",
+            headers:{
+              "Origin":origin,
+              "Access-Control-Request-Method":"POST",
+              "Access-Control-Request-Headers":"authorization,content-type,x-request-id"
+            }
+          });
+          const financeAllowedHeaders=financePreflight.headers.get("access-control-allow-headers")?.toLowerCase()||"";
+          if(financePreflight.status!==204 ||
+             financePreflight.headers.get("access-control-allow-origin")!==origin ||
+             !financeAllowedHeaders.includes("x-request-id")) {
+            throw new Error("Finance Worker CORS does not allow the backup idempotency header.");
+          }
           const privateFinance = await fetch(financeBase + "/v1/finance/profile?currency=BRL", { cache:"no-store" });
           if (privateFinance.status !== 401) {
             throw new Error("Finance profile must reject unauthenticated requests; got " + privateFinance.status);
@@ -312,12 +326,14 @@ jobs:
             headers: {
               "Origin": origin,
               "Access-Control-Request-Method": "POST",
-              "Access-Control-Request-Headers": "content-type,authorization"
+              "Access-Control-Request-Headers": "content-type,authorization,x-device-id"
             }
           });
+          const coreAllowedHeaders=preflight.headers.get("access-control-allow-headers")?.toLowerCase()||"";
           if (preflight.status !== 204 ||
               preflight.headers.get("access-control-allow-origin") !== origin ||
-              !preflight.headers.get("access-control-allow-headers")?.toLowerCase().includes("authorization")) {
+              !coreAllowedHeaders.includes("authorization") ||
+              !coreAllowedHeaders.includes("x-device-id")) {
             throw new Error("Core CORS preflight did not allow the product request.");
           }
           const response = await fetch(base + "/access/check", {
