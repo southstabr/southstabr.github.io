@@ -38,3 +38,9 @@ test("successful sign-in and sign-out notify other tabs to lock account-bound pr
  assert.match(shared,/new BroadcastChannel\("southstar-auth"\)/);
  assert.match(shared,/path==="\/auth\/login"\|\|path==="\/auth\/logout"/);
 });
+
+test("Core OPTIONS preflight allows device identity headers only for the SOUTHSTABR origin",()=>{
+ assert.match(api,/"Access-Control-Allow-Headers":"Content-Type, Authorization, X-Device-ID"/);
+ assert.match(api,/if \(!origin\) return new Response\(null,\{status:403\}\)/);
+ assert.match(api,/const ALLOWED_ORIGIN = "https:\/\/southstabr\.github\.io"/);
+});
