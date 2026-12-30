@@ -1508,8 +1508,8 @@ try {
         target.dispatchEvent(new TouchEvent(type,{touches:type==="touchend"?[]:[item],changedTouches:[item],bubbles:true,cancelable:true}));
       };
       send("touchstart",y);
-      for(let step=1;step<=45;step++){
-        send("touchmove",y-220*step/45);
+      for(let step=1;step<=55;step++){
+        send("touchmove",y-220*step/55);
         await new Promise(resolve=>setTimeout(resolve,40));
       }
       send("touchend",y-220);
