@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const origin = "https://southstabr.github.io";
-const revision = "legal-20261229-r3";
+const revision = "legal-20261230-r4";
 const documents = [
   {
     name: "privacy",
@@ -243,8 +243,8 @@ try {
     assert.equal(await page.locator(".legal-intro .legal-note").count(), 0, "The introduction has no detached note");
     assert.equal(await page.locator(".legal-intro .legal-meta").count(), 0, "Revision details are part of the paragraph, not separate metadata");
     const englishIntro = await intro.textContent();
-    assert.match(englishIntro, /third revision/i, "The English introduction includes the revised publication number");
-    assert.match(englishIntro, /29 December 2026/, "The English introduction includes its last-update date");
+    assert.match(englishIntro, /fourth revision/i, "The English introduction includes the revised publication number");
+    assert.match(englishIntro, /30 December 2026/, "The English introduction includes its last-update date");
     const desktopTitleRhythm=await page.evaluate(()=>{
       const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
       const title=document.querySelector(".legal-intro h1").getBoundingClientRect();
@@ -329,7 +329,7 @@ try {
     await page.waitForFunction(expected => document.title === expected, documentSpec.ptTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
     await page.waitForFunction(() => /segunda revisão/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
-    await page.waitForFunction(() => /29 de dezembro de 2026/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
+    await page.waitForFunction(() => /30 de dezembro de 2026/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, documentSpec.ptFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.ptFirstSubheading);
 
@@ -340,7 +340,7 @@ try {
     await page.waitForFunction(expected => document.title === expected, documentSpec.esTitle);
     await page.waitForFunction(() => document.documentElement.dataset.languageTransition === undefined);
     await page.waitForFunction(() => /segunda revisión/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
-    await page.waitForFunction(() => /29 de diciembre de 2026/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
+    await page.waitForFunction(() => /30 de diciembre de 2026/i.test(document.querySelector(".legal-intro .lede")?.textContent || ""));
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, documentSpec.esFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, documentSpec.esFirstSubheading);
 
