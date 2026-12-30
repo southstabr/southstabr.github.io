@@ -797,20 +797,51 @@ async function getFamilyOverview(req,origin) {
   const member=await pool.query("SELECT m.id AS membership_id,m.family_id,m.owner_user_id,m.joined_at,m.status,m.permissions,owner.username AS owner_username FROM public.account_memberships m JOIN public.users owner ON owner.id=m.owner_user_id WHERE m.member_user_id=$1 AND m.status IN ('active','suspended') ORDER BY m.joined_at DESC NULLS LAST,m.id DESC LIMIT 1",[user.id]);
   if(member.rowCount) {
     const row=member.rows[0],plan=await activeFamilyPlan(pool,row.owner_user_id);
-    const history=await pool.query("SELECT action,details,created_at FROM public.account_relationship_history WHERE family_id=$1 AND member_user_id=$2 ORDER BY created_at DESC LIMIT 20",[row.family_id,user.id]);
+    const [history,areaRows]=await Promise.all([
+      pool.query("SELECT action,details,created_at FROM public.account_relationship_history WHERE family_id=$1 AND member_user_id=$2 ORDER BY created_at DESC LIMIT 20",[row.family_id,user.id]),
+      plan?pool.query(
+        "SELECT s.code,s.name,s.access_key,pae.entitlements,COALESCE(mape.decision,'inherit') AS decision,mape.settings FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key LEFT JOIN public.account_membership_area_permissions mape ON mape.membership_id=$2 AND mape.access_key=pae.access_key WHERE pae.plan_id=(SELECT plan_id FROM public.subscriptions WHERE id=$1) AND pae.enabled=TRUE AND s.is_active=TRUE ORDER BY s.name",
+        [plan.id,row.membership_id]
+      ):Promise.resolve({rows:[]})
+    ]);
     const permissions=Array.isArray(row.permissions)?row.permissions:[];
-    return json({role:"guest",accountType:user.account_type,familyId:row.family_id,membershipId:row.membership_id,relationshipStatus:row.status,joinedAt:row.joined_at,permissions,owner:{username:row.owner_username},plan:plan?{name:plan.plan_name,guestSeats:Number(plan.family_seats),validUntil:plan.current_period_end}:null,access:plan&&row.status==="active"&&permissions.includes("product_access")?"active":"suspended",history:history.rows},200,origin,headers);
+    const areas=areaRows.rows.map(area=>({...area,enabled:area.decision!=="deny"&&row.status==="active"&&permissions.includes("product_access")}));
+    return json({
+      role:"guest",accountType:user.account_type,familyId:row.family_id,membershipId:row.membership_id,
+      relationshipStatus:row.status,joinedAt:row.joined_at,permissions,areaPermissions:areas,
+      owner:{username:row.owner_username},
+      plan:plan?{name:plan.plan_name,guestSeats:Number(plan.family_seats),validUntil:plan.current_period_end}:null,
+      access:plan&&row.status==="active"&&permissions.includes("product_access")?"active":"suspended",
+      history:history.rows
+    },200,origin,headers);
   }
   const plan=await activeFamilyPlan(pool,user.id);
   const family=await pool.query("SELECT id,status,created_at FROM public.account_families WHERE owner_user_id=$1 LIMIT 1",[user.id]);
-  const [guests,invitations,history]=await Promise.all([
-    pool.query("SELECT m.id,m.status,m.joined_at,m.permissions,u.username,COALESCE(profile.display_name,u.username) AS display_name FROM public.account_memberships m JOIN public.users u ON u.id=m.member_user_id LEFT JOIN public.account_profiles profile ON profile.user_id=u.id WHERE m.owner_user_id=$1 AND m.status='active' ORDER BY m.joined_at DESC NULLS LAST,m.id",[user.id]),
+  const [guests,invitations,history,availableAreas]=await Promise.all([
+    pool.query(
+      "SELECT m.id,m.status,m.joined_at,m.permissions,u.username,COALESCE(profile.display_name,u.username) AS display_name,COALESCE((SELECT jsonb_object_agg(map.access_key,jsonb_build_object('decision',map.decision,'settings',map.settings)) FROM public.account_membership_area_permissions map WHERE map.membership_id=m.id),'{}'::jsonb) AS area_permissions FROM public.account_memberships m JOIN public.users u ON u.id=m.member_user_id LEFT JOIN public.account_profiles profile ON profile.user_id=u.id WHERE m.owner_user_id=$1 AND m.status='active' ORDER BY m.joined_at DESC NULLS LAST,m.id",
+      [user.id]
+    ),
     pool.query("SELECT id,status,created_at,expires_at FROM public.account_invitations WHERE owner_user_id=$1 AND status='pending' AND expires_at>NOW() ORDER BY created_at DESC",[user.id]),
-    pool.query("SELECT action,details,created_at,member_user_id FROM public.account_relationship_history WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 30",[user.id])
+    pool.query("SELECT action,details,created_at,member_user_id FROM public.account_relationship_history WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 30",[user.id]),
+    plan?pool.query(
+      "SELECT s.code,s.name,s.access_key,pae.entitlements FROM public.plan_area_entitlements pae JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key WHERE pae.plan_id=(SELECT plan_id FROM public.subscriptions WHERE id=$1) AND pae.enabled=TRUE AND s.is_active=TRUE ORDER BY s.name",
+      [plan.id]
+    ):Promise.resolve({rows:[]})
   ]);
   if(plan)await pool.query("UPDATE public.users SET account_type='family_owner',updated_at=NOW() WHERE id=$1 AND account_type='individual'",[user.id]);
   const seats=plan?Number(plan.family_seats):0;
-  return json({role:"owner",accountType:plan?"family_owner":user.account_type,enabled:Boolean(plan),family:family.rows[0]?{id:family.rows[0].id,status:family.rows[0].status,createdAt:family.rows[0].created_at}:null,plan:plan?{name:plan.plan_name,guestSeats:seats,validUntil:plan.current_period_end}:null,guestSeats:seats,guestCount:guests.rowCount,pendingInvitationCount:invitations.rowCount,availableSeats:Math.max(0,seats-guests.rowCount-invitations.rowCount),guests:guests.rows.map(row=>({...row,permissions:Array.isArray(row.permissions)?row.permissions:[]})),invitations:invitations.rows,history:history.rows},200,origin,headers);
+  return json({
+    role:"owner",accountType:plan?"family_owner":user.account_type,
+    enabled:Boolean(plan),
+    family:family.rows[0]?{id:family.rows[0].id,status:family.rows[0].status,createdAt:family.rows[0].created_at}:null,
+    plan:plan?{name:plan.plan_name,guestSeats:seats,validUntil:plan.current_period_end}:null,
+    guestSeats:seats,guestCount:guests.rowCount,pendingInvitationCount:invitations.rowCount,
+    availableSeats:Math.max(0,seats-guests.rowCount-invitations.rowCount),
+    availableAreas:availableAreas.rows,
+    guests:guests.rows.map(row=>({...row,permissions:Array.isArray(row.permissions)?row.permissions:[],areaPermissions:row.area_permissions||{}})),
+    invitations:invitations.rows,history:history.rows
+  },200,origin,headers);
 }
 
 async function createFamilyInvitation(req, origin) {
