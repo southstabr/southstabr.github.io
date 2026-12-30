@@ -295,7 +295,7 @@ function renderCommercial(data){
  warnings.replaceChildren();
  for(const restriction of data.restrictions||[]){
   if(restriction.state==="active"&&(!restriction.expires_at||new Date(restriction.expires_at)>new Date())){
-   warnings.append(commercialNode("article","commercial-record","Access restriction · "+restriction.restriction_type+" · "+(restriction.expires_at?"Until "+fmtDate(restriction.expires_at):"Pending payment"))));
+   warnings.append(commercialNode("article","commercial-record","Access restriction · "+restriction.restriction_type+" · "+(restriction.expires_at?"Until "+fmtDate(restriction.expires_at):"Pending payment")));
   }
  }
  if(!(data.warnings||[]).length&&!(data.occurrences||[]).length)warnings.append(commercialNode("p","commercial-empty","No warnings or recorded occurrences."));
