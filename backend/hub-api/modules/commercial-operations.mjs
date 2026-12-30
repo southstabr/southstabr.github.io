@@ -109,6 +109,7 @@ export function createCommercialHandlers(deps) {
       planChanges:changes.rows, stripeCheckoutAvailable:stripeReady(),
       systemCatalog:(await pool.query("SELECT code,name,description,access_key,area_metadata,entitlement_template FROM public.systems WHERE is_active=TRUE ORDER BY name")).rows,
       areaCatalog:(await directoryPool.query("SELECT access_key,system_code,display_name,description,metadata,operational_state,status_message,reason_code,retry_after,access_policy,state_changed_at FROM public.area_access_registry ORDER BY display_name")).rows,
+      areaCapacityPolicies:user.role==="admin"?(await directoryPool.query("SELECT scope_key,enabled,sample_window_seconds,trigger_policy,recovery_policy,consecutive_trigger_windows,consecutive_recovery_windows,cooldown_seconds,target_state,last_triggered_at,last_recovered_at,updated_at FROM public.area_capacity_policies ORDER BY scope_key")).rows:[],
       adminQueue: user.role === "admin" && accountPools ? {
         signals: (await Promise.all(Object.entries(accountPools).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
