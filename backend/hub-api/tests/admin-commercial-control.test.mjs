@@ -31,4 +31,9 @@ test("owner commercial control does not create payments or trust browser checkou
   assert.match(commercial, /stripeEventMatchesConfiguredMode\(event,STRIPE_SECRET_KEY\)/);
   assert.match(commercial, /ON CONFLICT\(provider,provider_event_id\)/);
   assert.match(commercial, /Number\(session\.amount_total\)===expectedCheckoutAmount/);
+  assert.match(commercial, /async function voidOccurrence\(req,origin\)/);
+  assert.match(commercial, /refundReviewRequired/);
+  assert.match(commercial, /account_access_restrictions SET state='lifted'/);
+  assert.match(router, /path==="\\/commercial\\/occurrences\\/void"\\) return await commercialHandlers\\.voidOccurrence/);
+  assert.match(ui, /\\/commercial\\/occurrences\\/void/);
 });
