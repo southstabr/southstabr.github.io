@@ -4,7 +4,7 @@ const $ = selector => document.querySelector(selector);
 const gate = $("#gate-content");
 const gateView = $("#gate-view");
 const workspaceView = $("#workspace-view");
-const pages = ["overview","contests","accounts","plans","infrastructure","audit","security"];
+const pages = ["overview","contests","accounts","plans","commercial","infrastructure","audit","security"];
 let owner = null;
 let overviewData = null;
 let currentPage = "overview";
@@ -234,13 +234,14 @@ function showPage(name) {
   currentPage=name;
   document.querySelectorAll(".nav-item").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
   pages.forEach(page=>$("#page-"+page).hidden=page!==name);
-  const labels={overview:"Overview",contests:"Contests",accounts:"Accounts",plans:"Plans & areas",infrastructure:"Infrastructure",audit:"Audit log",security:"Security"};
+  const labels={overview:"Overview",contests:"Contests",accounts:"Accounts",plans:"Plans & areas",commercial:"Commercial control",infrastructure:"Infrastructure",audit:"Audit log",security:"Security"};
   $("#page-title").textContent=labels[name];
   hideNotice();
   if(name==="overview")loadOverview();
   if(name==="contests")loadContests();
   if(name==="accounts")loadAccounts($("#account-search").value.trim());
   if(name==="plans")loadPlans();
+  if(name==="commercial")loadCommercial();
   if(name==="infrastructure")loadInfrastructure();
   if(name==="audit")loadAudit();
   if(name==="security")loadSecurity();
@@ -343,6 +344,59 @@ async function loadPlans() {
     $("#areas-list").innerHTML=(areas.areas||[]).map(area=>`<article class="area-row"><span><b>${escapeHTML(area.display_name)}</b><small>${escapeHTML(area.access_key)} · ${escapeHTML(area.system_code)}</small></span><span class="row-side">${escapeHTML(area.operational_state)}<br>${escapeHTML(area.reason_code||"No reason code")}</span></article>`).join("")||`<div class="empty-state">No areas registered in DIRECTORY.</div>`;
   } catch(error) {$("#plans-list").innerHTML=`<div class="empty-state">${escapeHTML(error.message||"Plan data is unavailable.")}</div>`;}
 }
+const commercialMoney=(amount,currency="BRL")=>new Intl.NumberFormat("en-CA",{style:"currency",currency:String(currency||"BRL").trim()}).format(Number(amount||0)/100);
+function commercialRecord(title,detail,extra=""){
+ return `<article class="account-row"><span><b>${escapeHTML(title)}</b><small>${escapeHTML(detail)}</small>${extra}</span></article>`;
+}
+async function loadCommercial(){
+ const ids=["commercial-metrics","commercial-signals","commercial-occurrences","commercial-subscriptions","commercial-plan-changes","commercial-charges","commercial-policies","commercial-enforcement"];
+ for(const id of ids)$("#"+id).innerHTML=`<div class="empty-loading">Loading live commercial records…</div>`;
+ try{
+  const data=await request("/admin/commercial");
+  const pending=(data.signals||[]).filter(item=>item.review_status==="pending");
+  const openCharges=(data.charges||[]).filter(item=>["draft","awaiting_payment","failed","manual_review","overdue"].includes(item.status));
+  const activeRestrictions=(data.restrictions||[]).filter(item=>item.state==="active");
+  $("#commercial-metrics").innerHTML=[
+   ["SUBSCRIPTIONS",data.subscriptions.length,"Across ACCOUNTS A, B and C"],
+   ["PLAN CHANGES",data.planChanges.length,"Requested and completed history"],
+   ["PENDING SIGNALS",pending.length,"Require owner evidence review"],
+   ["OPEN CHARGES",openCharges.length,"Including unpaid penalties"]
+  ].map(([label,value,sub])=>`<article class="metric-card"><span class="metric-label">${label}</span><strong class="metric-value">${number(value)}</strong><small class="metric-sub">${sub}</small></article>`).join("");
+  $("#commercial-signals").innerHTML=pending.length?pending.map(item=>`<article class="contest-card"><div class="contest-top"><b>${escapeHTML(item.username||"Account")} · SHARD ${escapeHTML(item.shardId)}</b><span class="subtle-tag">PENDING REVIEW</span></div><div class="contest-meta">${escapeHTML(item.context?.operationType||"Database write")} · ${number(item.signal_count)} related attempts · ${escapeHTML(dateTime(item.last_seen_at))}</div><details class="contest-details"><summary>Protected evidence context</summary><pre>${escapeHTML(JSON.stringify(item.context||{},null,2))}</pre></details><label>Review note<input class="commercial-review-note" maxlength="1000" placeholder="At least 8 characters"></label><div class="contest-actions"><button class="decision-button reject" data-commercial-review="dismissed" data-event="${escapeHTML(item.id)}" data-shard="${escapeHTML(item.shardId)}">Dismiss signal</button><button class="decision-button accept" data-commercial-review="confirmed" data-event="${escapeHTML(item.id)}" data-shard="${escapeHTML(item.shardId)}">Confirm occurrence</button></div></article>`).join(""):`<div class="empty-state">No pending cross-session write signals.</div>`;
+  $("#commercial-signals").querySelectorAll("[data-commercial-review]").forEach(button=>button.addEventListener("click",async()=>{
+   const card=button.closest(".contest-card"),note=card.querySelector(".commercial-review-note").value.trim();
+   if(note.length<8){showNotice("A review note of at least eight characters is required.","warning");return;}
+   button.disabled=true;
+   try{await post("/commercial/occurrences/review",{eventId:button.dataset.event,shardId:button.dataset.shard,decision:button.dataset.commercialReview,reason:note});showNotice("Session-conflict review recorded and audited.");await loadCommercial();}
+   catch(error){showNotice(error.message||"The signal could not be reviewed.","error");button.disabled=false;}
+  }));
+  const occurrences=data.occurrences||[];
+  $("#commercial-occurrences").innerHTML=occurrences.length?occurrences.map(item=>{
+   const action=item.status==="penalty_pending"&&item.charge_status!=="paid"&&item.charge_status!=="manual_review"
+    ?`<label>Issuance note<input class="commercial-penalty-note" maxlength="1000" placeholder="At least 8 characters"></label><button class="button-primary" data-commercial-penalty="${escapeHTML(item.id)}" data-shard="${escapeHTML(item.shardId)}">${item.charge_id?"Resume penalty checkout":"Create penalty checkout"}</button>`:"";
+   return `<article class="account-row"><span><b>Occurrence #${escapeHTML(item.occurrence_number)} · ${escapeHTML(item.status)}</b><small>${escapeHTML(item.username||"Account")} · SHARD ${escapeHTML(item.shardId)} · ${escapeHTML(dateTime(item.detected_at))}</small><small>${escapeHTML(item.review_note||"No review note")}</small>${action}</span><span class="row-side">${item.charge_id?escapeHTML(item.charge_status||"Charge recorded"):"No penalty charge"}</span></article>`;
+  }).join(""):`<div class="empty-state">No confirmed occurrences have been recorded.</div>`;
+  $("#commercial-occurrences").querySelectorAll("[data-commercial-penalty]").forEach(button=>button.addEventListener("click",async()=>{
+   const note=button.closest(".account-row").querySelector(".commercial-penalty-note")?.value.trim()||"";
+   if(note.length<8){showNotice("A penalty issuance note of at least eight characters is required.","warning");return;}
+   button.disabled=true;
+   try{const result=await post("/commercial/penalties/create",{occurrenceId:button.dataset.commercialPenalty,shardId:button.dataset.shard,reason:note});if(result.checkoutUrl)window.open(result.checkoutUrl,"_blank","noopener,noreferrer");showNotice("Penalty checkout was prepared. Payment remains pending until the provider webhook confirms it.");await loadCommercial();}
+   catch(error){showNotice(error.message||"Penalty checkout could not be created.","error");button.disabled=false;}
+  }));
+  $("#commercial-subscriptions").innerHTML=data.subscriptions.length?data.subscriptions.map(item=>commercialRecord((item.username||"Account")+" · "+item.plan_name,item.status+" · "+commercialMoney(item.price_cents,item.currency)+" · "+item.shardId+" · ends "+dateTime(item.current_period_end)+(item.next_billing_at?" · next billing "+dateTime(item.next_billing_at):""))).join(""):`<div class="empty-state">No subscription records.</div>`;
+  $("#commercial-plan-changes").innerHTML=data.planChanges.length?data.planChanges.map(item=>commercialRecord((item.username||"Account")+" · "+item.requested_plan_name,item.status+" · initial "+commercialMoney(item.initial_total_amount_cents,item.fee_currency)+" · fee "+commercialMoney(item.fee_amount_cents,item.fee_currency)+" · first recurring "+dateTime(item.first_recurring_at)+" · "+item.shardId)) .join(""):`<div class="empty-state">No plan-change requests.</div>`;
+  $("#commercial-charges").innerHTML=data.charges.length?data.charges.map(item=>commercialRecord((item.username||"Account")+" · "+item.charge_type,item.status+" · "+commercialMoney(item.amount_cents,item.currency)+" · "+item.shardId+" · "+dateTime(item.created_at),item.checkout_url&&item.status==="awaiting_payment"?`<a class="text-button" href="${escapeHTML(item.checkout_url)}" target="_blank" rel="noopener noreferrer">Open checkout ↗</a>`:"")).join(""):`<div class="empty-state">No additional charges or penalties.</div>`;
+  $("#commercial-policies").innerHTML=data.policies.length?data.policies.map(item=>commercialRecord(item.policy_code+" · "+item.version,item.shardId+" · "+(item.enabled?"Published":"Draft / disabled")+" · "+(item.policy_document_url||"No policy URL")+" · effective "+dateTime(item.effective_at))).join(""):`<div class="empty-state">No commercial policy records.</div>`;
+  $("#commercial-enforcement").innerHTML=(data.enforcement||[]).map(item=>commercialRecord(item.shardId,item.config_key?(item.stage_2_gap_seconds+"s / "+item.stage_3_gap_seconds+"s / "+item.stage_4_gap_seconds+"s · "+(item.policy_document_url||"No policy URL")+" · effective "+dateTime(item.effective_at)):"No approved interval configuration")).join("");
+  const form=$("#commercial-policy-form");
+  form.onsubmit=async event=>{event.preventDefault();const values=Object.fromEntries(new FormData(form).entries());const effectiveAt=new Date(values.effectiveAt);if(Number.isNaN(effectiveAt.getTime()))return showNotice("Choose a valid policy effective date.","warning");const submit=form.querySelector("button");submit.disabled=true;try{await post("/commercial/policies/publish",{...values,effectiveAt:effectiveAt.toISOString(),legalApprovalConfirmed:form.elements.legalApprovalConfirmed.checked});form.reset();showNotice("Policy publication recorded across account shards.");await loadCommercial();}catch(error){showNotice(error.message||"Policy publication failed.","error");submit.disabled=false;}};
+  const enforcement=$("#commercial-enforcement-form");
+  enforcement.onsubmit=async event=>{event.preventDefault();const values=Object.fromEntries(new FormData(enforcement).entries());const effectiveAt=new Date(values.effectiveAt);if(Number.isNaN(effectiveAt.getTime()))return showNotice("Choose a valid enforcement effective date.","warning");const submit=enforcement.querySelector("button");submit.disabled=true;try{await post("/commercial/enforcement/config/publish",{stage2GapSeconds:Number(values.stage2GapSeconds),stage3GapSeconds:Number(values.stage3GapSeconds),stage4GapSeconds:Number(values.stage4GapSeconds),documentUrl:values.documentUrl,effectiveAt:effectiveAt.toISOString(),legalApprovalConfirmed:enforcement.elements.legalApprovalConfirmed.checked});enforcement.reset();showNotice("Progression intervals published across account shards.");await loadCommercial();}catch(error){showNotice(error.message||"Progression intervals could not be published.","error");submit.disabled=false;}};
+  if(data.stripeCheckoutAvailable===false)showNotice("Stripe server credentials are not configured. Checkout creation remains disabled; no payments are simulated.","warning");
+ }catch(error){for(const id of ids)$("#"+id).innerHTML=`<div class="empty-state">${escapeHTML(error.message||"Commercial records are unavailable.")}</div>`;showNotice(error.message||"Commercial control could not be loaded.","error");}
+}
+$("#refresh-commercial")?.addEventListener("click",loadCommercial);
+
 async function loadInfrastructure() {
   $("#infrastructure-content").innerHTML=`<div class="empty-loading">Checking all database shards…</div>`;
   try {
