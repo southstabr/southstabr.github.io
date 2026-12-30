@@ -39,20 +39,17 @@ const documents = [
 
 async function scrollToDocumentEnd(page) {
   await page.evaluate(() => {
-    const root = document.documentElement;
-    const scroller = document.scrollingElement || root;
-    const height = Math.max(scroller.scrollHeight || 0, root.scrollHeight || 0, document.body?.scrollHeight || 0);
-    const top = Math.max(0, height - Math.max(1, window.innerHeight || 1));
+    const scroller = document.scrollingElement || document.documentElement;
+    const viewport = Math.max(1, window.innerHeight || 1);
+    const top = Math.max(0, (scroller.scrollHeight || 0) - viewport);
     scroller.scrollTop = top;
     window.scrollTo({ top, left: 0, behavior: "instant" });
   });
   await page.waitForFunction(() => {
-    const root = document.documentElement;
-    const scroller = document.scrollingElement || root;
-    const viewport = Math.max(1, window.innerHeight || window.visualViewport?.height || 1);
-    const height = Math.max(scroller.scrollHeight || 0, root.scrollHeight || 0, document.body?.scrollHeight || 0);
+    const scroller = document.scrollingElement || document.documentElement;
+    const viewport = Math.max(1, window.innerHeight || 1);
     const top = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
-    return height - (top + viewport) <= Math.max(32, Math.round(viewport * 0.035));
+    return (scroller.scrollHeight || 0) - (top + viewport) <= Math.max(32, Math.round(viewport * 0.035));
   }, null, { timeout: 15000 });
 }
 
