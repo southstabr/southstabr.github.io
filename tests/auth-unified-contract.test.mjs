@@ -26,6 +26,10 @@ test("all authentication views are rendered in place on the account page", () =>
     assert.ok(page.includes("/assets/css/system/auth-unified.css"));
     assert.ok(page.includes("/assets/brand/star.svg"));
     assert.ok(page.includes("global-compatibility.js"));
+    assert.ok(page.includes("data-first-paint-controls"), "Access pages reserve the live control position before JavaScript");
+  }
+  assert.ok(css.includes(".access-controls-placeholder__theme"));
+  assert.ok(css.includes(".access-controls-placeholder__language"));
   }
   assert.ok(account.includes("<title>Sign in | Southstabr Core</title>"));
   assert.ok(register.includes("<title>Create an account | Southstabr Core</title>"));
