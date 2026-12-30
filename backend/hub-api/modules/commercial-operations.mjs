@@ -846,15 +846,15 @@ export function createCommercialHandlers(deps) {
   async function handleChargeRefundWebhook(event,refundObject){
     const paymentIntentId=typeof refundObject.payment_intent==="string"?refundObject.payment_intent:
       typeof refundObject.payment_intent?.id==="string"?refundObject.payment_intent.id:"";
-    if(!paymentIntentId)throw new Error("Refund event is missing its PaymentIntent reference.");
-    if(!stripeReady())throw new Error("Stripe API credentials are required to verify a commercial refund.");
+    if(!paymentIntentId)return {ok:true,ignored:true,reason:"refund_missing_payment_intent"};
+    if(!stripeReady())return {ok:true,ignored:true,reason:"commercial_checkout_not_configured"};
     const paymentIntentResponse=await stripeFetch("https://api.stripe.com/v1/payment_intents/"+encodeURIComponent(paymentIntentId),{
       headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY}
     });
     const paymentIntent=await paymentIntentResponse.json().catch(()=>({}));
     if(!paymentIntentResponse.ok||paymentIntent.id!==paymentIntentId)throw new Error("Stripe PaymentIntent could not be verified for the refund event.");
     const chargeId=typeof paymentIntent.metadata?.charge_id==="string"?paymentIntent.metadata.charge_id:"";
-    if(!UUID.test(chargeId))throw new Error("The refund PaymentIntent does not contain a valid Southstabr charge reference.");
+    if(!UUID.test(chargeId))return {ok:true,ignored:true,reason:"not_a_southstabr_commercial_charge"};
     const directoryResult=await directoryPool.query(
       "SELECT shard_id FROM public.account_charge_directory WHERE provider='stripe' AND charge_id=$1 LIMIT 1",
       [chargeId]
