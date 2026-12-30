@@ -1405,7 +1405,8 @@ async function me(req, origin) {
        ) AS active
      ),
      systems AS (
-       SELECT s.code,s.name,s.access_key,pae.entitlements
+       SELECT s.code,s.name,s.access_key,pae.entitlements,
+         (membership.id IS NULL OR (membership.status='active' AND membership.permissions @> '["product_access"]'::jsonb AND COALESCE(area_permission.decision,'inherit')<>'deny')) AS family_allowed
        FROM public.subscriptions sub
        JOIN public.plan_area_entitlements pae ON pae.plan_id=sub.plan_id AND pae.enabled=TRUE
        JOIN public.systems s ON s.id=pae.system_id AND s.access_key=pae.access_key
@@ -1415,8 +1416,7 @@ async function me(req, origin) {
          AND sub.status='active'
          AND public.subscription_has_valid_entitlement(sub.id)
          AND sub.current_period_end>NOW() AND s.is_active=TRUE
-         AND (membership.id IS NULL OR (membership.status='active' AND membership.permissions @> '["product_access"]'::jsonb AND COALESCE(area_permission.decision,'inherit')<>'deny'))
-       GROUP BY s.code,s.name,s.access_key,pae.entitlements
+       GROUP BY s.code,s.name,s.access_key,pae.entitlements,family_allowed
      ),
      pending_row AS (
        SELECT sub.id AS subscription_id,sub.plan_id,sub.price_cents,sub.currency,
@@ -1483,8 +1483,9 @@ async function me(req, origin) {
     areaStatuses=candidateSystems.map(item=>{
       const state=statusByKey.get(item.access_key);
       const policy=state?.access_policy||{};
-      const available=Boolean(state&&["available","degraded"].includes(state.operational_state)&&policy.allow_new_sessions===true);
-      return {...item,available,operationalState:state?.operational_state||"unknown",statusMessage:state?.status_message||null,reasonCode:state?.reason_code||"area_registry_unavailable",retryAfter:state?.retry_after||null};
+      const familyAllowed=item.family_allowed!==false;
+      const available=Boolean(familyAllowed&&state&&["available","degraded"].includes(state.operational_state)&&policy.allow_new_sessions===true);
+      return {...item,familyAllowed,available,operationalState:state?.operational_state||"unknown",statusMessage:state?.status_message||null,reasonCode:!familyAllowed?"family_area_disabled":state?.reason_code||"area_registry_unavailable",retryAfter:state?.retry_after||null};
     });
     availableSystems=areaStatuses.filter(item=>item.available);
     areaAvailabilityVerified=true;
