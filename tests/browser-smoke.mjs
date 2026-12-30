@@ -1605,8 +1605,7 @@ try {
     }
 
     async function reachBottomAndSwipe(expectedPath){
-      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-      await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+      await scrollToDocumentEnd(page);
       const started=Date.now();
       await swipeUpToNextPage(expectedPath);
       await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
