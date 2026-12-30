@@ -289,7 +289,7 @@ async function register() {
     ? document.documentElement.lang : "en-CA";
   const copy = {
     "en-CA": {
-      kicker:"SOUTHSTABR CORE / MEMBERSHIP", step1:"STEP 1 OF 2", step2:"STEP 2 OF 2",
+      kicker:"SOUTHSTABR CORE / MEMBERSHIP", membershipType:"Membership type", checkoutError:"We couldn’t prepare secure checkout. No payment has been started.", step1:"STEP 1 OF 2", step2:"STEP 2 OF 2",
       title:"Choose your plan.", intro:"Choose the membership that fits the way you want to use Southstabr.",
       individual:"Individual", family:"Family", individualCount:"INDIVIDUAL PLANS",
       familyCount:"FAMILY PLANS", selected:"SELECTED PLAN", available:"AVAILABLE",
@@ -313,7 +313,7 @@ async function register() {
       days:"30 DAYS", oneTime:"One-time payment · manual renewal"
     },
     "pt-BR": {
-      kicker:"SOUTHSTABR CORE / ASSINATURA", step1:"ETAPA 1 DE 2", step2:"ETAPA 2 DE 2",
+      kicker:"SOUTHSTABR CORE / ASSINATURA", membershipType:"Tipo de assinatura", checkoutError:"Não foi possível preparar o pagamento seguro. Nenhuma cobrança foi iniciada.", step1:"ETAPA 1 DE 2", step2:"ETAPA 2 DE 2",
       title:"Escolha seu plano.", intro:"Escolha a assinatura que melhor combina com a forma como você deseja usar a Southstabr.",
       individual:"Individual", family:"Família", individualCount:"PLANOS INDIVIDUAIS",
       familyCount:"PLANOS FAMILIARES", selected:"PLANO SELECIONADO", available:"DISPONÍVEL",
@@ -337,7 +337,7 @@ async function register() {
       days:"30 DIAS", oneTime:"Pagamento único · renovação manual"
     },
     "es-AR": {
-      kicker:"SOUTHSTABR CORE / MEMBRESÍA", step1:"PASO 1 DE 2", step2:"PASO 2 DE 2",
+      kicker:"SOUTHSTABR CORE / MEMBRESÍA", membershipType:"Tipo de membresía", checkoutError:"No pudimos preparar el pago seguro. No se inició ningún cobro.", step1:"PASO 1 DE 2", step2:"PASO 2 DE 2",
       title:"Elegí tu plan.", intro:"Elegí la membresía que mejor se adapte a cómo querés usar Southstabr.",
       individual:"Individual", family:"Familia", individualCount:"PLANES INDIVIDUALES",
       familyCount:"PLANES FAMILIARES", selected:"PLAN SELECCIONADO", available:"DISPONIBLE",
@@ -374,6 +374,7 @@ async function register() {
     const number = Number(value && typeof value === "object" && "value" in value ? value.value : value);
     return Number.isFinite(number) && number >= 0 ? number : fallback;
   };
+  const planName = item => item.localized_names?.[locale] || item.name;
   const planDescription = item => {
     const translated = item.localized_descriptions?.[locale] ||
       item.translations?.[locale]?.description;
@@ -411,7 +412,7 @@ async function register() {
           '<input type="radio" name="planChoice" value="' + escapeHTML(item.id) + '" ' +
             (isSelected ? 'checked' : '') + ' aria-label="' + escapeHTML(item.name) + '">' +
           '<span class="auth-plan-choice-copy">' +
-            '<span class="auth-plan-choice-topline"><strong>' + escapeHTML(item.name) + '</strong>' +
+            '<span class="auth-plan-choice-topline"><strong>' + escapeHTML(planName(item)) + '</strong>' +
               '<span class="auth-plan-status">' + escapeHTML(isAvailable ? t("available") : t("unavailable")) + '</span></span>' +
             '<span class="auth-plan-price">' + escapeHTML(money(item.price_cents, item.currency)) +
               '<small>' + escapeHTML(t("monthly")) + '</small></span>' +
@@ -448,7 +449,7 @@ async function register() {
         '<h1>' + escapeHTML(t("title")) + '</h1>' +
         '<p class="auth-intro">' + escapeHTML(t("intro")) + '</p>' +
         '<form id="plan-select-form" novalidate>' +
-          '<div class="auth-plan-tabs" role="tablist" aria-label="Membership type">' +
+          '<div class="auth-plan-tabs" role="tablist" aria-label="' + escapeHTML(t("membershipType")) + '">' +
             '<button type="button" role="tab" aria-selected="' + (activeGroup === "individual") +
               '" class="auth-plan-tab' + (activeGroup === "individual" ? ' is-active' : '') +
               '" data-plan-group="individual">' + escapeHTML(t("individual")) +
@@ -532,7 +533,7 @@ async function register() {
         '<p class="auth-intro">' + escapeHTML(t("createIntro")) + '</p>' +
         '<div class="auth-plan auth-plan-summary" id="auth-plan">' +
           '<span>' + escapeHTML(t("selected")) + '</span>' +
-          '<strong class="auth-plan-summary-name">' + escapeHTML(plan.name) + '</strong>' +
+          '<strong class="auth-plan-summary-name">' + escapeHTML(planName(plan)) + '</strong>' +
           '<b class="auth-plan-summary-price">' + escapeHTML(money(plan.price_cents, plan.currency)) + '</b>' +
           '<small>' + escapeHTML(t("term")) + '</small>' +
           '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
@@ -599,7 +600,7 @@ async function register() {
         }
         payment();
       } catch (error) {
-        setMessage(error.message || "Your account request could not be created.", "error");
+        setMessage(t("checkoutError"), "error");
         setSubmitting(form, false, t("payment"));
       }
     });
@@ -616,7 +617,7 @@ async function register() {
     showPlanSelection();
   }).catch(error => {
     cataloguePlans = [];
-    showPlanSelection(false, error.message || t("catalogueError"));
+    showPlanSelection(false, t("catalogueError"));
   });
 }
 function guest() {
