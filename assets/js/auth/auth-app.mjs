@@ -316,7 +316,8 @@ async function register() {
       catalogueError:"The membership catalogue could not be loaded. No payment has been started.",
       monthly:"per 30 days", term:"30 days · one-time payment · manual renewal",
       individualDescription:"Individual access to {areas} areas.",
-      familyDescription:"Shared access for the paying owner plus up to {guests} additional invited {guestWord}.",
+      familyDescription:"Shared access to {areas} areas for the paying owner plus up to {guests} additional invited {guestWord}.",
+      friendsDescription:"Includes friend requests and favourites, with up to 10 friends.",
       already:"Already have an account?", signIn:"Sign in", familyPrompt:"Joining a Family account?", invitation:"I have a Family invitation",
       createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–24 letters, numbers, . _ -",
       password:"Password", passwordHint:"10–64 characters", confirm:"Confirm password",
@@ -342,7 +343,8 @@ async function register() {
       catalogueError:"Não foi possível carregar os planos. Nenhum pagamento foi iniciado.",
       monthly:"a cada 30 dias", term:"30 dias · pagamento único · renovação manual",
       individualDescription:"Acesso individual a {areas} áreas.",
-      familyDescription:"Acesso compartilhado para a pessoa titular pagante e até {guests} {guestWord} adicionais.",
+      familyDescription:"Acesso compartilhado a {areas} áreas para a pessoa titular pagante e até {guests} {guestWord} adicionais.",
+      friendsDescription:"Inclui solicitações de amizade e favoritos, com limite de 10 amigos.",
       already:"Já possui uma conta?", signIn:"Entrar", familyPrompt:"Vai entrar em uma Família?", invitation:"Tenho um convite Família",
       createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–24 letras, números, . _ -",
       password:"Senha", passwordHint:"De 10 a 64 caracteres", confirm:"Confirmar senha",
@@ -368,7 +370,8 @@ async function register() {
       catalogueError:"No se pudo cargar el catálogo. No se inició ningún pago.",
       monthly:"cada 30 días", term:"30 días · pago único · renovación manual",
       individualDescription:"Acceso individual a {areas} áreas.",
-      familyDescription:"Acceso compartido para la persona titular que paga y hasta {guests} {guestWord} adicionales.",
+      familyDescription:"Acceso compartido a {areas} áreas para la persona titular que paga y hasta {guests} {guestWord} adicionales.",
+      friendsDescription:"Incluye solicitudes de amistad y favoritos, con un límite de 10 amigos.",
       already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", familyPrompt:"¿Te sumás a una Familia?", invitation:"Tengo una invitación familiar",
       createTitle:"Creá tu cuenta.", change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–24 letras, números, . _ -",
       password:"Contraseña", passwordHint:"De 10 a 64 caracteres", confirm:"Confirmar contraseña",
@@ -401,23 +404,22 @@ async function register() {
   };
   const planName = item => item.localized_names?.[locale] || item.name;
   const planDescription = item => {
-    const translated = item.localized_descriptions?.[locale] ||
-      item.translations?.[locale]?.description;
-    if (typeof translated === "string" && translated.trim()) return translated.trim();
-    if (locale === "en-CA" && typeof item.description === "string" && item.description.trim()) {
-      return item.description.trim();
-    }
-    if (familyPlan(item)) {
-      const guests = Math.max(1, Number(item.family_seats) || 1);
-      const guestWord = locale === "pt-BR"
-        ? (guests === 1 ? "convidado" : "convidados")
-        : locale === "es-AR"
-          ? (guests === 1 ? "invitado" : "invitados")
-          : (guests === 1 ? "guest" : "guests");
-      return format("familyDescription", { guests, guestWord });
-    }
-    const areas = featureNumber(item, "areas.individual_limit", featureNumber(item, "areas.total_limit", 0));
-    return format("individualDescription", { areas: areas || "—" });
+    const areas = featureNumber(item, "areas.total_limit",
+      featureNumber(item, "areas.individual_limit", Array.isArray(item.system_codes) ? item.system_codes.length : 0));
+    const base = familyPlan(item)
+      ? (() => {
+          const guests = Math.max(0, Number(item.family_seats) || 0);
+          const guestWord = locale === "pt-BR"
+            ? (guests === 1 ? "convidado" : "convidados")
+            : locale === "es-AR"
+              ? (guests === 1 ? "invitado" : "invitados")
+              : (guests === 1 ? "guest" : "guests");
+          return format("familyDescription", { areas: areas || "—", guests, guestWord });
+        })()
+      : format("individualDescription", { areas: areas || "—" });
+    return item.features?.["social.friends"] === true
+      ? base + " " + t("friendsDescription")
+      : base;
   };
 
   function renderPlanCards() {
