@@ -59,7 +59,7 @@ The browser return URL is not proof of payment. The webhook is the authority for
 
 ## Session model
 
-Sessions are opaque random values. Only their SHA-256 digests are stored in PostgreSQL. The browser receives a host-only, Secure, HttpOnly, SameSite=None, Partitioned cookie from the API origin. A pending registration receives a short-lived 48-hour session bound to the account that created its checkout. Session records also contain SHA-256 digests of the browser user-agent and connection signal, plus a combined device key; raw values are not stored in those session metadata fields. Once the webhook confirms payment, the session is extended to a 30-day rolling idle window. Successful sign-in also creates a 30-day session. Authenticated activity renews that idle window, but every session has a hard 90-day lifetime from its original creation. Logout revokes the database session and expires the cookie.
+Sessions are opaque random values. Only their SHA-256 digests are stored in PostgreSQL. The browser receives a host-only, Secure, HttpOnly, SameSite=None, Partitioned cookie from the API origin. A pending registration receives a short-lived 48-hour session bound to the account that created its checkout. Session records also contain a SHA-256 digest of a random, browser-persistent device identifier sent in `X-Device-ID`. The raw identifier is stored only in browser local storage and is not an authentication credential. User-agent and client IP are separately hashed as review context, not used as device identity. If browser storage is unavailable, device identity remains unset rather than falling back to IP and user-agent. Once the webhook confirms payment, the session is extended to a 30-day rolling idle window. Successful sign-in also creates a 30-day session. Authenticated activity renews that idle window, but every session has a hard 90-day lifetime from its original creation. Logout revokes the database session and expires the cookie.
 
 The cookie uses CHIPS partitioning because the Pages origin and Neon Function origin differ. A browser that blocks the session cookie can still have its payment confirmed by the server, but must sign in manually afterwards.
 
@@ -79,7 +79,7 @@ The current membership model remains a one-time payment for 30 days with manual 
 
 A plan change creates a distinct plan_change_requests record and a separate account_charges charge. The existing entitlement remains unchanged until the Stripe webhook verifies the exact paid Checkout Session, amount, currency, order reference and charge metadata. The webhook then updates the plan on the existing subscription while retaining its current access end date. No proration or automatic extension is silently applied.
 
-account_session_events records hashed device-session overlap as a security signal. It does not use IP address alone as a penalty trigger, and it does not prove profile sharing. Signals require an administrator's documented review. The first three confirmed occurrences produce progressive warnings (levels 1, 2 and 3). A fourth or later confirmed occurrence enters penalty review. A penalty is only created when a versioned, published, effective penalty policy exists; otherwise no amount is charged and no payment is requested.
+account_session_events records hashed, profile-scoped device-session overlap as a security signal. The device key comes from a random persistent browser identifier; IP and user-agent hashes are contextual evidence only. Missing browser identity does not fall back to an IP/user-agent fingerprint. A signal does not prove profile sharing. Signals require an administrator's documented review. The first three confirmed occurrences produce progressive warnings (levels 1, 2 and 3). A fourth or later confirmed occurrence enters penalty review. A penalty is only created when a versioned, published, effective penalty policy exists; otherwise no amount is charged and no payment is requested.
 
 commercial_policies stores version, BRL amount, official HTTPS policy URL, publication time and effective time. Both plan-change fees and simultaneous-use penalties start disabled and unpublished with no amount. The API rejects a charge request until an enabled, published, effective policy is present. The administrator publication endpoint is not a substitute for legal review: do not publish a policy until its customer-facing terms have been approved and made accessible.
 
@@ -111,7 +111,7 @@ The source documents in docs/legal/ are internal drafting and release-readiness 
 - `modules/payment-flow.mjs`: raw-body signature verification, Checkout event processing and idempotency.
 - `modules/payment-status.mjs`: authenticated payment status and session restoration.
 - `modules/session-cookie.mjs`: opaque cookie parsing, issuing and revocation.
-- `modules/security-identifiers.mjs`: login-rate-limit keys.
+- `modules/security-identifiers.mjs`: login-rate-limit keys and hashed browser device identifiers.
 - `modules/audit-sql.mjs`: typed audit-event SQL.
 - `index.mjs`: route wiring, shard routing, session identity, CORS, plans and authorization.
 
