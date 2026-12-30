@@ -78,16 +78,14 @@ function shell(content) {
       '<section class="auth-stage">' + content + '</section>' +
     '</div>';
 
-  root.querySelectorAll("[data-mode]").forEach(button => {
-    const mode = button.dataset.mode;
-    const allowed = isAccountRoute ? mode === "recover" : mode === "guest";
-    if (!allowed) {
-      button.removeAttribute("data-mode");
-      return;
-    }
-    button.addEventListener("click", () => {
-      if (mode === "recover" && isAccountRoute) recover();
-      else if (mode === "guest" && isRegisterRoute) guest();
+  root.querySelectorAll("[data-mode]").forEach(control => {
+    control.addEventListener("click", event => {
+      event.preventDefault();
+      const mode = control.dataset.mode;
+      if (mode === "login") login();
+      else if (mode === "register") register();
+      else if (mode === "guest") guest();
+      else if (mode === "recover") recover();
     });
   });
 }
@@ -128,10 +126,10 @@ function login() {
         '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
       '</form>' +
       '<div class="auth-links">' +
-        '<a class="auth-text-button" href="/account/?mode=recover">Forgot your password?</a>' +
-        '<a class="auth-text-button" href="/register/?mode=guest">Join a Family account</a>' +
+        '<a class="auth-text-button" href="/account/?mode=recover" data-mode="recover">Forgot your password?</a>' +
+        '<a class="auth-text-button" href="/account/?mode=guest" data-mode="guest">Join a Family account</a>' +
       '</div>' +
-      '<div class="auth-switch-row"><span>New to Southstabr?</span><a class="auth-create-link" href="/register/">Create an account <span aria-hidden="true">→</span></a></div>' +
+      '<div class="auth-switch-row"><span>New to Southstabr?</span><a class="auth-create-link" href="/account/?mode=register" data-mode="register">Create an account <span aria-hidden="true">→</span></a></div>' +
     '</section>'
   );
 
@@ -208,7 +206,7 @@ function familyInvitationConfirmation(profile, code) {
       '</form>' +
       '<button class="auth-secondary" type="button" id="family-invitation-retry" hidden>Retry invitation verification</button>' +
       '<div class="auth-switch-row"><a class="auth-create-link" href="/account/">Return to account</a></div>' +
-      '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">Use a different invitation</a></div>' +
+      '<div class="auth-secondary-links"><a class="auth-text-button" href="/account/?mode=guest" data-mode="guest">Use a different invitation</a></div>' +
     '</section>'
   );
 
@@ -474,11 +472,11 @@ async function register() {
     return '<nav class="auth-access-links" aria-label="Account access">' +
       '<div class="auth-access-item">' +
         '<span>' + escapeHTML(t("already")) + '</span>' +
-        '<a href="/account/">' + escapeHTML(t("signIn")) + '</a>' +
+        '<a href="/account/" data-mode="login">' + escapeHTML(t("signIn")) + '</a>' +
       '</div>' +
       '<div class="auth-access-item">' +
         '<span>' + escapeHTML(t("familyPrompt")) + '</span>' +
-        '<a href="/register/?mode=guest">' + escapeHTML(t("invitation")) + '</a>' +
+        '<a href="/account/?mode=guest" data-mode="guest">' + escapeHTML(t("invitation")) + '</a>' +
       '</div>' +
     '</nav>';
   }
@@ -696,8 +694,8 @@ function guest() {
         '<button class="auth-primary" type="submit"><span data-button-label>Create guest account</span><span aria-hidden="true">→</span></button>' +
         '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
       '</form>' +
-      '<div class="auth-switch-row"><span>Not joining a family?</span><a class="auth-create-link" href="/register/">Create an individual account</a></div>' +
-      '<div class="auth-secondary-links"><a class="auth-text-button" id="guest-signin-link" href="/account/">Already have an account? Sign in to accept the invitation</a></div>' +
+      '<div class="auth-switch-row"><span>Not joining a family?</span><a class="auth-create-link" href="/account/?mode=register" data-mode="register">Create an individual account</a></div>' +
+      '<div class="auth-secondary-links"><a class="auth-text-button" id="guest-signin-link" href="/account/" data-mode="login">Already have an account? Sign in to accept the invitation</a></div>' +
     '</section>'
   );
 
@@ -794,7 +792,7 @@ function recover() {
         '<button class="auth-primary" type="submit"><span data-button-label>Reset password</span><span aria-hidden="true">→</span></button>' +
         '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
       '</form>' +
-      '<div class="auth-switch-row"><span>Remembered your password?</span><a class="auth-create-link" href="/account/">Back to sign in</a></div>' +
+      '<div class="auth-switch-row"><span>Remembered your password?</span><a class="auth-create-link" href="/account/" data-mode="login">Back to sign in</a></div>' +
     '</section>'
   );
 
@@ -820,7 +818,8 @@ function recover() {
         method: "POST",
         body: JSON.stringify({ username, recoveryCode, password, passwordConfirmation: confirmation })
       });
-      navigate("/account/?reset=complete", true);
+      login();
+      setMessage("Password reset. Sign in with your new password.", "success");
     } catch (error) {
       setMessage(error.message || "The recovery code could not be verified.", "error");
       setSubmitting(form, false, "Reset password");
@@ -1031,29 +1030,15 @@ function authUnavailable() {
 }
 
 function forwardLegacyRoutes() {
-  if (isAccountRoute) {
-    if (["pending", "return"].includes(params.get("payment"))) {
-      navigate("/register/" + location.search, true);
-      return true;
-    }
-    if (params.get("mode") === "register") {
-      navigate("/register/", true);
-      return true;
-    }
-    if (params.get("mode") === "guest") {
-      const query = new URLSearchParams({ mode: "guest" });
-      if (pendingInvitationCode) query.set("code", pendingInvitationCode);
-      navigate("/register/?" + query.toString(), true);
-      return true;
-    }
-    return false;
+  // /register remains a compatibility entry point, but every authentication
+  // state is rendered by the single /account page after this initial redirect.
+  if (!isRegisterRoute) return false;
+  const query = new URLSearchParams(location.search);
+  if (!query.has("mode") && !query.has("payment") && !query.has("code")) {
+    query.set("mode", "register");
   }
-
-  if (isRegisterRoute && ["login", "recover"].includes(params.get("mode"))) {
-    navigate(params.get("mode") === "recover" ? "/account/?mode=recover" : "/account/", true);
-    return true;
-  }
-  return false;
+  navigate("/account/" + (query.toString() ? "?" + query.toString() : ""), true);
+  return true;
 }
 
 async function boot() {
@@ -1066,7 +1051,7 @@ async function boot() {
   }
   if (forwardLegacyRoutes()) return;
 
-  if (isRegisterRoute && ["pending", "return"].includes(params.get("payment"))) {
+  if (["pending", "return"].includes(params.get("payment"))) {
     payment();
     return;
   }
@@ -1102,7 +1087,7 @@ async function boot() {
       return;
     }
 
-    if (isRegisterRoute || profile.access?.status === "active") {
+    if (profile.access?.status === "active") {
       navigate("/dashboard/", true);
       return;
     }
@@ -1110,20 +1095,19 @@ async function boot() {
     return;
   }
 
-  if (isRegisterRoute) {
-    if (params.get("mode") === "guest" || params.has("code")) guest();
-    else register();
-    return;
-  }
-
-  if (params.get("reset") === "complete") {
-    login();
-    setMessage("Password reset. Sign in with your new password.", "success");
+  if (params.get("mode") === "guest" || params.has("code")) {
+    guest();
   } else if (params.get("mode") === "recover") {
     recover();
+  } else if (params.get("mode") === "register") {
+    register();
   } else {
     login();
-    if (expiredSessionMessage) setMessage(expiredSessionMessage, "error");
+    if (params.get("reset") === "complete") {
+      setMessage("Password reset. Sign in with your new password.", "success");
+    } else if (expiredSessionMessage) {
+      setMessage(expiredSessionMessage, "error");
+    }
   }
 }
 
