@@ -49,6 +49,16 @@ test("Dashboard exposes owner management and guest self-service controls",()=>{
  assert.ok(dashboard.includes('profile.user?.accountType!=="family_guest"'));
 });
 
+test("Family owners can override individual area keys without granting areas outside their plan",()=>{
+ assert.match(moduleSource,/areaPermissions/);
+ assert.match(moduleSource,/account_membership_area_permissions/);
+ assert.match(moduleSource,/area_not_in_family_plan/);
+ assert.match(moduleSource,/\["inherit","allow","deny","custom"\]/);
+ assert.match(api,/areaPermission\.decision/);
+ assert.match(api,/family_area_disabled/);
+ assert.match(dashboard,/family\.availableAreas/);
+ assert.match(dashboard,/accessKey:area\.access_key/);
+});
 test("Invitation verification reports unavailable Family capacity before confirmation",()=>{
  assert.match(api,/AS active_guests/);
  assert.match(api,/Number\(result\.rows\[0\]\.active_guests\) >= Number\(result\.rows\[0\]\.family_seats\)/);
