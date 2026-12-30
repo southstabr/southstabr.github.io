@@ -20,6 +20,7 @@ test("registration persists user, subscription and Stripe payment in one transac
 test("registration enforces the database purchase gate and uses dynamic Checkout when the server key exists",()=>{
  assert.match(source,/plan\.is_active !== true/);
  assert.match(source,/plan\.is_purchasable !== true/);
+ assert.match(source,/Number\(plan\.family_seats\s*\|\|\s*0\)\s*>\s*0/);
  assert.match(source,/dynamicCheckoutReady/);
  assert.match(source,/plan\.code!==\"essential-monthly\"/);
  assert.match(source,/stripeFetch\(\"https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\"/);
