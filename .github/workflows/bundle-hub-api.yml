@@ -106,8 +106,6 @@ jobs:
             }
           }
           NODE
-      - name: Measure progressive read-only Core and Finance edge load
-        run: node scripts/neon-load-smoke.mjs
       - name: Install Chromium for browser smoke tests
         run: |
           npm install --no-save --package-lock=false playwright
@@ -116,6 +114,8 @@ jobs:
         run: node tests/browser-smoke.mjs
       - name: Run homepage visual resilience tests
         run: node tests/homepage-visual-smoke.mjs
+      - name: Measure progressive read-only Core and Finance edge load
+        run: node scripts/neon-load-smoke.mjs
       - name: Check dedicated account routes and current product names
         run: |
           test -f account/index.html
