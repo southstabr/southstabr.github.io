@@ -391,7 +391,7 @@ async function register() {
     (value, name) => value.replace("{" + name + "}", String(values[name])), t(key)
   );
   const familyPlan = item => Number(item.family_seats || 0) > 0;
-  const purchasable = item => item && !familyPlan(item) && item.is_active === true && item.is_purchasable === true &&
+  const purchasable = item => item && item.is_active === true && item.is_purchasable === true &&
     Number.isSafeInteger(Number(item.price_cents)) && Number(item.price_cents) >= 100 &&
     item.currency === "BRL" && item.billing_interval === "monthly";
   const featureNumber = (item, key, fallback) => {
