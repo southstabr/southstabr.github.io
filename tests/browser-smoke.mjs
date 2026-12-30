@@ -328,31 +328,45 @@ async function scrollToDocumentEnd(page) {
     scroller.scrollTop = scroller.scrollHeight;
     window.scrollTo({ top: Number.MAX_SAFE_INTEGER, left: 0, behavior: "instant" });
   });
-  await page.waitForFunction(() => {
-    const viewport = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
-    const footer = document.querySelector(".site-footer, .dashboard-footer, footer");
-    if (footer) {
-      const bounds = footer.getBoundingClientRect();
-      if (bounds.height > 0 && bounds.bottom <= viewport + Math.max(24, Math.round(viewport * 0.035))) return true;
-      let ancestor = footer.parentElement;
-      while (ancestor && ancestor !== document.documentElement) {
-        const style = getComputedStyle(ancestor);
-        if (/(auto|scroll|overlay)/.test(style.overflowY) && ancestor.scrollHeight > ancestor.clientHeight + 2 &&
-            ancestor.scrollHeight - (ancestor.scrollTop + ancestor.clientHeight) <= Math.max(32, Math.round(ancestor.clientHeight * 0.035))) return true;
-        ancestor = ancestor.parentElement;
+  try {
+    await page.waitForFunction(() => {
+      const viewport = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+      const footer = document.querySelector(".site-footer, .dashboard-footer, footer");
+      if (footer) {
+        const bounds = footer.getBoundingClientRect();
+        if (bounds.height > 0 && bounds.bottom <= viewport + Math.max(24, Math.round(viewport * 0.035))) return true;
+        let ancestor = footer.parentElement;
+        while (ancestor && ancestor !== document.documentElement) {
+          const style = getComputedStyle(ancestor);
+          if (/(auto|scroll|overlay)/.test(style.overflowY) && ancestor.scrollHeight > ancestor.clientHeight + 2 &&
+              ancestor.scrollHeight - (ancestor.scrollTop + ancestor.clientHeight) <= Math.max(32, Math.round(ancestor.clientHeight * 0.035))) return true;
+          ancestor = ancestor.parentElement;
+        }
       }
-    }
-    const main = document.querySelector("main");
-    if (main && main.scrollHeight > main.clientHeight + 2) {
-      const style = getComputedStyle(main);
-      if (/(auto|scroll|overlay)/.test(style.overflowY) &&
-          main.scrollHeight - (main.scrollTop + main.clientHeight) <= Math.max(32, Math.round(main.clientHeight * 0.035))) return true;
-    }
-    const scroller = document.scrollingElement || document.documentElement;
-    const layoutHeight = Math.max(1, scroller.clientHeight || viewport);
-    const top = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
-    return (scroller.scrollHeight || 0) - (top + layoutHeight) <= Math.max(32, Math.round(layoutHeight * 0.035));
-  }, null, { timeout: 15000 });
+      const main = document.querySelector("main");
+      if (main && main.scrollHeight > main.clientHeight + 2) {
+        const style = getComputedStyle(main);
+        if (/(auto|scroll|overlay)/.test(style.overflowY) &&
+            main.scrollHeight - (main.scrollTop + main.clientHeight) <= Math.max(32, Math.round(main.clientHeight * 0.035))) return true;
+      }
+      const scroller = document.scrollingElement || document.documentElement;
+      const layoutHeight = Math.max(1, scroller.clientHeight || viewport);
+      const top = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
+      return (scroller.scrollHeight || 0) - (top + layoutHeight) <= Math.max(32, Math.round(layoutHeight * 0.035));
+    }, null, { timeout: 15000 });
+  } catch(error) {
+    const metrics=await page.evaluate(()=>{
+      const footer=document.querySelector(".site-footer, .dashboard-footer, footer");
+      const main=document.querySelector("main");
+      const scroller=document.scrollingElement||document.documentElement;
+      const box=element=>element?{
+        height:element.clientHeight,scrollHeight:element.scrollHeight,scrollTop:element.scrollTop,
+        overflowY:getComputedStyle(element).overflowY,bounds:element.getBoundingClientRect().toJSON()
+      }:null;
+      return {url:location.href,viewport:innerHeight,windowScrollY:scrollY,document:box(scroller),main:box(main),footer:box(footer),bodyOverflow:getComputedStyle(document.body).overflowY};
+    }).catch(()=>({url:page.url()}));
+    throw new Error("Document-end scroll did not settle: "+JSON.stringify(metrics)+"; "+error.message);
+  }
 }
 
 async function continuePastPolicyGate(page) {
