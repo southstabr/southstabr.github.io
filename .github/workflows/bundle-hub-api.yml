@@ -374,8 +374,8 @@ jobs:
             ["/dashboard/", "finance-card"],
             ["/moneta/", "Finance · Personal finance", "product"],
             ["/dictionary/", "Personal Dictionary", "product"],
-            ["/privacy/", 'data-publication-revision="legal-20261229-r3"'],
-            ["/terms/", 'data-publication-revision="legal-20261229-r3"']
+            ["/privacy/", 'data-publication-revision="legal-20261230-r4"'],
+            ["/terms/", 'data-publication-revision="legal-20261230-r4"']
             // DICTIONARY and MONETA are separately deployed product apps, not files in this Core repository.
           ];
           for (const [path, marker, pageType = "site"] of routes) {
@@ -433,8 +433,8 @@ jobs:
             ["/assets/js/shared/legal-first-paint.js", "Synchronous first-paint language bootstrap"],
             ["/assets/js/centralizer/legal-centralizer.mjs", "restoreEssentialContent"],
             ["/assets/js/centralizer/legal-catalogue.mjs", "isRecognisedDevice"],
-            ["/assets/js/shared/language-catalog.pt-BR.js", "This document is in its third revision and was last updated on 29 December 2026."],
-            ["/assets/js/shared/language-catalog.es-AR.js", "This document is in its third revision and was last updated on 29 December 2026."],
+            ["/assets/js/shared/language-catalog.pt-BR.js", "This document is in its fourth revision and was last updated on 30 December 2026."],
+            ["/assets/js/shared/language-catalog.es-AR.js", "This document is in its fourth revision and was last updated on 30 December 2026."],
             ["/assets/js/global-compatibility.js", "language-catalog.pt-BR.js?v=southstabr-cookie-preferences-v9"],
             ["/assets/js/global-compatibility.js", "language-catalog.es-AR.js?v=southstabr-cookie-preferences-v9"],
             ["/assets/js/global-compatibility.js", "language-catalog.en-CA.js?v=southstar-language-enca-v3"],
