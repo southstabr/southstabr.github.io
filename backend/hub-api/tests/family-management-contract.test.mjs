@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [api,moduleSource,dashboard,html]=await Promise.all([
+ readFile(new URL("../index.mjs",import.meta.url),"utf8"),
+ readFile(new URL("../modules/family-management.mjs",import.meta.url),"utf8"),
+ readFile(new URL("../../../assets/js/dashboard.js",import.meta.url),"utf8"),
+ readFile(new URL("../../../dashboard/index.html",import.meta.url),"utf8")
+]);
+
+test("Core exposes server-authoritative family lifecycle routes",()=>{
+ for(const route of [
+  "/account/family/members/permissions",
+  "/account/family/leave",
+  "/account/family/convert"
+ ])assert.ok(api.includes(route),"Missing family route: "+route);
+});
+test("Guest removal retains identity and owned data while revoking sessions",()=>{
+ assert.match(moduleSource,/await client\.query\("BEGIN"\)/);
+ assert.match(moduleSource,/FOR UPDATE OF m,u/);
+ assert.match(moduleSource,/DELETE FROM public\.account_memberships/);
+ assert.match(moduleSource,/UPDATE public\.users SET account_type='individual'/);
+ assert.match(moduleSource,/UPDATE public\.sessions SET revoked_at/);
+ assert.match(moduleSource,/UPDATE public\.session_directory SET revoked_at/);
+ assert.match(moduleSource,/identityPreserved:true/);
+ assert.match(moduleSource,/dataPreserved:true/);
+});
+test("Self conversion does not create a replacement identity or transfer the family subscription",()=>{
+ assert.match(moduleSource,/requestedAction/);
+ assert.match(moduleSource,/subscriptionTransferred:false/);
+ assert.match(moduleSource,/individualPlanAvailable/);
+ assert.doesNotMatch(moduleSource,/INSERT INTO public\.users/);
+ assert.doesNotMatch(moduleSource,/UPDATE public\.subscriptions/);
+});
+test("Product authorisation resolves only explicitly permitted active Family guests",()=>{
+ assert.match(api,/permissions @> /);
+ assert.match(api,/async function effectiveEntitlementUserId/);
+});
+test("Dashboard exposes owner management and guest self-service controls",()=>{
+ assert.ok(html.includes('id="family-management"'));
+ assert.ok(dashboard.includes("/account/family"));
+ assert.ok(dashboard.includes("/account/family/invitations"));
+ assert.ok(dashboard.includes("/account/family/members/permissions"));
+ assert.ok(dashboard.includes("/account/family/remove"));
+ assert.ok(dashboard.includes("/account/family/convert"));
+ assert.ok(dashboard.includes('profile.user?.accountType!=="family_guest"'));
+});

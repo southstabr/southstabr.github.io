@@ -1,0 +1,28 @@
+/* Family relationships, aligned with the Southstabr Dashboard. */
+.workspace-page .family-management-panel{margin:24px 0 0;padding:26px 0 30px;border:0;border-top:1px solid var(--ss-line);border-bottom:1px solid var(--ss-line);background:transparent;box-shadow:none}
+.workspace-page .family-management-panel[hidden]{display:none}
+.family-management-panel .family-state{color:var(--ss-accent);font:9px var(--mono);letter-spacing:.08em;text-align:right}
+.family-management-panel .family-management-note,.family-management-panel .family-muted{color:var(--ss-muted);font-size:12px;line-height:1.7}
+.family-management-content{display:grid;gap:10px;min-width:0}
+.family-management-content h3{margin:18px 0 3px;color:var(--ss-ink);font-size:14px;font-weight:650}
+.family-stat-line{padding:13px 0;border-top:1px solid var(--ss-line);color:var(--ss-muted);font:10px var(--mono);letter-spacing:.025em}
+.family-member-row,.family-invite-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;padding:13px 0;border-top:1px solid var(--ss-line)}
+.family-member-detail{display:grid;gap:5px;min-width:0}
+.family-member-detail strong,.family-guest-summary strong{color:var(--ss-ink);font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.family-member-detail small{color:var(--ss-muted);font:9px var(--mono);letter-spacing:.035em;overflow-wrap:anywhere}
+.family-member-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.family-action{min-height:36px;padding:8px 12px;border:1px solid var(--ss-line);border-radius:5px;background:transparent;color:var(--ss-ink);font:10px var(--mono);letter-spacing:.02em;cursor:pointer}
+.family-action:hover:not(:disabled){border-color:var(--ss-accent)}
+.family-action:disabled{opacity:.45;cursor:not-allowed}
+.family-action.family-danger{border-color:rgba(173,67,67,.42);color:#ad4343}
+.family-invite-created,.family-confirmation,.family-success{display:grid;gap:10px;padding:14px;border:1px solid var(--ss-line);border-radius:6px;background:var(--ss-paper,transparent);min-width:0}
+.family-invite-created strong{color:var(--ss-ink);font-size:12px}
+.family-invite-created a{color:var(--ss-accent);font-size:11px;overflow-wrap:anywhere}
+.family-confirmation p,.family-success{margin:0;color:var(--ss-muted);font-size:12px;line-height:1.7}
+.family-guest-summary{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--ss-line);border-bottom:1px solid var(--ss-line)}
+.family-guest-summary span{color:var(--ss-muted);font-size:11px}
+.family-history{display:grid;gap:0;margin-top:10px}
+.family-history-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--ss-line)}
+.family-history-row strong{color:var(--ss-ink);font-size:11px;font-weight:600;text-transform:capitalize}
+.family-history-row time{color:var(--ss-muted);font:9px var(--mono);white-space:nowrap}
+@media(max-width:700px){.family-member-row,.family-invite-row{align-items:flex-start;flex-direction:column}.family-member-actions{justify-content:flex-start;width:100%}.family-management-panel .family-state{text-align:left}}

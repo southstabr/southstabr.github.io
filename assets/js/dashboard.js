@@ -439,7 +439,7 @@ async function recheckMembership(){
  membershipCheckRunning=true;
  try{
   const profile=await api("/auth/me");
-  if(profile.access?.status!=="active"){
+  if(profile.access?.status!=="active"&&profile.user?.accountType!=="family_guest"){
    window.location.replace("/renewal/");
   }
  }catch(error){
@@ -454,11 +454,143 @@ async function recheckMembership(){
   membershipCheckRunning=false;
  }
 }
+function familyElement(tag,className,text){
+ const node=document.createElement(tag);
+ if(className)node.className=className;
+ if(text!==undefined)node.textContent=String(text);
+ return node;
+}
+function familyButton(label,handler,disabled=false,kind=""){
+ const button=familyElement("button","family-action"+(kind?" "+kind:""),label);
+ button.type="button";button.disabled=disabled;button.addEventListener("click",handler);
+ return button;
+}
+function renderFamilyHistory(container,history){
+ if(!Array.isArray(history)||!history.length)return;
+ const section=familyElement("section","family-history");
+ section.append(familyElement("h3","","Recent family activity"));
+ for(const item of history.slice(0,10)){
+  const row=familyElement("div","family-history-row");
+  row.append(familyElement("strong","",String(item.action||"Family update").replaceAll("_"," ")));
+  row.append(familyElement("time","",item.created_at?fmtDate(item.created_at):""));
+  section.append(row);
+ }
+ container.append(section);
+}
+async function loadFamilyManagement(){
+ const panel=document.querySelector("#family-management");
+ const state=document.querySelector("#family-management-state");
+ const note=document.querySelector("#family-management-note");
+ const content=document.querySelector("#family-management-content");
+ if(!panel||!state||!content)return;
+ try{
+  const family=await api("/account/family");
+  if(family.role==="owner"&&!family.enabled&&!family.family&&!family.guests?.length){panel.hidden=true;return;}
+  if(!["owner","guest"].includes(family.role)){panel.hidden=true;return;}
+  panel.hidden=false;content.replaceChildren();
+  if(family.role==="owner"){
+   const members=Array.isArray(family.guests)?family.guests:[];
+   const invites=Array.isArray(family.invitations)?family.invitations:[];
+   state.textContent=family.enabled?"FAMILY PLAN ACTIVE":"FAMILY ACCESS INACTIVE";
+   note.textContent=family.enabled
+    ?"Manage one-time invitations, member access and family relationships. The subscription stays with the primary account."
+    :"Existing family records remain visible, but new invitations require an active Family plan.";
+   content.append(familyElement("div","family-stat-line","Guest places: "+members.length+" members + "+invites.length+" pending invitations / "+Number(family.guestSeats||0)+" total"));
+   content.append(familyElement("h3","","Invitations"));
+   const create=familyButton("Create one-time invitation",async()=>{
+    create.disabled=true;create.textContent="Creating…";
+    try{
+     const result=await api("/account/family/invitations",{method:"POST",body:JSON.stringify({})});
+     const output=familyElement("div","family-invite-created");
+     output.append(familyElement("strong","","One-time invitation created"));
+     const link=familyElement("a","",result.invitationUrl);link.href=result.invitationUrl;link.target="_blank";link.rel="noopener noreferrer";
+     const copy=familyButton("Copy invitation",async()=>{
+      try{await navigator.clipboard.writeText(result.invitationUrl);copy.textContent="Copied";copy.disabled=true;}
+      catch{copy.textContent="Copy unavailable";copy.disabled=true;}
+     });
+     output.append(link,copy);content.prepend(output);state.textContent="INVITATION CREATED";
+     void loadFamilyManagement();
+    }catch(error){state.textContent=error.message||"INVITATION FAILED";create.disabled=false;create.textContent="Create one-time invitation";}
+   },!family.enabled||Number(family.availableSeats||0)<=0);
+   content.append(create);
+   if(!family.enabled)content.append(familyElement("p","family-muted","An active Family plan is required."));
+   else if(Number(family.availableSeats||0)<=0)content.append(familyElement("p","family-muted","All guest places are occupied or reserved."));
+   for(const invite of invites){
+    const row=familyElement("div","family-member-row"),detail=familyElement("div","family-member-detail");
+    detail.append(familyElement("strong","","Pending invitation"),familyElement("small","","Expires "+fmtDate(invite.expires_at)));
+    const revoke=familyButton("Revoke",async()=>{
+     revoke.disabled=true;revoke.textContent="Revoking…";
+     try{await api("/account/family/invitations/revoke",{method:"POST",body:JSON.stringify({invitationId:invite.id})});void loadFamilyManagement();}
+     catch(error){state.textContent=error.message||"Could not revoke invitation";revoke.disabled=false;revoke.textContent="Revoke";}
+    });
+    row.append(detail,revoke);content.append(row);
+   }
+   content.append(familyElement("h3","","Members"));
+   if(!members.length)content.append(familyElement("p","family-muted","No invited members yet."));
+   for(const member of members){
+    const row=familyElement("div","family-member-row"),detail=familyElement("div","family-member-detail");
+    detail.append(familyElement("strong","",member.display_name||member.username||"Family guest"));
+    detail.append(familyElement("small","",(member.username||"")+" · joined "+(member.joined_at?fmtDate(member.joined_at):"date unavailable")));
+    const actions=familyElement("div","family-member-actions");
+    const hasAccess=Array.isArray(member.permissions)&&member.permissions.includes("product_access");
+    actions.append(familyButton(hasAccess?"Disable product access":"Enable product access",async()=>{
+     const button=actions.querySelector("button");if(button)button.disabled=true;
+     try{await api("/account/family/members/permissions",{method:"POST",body:JSON.stringify({membershipId:member.id,productAccess:!hasAccess})});void loadFamilyManagement();}
+     catch(error){state.textContent=error.message||"Permission update failed";void loadFamilyManagement();}
+    }));
+    actions.append(familyButton("Remove",()=>{
+     actions.replaceChildren();
+     actions.append(familyButton("Confirm removal",async()=>{
+      const button=actions.querySelector("button");if(button){button.disabled=true;button.textContent="Removing…";}
+      try{await api("/account/family/remove",{method:"POST",body:JSON.stringify({membershipId:member.id})});void loadFamilyManagement();}
+      catch(error){state.textContent=error.message||"Member removal failed";void loadFamilyManagement();}
+     },false,"family-danger"));
+     actions.append(familyButton("Cancel",()=>void loadFamilyManagement()));
+    },false,"family-danger"));
+    row.append(detail,actions);content.append(row);
+   }
+   renderFamilyHistory(content,family.history);
+  }else{
+   const permissions=Array.isArray(family.permissions)?family.permissions:[];
+   state.textContent=family.access==="active"?"FAMILY ACCESS ACTIVE":"FAMILY ACCESS SUSPENDED";
+   note.textContent="You use your own identity and credentials. A family relationship does not expose either person's private workspace to the other.";
+   const details=familyElement("div","family-guest-summary");
+   details.append(familyElement("strong","",family.owner?.username||"Family owner"));
+   details.append(familyElement("span","","Plan: "+(family.plan?.name||"not active")));
+   details.append(familyElement("span","","Product access: "+(permissions.includes("product_access")?"enabled":"disabled")));
+   content.append(details);
+   let confirming=false;
+   content.append(familyButton("Leave family and keep my account",()=>{
+    if(confirming)return;confirming=true;
+    const confirmation=familyElement("div","family-confirmation");
+    confirmation.append(familyElement("p","","This ends the family relationship and changes this same identity into an individual account. Your own records and history remain attached to your identity. The family subscription is not transferred and no payment is created."));
+    confirmation.append(familyButton("Confirm and convert",async()=>{
+     const button=confirmation.querySelector("button");if(button){button.disabled=true;button.textContent="Converting…";}
+     try{
+      const result=await api("/account/family/convert",{method:"POST",body:JSON.stringify({confirm:true})});
+      state.textContent="ACCOUNT CONVERTED";
+      note.textContent="Your individual identity and eligible data have been preserved. The family subscription was not transferred.";
+      content.replaceChildren(familyElement("p","family-success","Your account is now individual. "+(result.individualPlanAvailable?"Your own active plan remains available.":"Choose an individual plan to restore product access.")));
+      if(!result.individualPlanAvailable)window.setTimeout(()=>window.location.replace("/renewal/"),1200);
+     }catch(error){state.textContent=error.message||"CONVERSION FAILED";confirming=false;void loadFamilyManagement();}
+    },false,"family-danger"));
+    confirmation.append(familyButton("Cancel",()=>{confirming=false;void loadFamilyManagement();}));
+    content.append(confirmation);
+   },false,"family-danger"));
+   renderFamilyHistory(content,family.history);
+  }
+ }catch(error){
+  panel.hidden=false;state.textContent="FAMILY DATA UNAVAILABLE";
+  note.textContent=error.message||"Southstabr Core could not load the current family relationship.";
+  content.replaceChildren(familyElement("p","family-muted","No family change was made. Reload the Dashboard after the Core connection returns."));
+ }
+}
+
 async function initialiseDashboard(){
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
   try{
   const profile=await api("/auth/me");
-  if(profile.access?.status!=="active"){
+  if(profile.access?.status!=="active"&&profile.user?.accountType!=="family_guest"){
    window.location.replace("/renewal/");
    return;
   }
@@ -466,6 +598,7 @@ async function initialiseDashboard(){
   const headerUsername=document.querySelector("#header-username");if(headerUsername)headerUsername.textContent=username.toUpperCase();
   document.querySelector("#account-state").textContent="ACCOUNT CONNECTED";
   renderAccountContext(profile);
+  void loadFamilyManagement();
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);void loadCommercial();
   window.setInterval(recheckMembership,60000);

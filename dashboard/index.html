@@ -94,6 +94,7 @@
   <script type="module" src="/assets/js/dashboard.js?v=20261230-commercial-r4"></script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
   <link rel="stylesheet" href="/assets/css/system/dashboard.css?v=20261230-commercial-r4">
+  <link rel="stylesheet" href="/assets/css/system/family.css?v=family-lifecycle-20261230-r1">
   <link rel="stylesheet" href="/assets/css/system/responsive.css?v=20261229-neutral-surfaces-v6">
 </head>
 <body class="workspace-page">
@@ -203,6 +204,14 @@
       </article>
     </section>
 
+    <section class="content-panel family-management-panel" id="family-management" aria-labelledby="family-management-title" hidden>
+      <div class="panel-heading">
+        <div><span class="section-index">FAMILY / MEMBERS & ACCESS</span><h2 id="family-management-title">Family management</h2></div>
+        <span class="family-state" id="family-management-state" role="status" aria-live="polite">Checking family status…</span>
+      </div>
+      <p class="family-management-note" id="family-management-note">Family membership and access are checked by Southstabr Core.</p>
+      <div class="family-management-content" id="family-management-content"></div>
+    </section>
     <section class="content-panel commercial-panel" id="commercial-management" aria-labelledby="commercial-title">
       <div class="panel-heading"><div><span class="section-index">04 / MEMBERSHIP & BILLING</span><h2 id="commercial-title">Plans and account charges</h2></div></div>
       <p class="commercial-status" id="commercial-status" role="status" aria-live="polite">Loading commercial records…</p>
