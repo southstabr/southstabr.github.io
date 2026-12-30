@@ -546,7 +546,8 @@ async function getAreaAccessDecision(userId, areaIdentifier) {
   const registry=operation.rows[0];
   if(!registry)return {allowed:false,reason:"area_registry_unavailable",accessKey:area.access_key,system:area};
   const policy=registry.access_policy&&typeof registry.access_policy==="object"?registry.access_policy:{};
-  if(!["available","degraded"].includes(registry.operational_state)||policy.allow_new_sessions!==true){
+  if(!["available","degraded"].includes(registry.operational_state)||
+    policy.allow_new_sessions!==true||policy.allow_reads!==true||policy.allow_writes!==true){
     return {allowed:false,reason:"area_temporarily_unavailable",accessKey:area.access_key,system:area,operations:registry};
   }
   const family=membership.rows[0]||null;
@@ -575,6 +576,15 @@ async function getAreaAccessDecision(userId, areaIdentifier) {
         if(Number.isFinite(Number(value))&&Number.isFinite(Number(limits[key])))limits[key]=Math.min(Number(value),Number(limits[key]));
       }
       grants={...grants,limits};
+    }
+    if(custom.features&&typeof custom.features==="object"&&!Array.isArray(custom.features)&&
+      grants.features&&typeof grants.features==="object"&&!Array.isArray(grants.features)){
+      const features={...grants.features};
+      for(const [key,value] of Object.entries(custom.features)){
+        if(typeof features[key]==="boolean"&&typeof value==="boolean")features[key]=features[key]&&value;
+        else if(Number.isFinite(Number(features[key]))&&Number.isFinite(Number(value)))features[key]=Math.min(Number(features[key]),Number(value));
+      }
+      grants={...grants,features};
     }
   }
   return {
@@ -1517,7 +1527,7 @@ async function me(req, origin) {
       const state=statusByKey.get(item.access_key);
       const policy=state?.access_policy||{};
       const familyAllowed=item.family_allowed!==false;
-      const available=Boolean(familyAllowed&&state&&["available","degraded"].includes(state.operational_state)&&policy.allow_new_sessions===true);
+      const available=Boolean(familyAllowed&&state&&["available","degraded"].includes(state.operational_state)&&policy.allow_new_sessions===true&&policy.allow_reads===true&&policy.allow_writes===true);
       return {...item,familyAllowed,available,operationalState:state?.operational_state||"unknown",statusMessage:state?.status_message||null,reasonCode:!familyAllowed?"family_area_disabled":state?.reason_code||"area_registry_unavailable",retryAfter:state?.retry_after||null};
     });
     availableSystems=areaStatuses.filter(item=>item.available);
