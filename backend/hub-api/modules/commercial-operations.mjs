@@ -119,6 +119,12 @@ export function createCommercialHandlers(deps) {
           );
           return result.rows.map(row=>({...row,shardId}));
         }))).flat().sort((a,b)=>new Date(b.detected_at)-new Date(a.detected_at)).slice(0,200),
+        contestReviews: (await Promise.all(Object.entries(accountPools).map(async ([shardId,shardPool])=>{
+          const result=await shardPool.query(
+            "SELECT c.id,c.occurrence_id,c.owner_user_id,c.reason,c.submitted_at,o.occurrence_number,o.status AS occurrence_status,COALESCE(u.username,'Account') AS account_username FROM public.account_occurrence_contests c JOIN public.account_occurrences o ON o.id=c.occurrence_id LEFT JOIN public.users u ON u.id=c.owner_user_id WHERE c.status='pending' ORDER BY c.submitted_at DESC LIMIT 100"
+          );
+          return result.rows.map(row=>({...row,shardId}));
+        }))).flat().sort((a,b)=>new Date(b.submitted_at)-new Date(a.submitted_at)).slice(0,200),
         policies: (await Promise.all(Object.entries(accountPools).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
             "SELECT id,policy_code,version,amount_cents,currency,enabled,policy_document_url,published_at,effective_at FROM public.commercial_policies ORDER BY policy_code,created_at DESC"
@@ -185,6 +191,41 @@ export function createCommercialHandlers(deps) {
       await pool.query("UPDATE public.payments SET checkout_url=NULL WHERE id=$1 AND status='pending_review'",[payment.id]).catch(()=>{});
       return json({error:error.code||"stripe_checkout_failed",message:"Secure checkout could not be created. No payment URL was issued."},error.code==="stripe_not_configured"?503:502,origin);
     }
+  }
+
+  async function previewPlanChange(req,origin){
+    const user=await signedIn(req,origin);if(user.response)return user.response;
+    const body=await bodyOf(req),planId=typeof body.planId==="string"?body.planId:"";
+    const billingDay=Number(body.billingDay),billingTimezone=typeof body.billingTimezone==="string"?body.billingTimezone:"";
+    if(!UUID.test(planId))return json({error:"invalid_plan",message:"Choose a valid destination plan."},400,origin);
+    if(!Number.isInteger(billingDay)||billingDay<1||billingDay>31||!validTimeZone(billingTimezone))
+      return json({error:"invalid_billing_schedule",message:"Choose a billing day from 1 to 31 and a valid time zone."},400,origin);
+    const policyResult=await pool.query("SELECT id,version,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='plan_change_fee' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1");
+    const policy=policyResult.rows[0];
+    if(!policy||!policy.policy_document_url)return json({error:"fee_policy_unavailable",message:"No legally approved and effective plan-change policy is published. No payment or plan change was created."},409,origin);
+    const targetResult=await pool.query("SELECT id,name,price_cents,currency,is_active,is_purchasable,billing_interval FROM public.plans WHERE id=$1 LIMIT 1",[planId]);
+    const target=targetResult.rows[0];
+    if(!target||!target.is_active||!target.is_purchasable||target.currency!==policy.currency||target.billing_interval!=="monthly")
+      return json({error:"plan_unavailable",message:"The requested monthly plan is unavailable."},409,origin);
+    const active=await pool.query("SELECT s.id,s.plan_id,s.status,s.current_period_end FROM public.subscriptions s WHERE s.user_id=$1 AND s.status='active' AND s.current_period_end>NOW() AND public.subscription_has_valid_entitlement(s.id) ORDER BY s.current_period_end DESC LIMIT 1",[user.id]);
+    if(!active.rowCount)return json({error:"active_membership_required",message:"An active membership is required to change plans."},409,origin);
+    if(active.rows[0].plan_id===planId)return json({error:"same_plan",message:"This is already the active plan."},409,origin);
+    const cooldown=await pool.query("SELECT completed_at + INTERVAL '5 months' AS eligible_at FROM public.plan_change_requests WHERE user_id=$1 AND status='completed' AND completed_at>NOW()-INTERVAL '5 months' ORDER BY completed_at DESC LIMIT 1",[user.id]);
+    if(cooldown.rowCount)return json({error:"plan_change_cooldown_active",eligibleAt:cooldown.rows[0].eligible_at,message:"Another confirmed plan change is available only after five months."},409,origin);
+    const pending=await pool.query("SELECT id FROM public.plan_change_requests WHERE user_id=$1 AND status IN ('requested','awaiting_confirmation','awaiting_payment') LIMIT 1",[user.id]);
+    if(pending.rowCount)return json({error:"plan_change_pending",message:"Resolve the existing plan-change request first."},409,origin);
+    let amounts;
+    try{amounts=calculatePlanChangeAmounts(target.price_cents);}
+    catch{return json({error:"invalid_destination_price",message:"The destination plan has no valid monthly price."},409,origin);}
+    let firstRecurringAt;
+    try{firstRecurringAt=calculateFirstRecurringDate(new Date(),billingDay,billingTimezone);}
+    catch{return json({error:"invalid_billing_schedule",message:"The next billing date could not be calculated."},400,origin);}
+    return json({
+      ok:true,preview:true,requestedPlan:{id:target.id,name:target.name,currency:target.currency,monthlyPriceCents:amounts.monthlyPriceCents},
+      feeAmountCents:amounts.feeAmountCents,initialTotalCents:amounts.initialTotalCents,
+      billingDay,billingTimezone,firstRecurringAt,transitionMonths:2,
+      checkoutAvailable:stripeReady(),policyVersion:policy.version,policyDocumentUrl:policy.policy_document_url
+    },200,origin);
   }
 
   async function changePlan(req, origin) {
@@ -491,13 +532,15 @@ export function createCommercialHandlers(deps) {
 
   async function submitOccurrenceContest(req,origin){
     const user=await signedIn(req,origin);if(user.response)return user.response;
+    const membership=await pool.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",[user.id]);
+    const accountOwner=membership.rows[0]?.owner_user_id||user.id;
     const body=await bodyOf(req),occurrenceId=typeof body.occurrenceId==="string"?body.occurrenceId:"";
     const reason=typeof body.reason==="string"?body.reason.trim():"";
     if(!UUID.test(occurrenceId)||reason.length<10||reason.length>3000)
       return json({error:"invalid_contest",message:"Choose an occurrence and provide a reason between 10 and 3,000 characters."},400,origin);
     const saved=await pool.query(
       "INSERT INTO public.account_occurrence_contests(occurrence_id,owner_user_id,submitted_by_user_id,reason) SELECT o.id,o.owner_user_id,$3,$4 FROM public.account_occurrences o WHERE o.id=$1 AND o.owner_user_id=$2 AND o.status<>'void' ON CONFLICT DO NOTHING RETURNING id,occurrence_id,status,submitted_at",
-      [occurrenceId,user.id,user.id,reason]);
+      [occurrenceId,accountOwner,user.id,reason]);
     if(!saved.rowCount)return json({error:"contest_unavailable",message:"This occurrence cannot be contested or already has a pending contest."},409,origin);
     return json({ok:true,contest:saved.rows[0]},201,origin);
   }
@@ -526,7 +569,8 @@ export function createCommercialHandlers(deps) {
           [contest.occurrence_id,note,contest.owner_user_id]);
         await client.query("UPDATE public.account_warnings SET state='withdrawn' WHERE occurrence_id=$1 AND state IN ('issued','acknowledged')",[contest.occurrence_id]);
         await client.query("UPDATE public.account_access_restrictions SET state='lifted',lifted_at=NOW() WHERE source_occurrence_id=$1 AND state='active'",[contest.occurrence_id]);
-        await client.query("UPDATE public.account_charges SET status='cancelled',updated_at=NOW() WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status IN ('draft','awaiting_payment','failed')",[contest.occurrence_id]);
+        await client.query("UPDATE public.account_charges SET status='cancelled',updated_at=NOW(),metadata=metadata||jsonb_build_object('contestOutcome','accepted','contestResolution',$2) WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status IN ('draft','awaiting_payment','failed')",[contest.occurrence_id,note]);
+        await client.query("UPDATE public.account_charges SET status='manual_review',updated_at=NOW(),metadata=metadata||jsonb_build_object('contestOutcome','accepted','refundReviewRequired',true,'contestResolution',$2) WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status='paid'",[contest.occurrence_id,note]);
       }
       await client.query("COMMIT");
       return json({ok:true,contest:{id:contestId,status:decision},accessRestored:decision==="accepted"},200,origin);
@@ -786,6 +830,6 @@ export function createCommercialHandlers(deps) {
     }finally{client.release();}
   }
 
-  return { overview,createPlanCheckout,changePlan,reviewOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
+  return { overview,createPlanCheckout,previewPlanChange,changePlan,reviewOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
 }
 
