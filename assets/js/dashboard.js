@@ -278,7 +278,8 @@ function renderCommercial(data){
  current.replaceChildren();
  if(subscription){
   const card=commercialNode("article","commercial-summary-card");card.append(commercialNode("span","commercial-kicker","CURRENT MEMBERSHIP"),commercialNode("strong","commercial-value",subscription.plan_name||"Southstabr plan"),commercialNode("span","commercial-detail",commercialMoney(subscription.price_cents,subscription.currency)+" · "+(subscription.status||"unknown")),commercialNode("span","commercial-detail","Access ends "+fmtDate(subscription.current_period_end)));
-  if(subscription.next_billing_at)card.append(commercialNode("span","commercial-detail","Next scheduled billing date · "+fmtDate(subscription.next_billing_at)+(subscription.billing_day?" · day "+subscription.billing_day:"")+(subscription.billing_timezone?" ("+subscription.billing_timezone+")":"")+" · payment must be initiated manually"));
+  if(subscription.next_billing_at)card.append(commercialNode("span","commercial-detail","Next billing date · "+fmtDate(subscription.next_billing_at)+(subscription.billing_day?" · day "+subscription.billing_day:"")+(subscription.billing_timezone?" ("+subscription.billing_timezone+")":"")));
+  card.append(commercialNode("span","commercial-detail",subscription.billing_mode==="stripe_subscription"?"Automatic monthly billing · Stripe subscription":"Manual renewal · automatic monthly collection is not active for this membership"));
   const lastPayment=(data.payments||[]).find(item=>item.status==="approved"||item.status==="paid");
   if(lastPayment)card.append(commercialNode("span","commercial-detail","Last confirmed payment · "+commercialMoney(lastPayment.amount_cents,lastPayment.currency)+" · "+fmtDate(lastPayment.payment_confirmed_at||lastPayment.paid_at||lastPayment.created_at)));
   current.append(card);
@@ -287,7 +288,7 @@ function renderCommercial(data){
  for(const plan of data.catalogue||[]){
   const card=commercialNode("article","commercial-plan-card"),top=commercialNode("div","commercial-plan-top");
   top.append(commercialNode("strong","",plan.name),commercialNode("span",plan.is_active&&plan.is_purchasable?"commercial-state is-open":"commercial-state",!plan.is_active?"INACTIVE":plan.is_purchasable?"AVAILABLE":"NOT AVAILABLE"));
-  card.append(top,commercialNode("p","commercial-plan-price",commercialMoney(plan.price_cents,plan.currency)+" / 30 days"));
+  card.append(top,commercialNode("p","commercial-plan-price",commercialMoney(plan.price_cents,plan.currency)+" / month"));
   if(plan.description)card.append(commercialNode("p","commercial-detail",plan.description));
   const includedNames=(data.systemCatalog||[]).filter(system=>(plan.system_codes||[]).includes(system.code)).map(system=>system.name);
   card.append(commercialNode("p","commercial-detail",(plan.system_codes||[]).length+" areas included"+(includedNames.length?" · "+includedNames.join(", "):"")));
@@ -356,8 +357,9 @@ function renderCommercial(data){
   const row=commercialNode("article","commercial-record");
   const label=payment.status==="approved"||payment.status==="paid"?"Confirmed membership payment":payment.status==="pending"?"Payment awaiting confirmation":"Membership payment · "+String(payment.status||"unknown");
   row.append(commercialNode("strong","",label),commercialNode("span","commercial-detail",commercialMoney(payment.amount_cents,payment.currency)+" · "+(payment.provider||"Payment provider")));
+  if(payment.provider_invoice_id)row.append(commercialNode("span","commercial-detail","Stripe invoice · "+payment.provider_invoice_id));
   if(payment.payment_confirmed_at||payment.paid_at||payment.created_at)row.append(commercialNode("time","commercial-detail",fmtTime(payment.payment_confirmed_at||payment.paid_at||payment.created_at)));
-  if(payment.provider_receipt_url){const receipt=commercialNode("a","commercial-link","Open payment receipt");receipt.href=payment.provider_receipt_url;receipt.target="_blank";receipt.rel="noopener noreferrer";row.append(receipt);}
+  if(payment.provider_receipt_url){const receipt=commercialNode("a","commercial-link",payment.status==="pending_review"?"Open invoice to resolve":"Open payment receipt");receipt.href=payment.provider_receipt_url;receipt.target="_blank";receipt.rel="noopener noreferrer";row.append(receipt);}
   payments.append(row);
  }
  history.replaceChildren();
