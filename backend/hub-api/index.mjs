@@ -734,7 +734,10 @@ async function recordFinanceWriteConflict(req,origin) {
     "SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",
     [body.userId]
   );
-  const accountOwnerId=membership.rows[0]?.owner_user_id||body.userId;
+  // A Family guest is a separate identity. Keep the Finance write lease, but never
+  // escalate that guest's concurrent writes into warnings or charges against the owner.
+  if(membership.rowCount)return json({ok:true,recorded:false,reason:"family_guest_identity_independent"},202,origin);
+  const accountOwnerId=body.userId;
   const fingerprint=digest([body.userId,...[body.activeSessionId,body.requestingSessionId].sort(),...[body.activeOperationId,body.operationId].sort()].join("|"));
   const context={
     confidence:"confirmed_write_lock_conflict",operationType:body.operationType,currency:body.currency,
