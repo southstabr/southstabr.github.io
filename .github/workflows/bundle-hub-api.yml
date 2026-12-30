@@ -95,8 +95,10 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
-          for (const path of ["/health", "/plans", "/areas/status"]) {
-            const response = await fetch(base + path, { headers: { "Cache-Control": "no-store" } });
+          for (const path of ["/health", "/plans", "/areas/status", "/admin/auth/status"]) {
+            const headers = { "Cache-Control": "no-store" };
+            if (path === "/admin/auth/status") headers.Origin = "https://southstabr.github.io";
+            const response = await fetch(base + path, { headers });
             const body = await response.text();
             console.log("LIVE_Core_CHECK", path, response.status, body.slice(0, 1800));
             if (!response.ok) throw new Error("Live Core endpoint failed: " + path + " (" + response.status + ")");
@@ -126,6 +128,14 @@ jobs:
               if (!keys.includes("southstabr.area.finance.access") ||
                   !keys.includes("southstabr.area.personal_dictionary.access")) {
                 throw new Error("Live Core area operations registry is missing one of the current product keys.");
+              }
+            }
+            if (path === "/admin/auth/status") {
+              if (data.ok !== true || typeof data.ownerConfigured !== "boolean" ||
+                  !Number.isInteger(data.eligibleAdminAccounts) ||
+                  data.databases?.directory !== "connected" ||
+                  ["A", "B", "C"].some(shard => data.databases?.accounts?.[shard] !== "connected")) {
+                throw new Error("Live Control owner status or one of its four database connections is unavailable.");
               }
             }
           }
