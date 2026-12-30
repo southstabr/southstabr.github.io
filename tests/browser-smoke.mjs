@@ -846,7 +846,7 @@ try {
     assert.equal(await page.locator('input[name="termsAccepted"]').count(),1);
     assert.equal(await page.locator('input[name="privacyAccepted"]').count(),1);
     assert.equal(await page.locator("#auth-plan").count(),1);
-    assert.match(await page.locator("#auth-plan .auth-plan-summary-price").innerText(),/R\$\s?15/);
+    assert.match(await page.locator("#auth-plan .auth-plan-summary-price").innerText(),/BRL\s?15/);
     assert.equal(await page.locator('#register-form a[href="/terms/"]').count(),1);
     assert.equal(await page.locator('#register-form a[href="/privacy/"]').count(),1);
 
@@ -962,7 +962,7 @@ try {
     await registerPage.locator('#plan-select-form button[type="submit"]').click();
     await registerPage.locator("#register-form").waitFor();
     await registerPage.waitForFunction(()=>document.querySelector("#auth-plan span")?.textContent.includes("30 DAYS"));
-    assert.match(await registerPage.locator("#auth-plan strong").innerText(),/R\$\s?15/);
+    assert.match(await registerPage.locator("#auth-plan strong").innerText(),/BRL\s?15/);
 
     await registerPage.locator("#auth-username").fill("browser-smoke-new");
     await registerPage.locator("#auth-password").fill("browser-smoke-password-123");
