@@ -25,7 +25,7 @@ const documents = [
     path: "/terms/",
     sections: 5,
     orderedLists: 1,
-    listItems: 8,
+    listItems: 5,
     ptFirstSection: "Contas e utilização dos serviços",
     esFirstSection: "Cuentas y uso de los servicios",
     ptFirstSubheading: "A. Acordo e contas",
