@@ -42,9 +42,10 @@ test("registration legal footer matches the home page and the registration panel
   assert.equal(footer(register), footer(home));
   assert.match(register, /href="\/assets\/css\/system\/auth-unified\.css\?v=[^"]+"/);
   assert.ok(!register.includes('class="access-footer auth-footer"'));
-  assert.ok(css.includes('grid-template-rows:minmax(0,3fr) minmax(0,2fr)'));
-  assert.ok(css.includes('.auth-card--split:has(> .auth-register-form)'));
-  assert.ok(css.includes('.auth-register-form { height:100%; }'));
+  assert.ok(css.includes('.auth-register-layout--plans { grid-template-rows:minmax(0,3fr) minmax(0,2fr); }'));
+  assert.ok(css.includes('.auth-register-layout--details { grid-template-rows:minmax(0,2fr) minmax(0,3fr); }'));
+  assert.ok(css.includes('.auth-unified-page .auth-experience:has(.auth-register-layout)'));
+  assert.ok(css.includes('overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;'));
   assert.ok(css.includes('width:100vw'));
 });
 
@@ -69,15 +70,20 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes("item.localized_descriptions?.[locale]"));
   assert.match(app,/name="planChoice"/);
   assert.ok(app.includes('t("step1")') && app.includes('t("step2")'));
-  assert.ok(app.includes('class="auth-card auth-card--register auth-card--plan-step auth-card--split"'));
-  assert.ok(app.includes('class="auth-register-form"'));
-  assert.ok(app.includes('class="auth-register-secondary"'));
+  assert.ok(app.includes('class="auth-register-layout auth-register-layout--plans"'));
+  assert.ok(app.includes('class="auth-register-panel auth-register-panel--plan-picker"'));
+  assert.ok(app.includes('class="auth-register-panel auth-register-panel--alternatives"'));
+  assert.ok(app.includes('class="auth-register-layout auth-register-layout--details"'));
+  assert.ok(app.includes('class="auth-register-panel auth-register-panel--selected-plan"'));
+  assert.ok(app.includes('class="auth-register-panel auth-register-panel--form"'));
+  assert.ok(!app.includes('SOUTHSTABR CORE / ASSINATURA'));
+  assert.ok(!app.includes('Defina seus dados de acesso.'));
   assert.ok(app.includes('class="auth-billing-note"'));
   assert.ok(app.includes('familyPrompt:"Joining a Family account?"'));
   assert.ok(app.includes('familyPrompt:"Vai entrar em uma Família?"'));
   assert.ok(app.includes('familyPrompt:"¿Te sumás a una Familia?"'));
   assert.ok(css.includes('grid-template-rows:minmax(0,3fr) minmax(0,2fr)'));
-  assert.ok(css.includes('.auth-register-main') && css.includes('.auth-register-secondary'));
+  assert.ok(css.includes('.auth-register-panel--selected-plan') && css.includes('.auth-register-panel--form'));
   assert.ok(app.includes('api("/checkout/create"'));
   assert.ok(app.includes('api("/payments/current")'));
   assert.ok(app.includes("safeLink"));
