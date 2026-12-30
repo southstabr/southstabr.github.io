@@ -97,6 +97,16 @@ CREATE TABLE IF NOT EXISTS public.commercial_enforcement_config (
 INSERT INTO public.commercial_enforcement_config(config_key)
 VALUES ('default') ON CONFLICT(config_key) DO NOTHING;
 
+-- Both monetary amounts are formula-driven from the active/destination plan.
+-- A static amount on the policy would become a second, conflicting price source.
+ALTER TABLE public.commercial_policies
+  DROP CONSTRAINT IF EXISTS commercial_policies_enabled_complete;
+ALTER TABLE public.commercial_policies
+  ADD CONSTRAINT commercial_policies_enabled_complete
+  CHECK (enabled = false OR (
+    policy_document_url IS NOT NULL AND published_at IS NOT NULL AND effective_at IS NOT NULL
+  ));
+
 ALTER TABLE public.account_session_events
   DROP CONSTRAINT IF EXISTS account_session_events_event_type_check;
 ALTER TABLE public.account_session_events
