@@ -69,7 +69,7 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes("t(\"unavailableMessage\")"));
   assert.ok(app.includes("item.localized_descriptions?.[locale]"));
   assert.match(app,/name="planChoice"/);
-  assert.ok(app.includes('t("step1")') && app.includes('t("step2")'));
+  assert.ok(!app.includes('t("kicker")') && !app.includes('t("step1")') && !app.includes('t("step2")'));
   assert.ok(app.includes('class="auth-register-layout auth-register-layout--plans"'));
   assert.ok(app.includes('class="auth-register-panel auth-register-panel--plan-picker"'));
   assert.ok(app.includes('class="auth-register-panel auth-register-panel--alternatives"'));
@@ -83,6 +83,7 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes('familyPrompt:"Vai entrar em uma Família?"'));
   assert.ok(app.includes('familyPrompt:"¿Te sumás a una Familia?"'));
   assert.ok(css.includes('grid-template-rows:minmax(0,3fr) minmax(0,2fr)'));
+  assert.ok(css.includes('grid-template-rows:minmax(0,2fr) minmax(0,3fr)'));
   assert.ok(css.includes('.auth-register-panel--selected-plan') && css.includes('.auth-register-panel--form'));
   assert.ok(app.includes('api("/checkout/create"'));
   assert.ok(app.includes('api("/payments/current")'));
