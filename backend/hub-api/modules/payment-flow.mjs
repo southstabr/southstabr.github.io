@@ -202,7 +202,7 @@ export function createPaymentHandlers(dependencies) {
     if(chargeOutcome)return json(chargeOutcome,200);
     const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
     const paymentResult = orderReference ? await pool.query(
-      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.id AS plan_id,p.stripe_product_id,p.stripe_price_id,p.stripe_recurring_price_id,p.billing_mode FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
+      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.id AS plan_id,p.stripe_product_id,p.stripe_price_id,p.stripe_recurring_price_id,sub.billing_mode AS billing_mode FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
       [orderReference]
     ) : { rows: [] };
     const payment = paymentResult.rows[0] || null;
@@ -279,8 +279,8 @@ export function createPaymentHandlers(dependencies) {
     const legacyPaymentLink = Boolean(configuredPlanPaymentLink) &&
       session.payment_link === configuredPlanPaymentLink.id &&
       payment.billing_mode !== "stripe_subscription";
-    const recurringPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID &&
-      payment.plan_code === "essential-monthly" && payment.billing_mode === "stripe_subscription" &&
+    const recurringPaymentLink = configuredPlanPaymentLink?.id === session.payment_link &&
+      payment.billing_mode === "stripe_subscription" &&
       typeof payment.stripe_recurring_price_id === "string" && payment.stripe_recurring_price_id.startsWith("price_") &&
       typeof session.subscription === "string" && session.subscription.startsWith("sub_");
     const apiCreatedCheckout = !session.payment_link &&
