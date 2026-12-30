@@ -151,7 +151,7 @@ async function handleBootstrap(event) {
         <form id="activate-mfa-form" class="gate-form">
           <label for="activate-code">Six-digit authenticator code</label><input id="activate-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
           <button class="button-primary" type="submit">Activate owner security</button>
-          <p class="form-error" id="gate-error" role="alert"></p>
+          <p class="form-error" id="mfa-error" role="alert"></p>
         </form>
       </div>`);
     $("#activate-mfa-form").addEventListener("submit",async e=>{
@@ -163,7 +163,7 @@ async function handleBootstrap(event) {
         gate.innerHTML = `<div class="gate-notice">Owner identity and multi-factor authentication are active. Sign in with the same username, password and authenticator code.</div><button class="button-primary" id="return-login" type="button">Continue to sign in</button>`;
         $("#return-login").addEventListener("click",refreshGate);
       } catch(error) {
-        const target=$("#gate-error");
+        const target=$("#mfa-error");
         if(target)target.textContent=error.message || "MFA verification failed.";
         submit.disabled=false;
       }
@@ -187,13 +187,13 @@ async function handleMfaReveal(event) {
         <a href="${escapeHTML(result.otpauthUri)}">Open in an authenticator app</a>
         <form id="activate-mfa-form" class="gate-form">
           <label for="activate-code">Six-digit authenticator code</label><input id="activate-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
-          <button class="button-primary" type="submit">Activate owner security</button><p class="form-error" id="gate-error" role="alert"></p>
+          <button class="button-primary" type="submit">Activate owner security</button><p class="form-error" id="mfa-error" role="alert"></p>
         </form>
       </div>`;
     $("#activate-mfa-form").addEventListener("submit",async e=>{
       e.preventDefault();const submit=e.currentTarget.querySelector("button");submit.disabled=true;
       try{await post("/admin/auth/activate-mfa",{username,password,code:$("#activate-code").value});gate.innerHTML=`<div class="gate-notice">Owner identity and multi-factor authentication are active.</div><button class="button-primary" id="return-login" type="button">Continue to sign in</button>`;$("#return-login").addEventListener("click",refreshGate);}
-      catch(error){$("#gate-error").textContent=error.message||"MFA verification failed.";submit.disabled=false;}
+      catch(error){$("#mfa-error").textContent=error.message||"MFA verification failed.";submit.disabled=false;}
     });
   } catch(error) {
     $("#gate-error").textContent=error.message||"Could not retrieve the pending MFA setup.";
