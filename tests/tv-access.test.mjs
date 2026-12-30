@@ -77,6 +77,7 @@ test("the TV guide is an isolated, full-screen view with zoom-aware sizing", asy
   assert.match(css, /grid-template-columns:\s*minmax\(0, 1\.08fr\) minmax\(0, \.82fr\)/);
   assert.doesNotMatch(css, /@media\s*\(max-width/);
   assert.match(css, /--tv-scale/);
+  assert.doesNotMatch(css, /--tv-scale:\\s*1;/);
   assert.match(css, /body > :not\(#tv-experience\)/);
 });
 
@@ -89,7 +90,7 @@ test("the bundled QR is a local SVG with the canonical homepage link", async () 
   assert.match(qr, /role="img"/);
   assert.match(qr, /aria-label="QR code for https:\/\/southstabr\.github\.io\//);
   assert.match(qr, /<rect width="41" height="41" fill="#fff"\/>/);
-  assert.match(qr, /<path d="M24 4h2v1h-2z/);
+  assert.match(qr, /<path d="M4 4h7v1H4z/);
   assert.doesNotMatch(qr, /<image\b|<script\b/i);
 });
 
