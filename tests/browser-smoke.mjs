@@ -964,6 +964,16 @@ try {
     assert.equal(handsetBefore.stagePresent,true);
     assert.equal(handsetAfter.stagePresent,true);
 
+    await handset.setViewportSize({width:393,height:852});
+    await handset.evaluate(()=>{
+      Object.defineProperty(screen,"width",{configurable:true,get:()=>393});
+      Object.defineProperty(screen,"height",{configurable:true,get:()=>852});
+      Object.defineProperty(screen,"availWidth",{configurable:true,get:()=>393});
+      Object.defineProperty(screen,"availHeight",{configurable:true,get:()=>852});
+      window.dispatchEvent(new Event("resize"));
+    });
+    await handset.waitForFunction(()=>document.documentElement.dataset.desktopLayoutRequested==="false"&&document.documentElement.dataset.authPresentationProfile==="handheld");
+
     // The registration-details step must keep the same physical handset composition.
     await handset.locator('#plan-select-form button[type="submit"]').click();
     await handset.locator("#register-form").waitFor();
