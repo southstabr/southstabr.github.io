@@ -302,6 +302,7 @@ export function createAdminControlHandlers(deps) {
       await client.query("BEGIN");
       // Serialize owner sign-ins against the single DIRECTORY owner row. This
       // makes the one-active-session rule atomic even under simultaneous logins.
+      // Keep this lookup and session insertion inside the same locked transaction.
       const ownerLock = await client.query(
         "SELECT singleton,user_id,shard_id,status FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
       );
