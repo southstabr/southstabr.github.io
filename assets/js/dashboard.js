@@ -94,8 +94,8 @@ function configureSystem(cardId,statusId,systemCode,path,allowed,areaStates){
  let disabledReason="";
  if(operational&&operational.familyAllowed===false)disabledReason=operational.statusMessage||labels.family;
  else if(operational&&operational.available===false)disabledReason=operational.statusMessage||labels.outage;
- else if(!operational&&hasAccess===false)disabledReason=labels.plan;
  else if(!profileAreaStatusVerified&&hasAccess===false)disabledReason=labels.unknown;
+ else if(!operational&&hasAccess===false)disabledReason=labels.plan;
  status.textContent=operational?.familyAllowed===false?labels.family:
   operational?.available===false?labels.outage:
   hasAccess?labels.included:disabledReason||labels.plan;
