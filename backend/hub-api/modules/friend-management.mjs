@@ -4,7 +4,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const FRIEND_LIMIT=10;
 const REQUEST_LIMIT=10;
 
-export function createFriendManagementHandlers({directoryPool,accountPools,identity,refreshUserSession,bodyOf,json}) {
+export function createFriendManagementHandlers({directoryPool,accountPools,identity,refreshUserSession,effectiveEntitlementUserId,bodyOf,json}) {
   const accountDatabase=shardId=>accountPools?.[shardId]||null;
 
   async function publicAccount(userId) {
@@ -66,9 +66,31 @@ export function createFriendManagementHandlers({directoryPool,accountPools,ident
     return Number(result.rows[0]?.total||0);
   }
 
+  async function hasFriendFeature(userId) {
+    const entitlementUserId=await effectiveEntitlementUserId(userId);
+    const route=await directoryPool.query(
+      "SELECT shard_id FROM public.account_directory WHERE user_id=$1 AND account_status='active' LIMIT 1",
+      [entitlementUserId]
+    );
+    const database=accountDatabase(route.rows[0]?.shard_id);
+    if(!database)return false;
+    const result=await database.query(
+      "SELECT EXISTS(SELECT 1 FROM public.subscriptions sub JOIN public.plan_feature_values feature ON feature.plan_id=sub.plan_id AND feature.product_code IN ('CORE','HUB') AND feature.feature_code='social.friends' AND feature.feature_value='true'::jsonb WHERE sub.user_id=$1 AND sub.status='active' AND (sub.current_period_end IS NULL OR sub.current_period_end>NOW()) AND public.subscription_has_valid_entitlement(sub.id)) AS enabled",
+      [entitlementUserId]
+    );
+    return result.rows[0]?.enabled===true;
+  }
+
+  async function requireFriendFeature(user,origin) {
+    return await hasFriendFeature(user.id)
+      ? null
+      : json({error:"friend_feature_not_included",message:"Friend requests and favourites are included with eligible individual plans."},403,origin);
+  }
+
   async function overview(req,origin) {
     const user=await identity(req);
     if(!user)return json({error:"unauthorized"},401,origin);
+    const featureError=await requireFriendFeature(user,origin);if(featureError)return featureError;
     const headers=await refreshUserSession(req,user);
     const [me,friendships,incoming,outgoing]=await Promise.all([
       publicAccount(user.id),
@@ -120,6 +142,7 @@ export function createFriendManagementHandlers({directoryPool,accountPools,ident
   async function sendRequest(req,origin) {
     const user=await identity(req);
     if(!user)return json({error:"unauthorized"},401,origin);
+    const featureError=await requireFriendFeature(user,origin);if(featureError)return featureError;
     const headers=await refreshUserSession(req,user),body=await bodyOf(req);
     const target=await resolveTarget(body.profileId||body.username);
     if(!target)return json({error:"profile_not_found",message:"No active Southstabr profile matched that username or profile ID."},404,origin,headers);
@@ -166,6 +189,7 @@ export function createFriendManagementHandlers({directoryPool,accountPools,ident
   async function respondRequest(req,origin,decision) {
     const user=await identity(req);
     if(!user)return json({error:"unauthorized"},401,origin);
+    const featureError=await requireFriendFeature(user,origin);if(featureError)return featureError;
     const headers=await refreshUserSession(req,user),body=await bodyOf(req);
     const requestId=typeof body.requestId==="string"?body.requestId:"";
     if(!UUID.test(requestId))return json({error:"invalid_request"},400,origin,headers);
@@ -219,6 +243,7 @@ export function createFriendManagementHandlers({directoryPool,accountPools,ident
   async function setFavourite(req,origin) {
     const user=await identity(req);
     if(!user)return json({error:"unauthorized"},401,origin);
+    const featureError=await requireFriendFeature(user,origin);if(featureError)return featureError;
     const headers=await refreshUserSession(req,user),body=await bodyOf(req);
     const friendId=typeof body.friendUserId==="string"?body.friendUserId:"";
     if(!UUID.test(friendId)||friendId===user.id||typeof body.isFavourite!=="boolean")return json({error:"invalid_favourite"},400,origin,headers);
@@ -239,6 +264,7 @@ export function createFriendManagementHandlers({directoryPool,accountPools,ident
   async function removeFriend(req,origin) {
     const user=await identity(req);
     if(!user)return json({error:"unauthorized"},401,origin);
+    const featureError=await requireFriendFeature(user,origin);if(featureError)return featureError;
     const headers=await refreshUserSession(req,user),body=await bodyOf(req);
     const friendId=typeof body.friendUserId==="string"?body.friendUserId:"";
     if(!UUID.test(friendId)||friendId===user.id)return json({error:"invalid_friend"},400,origin,headers);
