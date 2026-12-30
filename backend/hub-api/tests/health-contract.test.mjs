@@ -45,6 +45,11 @@ test("health requires all three account shards and the directory to be ready",()
  assert.match(api,/coreReady,/);
  assert.match(api,/commerceReady,/);
  assert.match(api,/stripeCheckoutConfigured,/);
+ assert.match(api,/const STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID \\|\\| Object\\.keys\\(STRIPE_PAYMENT_LINKS\\)\\.length > 0/);
+ assert.match(api,/const STRIPE_PAYMENT_LINKS_CONFIGURED = hasCompleteStripePaymentLinks/);
+ assert.match(api,/stripeStaticCheckoutReady:STRIPE_STATIC_CHECKOUT_READY/);
+ assert.match(api,/stripeCheckoutAvailable:STRIPE_API_CONFIGURED/);
+
  assert.match(api,/stripeWebhookConfigured/);
  assert.match(api,/ok\?200:503,origin/);
 });
