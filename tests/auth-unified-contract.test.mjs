@@ -64,7 +64,8 @@ test("the old registration URL is a compatibility alias, not a second authentica
 });
 
 test("registration remains server-priced and waits for signed Stripe confirmation", () => {
-  assert.ok(app.includes("!familyPlan(item) && item.is_active === true && item.is_purchasable === true"));
+  assert.ok(app.includes("item && item.is_active === true && item.is_purchasable === true"));
+  assert.ok(!app.includes("!familyPlan(item) && item.is_active === true && item.is_purchasable === true"), "eligible Family memberships must not be hidden from registration");
   assert.ok(app.includes(".filter(item => item && item.is_active === true"));
   assert.ok(app.includes('data-plan-group="individual"'));
   assert.ok(app.includes('data-plan-group="family"'));
