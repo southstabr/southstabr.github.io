@@ -89,6 +89,8 @@ jobs:
         run: node --test tests/auth-routing.test.mjs tests/auth-unified-contract.test.mjs
       - name: Check new browser modules
         run: node --check assets/js/auth/auth-app.mjs && node --input-type=module --check < assets/js/dashboard.js
+      - name: Test commercial plan, enforcement and owner-control contracts
+        run: node --test backend/hub-api/tests/commercial-operations.test.mjs backend/hub-api/tests/admin-commercial-control.test.mjs
       - name: Test shared first-paint preference bootstrap across Core pages
         run: node --test tests/shared-preference-bootstrap.test.mjs
       - name: Verify live Core health and public plan catalogue before browser tests
