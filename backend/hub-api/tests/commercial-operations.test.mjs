@@ -214,7 +214,7 @@ test("plan-change charge records the full initial payment and exposes its breakd
   assert.match(dashboard, /commercialMoney\(planAmount,charge\.currency\)/);
   assert.match(dashboard, /commercialMoney\(feeAmount,charge\.currency\)/);
   assert.match(dashboard, /commercialMoney\(totalAmount,charge\.currency\)/);
-  assert.match(dashboard, /Next scheduled billing date/);
+  assert.match(dashboard, /Next billing date/);
   assert.match(dashboard, /subscription\.next_billing_at/);
   assert.match(dashboard, /\[\"awaiting_payment\",\"failed\"\]\.includes\(charge\.status\)/);
   assert.match(dashboard, /charge\.metadata\?\.contestOutcome!==\"accepted\"/);
