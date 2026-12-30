@@ -155,3 +155,8 @@ The `users` row is the private account identity: login username, password hash, 
 ## Historical payment rows
 
 New Essential registrations and all currently enabled independent charges use the configured Stripe Payment Link and signed webhook flow. Payment records retain their original amount, currency, plan, provider references and confirmation timestamps; later catalogue changes do not rewrite completed transactions. Refunds, reversals and entitlement changes are represented through their own status and audit history.
+
+
+### Dynamic commercial Checkout
+
+New registrations and member plan checkouts use Stripe-hosted one-time Checkout Sessions when the server-only `STRIPE_SECRET_KEY` is configured. The selected plan price is read from the account database, Checkout creation uses a stable idempotency key, and the session/payment record is persisted before the customer is sent to Stripe. Membership duration remains 30 days with manual renewal; no recurring auto-debit is created. Without the API key, the legacy fixed Payment Link remains limited to the Essential plan. Penalties are never charged from a device-overlap signal: they require a confirmed occurrence, an approved effective policy, an administrator issuance action and a verified Stripe payment webhook.

@@ -947,7 +947,7 @@ async function plans(origin) {
 }
 const createCheckout = createRegistrationHandler({
   pool,bodyOf,json,usernameOf,passwordHash,passwordMatches,randomUUID,
-  STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,
+  STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY,AUDIT_SQL,
   createPendingRegistrationSession,buildSessionCookie,PENDING_SESSION_MAX_AGE,
   commitDirectoryRegistration
 });
@@ -957,7 +957,7 @@ const createLegacyRenewalCheckout = createRenewalHandler({
   STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,commitDirectoryPayment
 });
 const commercialHandlers = createCommercialHandlers({
-  pool,directoryPool,identity,bodyOf,json,randomUUID,currentShardId,
+  pool,directoryPool,accountPools,identity,bodyOf,json,randomUUID,currentShardId,
   STRIPE_SECRET_KEY,commitDirectoryPayment
 });
 const createRenewalCheckout = STRIPE_SECRET_KEY
@@ -965,7 +965,7 @@ const createRenewalCheckout = STRIPE_SECRET_KEY
   : createLegacyRenewalCheckout;
 
 const {stripeWebhook} = createPaymentHandlers({
-  pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,
+  pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY,AUDIT_SQL,
   onPaymentConfirmed:markDirectoryAccountActive,
   onChargeWebhook:commercialHandlers.handleChargeWebhook
 });
@@ -1319,6 +1319,7 @@ export default {
       if (req.method==="POST" && path==="/subscriptions/checkout") return await commercialHandlers.createPlanCheckout(req,origin);
       if (req.method==="POST" && path==="/subscriptions/change") return await commercialHandlers.changePlan(req,origin);
       if (req.method==="POST" && path==="/commercial/occurrences/review") return await commercialHandlers.reviewOccurrence(req,origin);
+       if (req.method==="POST" && path==="/commercial/penalties/create") return await commercialHandlers.createPenaltyCheckout(req,origin);
       if (req.method==="POST" && path==="/commercial/warnings/acknowledge") return await commercialHandlers.acknowledgeWarning(req,origin);
       if (req.method==="POST" && path==="/commercial/policies/publish") return await commercialHandlers.publishPolicy(req,origin);
       if (req.method==="POST" && path==="/commercial/plans/availability") return await commercialHandlers.setPlanAvailability(req,origin);

@@ -17,11 +17,13 @@ test("registration persists user, subscription and Stripe payment in one transac
  assert.match(source,/await client\.query\("COMMIT"\)/);
  assert.match(source,/await client\.query\("ROLLBACK"\)/);
 });
-test("registration enforces both active and purchasable flags and only permits Essential",()=>{
+test("registration enforces the database purchase gate and uses dynamic Checkout when the server key exists",()=>{
  assert.match(source,/plan\.is_active !== true/);
  assert.match(source,/plan\.is_purchasable !== true/);
- assert.match(source,/plan\.code !== "essential-monthly"/);
- assert.match(source,/Number\(plan\.price_cents\) !== 1500/);
+ assert.match(source,/dynamicCheckoutReady/);
+ assert.match(source,/plan\.code!==\"essential-monthly\"/);
+ assert.match(source,/stripeFetch\(\"https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\"/);
+ assert.match(index,/STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY,AUDIT_SQL/);
 });
 test("registration saves the Stripe order reference and checkout URL before returning it",()=>{
  assert.match(source,/buildStripePaymentLink\(STRIPE_PAYMENT_LINK, orderId\)/);
@@ -155,4 +157,46 @@ test("invalid or expired family invitations are rejected before inserting a gues
  assert.ok(validation.includes('invite.status === "pending" && new Date(invite.expires_at) <= new Date()'));
  assert.ok(validation.includes("invitation_unavailable"));
  assert.ok(index.includes("SELECT shard_id FROM public.invitation_directory WHERE token_hash=$1 AND revoked_at IS NULL LIMIT 1"));
+});
+
+test("dynamic registration checkout prices the selected database plan and stores the Stripe session before returning",async()=>{
+ const userId="11111111-1111-4111-8111-111111111111",subscriptionId="22222222-2222-4222-8222-222222222222";
+ const paymentId="33333333-3333-4333-8333-333333333333",planId="44444444-4444-4444-8444-444444444444",orderId="55555555-5555-4555-8555-555555555555";
+ const calls=[];let stripeRequest=null;
+ const client={
+  async query(sql,params=[]){calls.push({sql,params});
+   if(sql.startsWith("SELECT id,username,password_hash,status FROM public.users"))return {rows:[],rowCount:0};
+   if(sql.startsWith("INSERT INTO public.users"))return {rows:[{id:userId,username:"newuser",password_hash:"digest",status:"pending"}],rowCount:1};
+   if(sql.startsWith("SELECT pay.id"))return {rows:[],rowCount:0};
+   if(sql.startsWith("INSERT INTO public.subscriptions"))return {rows:[{id:subscriptionId}],rowCount:1};
+   if(sql.startsWith("INSERT INTO public.payments"))return {rows:[{id:paymentId,provider_payment_id:"pending:"+orderId,provider_order_id:orderId,checkout_url:null,amount_cents:2500}],rowCount:1};
+   return {rows:[],rowCount:1};
+  },release(){}
+ };
+ const pool={
+  async query(sql,params=[]){calls.push({sql,params});
+   if(sql.startsWith("SELECT id,code,name,price_cents,currency,billing_interval"))return {rows:[{id:planId,code:"plus-monthly",name:"Plus",price_cents:2500,currency:"BRL",billing_interval:"monthly",is_active:true,is_purchasable:true}],rowCount:1};
+   return {rows:[],rowCount:1};
+  },async connect(){return client;}
+ };
+ const handler=createRegistrationHandler({
+  pool,bodyOf:async req=>req.body,json:(body,status=200,origin,headers={})=>({body,status,origin,headers}),
+  usernameOf:value=>String(value||"").trim(),passwordHash:async()=>"digest",passwordMatches:async()=>false,randomUUID:()=>orderId,
+  STRIPE_PAYMENT_LINK:"",STRIPE_PAYMENT_LINK_ID:"",STRIPE_SECRET_KEY:"sk_test_example",
+  stripeFetch:async(url,options)=>{stripeRequest={url,options};return {ok:true,json:async()=>({id:"cs_test_session",url:"https://checkout.stripe.com/c/pay/cs_test_session"})};},
+  AUDIT_SQL:{registrationCreated:"AUDIT_REGISTRATION_CREATED"},
+  createPendingRegistrationSession:async()=>"pending-session-token",
+  buildSessionCookie:token=>"southstabr.session="+token+"; Path=/; HttpOnly; Secure; SameSite=Lax",
+  PENDING_SESSION_MAX_AGE:900,commitDirectoryRegistration:async()=>{}
+ });
+ const response=await handler({body:{username:"newuser",password:"a-long-enough-password",passwordConfirmation:"a-long-enough-password",planId,termsAccepted:true,privacyAccepted:true}},"https://southstabr.github.io");
+ assert.equal(response.status,201);
+ assert.equal(response.body.amountCents,2500);
+ assert.equal(response.body.checkoutUrl,"https://checkout.stripe.com/c/pay/cs_test_session");
+ assert.ok(stripeRequest.options.headers["Idempotency-Key"].includes(paymentId));
+ const params=new URLSearchParams(stripeRequest.options.body);
+ assert.equal(params.get("line_items[0][price_data][unit_amount]"),"2500");
+ assert.equal(params.get("metadata[plan_id]"),planId);
+ assert.equal(params.get("metadata[user_id]"),userId);
+ assert.ok(calls.some(x=>x.sql.includes("UPDATE public.payments SET provider_payment_id=$2,checkout_url=$3")));
 });

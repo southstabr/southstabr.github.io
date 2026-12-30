@@ -37,3 +37,37 @@ Do not activate either policy using example values or this internal note as the 
 - Review the live published Terms of Service and Privacy Notice with counsel. This internal note does not change either public document.
 
 **No automatic penalty, plan-change charge or new plan sale should be enabled until the relevant policy and technical release gates are complete.**
+
+
+## Verified infrastructure snapshot — 30 December 2026
+
+This snapshot is an operational observation, not a legal approval or a guarantee of future state.
+
+- ACCOUNTS A, B and C contain the same six plan rows, with the same identifiers and entitlement values. Plan changes and commercial policy versions are mirrored across the three shards.
+- The three account databases currently report zero users and zero administrator roles. The administrator dashboard and review controls are implemented, but no administrator can sign in until the service owner registers an account through the normal flow and deliberately receives the administrator role after identity verification.
+- Both commercial policy rows remain `draft-unpublished`, with no amount, no customer-facing policy URL, and `enabled=false`. This is intentional. There is no approved plan-change fee or simultaneous-use penalty to publish in this release.
+- The active Neon Core API deployment has the Stripe webhook signing secret and legacy Payment Link configuration, but its environment does not contain `STRIPE_SECRET_KEY`. Dynamic Checkout Session creation, new independent charges, and sale-enabling changes therefore remain fail-closed. Do not add this key to Git, browser code, logs or chat.
+- The API source and the active Neon deployment are separate release states. A successful GitHub Pages deployment does not prove the latest Core API bundle was deployed to Neon.
+
+## First administrator provisioning
+
+Do not create an anonymous or guessed administrator. First register the service owner's actual account through the public registration flow and verify control of that account through the service's normal identity process. Then, while connected to the intended ACCOUNTS shard, run a reviewed one-time update:
+
+```sql
+BEGIN;
+UPDATE public.users
+SET role='admin', updated_at=NOW()
+WHERE username_normalized=lower(trim('<VERIFIED_OWNER_USERNAME>'))
+  AND status='active'
+  AND role='customer';
+-- Verify exactly one row was updated before committing.
+COMMIT;
+```
+
+Replace the placeholder with the verified owner username before running it. If the update affects zero or more than one row, roll back and investigate. Do not grant administrator access to a guest or unverified account. No such update has been performed by this release.
+
+## Cross-shard administration and policies
+
+Plan catalogue edits and published commercial policies are mirrored across ACCOUNTS A, B and C. A policy is enabled only when an administrator supplies a BRL amount, a published official policy document, an effective date and explicit confirmation that the service owner and qualified legal reviewer have approved it. If a multi-shard policy commit fails, the new policy version is disabled wherever it became visible; the operation reports failure and no new charge should be issued.
+
+A confirmed occurrence that predates a published policy remains in the penalty review queue. Publishing a policy does not retroactively charge it. An administrator must explicitly initiate a checkout, add an issuance note, and share the hosted Stripe URL with the account owner. The occurrence is resolved only after the verified payment webhook confirms settlement.

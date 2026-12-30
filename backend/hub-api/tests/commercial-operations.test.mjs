@@ -43,8 +43,8 @@ test("charge routing exists before Stripe can emit a payment webhook",async()=>{
  const start=source.indexOf("async function createChargeCheckout");
  const end=source.indexOf("async function overview",start);
  const body=source.slice(start,end);
- assert.ok(body.indexOf("await routeCharge(charge)")>=0);
- assert.ok(body.indexOf("await routeCharge(charge)")<body.indexOf("await stripeCheckout("));
+ assert.ok(body.indexOf("await routeCharge(charge, shardId)")>=0);
+ assert.ok(body.indexOf("await routeCharge(charge, shardId)")<body.indexOf("await stripeCheckout("));
 });
 test("concurrency review signals are deduplicated per owner and UTC day",async()=>{
  const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
@@ -61,4 +61,33 @@ test("overlapping devices are security signals and not an automatic charge",asyn
  assert.doesNotMatch(observer,/INSERT INTO public\.account_charges/);
  assert.match(source,/return user\.role === "admin"/);
  assert.match(source,/signal\.review_status!=="pending"/);
+});
+
+test("cross-shard administration mirrors policy and plan writes and routes reviews to their source shard",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ assert.match(source,/Object\.entries\(accountPools\)/);
+ assert.match(source,/targetPool\.query\(/);
+ assert.match(source,/targetPool\.connect\(/);
+ assert.match(source,/createChargeCheckout\(charge,\{occurrence_id:responseBody\.occurrence\.id\},targetPool,targetShardId\)/);
+ assert.match(source,/INSERT INTO public\.plan_feature_values/);
+ assert.match(source,/family\.extra_guest_accounts/);
+ assert.match(source,/legalApprovalConfirmed!==true/);
+ assert.match(source,/async function createPenaltyCheckout/);
+ assert.match(source,/stripeEventMatchesConfiguredMode\(event,STRIPE_SECRET_KEY\)/);
+});
+test("administrator overview exposes pending review and penalty queues for each shard",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ assert.match(source,/adminQueue: user\.role === "admin" && accountPools/);
+ assert.match(source,/penaltyReviews:/);
+ assert.match(source,/WHERE e\.event_type='concurrent_use_detected' AND e\.review_status='pending'/);
+ const dashboard=await readFile(new URL("../../../assets/js/dashboard.js",import.meta.url),"utf8");
+ assert.match(dashboard,/data\.adminQueue\|\|\{signals:\[\],penaltyReviews:\[\],policies:\[\]\}/);
+ assert.match(dashboard,/shardId:occurrence\.shardId/);
+});
+
+test("remote-shard administrator reviews retain verifiable actor context without invalid cross-database foreign keys",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ assert.match(source,/const reviewerId=targetShardId===currentShardId\(\)\?user\.id:null/);
+ assert.match(source,/reviewActor:\{adminShardId:currentShardId\(\),adminUserId:user\.id\}/);
+ assert.match(source,/!occurrence\.reviewed_by&&!occurrence\.context\?\.reviewActor\?\.adminUserId/);
 });

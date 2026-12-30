@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { stripeEventMatchesConfiguredMode } from "./stripe-mode.mjs";
 
 export function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, now = Date.now(), toleranceSeconds = 300) {
   if (typeof rawBody !== "string" || typeof signatureHeader !== "string" || !secret) return false;
@@ -18,7 +19,7 @@ export function verifyStripeWebhookSignature(rawBody, signatureHeader, secret, n
 
 export function createPaymentHandlers(dependencies) {
   const {
-    pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,
+    pool,json,STRIPE_WEBHOOK_SECRET,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY="",
     AUDIT_SQL,onPaymentConfirmed=async()=>{},onChargeWebhook=async()=>null
   } = dependencies;
   async function updateEvent(eventRowId, status, result) {
@@ -26,7 +27,7 @@ export function createPaymentHandlers(dependencies) {
       [eventRowId, status, JSON.stringify(result || {})]);
   }
   async function stripeWebhook(req) {
-    if (!STRIPE_WEBHOOK_SECRET || !STRIPE_PAYMENT_LINK_ID) return json({error:"stripe_not_configured"},503);
+    if (!STRIPE_WEBHOOK_SECRET || (!STRIPE_PAYMENT_LINK_ID && !STRIPE_SECRET_KEY)) return json({error:"stripe_not_configured"},503);
     const rawBody = await req.text();
     if (rawBody.length > 1024 * 1024) return json({ error: "payload_too_large" }, 413);
     if (!verifyStripeWebhookSignature(rawBody, req.headers.get("stripe-signature") || "", STRIPE_WEBHOOK_SECRET)) {
@@ -37,7 +38,7 @@ export function createPaymentHandlers(dependencies) {
     if (typeof event.id !== "string" || !event.id.startsWith("evt_") || typeof event.type !== "string") {
       return json({ error: "invalid_event" }, 400);
     }
-    if(event.livemode !== true) return json({ok:true,ignored:true,reason:"test_mode_event"},200);
+    if(!stripeEventMatchesConfiguredMode(event,STRIPE_SECRET_KEY)) return json({ok:true,ignored:true,reason:"livemode_mismatch"},200);
     const supported = new Set(["checkout.session.completed","checkout.session.async_payment_succeeded","checkout.session.async_payment_failed","checkout.session.expired"]);
     if (!supported.has(event.type)) return json({ ok: true, ignored: true }, 200);
     const session = event.data?.object || {};
@@ -121,9 +122,10 @@ export function createPaymentHandlers(dependencies) {
     const apiCreatedCheckout = !session.payment_link &&
       session.metadata?.source === "southstabr_core" &&
       session.metadata?.payment_id === payment.id &&
-      session.metadata?.plan_id === payment.plan_id;
+      session.metadata?.plan_id === payment.plan_id &&
+      session.metadata?.user_id === payment.user_id;
     const validSession =
-      sessionId.startsWith("cs_") && session.livemode === true &&
+      sessionId.startsWith("cs_") && stripeEventMatchesConfiguredMode({livemode:session.livemode},STRIPE_SECRET_KEY) &&
       session.client_reference_id === orderReference &&
       session.mode === "payment" && session.status === "complete" &&
       session.payment_status === "paid" &&

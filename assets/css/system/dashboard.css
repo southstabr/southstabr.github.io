@@ -479,3 +479,5 @@
 .workspace-page .commercial-plan-editor{margin-top:12px}
 .workspace-page .commercial-plan-editor .commercial-field-wrap:has(input[type="checkbox"]){display:flex;align-items:center;gap:9px}
 .workspace-page .commercial-plan-editor .commercial-field-wrap:has(input[type="checkbox"]) .commercial-field{order:-1}
+
+.workspace-page .commercial-policy-approval{grid-column:1/-1;display:flex;align-items:flex-start;gap:9px;color:var(--ss-muted);font-size:10px;line-height:1.5}.workspace-page .commercial-policy-approval input{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:var(--ss-ink)}

@@ -18,7 +18,8 @@ test("Stripe webhook signatures verify the exact raw body and timestamp", () => 
   assert.equal(verifyStripeWebhookSignature(raw, "t=" + timestamp + ",v1=" + signature, secret, now + 600_000), false);
 });
 test("verified Checkout Sessions accept the legacy Essential link and server-created orders", () => {
-  assert.match(source, /session\.livemode === true/);
+  assert.match(source, /stripeEventMatchesConfiguredMode\(\{livemode:session\.livemode\},STRIPE_SECRET_KEY\)/);
+  assert.match(source, /stripeEventMatchesConfiguredMode\(event,STRIPE_SECRET_KEY\)/);
   assert.match(source, /session\.client_reference_id === orderReference/);
   assert.match(source, /session\.payment_status === "paid"/);
   assert.match(source, /session\.mode === "payment"/);
@@ -31,7 +32,9 @@ test("verified Checkout Sessions accept the legacy Essential link and server-cre
   assert.match(source, /payment\.plan_code === "essential-monthly"/);
   assert.match(source, /payment\.currency === "BRL"/);
   assert.match(indexSource, /STRIPE_SECRET_KEY/);
-  assert.doesNotMatch(registrationSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
+  assert.match(registrationSource, /STRIPE_SECRET_KEY/);
+  assert.match(registrationSource, /stripeFetch\("https:\/\/api\.stripe\.com\/v1\/checkout\/sessions"/);
+  assert.doesNotMatch(registrationSource, /STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
   assert.doesNotMatch(renewalSource, /STRIPE_SECRET_KEY|STRIPE_PRICE_ID|STRIPE_PRODUCT_ID/);
 });
 test("webhook events are deduplicated and the payment row is locked before entitlement", () => {
@@ -207,4 +210,14 @@ test("expired and failed Stripe checkouts close pending payment records without 
   assert.equal(alreadyConfirmed.result.body.expired, false);
   assert.equal(alreadyConfirmed.calls.some(call => call.sql.includes("UPDATE public.payments SET status='expired'")), false);
   assert.equal(alreadyConfirmed.calls.some(call => call.sql.includes("UPDATE public.subscriptions SET status='expired'")), false);
+});
+
+test("Stripe API credentials and checkout secrets remain server-only",async()=>{
+ const browserFiles=await Promise.all([
+  readFile(new URL("../../../assets/js/register.js",import.meta.url),"utf8").catch(()=> ""),
+  readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8"),
+  readFile(new URL("../../../register/index.html",import.meta.url),"utf8")
+ ]);
+ for(const browserSource of browserFiles)assert.doesNotMatch(browserSource,/STRIPE_SECRET_KEY|sk_live_|sk_test_/);
+ assert.match(registrationSource,/Authorization:"Bearer "\+STRIPE_SECRET_KEY/);
 });

@@ -5,7 +5,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export function createRegistrationHandler(dependencies) {
   const {
     pool, bodyOf, json, usernameOf, passwordHash, passwordMatches, randomUUID,
-    STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID, AUDIT_SQL,
+    STRIPE_PAYMENT_LINK, STRIPE_PAYMENT_LINK_ID, STRIPE_SECRET_KEY="", stripeFetch=globalThis.fetch, AUDIT_SQL,
     createPendingRegistrationSession, buildSessionCookie, PENDING_SESSION_MAX_AGE,
     commitDirectoryRegistration
   } = dependencies;
@@ -23,8 +23,9 @@ export function createRegistrationHandler(dependencies) {
         !UUID.test(planId) || !termsAccepted || !privacyAccepted) {
       return json({ error: "invalid_registration", message: "Check your account details, choose a plan that is available, and accept the current Terms and Privacy Notice." }, 400, origin);
     }
-    if (!STRIPE_PAYMENT_LINK || !/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) ||
-        !/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "")) {
+    const dynamicCheckoutReady=/^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)&&typeof stripeFetch==="function";
+    const legacyCheckoutReady=Boolean(STRIPE_PAYMENT_LINK)&&/^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK)&&/^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID||"");
+    if (!dynamicCheckoutReady&&!legacyCheckoutReady) {
       return json({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
 
@@ -33,9 +34,10 @@ export function createRegistrationHandler(dependencies) {
       [planId]
     );
     const plan = planResult.rows[0];
-    if (!plan || plan.code !== "essential-monthly" || plan.is_active !== true ||
-        plan.is_purchasable !== true || Number(plan.price_cents) !== 1500 ||
-        plan.currency !== "BRL" || plan.billing_interval !== "monthly") {
+    if (!plan || plan.is_active !== true || plan.is_purchasable !== true ||
+        !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents)<100 ||
+        plan.currency !== "BRL" || plan.billing_interval !== "monthly" ||
+        (!dynamicCheckoutReady&&(plan.code!=="essential-monthly"||Number(plan.price_cents)!==1500))) {
       return json({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
     }
 
@@ -74,7 +76,7 @@ export function createRegistrationHandler(dependencies) {
       );
 
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.status,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 2 FOR UPDATE OF pay,sub",
+        "SELECT pay.id,pay.status,pay.provider_payment_id,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 2 FOR UPDATE OF pay,sub",
         [createdUser.id]
       );
       if (pendingResult.rows.length > 1) {
@@ -88,14 +90,14 @@ export function createRegistrationHandler(dependencies) {
       }
 
       if (pending) {
-        const checkoutUrl = pending.checkout_url || buildStripePaymentLink(STRIPE_PAYMENT_LINK, pending.provider_order_id);
-        if (!pending.checkout_url) {
+        const checkoutUrl = dynamicCheckoutReady ? pending.checkout_url : (pending.checkout_url || buildStripePaymentLink(STRIPE_PAYMENT_LINK, pending.provider_order_id));
+        if (!dynamicCheckoutReady&&!pending.checkout_url) {
           await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
         }
         payment = {
           id: pending.id, user_id: createdUser.id, subscription_id: pending.subscription_id,
-          plan_id: pending.plan_id, provider: "stripe", provider_order_id: pending.provider_order_id,
-          checkout_url: checkoutUrl, amount_cents: pending.amount_cents
+          plan_id: pending.plan_id, plan_name:pending.plan_name, provider: "stripe", provider_order_id: pending.provider_order_id,
+          provider_payment_id:pending.provider_payment_id, checkout_url: checkoutUrl, amount_cents: pending.amount_cents
         };
         reused = true;
       } else {
@@ -105,14 +107,14 @@ export function createRegistrationHandler(dependencies) {
         );
         const subscriptionId = subscriptionResult.rows[0].id;
         const orderId = randomUUID();
-        const checkoutUrl = buildStripePaymentLink(STRIPE_PAYMENT_LINK, orderId);
+        const checkoutUrl = dynamicCheckoutReady ? null : buildStripePaymentLink(STRIPE_PAYMENT_LINK, orderId);
         const paymentResult = await client.query(
-          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_order_id,checkout_url,amount_cents",
+          "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_payment_id,provider_order_id,checkout_url,amount_cents",
           [createdUser.id, subscriptionId, "pending:" + orderId, orderId, checkoutUrl, plan.price_cents]
         );
         payment = {
           ...paymentResult.rows[0], user_id: createdUser.id, subscription_id: subscriptionId,
-          plan_id: plan.id, provider: "stripe"
+          plan_id: plan.id, plan_name:plan.name, provider: "stripe"
         };
         await client.query(AUDIT_SQL.registrationCreated, [createdUser.id, plan.id, orderId]);
       }
@@ -135,6 +137,45 @@ export function createRegistrationHandler(dependencies) {
       return json({ error: "account_routing_unavailable", message: "Your pending account was saved, but account routing could not be completed. Retry this registration before paying." }, 503, origin);
     }
 
+    if(dynamicCheckoutReady){
+      try{
+        if(!(payment.provider_payment_id?.startsWith("cs_")&&payment.checkout_url?.startsWith("https://checkout.stripe.com/"))){
+          const params=new URLSearchParams();
+          params.set("mode","payment");
+          params.set("client_reference_id",payment.provider_order_id);
+          params.set("line_items[0][quantity]","1");
+          params.set("line_items[0][price_data][currency]","brl");
+          params.set("line_items[0][price_data][unit_amount]",String(payment.amount_cents));
+          params.set("line_items[0][price_data][product_data][name]","Southstabr "+payment.plan_name+" membership");
+          params.set("line_items[0][price_data][product_data][description]","One-time payment for 30 days. Manual renewal; no automatic debit.");
+          params.set("success_url","https://southstabr.github.io/dashboard/?billing=success&order="+encodeURIComponent(payment.provider_order_id));
+          params.set("cancel_url","https://southstabr.github.io/register/?billing=cancelled&order="+encodeURIComponent(payment.provider_order_id));
+          const metadata={source:"southstabr_core",payment_id:payment.id,plan_id:payment.plan_id,user_id:createdUser.id,billing_model:"one_time_30_days"};
+          for(const [key,value] of Object.entries(metadata)){
+            params.set("metadata["+key+"]",String(value));
+            params.set("payment_intent_data[metadata]["+key+"]",String(value));
+          }
+          const response=await stripeFetch("https://api.stripe.com/v1/checkout/sessions",{
+            method:"POST",headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY,"Content-Type":"application/x-www-form-urlencoded","Idempotency-Key":"southstabr-registration-"+payment.id},
+            body:params.toString()
+          });
+          const session=await response.json().catch(()=>({}));
+          if(!response.ok||typeof session.id!=="string"||!session.id.startsWith("cs_")||typeof session.url!=="string"||!session.url.startsWith("https://checkout.stripe.com/"))
+            throw new Error(session?.error?.message||"Stripe registration checkout could not be created.");
+          const saved=await pool.query("UPDATE public.payments SET provider_payment_id=$2,checkout_url=$3,checkout_attempted_at=NOW() WHERE id=$1 AND status='pending_review'",[payment.id,session.id,session.url]);
+          if(!saved.rowCount){
+            const current=await pool.query("SELECT status,provider_payment_id FROM public.payments WHERE id=$1",[payment.id]);
+            const webhookAlreadySettled=current.rows[0]?.status==="approved"&&current.rows[0]?.provider_payment_id===session.id;
+            if(!webhookAlreadySettled)throw new Error("The registration payment record could not be updated with the Stripe Checkout Session.");
+          }
+          payment.provider_payment_id=session.id;payment.checkout_url=session.url;
+        }
+      }catch(error){
+        console.error("[hub-api] Dynamic registration checkout failed",error.message);
+        return json({error:"stripe_checkout_failed",message:"The account record is saved, but secure checkout could not be created. Do not pay through an older or unrelated link; retry the same registration to resume safely."},502,origin);
+      }
+    }
+    if(!payment.checkout_url)return json({error:"checkout_unavailable",message:"No secure checkout URL is available. No payment has been started."},503,origin);
     const token = await createPendingRegistrationSession(createdUser.id,req);
     return json({
       ok: true, status: "awaiting_payment", existingCheckout: reused,

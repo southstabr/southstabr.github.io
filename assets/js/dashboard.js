@@ -253,15 +253,46 @@ function renderCommercial(data){
   const addPlan=commercialNode("button","commercial-button is-secondary","Create a plan");addPlan.type="button";
   addPlan.addEventListener("click",()=>{if(admin.querySelector(".commercial-new-plan"))return;const form=commercialPlanEditor(null,loadCommercial);form.classList.add("commercial-new-plan");admin.append(form);});
   admin.append(addPlan);
-  for(const signal of data.concurrencySignals||[]){
-   const row=commercialNode("article","commercial-record");row.append(commercialNode("strong","","Concurrent-use signal"),commercialNode("span","commercial-detail",signal.deviceCount+" device fingerprints · "+signal.signalCount+" observations · "+signal.state));
-   if(signal.state==="pending"){
-    const reason=commercialNode("input","commercial-reason");reason.type="text";reason.maxLength=1000;reason.required=true;reason.placeholder="Review notes (at least 8 characters)";
-    const actions=commercialNode("div","commercial-actions");
-    for(const decision of ["confirmed","dismissed"]){const button=commercialNode("button","commercial-button is-secondary",decision==="confirmed"?"Confirm occurrence":"Dismiss signal");button.type="button";button.addEventListener("click",async()=>{if(reason.value.trim().length<8){status.textContent="Add a review note of at least eight characters.";reason.focus();return;}button.disabled=true;try{await commercialPost("/commercial/occurrences/review",{eventId:signal.id,decision,reason:reason.value.trim()});await loadCommercial();}catch(error){status.textContent=error.message||"The review could not be saved.";button.disabled=false;}});actions.append(button);}
-    row.append(reason,actions);
+  const adminQueue=data.adminQueue||{signals:[],penaltyReviews:[],policies:[]};
+  admin.append(commercialNode("h4","","Pending reviews across all account shards"));
+  if(!adminQueue.signals.length)admin.append(commercialNode("p","commercial-empty","No pending concurrent-use signals require review."));
+  for(const signal of adminQueue.signals){
+   const row=commercialNode("article","commercial-record");row.append(
+    commercialNode("strong","","Concurrent-use signal · Shard "+signal.shardId),
+    commercialNode("span","commercial-detail",(signal.account_username||"Account")+" · "+signal.deviceCount+" device fingerprints · "+signal.signalCount+" observations · "+fmtTime(signal.last_seen_at))
+   );
+   const reason=commercialNode("input","commercial-reason");reason.type="text";reason.maxLength=1000;reason.required=true;reason.placeholder="Review notes (at least 8 characters)";
+   const actions=commercialNode("div","commercial-actions");
+   for(const decision of ["confirmed","dismissed"]){const button=commercialNode("button","commercial-button is-secondary",decision==="confirmed"?"Confirm occurrence":"Dismiss signal");button.type="button";button.addEventListener("click",async()=>{if(reason.value.trim().length<8){status.textContent="Add a review note of at least eight characters.";reason.focus();return;}button.disabled=true;try{await commercialPost("/commercial/occurrences/review",{eventId:signal.id,decision,reason:reason.value.trim(),shardId:signal.shardId});await loadCommercial();}catch(error){status.textContent=error.message||"The review could not be saved.";button.disabled=false;}});actions.append(button);}
+   row.append(reason,actions);admin.append(row);
+  }
+  admin.append(commercialNode("h4","","Confirmed occurrences awaiting penalty review"));
+  if(!adminQueue.penaltyReviews.length)admin.append(commercialNode("p","commercial-empty","No confirmed occurrences are waiting for penalty processing."));
+  for(const occurrence of adminQueue.penaltyReviews){
+   const row=commercialNode("article","commercial-record");
+   row.append(commercialNode("strong","","Confirmed occurrence #"+occurrence.occurrence_number+" · Shard "+occurrence.shardId),
+    commercialNode("span","commercial-detail",(occurrence.account_username||"Account")+" · "+fmtTime(occurrence.detected_at)+" · "+(occurrence.charge_status||"No charge created")));
+   if(occurrence.checkout_url&&occurrence.charge_status==="awaiting_payment"){
+    const link=commercialNode("a","commercial-link","Open secure checkout");link.href=occurrence.checkout_url;link.target="_blank";link.rel="noopener noreferrer";row.append(link);
+    row.append(commercialNode("p","commercial-detail","Share this link with the account owner. The occurrence resolves only after Stripe confirms payment."));
+   }else{
+    const policyReady=(adminQueue.policies||[]).some(policy=>policy.shardId===occurrence.shardId&&policy.policy_code==="simultaneous_use_penalty"&&policy.enabled===true&&policy.published_at&&new Date(policy.effective_at)<=new Date());
+    const reason=commercialNode("input","commercial-reason");reason.type="text";reason.maxLength=1000;reason.required=true;reason.placeholder="Penalty issuance note (at least 8 characters)";
+    const create=commercialNode("button","commercial-button is-secondary",occurrence.charge_id?"Resume secure checkout":"Create penalty checkout");
+    create.type="button";create.disabled=!policyReady||!data.stripeCheckoutAvailable;
+    create.addEventListener("click",async()=>{if(reason.value.trim().length<8){status.textContent="Add a penalty issuance note of at least eight characters.";reason.focus();return;}create.disabled=true;try{await commercialPost("/commercial/penalties/create",{occurrenceId:occurrence.id,shardId:occurrence.shardId,reason:reason.value.trim()});await loadCommercial();}catch(error){status.textContent=error.message||"Penalty checkout could not be created.";create.disabled=false;}});
+    row.append(reason,create);
+    if(!policyReady)row.append(commercialNode("p","commercial-detail","Waiting for a published and effective penalty policy for this shard."));
+    else if(!data.stripeCheckoutAvailable)row.append(commercialNode("p","commercial-detail","Waiting for the server-side Stripe API key."));
    }
    admin.append(row);
+  }
+  admin.append(commercialNode("h4","","Policy state across account shards"));
+  for(const policy of adminQueue.policies||[]){
+   const state=policy.enabled?(new Date(policy.effective_at)>new Date()?"Published · scheduled":"Enabled"):"Draft / disabled";
+   admin.append(commercialNode("article","commercial-record",
+    policy.policy_code+" · "+policy.version+" · Shard "+policy.shardId+" · "+state+" · "+(policy.amount_cents===null?"No amount":commercialMoney(policy.amount_cents,policy.currency))
+   ));
   }
   const policyForm=commercialNode("form","commercial-policy-form");policyForm.append(commercialNode("h4","","Publish a commercial policy"));
   const code=commercialNode("select","commercial-field");code.name="policyCode";
@@ -270,8 +301,10 @@ function renderCommercial(data){
   const amount=commercialNode("input","commercial-field");amount.name="amountCents";amount.type="number";amount.min="100";amount.step="1";amount.placeholder="Amount in centavos (BRL)";amount.required=true;
   const url=commercialNode("input","commercial-field");url.name="documentUrl";url.type="url";url.placeholder="Published HTTPS policy URL";url.required=true;
   const effective=commercialNode("input","commercial-field");effective.name="effectiveAt";effective.type="datetime-local";effective.required=true;
-  const publish=commercialNode("button","commercial-button","Publish policy");publish.type="submit";policyForm.append(code,version,amount,url,effective,publish);
-  policyForm.addEventListener("submit",async event=>{event.preventDefault();publish.disabled=true;const effectiveAt=new Date(effective.value);try{await commercialPost("/commercial/policies/publish",{policyCode:code.value,version:version.value.trim(),amountCents:Number(amount.value),documentUrl:url.value.trim(),effectiveAt:effectiveAt.toISOString()});policyForm.reset();status.textContent="Policy published and effective according to its configured date.";await loadCommercial();}catch(error){status.textContent=error.message||"The policy could not be published.";publish.disabled=false;}});
+  const approvalWrap=commercialNode("label","commercial-policy-approval"),approval=commercialNode("input","");approval.type="checkbox";approval.required=true;approvalWrap.append(approval,commercialNode("span","","I confirm this amount and customer-facing policy have been approved by the service owner and qualified legal reviewer."));
+  const policyNote=commercialNode("p","commercial-detail","Publishing enables the policy across all three account shards from the effective date. Do not use draft or example values.");
+  const publish=commercialNode("button","commercial-button","Publish approved policy");publish.type="submit";policyForm.append(code,version,amount,url,effective,approvalWrap,policyNote,publish);
+  policyForm.addEventListener("submit",async event=>{event.preventDefault();publish.disabled=true;const effectiveAt=new Date(effective.value);try{await commercialPost("/commercial/policies/publish",{policyCode:code.value,version:version.value.trim(),amountCents:Number(amount.value),documentUrl:url.value.trim(),effectiveAt:effectiveAt.toISOString(),legalApprovalConfirmed:approval.checked});policyForm.reset();status.textContent="Policy published and effective according to its configured date.";await loadCommercial();}catch(error){status.textContent=error.message||"The policy could not be published.";publish.disabled=false;}});
   admin.append(policyForm);
  }else if(admin){admin.hidden=true;admin.replaceChildren();}
 }
