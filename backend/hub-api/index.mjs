@@ -661,31 +661,39 @@ async function createFinanceToken(req,origin) {
   const user=await identity(req);
   if(!user)return json({error:"unauthorized",message:"Sign in to Southstabr Core before opening Finance."},401,origin);
   const sessionHeaders=await refreshUserSession(req,user);
+  const body=await bodyOf(req);
+  const requestedKey=typeof body.accessKey==="string"?body.accessKey.trim():"southstabr.area.finance.access";
+  if(requestedKey!=="southstabr.area.finance.access")
+    return json({error:"invalid_area_key",reason:"area_not_registered",message:"The Finance token endpoint only issues access for the canonical Finance area key."},400,origin,sessionHeaders);
   const restriction=await getActiveAccountRestriction(user.id);
   if(restriction)return json({error:"account_restricted",restriction,dashboardAvailable:true},423,origin,sessionHeaders);
-  const financeDecision=await getAreaAccessDecision(user.id,"FINANCE");
+  const financeDecision=await getAreaAccessDecision(user.id,requestedKey);
   if(!financeDecision.allowed){
     const unavailable=financeDecision.reason==="area_temporarily_unavailable"||financeDecision.reason==="area_registry_unavailable";
-    return json({error:unavailable?"area_temporarily_unavailable":"product_access_required",
+    const familyDisabled=financeDecision.reason==="family_area_disabled"||financeDecision.reason==="family_product_access_disabled";
+    return json({
+      error:unavailable?"area_temporarily_unavailable":familyDisabled?financeDecision.reason:"product_access_required",
+      reason:financeDecision.reason,
       message:financeDecision.operations?.status_message||"Your account does not currently have operational Finance access.",
-      accessKey:financeDecision.accessKey||"southstabr.area.finance.access",
+      accessKey:financeDecision.accessKey||requestedKey,
       operations:financeDecision.operations?{state:financeDecision.operations.operational_state,retryAfter:financeDecision.operations.retry_after}:null
     },unavailable?503:403,origin,sessionHeaders);
   }
   if(financeDecision.operations?.policy?.allow_reads!==true||financeDecision.operations?.policy?.allow_writes!==true)
-    return json({error:"finance_read_write_restricted",message:"Finance is temporarily running with restricted capabilities. New read-write sessions are paused."},503,origin,sessionHeaders);
+    return json({error:"finance_read_write_restricted",reason:"area_temporarily_unavailable",message:"Finance is temporarily running with restricted capabilities. New read-write sessions are paused.",accessKey:requestedKey},503,origin,sessionHeaders);
   if(!user.session_id||AUTH_TOKEN_SECRET.length<32)return json({error:"finance_auth_unavailable"},503,origin,sessionHeaders);
   const issuedAt=Math.floor(Date.now()/1000);
   const expiresAt=new Date((issuedAt+FINANCE_TOKEN_LIFETIME_SECONDS)*1000);
   const header=encodeJwtPart({alg:"HS256",typ:"JWT"});
   const payload=encodeJwtPart({
     iss:"southstabr-hub",aud:"southstabr-finance",sub:user.id,sid:user.session_id,
-    scope:"finance:readwrite",iat:issuedAt,exp:issuedAt+FINANCE_TOKEN_LIFETIME_SECONDS,jti:randomUUID()
+    scope:"finance:readwrite",area_access_key:requestedKey,
+    iat:issuedAt,exp:issuedAt+FINANCE_TOKEN_LIFETIME_SECONDS,jti:randomUUID()
   });
   const signingInput=header+"."+payload;
   const signature=createHmac("sha256",AUTH_TOKEN_SECRET).update(signingInput).digest("base64url");
   const token=signingInput+"."+signature;
-  return json({token,tokenType:"Bearer",expiresAt:expiresAt.toISOString(),userId:user.id,scope:"finance:readwrite"},200,origin,sessionHeaders);
+  return json({token,tokenType:"Bearer",expiresAt:expiresAt.toISOString(),userId:user.id,scope:"finance:readwrite",accessKey:requestedKey},200,origin,sessionHeaders);
 }
 
 async function getActiveAccountRestriction(userId) {
@@ -755,8 +763,10 @@ async function verifyFinanceToken(req,origin) {
     let supplied;
     try{supplied=Buffer.from(parts[2],"base64url");}catch{return json({authenticated:false,error:"unauthorized"},401,origin);}
     const now=Math.floor(Date.now()/1000);
+    const tokenAreaKey=claims.area_access_key||"southstabr.area.finance.access";
     if(header.alg!=="HS256"||header.typ!=="JWT"||expected.length!==supplied.length||!timingSafeEqual(expected,supplied)||
        claims.iss!=="southstabr-hub"||claims.aud!=="southstabr-finance"||claims.scope!=="finance:readwrite"||
+       tokenAreaKey!=="southstabr.area.finance.access"||
        !/^[0-9a-f-]{36}$/i.test(claims.sub||"")||!/^[0-9a-f-]{36}$/i.test(claims.sid||"")||
        !Number.isInteger(claims.exp)||claims.exp<=now||claims.exp-now>120)
       return json({authenticated:false,error:"unauthorized"},401,origin);
@@ -764,19 +774,35 @@ async function verifyFinanceToken(req,origin) {
     if(!session.rowCount)return json({authenticated:false,error:"unauthorized"},401,origin);
     const restriction=await getActiveAccountRestriction(session.rows[0].user_id);
     if(restriction)return json({authenticated:false,error:"account_restricted",restriction},403,origin);
-    if(!await userHasProductEntitlement(session.rows[0].user_id,"FINANCE"))return json({authenticated:false,error:"product_access_required"},403,origin);
-    return json({authenticated:true,userId:session.rows[0].user_id,sessionId:session.rows[0].session_id,scope:"finance:readwrite",expiresAt:new Date(claims.exp*1000).toISOString()},200,origin);
+    const financeDecision=await getAreaAccessDecision(session.rows[0].user_id,tokenAreaKey);
+    if(!financeDecision.allowed){
+      const unavailable=financeDecision.reason==="area_temporarily_unavailable"||financeDecision.reason==="area_registry_unavailable";
+      return json({authenticated:false,error:unavailable?"area_temporarily_unavailable":"product_access_required",
+        reason:financeDecision.reason,accessKey:financeDecision.accessKey||tokenAreaKey,
+        operations:financeDecision.operations?{state:financeDecision.operations.operational_state,retryAfter:financeDecision.operations.retry_after}:null
+      },unavailable?503:403,origin);
+    }
+    if(financeDecision.operations?.policy?.allow_reads!==true||financeDecision.operations?.policy?.allow_writes!==true)
+      return json({authenticated:false,error:"finance_read_write_restricted",reason:"area_temporarily_unavailable",accessKey:financeDecision.accessKey},503,origin);
+    return json({authenticated:true,userId:session.rows[0].user_id,sessionId:session.rows[0].session_id,scope:"finance:readwrite",accessKey:financeDecision.accessKey,expiresAt:new Date(claims.exp*1000).toISOString()},200,origin);
   }
   const result=await pool.query("SELECT u.id AS user_id,f.id AS token_id,s.id AS session_id,f.expires_at FROM public.finance_access_tokens f JOIN public.sessions s ON s.id=f.session_id AND s.user_id=f.user_id JOIN public.users u ON u.id=f.user_id WHERE f.token_hash=$1 AND f.scope='finance:readwrite' AND f.expires_at>NOW() AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",[digest(token),SESSION_ABSOLUTE_DAYS]);
   const row=result.rows[0];
   if(!row)return json({authenticated:false,error:"unauthorized"},401,origin);
   const restriction=await getActiveAccountRestriction(row.user_id);
   if(restriction)return json({authenticated:false,error:"account_restricted",restriction},403,origin);
-  if(!await userHasProductEntitlement(row.user_id,"FINANCE")) {
-    await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1",[row.token_id]);
-    await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[digest(token)]);
-    return json({authenticated:false,error:"product_access_required"},403,origin);
+  const financeDecision=await getAreaAccessDecision(row.user_id,"southstabr.area.finance.access");
+  if(!financeDecision.allowed){
+    const unavailable=financeDecision.reason==="area_temporarily_unavailable"||financeDecision.reason==="area_registry_unavailable";
+    if(!unavailable){
+      await pool.query("DELETE FROM public.finance_access_tokens WHERE id=$1",[row.token_id]);
+      await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[digest(token)]);
+    }
+    return json({authenticated:false,error:unavailable?"area_temporarily_unavailable":"product_access_required",
+      reason:financeDecision.reason,accessKey:financeDecision.accessKey||"southstabr.area.finance.access"},unavailable?503:403,origin);
   }
+  if(financeDecision.operations?.policy?.allow_reads!==true||financeDecision.operations?.policy?.allow_writes!==true)
+    return json({authenticated:false,error:"finance_read_write_restricted",reason:"area_temporarily_unavailable",accessKey:financeDecision.accessKey},503,origin);
   await pool.query("UPDATE public.finance_access_tokens SET last_used_at=NOW() WHERE id=$1",[row.token_id]);
   return json({authenticated:true,userId:row.user_id,sessionId:row.session_id,scope:"finance:readwrite",expiresAt:row.expires_at},200,origin);
 }
