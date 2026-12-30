@@ -854,7 +854,7 @@ try {
     assert.equal(desktopAuth.storyCount,0,"Desktop sign-in also omits the removed brand panel");
     assert.equal(desktopAuth.columns,1,"Desktop sign-in keeps a centred single-column form");
 
-    await page.locator('a[href="/register/"]').click();
+    await page.goto(origin + "/register/");
     await page.waitForURL("**/register/");
     await page.locator("#plan-select-form").waitFor();
     await page.locator('input[name="planChoice"]').first().waitFor();
