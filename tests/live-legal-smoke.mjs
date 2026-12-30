@@ -40,14 +40,14 @@ const documents = [
 async function scrollToDocumentEnd(page) {
   await page.evaluate(() => {
     const scroller = document.scrollingElement || document.documentElement;
-    const viewport = Math.max(1, window.innerHeight || 1);
+    const viewport = Math.max(1, scroller.clientHeight || window.innerHeight || 1);
     const top = Math.max(0, (scroller.scrollHeight || 0) - viewport);
     scroller.scrollTop = top;
     window.scrollTo({ top, left: 0, behavior: "instant" });
   });
   await page.waitForFunction(() => {
     const scroller = document.scrollingElement || document.documentElement;
-    const viewport = Math.max(1, window.innerHeight || 1);
+    const viewport = Math.max(1, scroller.clientHeight || window.innerHeight || 1);
     const top = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
     return (scroller.scrollHeight || 0) - (top + viewport) <= Math.max(32, Math.round(viewport * 0.035));
   }, null, { timeout: 15000 });
