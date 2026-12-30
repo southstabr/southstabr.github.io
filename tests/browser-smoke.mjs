@@ -834,7 +834,9 @@ try {
     await page.locator('a[href="/register/"]').click();
     await page.waitForURL("**/register/");
     await page.locator("#plan-select-form").waitFor();
-    await page.locator('input[name="planChoice"]').waitFor();
+    await page.locator('input[name="planChoice"]').first().waitFor();
+    assert.equal(await page.locator('input[name="planChoice"]').count(),3,"The individual plan catalogue renders all three active choices");
+    await page.locator('input[name="planChoice"][value="browser-smoke-essential"]').check();
     await page.locator('#plan-select-form button[type="submit"]').click();
     await page.locator("#register-form").waitFor();
     await page.waitForFunction(()=>document.querySelector("#auth-plan span")?.textContent.includes("30 DAYS"));
@@ -863,7 +865,7 @@ try {
     await registerPage.goto(origin+"/register/");
     await waitForLanguage(registerPage);
     await registerPage.locator("#plan-select-form").waitFor();
-    await registerPage.locator('input[name="planChoice"]').waitFor();
+    await registerPage.locator('input[name="planChoice"]').first().waitFor();
     assert.equal(await registerPage.locator(".language-switcher-host").count(),1);
     assert.equal(await registerPage.locator(".access-header .brand img[src='/assets/brand/star.svg']").count(),1);
     assert.equal(await registerPage.evaluate(()=>Boolean(document.querySelector(".language-switcher-host")?.shadowRoot?.querySelector("[data-theme-toggle]"))),true,"The registration header preserves its theme control");
@@ -904,7 +906,7 @@ try {
     await handset.goto(origin+"/register/");
     await waitForLanguage(handset);
     await handset.locator("#plan-select-form").waitFor();
-    await handset.locator('input[name="planChoice"]').waitFor();
+    await handset.locator('input[name="planChoice"]').first().waitFor();
     await handset.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="handheld");
     const handsetBefore=await handset.evaluate(()=>{
       const experience=document.querySelector(".auth-experience");
@@ -1253,7 +1255,8 @@ try {
         await waitForLanguage(page);
         if(route.path==="/register/"&&route.selector==="#register-form"){
           await page.locator("#plan-select-form").waitFor();
-          await page.locator('input[name="planChoice"]').waitFor();
+          await page.locator('input[name="planChoice"]').first().waitFor();
+          await page.locator('input[name="planChoice"][value="browser-smoke-essential"]').check();
           await page.locator('#plan-select-form button[type="submit"]').click();
         }
         await page.locator(route.selector).waitFor();
