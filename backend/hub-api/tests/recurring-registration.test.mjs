@@ -53,7 +53,7 @@ test("an explicitly staged recurring plan uses its configured subscription Payme
     STRIPE_PAYMENT_LINK_ID: "",
     STRIPE_PAYMENT_LINKS: {
       "essential-monthly": {
-        id: "plink_recurring_essential",
+        id: "plink_recurringessential",
         url: "https://buy.stripe.com/essentialSubscription"
       }
     },
