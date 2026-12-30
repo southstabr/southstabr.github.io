@@ -578,7 +578,7 @@ async function recordFinanceWriteConflict(req,origin) {
   let body;
   try{body=JSON.parse(raw);}catch{return json({error:"invalid_service_payload"},400,origin);}
   const uuid=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-  const operationId=value=>typeof value==="string"&&value.length>=16&&value.length<=160&&/[\u0000-\u001f]/.test(value);
+  const operationId=value=>typeof value==="string"&&value.length>=16&&value.length<=160&&!/[\u0000-\u001f]/.test(value);
   if(!uuid(body.userId)||!uuid(body.activeSessionId)||!uuid(body.requestingSessionId)||
      body.activeSessionId===body.requestingSessionId||!operationId(body.activeOperationId)||
      !operationId(body.operationId)||body.activeOperationId===body.operationId||
