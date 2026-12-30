@@ -429,14 +429,14 @@ export function createCommercialHandlers(deps) {
       if(n===3){
         const targetSession=signal.context?.requestingSessionId||signal.session_id;
         if(UUID.test(String(targetSession||""))){
-          const revoked=await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id",[targetSession,signal.owner_user_id]);
-          if(revoked.rowCount){revokedSessionId=targetSession;revokedSessionUserId=signal.owner_user_id;}
+          const revoked=await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id",[targetSession,signal.user_id]);
+          if(revoked.rowCount){revokedSessionId=targetSession;revokedSessionUserId=signal.user_id;}
           else responseBody={sessionRevocation:"session_already_inactive"};
         }
       }
       if(n===4&&charge){
-        await client.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$1,$2,'penalty_created',$3::jsonb,'not_applicable')",
-          [signal.owner_user_id,signal.session_id,JSON.stringify({occurrenceId:occurrence.rows[0].id,chargeId:charge.id,amountCents:Number(charge.amount_cents),policyVersion:penaltyPolicy.version})]);
+        await client.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'penalty_created',$4::jsonb,'not_applicable')",
+          [signal.owner_user_id,signal.user_id,signal.session_id,JSON.stringify({occurrenceId:occurrence.rows[0].id,chargeId:charge.id,amountCents:Number(charge.amount_cents),policyVersion:penaltyPolicy.version})]);
       }
       responseBody={
         ...(responseBody||{}),ok:true,decision:"confirmed",occurrence:occurrence.rows[0],
