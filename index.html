@@ -32,7 +32,7 @@
   const atBottom = () => {
     const scroller = document.scrollingElement || document.documentElement;
     const viewportHeight = Math.max(1, window.innerHeight || scroller.clientHeight || 1);
-    const footer = typeof document.querySelector === "function" ? document.querySelector("footer") : null;
+    const footer = typeof document.querySelector === "function" ? document.querySelector("footer, .site-footer") : null;
     if (footer) {
       const bounds = footer.getBoundingClientRect();
       if (bounds.height > 0) return bounds.bottom <= viewportHeight + Math.max(24, viewportHeight * 0.035);
