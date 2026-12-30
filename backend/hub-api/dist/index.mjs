@@ -5431,7 +5431,7 @@ function createRegistrationHandler(dependencies) {
       return json2({ error: "payment_service_unavailable", message: "Secure checkout is temporarily unavailable. No payment has been started." }, 503, origin);
     }
     const planResult = await pool2.query(
-      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats FROM public.plans WHERE id=$1 LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
@@ -5474,7 +5474,7 @@ function createRegistrationHandler(dependencies) {
         [createdUser.id]
       );
       const pendingResult = await client.query(
-        "SELECT pay.id,pay.status,pay.provider_payment_id,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 2 FOR UPDATE OF pay,sub",
+        "SELECT pay.id,pay.status,pay.provider_payment_id,pay.provider_order_id,pay.checkout_url,pay.created_at,pay.amount_cents,sub.id AS subscription_id,sub.plan_id,p.name AS plan_name,p.stripe_product_id FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.user_id=$1 AND pay.provider='stripe' AND pay.status='pending_review' ORDER BY pay.created_at DESC LIMIT 2 FOR UPDATE OF pay,sub",
         [createdUser.id]
       );
       if (pendingResult.rows.length > 1) {
@@ -5497,6 +5497,7 @@ function createRegistrationHandler(dependencies) {
           subscription_id: pending.subscription_id,
           plan_id: pending.plan_id,
           plan_name: pending.plan_name,
+          stripe_product_id: pending.stripe_product_id,
           provider: "stripe",
           provider_order_id: pending.provider_order_id,
           provider_payment_id: pending.provider_payment_id,
@@ -5522,6 +5523,7 @@ function createRegistrationHandler(dependencies) {
           subscription_id: subscriptionId,
           plan_id: plan.id,
           plan_name: plan.name,
+          stripe_product_id: plan.stripe_product_id,
           provider: "stripe"
         };
         await client.query(AUDIT_SQL2.registrationCreated, [createdUser.id, plan.id, orderId]);
@@ -5553,8 +5555,12 @@ function createRegistrationHandler(dependencies) {
           params.set("line_items[0][quantity]", "1");
           params.set("line_items[0][price_data][currency]", "brl");
           params.set("line_items[0][price_data][unit_amount]", String(payment.amount_cents));
-          params.set("line_items[0][price_data][product_data][name]", "Southstabr " + payment.plan_name + " membership");
-          params.set("line_items[0][price_data][product_data][description]", "One-time payment for 30 days. Manual renewal; no automatic debit.");
+          if (typeof payment.stripe_product_id === "string" && /^prod_[A-Za-z0-9]+$/.test(payment.stripe_product_id)) {
+            params.set("line_items[0][price_data][product]", payment.stripe_product_id);
+          } else {
+            params.set("line_items[0][price_data][product_data][name]", "Southstabr " + payment.plan_name + " membership");
+            params.set("line_items[0][price_data][product_data][description]", "One-time payment for 30 days. Manual renewal; no automatic debit.");
+          }
           params.set("success_url", "https://southstabr.github.io/dashboard/?billing=success&order=" + encodeURIComponent(payment.provider_order_id));
           params.set("cancel_url", "https://southstabr.github.io/register/?billing=cancelled&order=" + encodeURIComponent(payment.provider_order_id));
           const metadata = { source: "southstabr_core", payment_id: payment.id, plan_id: payment.plan_id, user_id: createdUser.id, billing_model: "one_time_30_days" };
