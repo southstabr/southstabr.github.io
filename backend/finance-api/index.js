@@ -620,7 +620,7 @@ export async function route(request,env) {
     try {
       await env.FINANCE_DB.prepare("SELECT 1").first();
       const schema = await env.FINANCE_DB.prepare(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('finance_profiles','finance_records','finance_backups','finance_audit_log','finance_staging_uploads','finance_record_staging','finance_schema_migrations','finance_sync_operations')"
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('finance_profiles','finance_records','finance_backups','finance_audit_log','finance_staging_uploads','finance_record_staging','finance_schema_migrations','finance_sync_operations','finance_write_leases','finance_write_conflicts')"
       ).all();
       const required = [
         "finance_profiles","finance_records","finance_backups","finance_audit_log",
