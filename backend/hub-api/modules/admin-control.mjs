@@ -442,5 +442,5 @@ export function createAdminControlHandlers(deps) {
     return json({ ok: true, events: result.rows }, 200, origin);
   }
 
-  return { status, bootstrap, mfaSetup, activateMfa, login, me, logout, identity, overview, contests, accounts, plans, areas, audit };
+  return { status, bootstrap, mfaSetup, activateMfa, login, me, logout, identity, overview, contests, accounts, plans, areas, commercial, audit };
 }
