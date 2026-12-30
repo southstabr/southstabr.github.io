@@ -213,7 +213,9 @@ function renderCommercial(data){
  status.textContent=data.stripeCheckoutAvailable?"Commercial records are connected. Checkout availability follows each plan and its published policy.":"The catalogue and account history are available. Secure Stripe API checkout is not configured; no new payment can be started through it.";
  current.replaceChildren();
  if(subscription){
-  const card=commercialNode("article","commercial-summary-card");card.append(commercialNode("span","commercial-kicker","CURRENT MEMBERSHIP"),commercialNode("strong","commercial-value",subscription.plan_name||"Southstabr plan"),commercialNode("span","commercial-detail",commercialMoney(subscription.price_cents,subscription.currency)+" · "+(subscription.status||"unknown")),commercialNode("span","commercial-detail","Access ends "+fmtDate(subscription.current_period_end)));current.append(card);
+  const card=commercialNode("article","commercial-summary-card");card.append(commercialNode("span","commercial-kicker","CURRENT MEMBERSHIP"),commercialNode("strong","commercial-value",subscription.plan_name||"Southstabr plan"),commercialNode("span","commercial-detail",commercialMoney(subscription.price_cents,subscription.currency)+" · "+(subscription.status||"unknown")),commercialNode("span","commercial-detail","Access ends "+fmtDate(subscription.current_period_end)));
+  if(subscription.next_billing_at)card.append(commercialNode("span","commercial-detail","Next monthly payment · "+fmtDate(subscription.next_billing_at)+(subscription.billing_day?" · day "+subscription.billing_day:"")+(subscription.billing_timezone?" ("+subscription.billing_timezone+")":"")));
+  current.append(card);
  }else current.append(commercialNode("p","commercial-empty","No membership subscription is recorded for this account."));
  catalogue.replaceChildren();const activePlanId=subscription?.plan_id||"";
  for(const plan of data.catalogue||[]){
@@ -281,8 +283,13 @@ function renderCommercial(data){
  }
  charges.replaceChildren();if(!(data.charges||[]).length)charges.append(commercialNode("p","commercial-empty","No additional charges recorded."));
  for(const charge of data.charges||[]){
-  const row=commercialNode("article","commercial-record"),title=charge.charge_type==="plan_change_fee"?"Plan change fee":charge.charge_type==="penalty"?"Account policy charge":"Additional charge";
-  row.append(commercialNode("strong","",title),commercialNode("span","commercial-detail",commercialMoney(charge.amount_cents,charge.currency)+" · "+charge.status));
+  const row=commercialNode("article","commercial-record"),isPlanChange=charge.charge_type==="plan_change_fee",title=isPlanChange?"Plan change payment":charge.charge_type==="penalty"?"Account policy charge":"Additional charge";
+  const planAmount=Number(charge.metadata?.initialPlanAmountCents),feeAmount=Number(charge.metadata?.feeAmountCents),totalAmount=Number(charge.metadata?.checkoutTotalAmountCents);
+  const hasPlanBreakdown=isPlanChange&&Number.isSafeInteger(planAmount)&&planAmount>0&&Number.isSafeInteger(feeAmount)&&feeAmount>0&&Number.isSafeInteger(totalAmount)&&totalAmount===planAmount+feeAmount;
+  const amountText=hasPlanBreakdown
+   ?"Plan "+commercialMoney(planAmount,charge.currency)+" + fee "+commercialMoney(feeAmount,charge.currency)+" = "+commercialMoney(totalAmount,charge.currency)
+   :commercialMoney(charge.amount_cents,charge.currency);
+  row.append(commercialNode("strong","",title),commercialNode("span","commercial-detail",amountText+" · "+charge.status));
   if(charge.created_at)row.append(commercialNode("time","commercial-detail",fmtTime(charge.created_at)));
   if(charge.checkout_url&&["awaiting_payment","overdue"].includes(charge.status)){const link=commercialNode("a","commercial-link","Open secure checkout");link.href=charge.checkout_url;link.rel="noopener noreferrer";link.target="_blank";row.append(link);}
   if(charge.charge_type==="plan_change_fee"&&charge.status==="awaiting_payment"&&charge.metadata?.planChangeRequestId){
