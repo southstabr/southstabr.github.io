@@ -38,7 +38,7 @@ jobs:
           node --check index.mjs
           find modules -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
           node --check ../finance-api/index.js
-          node --check ../../assets/js/dashboard.js
+          node --check --input-type=module < ../../assets/js/dashboard.js
       - name: Run backend contract tests
         working-directory: backend/hub-api
         run: |
