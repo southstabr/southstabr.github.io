@@ -74,3 +74,16 @@ test("Family invitation revocation is atomic with its relationship audit event",
  assert.match(source,/await client\.query\("COMMIT"\)/);
  assert.match(source,/revokeDirectoryInvitation/);
 });
+
+test("Family invitation verification and registration use the shared IP rate limit",()=>{
+ assert.match(api,/function familyInvitationAttemptKey\(req\)/);
+ assert.match(api,/loginAttemptKey\("family-invitation",clientAddress\(req\)\)/);
+ assert.match(api,/async function familyInvitationRateLimit\(req\)/);
+ const verify=api.slice(api.indexOf("async function verifyFamilyInvitation"),api.indexOf("async function acceptFamilyInvitationForUser"));
+ const registration=api.slice(api.indexOf("async function registerFamilyInvitation"),api.indexOf("let publicPlansCache"));
+ assert.match(verify,/familyInvitationRateLimit\(req\)/);
+ assert.match(verify,/recordLoginFailure\(attempt\.key\)/);
+ assert.match(registration,/familyInvitationRateLimit\(req\)/);
+ assert.match(registration,/recordLoginFailure\(invitationAttempt\.key\)/);
+ assert.match(registration,/clearLoginFailures\(invitationAttempt\.key\)/);
+});
