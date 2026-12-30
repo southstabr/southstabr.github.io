@@ -45,6 +45,16 @@ function renderAccountContext(profile){
   const pending=Number(account.pendingChargeCount||0),warnings=Number(account.warningsCount||0);
   const checkout=profile.pendingCheckout?"A payment checkout is awaiting confirmation.":"No pending membership checkout.";
   state.textContent=checkout+" "+pending+" outstanding additional charge(s). "+warnings+" recorded warning(s).";
+  const pendingCheckout=profile.pendingCheckout;
+  if(pendingCheckout?.checkout_url){
+   const link=document.createElement("a");
+   link.className="commercial-link";
+   link.href=pendingCheckout.checkout_url;
+   link.target="_blank";
+   link.rel="noopener noreferrer";
+   link.textContent=pendingCheckout.provider_invoice_id?"Open overdue Stripe invoice":"Continue secure checkout";
+   state.append(" ",link);
+  }
  }
 }
 function renderMembership(subscription){
@@ -63,7 +73,7 @@ function renderMembership(subscription){
  guests.textContent=guestSeats>0?String(guestSeats)+" additional":"Not included";
  currentPrice.textContent=listedAmount;
  const accessDays=Number(subscription.access_days||0);
-  const period=accessDays>0?"per "+accessDays+" days":"per 30 days";
+  const period=subscription.billing_mode==="stripe_subscription"?"per month":accessDays>0?"per "+accessDays+" days":"per 30 days";
  const isValid=subscription.status==="active"&&(!subscription.current_period_end||new Date(subscription.current_period_end)>new Date());
  name.textContent=subscription.plan_name||"SOUTHSTAR plan";price.textContent=amount+" "+period;
  status.textContent=isValid?"Active":subscription.status==="active"?"Expired":subscription.status;
@@ -73,8 +83,12 @@ function renderMembership(subscription){
  note.textContent=isValid
   ?subscription.grant_type==="complimentary"
     ?"Complimentary test access is active until the date shown. No payment has been collected; renew manually after the trial period."
-    :"Your 30-day membership stays active until the date shown. Renew manually with a new one-time payment after that date. No automatic debit is created."
-   :"Your 30-day membership has ended. Complete a new one-time payment to restore access.";
+    :subscription.billing_mode==="stripe_subscription"
+      ?"Your Stripe subscription renews monthly. The next invoice date is shown in Plan Control. A failed or unpaid invoice suspends contracted-area access until payment is confirmed."
+      :"Your 30-day membership stays active until the date shown. Renew manually with a new one-time payment after that date. Automatic monthly billing is not active."
+   :subscription.status==="past_due"
+    ?"Your recurring invoice is unpaid. The Dashboard remains available so you can open the invoice and resolve the payment. Contracted areas remain unavailable until Stripe confirms payment."
+    :"Your 30-day membership has ended. Complete a new payment to restore access.";
  if(Number(subscription.current_plan_price_cents??subscription.price_cents)!==Number(subscription.price_cents)){
   note.textContent+=" The amount shown above is the historical price for this subscription period. The current listed price is "+listedAmount+"; it applies to a new checkout.";
  }
@@ -696,7 +710,7 @@ async function recheckMembership(){
  membershipCheckRunning=true;
  try{
   const profile=await api("/auth/me");
-  if(profile.access?.status!=="active"&&profile.user?.accountType!=="family_guest"){
+  if(!["active","payment_pending"].includes(profile.access?.status)&&profile.user?.accountType!=="family_guest"){
    window.location.replace("/renewal/");
   }
  }catch(error){
