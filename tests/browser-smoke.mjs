@@ -1268,7 +1268,7 @@ try {
     assert.equal(recoveryPage.recoveryResetCalls.length,0,"A malformed recovery code never reaches the API");
     await recoveryPage.locator("#recovery-code").fill("A".repeat(43));
     await recoveryPage.locator('#recovery-form button[type="submit"]').click();
-    await recoveryPage.waitForURL("**/account/?reset=complete");
+    await recoveryPage.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="login");
     await recoveryPage.locator("#login-form").waitFor();
     assert.equal(recoveryPage.recoveryResetCalls.length,1);
     assert.equal(recoveryPage.recoveryResetCalls[0].recoveryCode,"A".repeat(43));
