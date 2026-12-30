@@ -91,7 +91,7 @@ export function createAreaOperationsHandlers({directoryPool,accountPools,identit
       for(const entry of clients)if(!committed.includes(entry.shardId))await entry.client.query("ROLLBACK").catch(()=>{});
       if(committed.length){
         // A partially replicated system is deliberately made inactive on every committed shard.
-        await Promise.all(committed.map(shardId=>accountPools[shardId].query("UPDATE public.systems SET is_active=FALSE WHERE code=$1",[systemCode]).catch(()=>{})));
+        await Promise.all(Object.values(accountPools).map(database=>database.query("UPDATE public.systems SET is_active=FALSE WHERE code=$1",[systemCode]).catch(()=>{})));
       }
       const code=error.code||"area_save_failed";
       return json({error:code,message:error.message||"The area could not be replicated across all account shards."},code==="area_identity_conflict"||code==="area_key_conflict"||code==="area_key_immutable"?409:503,origin);
