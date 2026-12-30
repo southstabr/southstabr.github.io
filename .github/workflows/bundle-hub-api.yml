@@ -73,8 +73,12 @@ jobs:
           node-version: 24
       - name: Check all front-end JavaScript modules
         run: |
+          set -euo pipefail
           find assets/js -type f -name '*.mjs' -print0 | xargs -0 -n1 node --check
-          find assets/js -type f -name '*.js' -print0 | xargs -0 -n1 sh -c 'node --input-type=module --check < "$1"' _
+          while IFS= read -r -d '' file; do
+            echo "Checking browser ES module: $file"
+            node --input-type=module --check < "$file"
+          done < <(find assets/js -type f -name '*.js' -print0)
       - name: Test the homepage Centralizer
         run: node --test tests/centralizer.test.mjs
       - name: Test shared preference cookies and Core identity request coalescing
