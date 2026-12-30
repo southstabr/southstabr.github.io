@@ -2043,7 +2043,7 @@ try {
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
     const spanishIntro = await page.locator(".lede").textContent();
     assert.notEqual(spanishIntro,sourceLead,"Legal body copy updates when the locale changes again");
-    assert.match(spanishIntro,/cuarta revisión/i,"The full Spanish introduction retains the revision detail");
+    assert.match(spanishIntro,/quinta revisión/i,"The full Spanish introduction retains the revision detail");
     assert.match(spanishIntro,/30 de diciembre de 2026/,"The full Spanish introduction retains the update date");
     assert.deepEqual(page.preferenceCalls,[],"Legal pages read the shared cookie and never call retired account preference endpoints");
 
