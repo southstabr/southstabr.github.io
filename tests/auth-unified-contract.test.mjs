@@ -21,7 +21,7 @@ test("all authentication views are rendered in place on the account page", () =>
   for (const page of [account, register]) {
     assert.ok(page.includes('id="auth-app"'));
     assert.ok(page.includes("/assets/js/auth/auth-app.mjs"));
-    assert.ok(page.includes("auth-app.mjs?v=20261230-admin-auth-r6"));
+    assert.ok(page.includes("auth-app.mjs?v=20261230-owner-auth-r7"));
     assert.ok(page.includes("/assets/js/centralizer/auth-centralizer.mjs"));
     assert.ok(page.includes("/assets/css/system/auth-unified.css"));
     assert.ok(page.includes("/assets/brand/star.svg"));
