@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b0e">
+  <meta name="description" content="Southstabr Control — ambiente administrativo privado.">
+  <title>Control | Southstabr</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
+  <link rel="stylesheet" href="./control.css?v=1">
+  <script type="module" src="./control.mjs?v=1"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="control-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Southstabr Control">
+        <span class="brand-mark"><img src="/assets/brand/star.svg" alt=""></span>
+        <span class="brand-name">SOUTHSTABR <b>CONTROL</b></span>
+      </a>
+      <div class="topbar-meta"><span class="secure-dot"></span><span>PRIVATE ADMINISTRATIVE ENVIRONMENT</span><span class="topbar-divider"></span><span>HTTPS</span></div>
+    </header>
+
+    <section class="access-layout" id="access-view">
+      <div class="intro">
+        <div class="kicker"><span class="kicker-line"></span> OWNER ACCESS / 001</div>
+        <h1>One platform.<br><em>One point of control.</em></h1>
+        <p class="intro-copy">The administrative environment for Southstabr. Platform operations, commercial policy, infrastructure and security, kept apart from customer accounts.</p>
+        <div class="trust-list">
+          <div><span class="trust-icon">01</span><span><b>Single administrator</b><small>One owner identity. No public registration.</small></span></div>
+          <div><span class="trust-icon">02</span><span><b>Separate access boundary</b><small>Independent HTTPS origin and session controls.</small></span></div>
+          <div><span class="trust-icon">03</span><span><b>Audited operations</b><small>Administrative actions are intended to be traceable.</small></span></div>
+        </div>
+      </div>
+
+      <section class="login-card" aria-labelledby="login-title">
+        <div class="card-topline"><span>CONTROL / AUTHENTICATION</span><span class="lock-symbol" aria-hidden="true">⌑</span></div>
+        <div class="login-heading">
+          <div class="login-icon"><img src="/assets/brand/mark.svg" alt=""></div>
+          <div><p class="eyebrow">RESTRICTED AREA</p><h2 id="login-title">Administrator sign in</h2></div>
+        </div>
+        <p class="login-description">Use the existing owner account. This area does not create customer accounts or offer administrator registration.</p>
+        <form id="admin-login" novalidate>
+          <label for="admin-username">Username</label>
+          <input id="admin-username" name="username" type="text" autocomplete="username" placeholder="Your administrator username" required disabled>
+          <label for="admin-password">Password</label>
+          <div class="password-wrap"><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required disabled><span class="password-state">PRIVATE</span></div>
+          <button type="submit" disabled><span>Continue to Control</span><span aria-hidden="true">↗</span></button>
+          <p class="form-status" id="auth-status" role="status">Administrator authentication is not active yet. The exclusive owner sign-in endpoint and existing owner identity must be connected before credentials can be accepted.</p>
+        </form>
+        <div class="card-foot"><span class="foot-lock">◈</span><span>Access is restricted to the single registered platform owner.</span></div>
+      </section>
+    </section>
+
+    <section class="dashboard-view" id="dashboard-view" hidden>
+      <aside class="sidebar">
+        <div class="side-label">CONTROL CENTRE</div>
+        <nav aria-label="Administrative sections">
+          <button class="nav-item active" data-panel="overview"><span>◫</span> Overview</button>
+          <button class="nav-item" data-panel="accounts"><span>♙</span> Accounts</button>
+          <button class="nav-item" data-panel="plans"><span>◇</span> Plans & areas</button>
+          <button class="nav-item" data-panel="infrastructure"><span>▦</span> Infrastructure</button>
+          <button class="nav-item" data-panel="commercial"><span>◈</span> Commercial</button>
+          <button class="nav-item" data-panel="audit"><span>≋</span> Audit log</button>
+          <button class="nav-item" data-panel="security"><span>⌑</span> Security</button>
+        </nav>
+        <div class="side-bottom"><span class="secure-dot"></span><span>OWNER SESSION</span></div>
+      </aside>
+      <div class="dashboard-content">
+        <header class="dashboard-header"><div><p class="eyebrow">SOUTHSTABR / CONTROL</p><h1 id="panel-title">Overview</h1></div><div class="owner-chip"><span class="owner-avatar">O</span><span><b>Platform owner</b><small>Single administrator</small></span></div></header>
+        <div class="dashboard-banner"><div><span class="banner-kicker">ADMINISTRATIVE WORKSPACE</span><h2>Platform operations, in one place.</h2><p>Manage the service without mixing owner controls with customer workspaces.</p></div><span class="banner-mark">S.</span></div>
+        <div class="status-grid">
+          <article class="status-card"><span class="card-label">PLATFORM STATUS</span><strong data-metric="platform">Awaiting API</strong><small>Live health endpoint</small></article>
+          <article class="status-card"><span class="card-label">ADMINISTRATOR</span><strong>1 owner slot</strong><small>Single-owner policy</small></article>
+          <article class="status-card"><span class="card-label">DATA SERVICES</span><strong data-metric="data">Not verified</strong><small>Neon service connectivity</small></article>
+          <article class="status-card"><span class="card-label">PAYMENTS API</span><strong data-metric="payments">Not verified</strong><small>Stripe secret configuration</small></article>
+        </div>
+        <section class="panel-card"><div class="panel-heading"><div><p class="eyebrow">WORKSPACE</p><h2 id="panel-heading">Operational overview</h2></div><span class="panel-tag">LIVE DATA ONLY</span></div><div id="panel-content" class="panel-content"><p>Administrative data will appear here only after the owner session and protected API routes are connected. No sample customer records or fabricated metrics are displayed.</p></div></section>
+        <footer class="dashboard-footer"><span>SOUTHSTABR CONTROL</span><span>SEPARATE ADMINISTRATIVE ORIGIN</span></footer>
+      </div>
+    </section>
+    <footer class="page-footer"><span>© 2026 SOUTHSTABR</span><span>CONTROL IS NOT THE CUSTOMER DASHBOARD</span></footer>
+  </main>
+</body>
+</html>
