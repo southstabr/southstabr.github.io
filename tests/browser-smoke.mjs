@@ -308,6 +308,25 @@ async function waitForLanguage(page) {
   });
 }
 
+async function scrollToDocumentEnd(page) {
+  await page.evaluate(() => {
+    const root = document.documentElement;
+    const scroller = document.scrollingElement || root;
+    const height = Math.max(scroller.scrollHeight || 0, root.scrollHeight || 0, document.body?.scrollHeight || 0);
+    const top = Math.max(0, height - Math.max(1, window.innerHeight || 1));
+    scroller.scrollTop = top;
+    window.scrollTo({ top, left: 0, behavior: "instant" });
+  });
+  await page.waitForFunction(() => {
+    const root = document.documentElement;
+    const scroller = document.scrollingElement || root;
+    const viewport = Math.max(1, window.innerHeight || window.visualViewport?.height || 1);
+    const height = Math.max(scroller.scrollHeight || 0, root.scrollHeight || 0, document.body?.scrollHeight || 0);
+    const top = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
+    return height - (top + viewport) <= Math.max(32, Math.round(viewport * 0.035));
+  }, null, { timeout: 15000 });
+}
+
 async function continuePastPolicyGate(page) {
   const required = await page.locator("html").getAttribute("data-register-policy-review") === "required";
   if (!required) return;
@@ -1531,8 +1550,7 @@ try {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
     await page.goto(origin + "/");
     await waitForLanguage(page);
-    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+    await scrollToDocumentEnd(page);
     assert.equal(await page.locator(".journey-indicator").count(),1,"The homepage has one circular progress indicator");
     assert.equal(await page.locator(".journey-indicator").isVisible(),false,"The circular indicator is hidden until movement begins");
     assert.equal(await page.locator(".journey-indicator__ring").count(),1,"The indicator contains a circular progress ring");
@@ -1642,8 +1660,7 @@ try {
     });
     await page.goto(origin + "/");
     await waitForLanguage(page);
-    await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-    await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
+    await scrollToDocumentEnd(page);
     await page.evaluate(async()=>{
       const target=document.querySelector("footer a.footer-link")||document.querySelector("footer");
       const bounds=target.getBoundingClientRect();
