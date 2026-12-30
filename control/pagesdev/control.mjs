@@ -1,4 +1,4 @@
-import { coreRequest as api } from "/assets/js/shared/core-api.js?v=southstabr-core-api-v4";
+import { coreRequest as api } from "/assets/js/shared/core-api.js?v=southstabr-core-api-v6";
 
 const $ = selector => document.querySelector(selector);
 const gate = $("#gate-content");
