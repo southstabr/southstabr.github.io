@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 const migration=await readFile(new URL("../migrations/2026_12_30_003_two_area_plan_access.sql",import.meta.url),"utf8");
+const stripeMigration=await readFile(new URL("../migrations/2026_12_30_005_stripe_plan_catalogue.sql",import.meta.url),"utf8");
+const socialMigration=await readFile(new URL("../migrations/2026_12_30_004_social_friend_entitlement.sql",import.meta.url),"utf8");
 const commercial=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
 const dashboard=await readFile(new URL("../../../assets/js/dashboard.js",import.meta.url),"utf8");
 const index=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
@@ -21,6 +23,22 @@ test("administrator chooses active product areas rather than a stale hard-coded 
  assert.match(commercial,/systemCatalog:/);
  assert.match(dashboard,/Areas included in this plan/);
  assert.match(dashboard,/includedInputs\.filter\(input=>input\.checked\)/);
+});
+
+test("current plans map to the verified active one-time Stripe prices",()=>{
+ for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly"])assert.match(stripeMigration,new RegExp(code));
+ assert.match(stripeMigration,/prod_VtUsNhqXnqXZNx/);
+ assert.match(stripeMigration,/price_1UsPdvRjnjJqSnyYz3toWhsq/);
+ assert.match(stripeMigration,/price_1UsPdyRjnjJqSnyYbqS6DA0L/);
+ assert.match(stripeMigration,/price_1UriNtRjnjJqSnyYTeC45XLZ/);
+ assert.match(stripeMigration,/price_1UriOiRjnjJqSnyYGZ6PJ3tm/);
+});
+test("friendship feature is included for Plus and Premium only",()=>{
+ assert.match(socialMigration, /'essential-monthly',FALSE/);
+ assert.match(socialMigration, /'plus-monthly',TRUE/);
+ assert.match(socialMigration, /'premium-monthly',TRUE/);
+ assert.match(socialMigration, /'family-premium-monthly',FALSE/);
+ assert.match(socialMigration, /'family-advanced-monthly',FALSE/);
 });
 test("public plan catalogue exposes the live product area list",()=>{
  assert.match(index,/AS system_codes/);
