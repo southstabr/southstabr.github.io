@@ -18,7 +18,7 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[char]));
 const money = (cents, currency = "BRL") => new Intl.NumberFormat(
-  currency === "BRL" ? "pt-BR" : (document.documentElement.lang || "en-CA"),
+  document.documentElement.lang || "en-CA",
   { style: "currency", currency }
 ).format(Number(cents || 0) / 100);
 const safeLink = value => {
@@ -411,7 +411,7 @@ async function register() {
             '<span class="auth-plan-price">' + escapeHTML(money(item.price_cents, item.currency)) +
               '<small>' + escapeHTML(t("monthly")) + '</small></span>' +
             '<small class="auth-plan-description">' + escapeHTML(planDescription(item)) + '</small>' +
-            '<span class="auth-plan-choice-term">' + escapeHTML(days + " days · one-time payment · manual renewal") + '</span>' +
+            '<span class="auth-plan-choice-term">' + escapeHTML(t("term")) + '</span>' +
           '</span>' +
           '<span class="auth-plan-check" aria-hidden="true"></span>' +
         '</label>';
@@ -530,7 +530,7 @@ async function register() {
           '<span>' + escapeHTML(t("selected")) + '</span>' +
           '<strong class="auth-plan-summary-name">' + escapeHTML(plan.name) + '</strong>' +
           '<b class="auth-plan-summary-price">' + escapeHTML(money(plan.price_cents, plan.currency)) + '</b>' +
-          '<small>' + escapeHTML(days + " days · one-time payment · manual renewal") + '</small>' +
+          '<small>' + escapeHTML(t("term")) + '</small>' +
           '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
         '</div>' +
         '<form id="register-form" novalidate>' +
