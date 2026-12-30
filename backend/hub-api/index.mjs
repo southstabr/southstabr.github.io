@@ -14,6 +14,7 @@ import { createCommercialHandlers } from "./modules/commercial-operations.mjs";
 import { createFamilyManagementHandlers } from "./modules/family-management.mjs";
 import { createFriendManagementHandlers } from "./modules/friend-management.mjs";
 import { createAreaOperationsHandlers } from "./modules/area-operations.mjs";
+import { createAdminControlHandlers } from "./modules/admin-control.mjs";
 
 const scrypt = promisify(scryptCallback);
 const accountContext = new AsyncLocalStorage();
@@ -39,14 +40,7 @@ const pool=new Proxy(Object.create(null),{
 });
 
 const ALLOWED_ORIGIN = "https://southstabr.github.io";
-const ADMIN_APP_ORIGIN = String(process.env.SOUTHSTABR_ADMIN_ORIGIN || "").replace(/\/$/, "");
-const ADMIN_ORIGIN_CONFIGURED = (() => {
-  try {
-    const parsed = new URL(ADMIN_APP_ORIGIN);
-    return parsed.protocol === "https:" && parsed.origin === ADMIN_APP_ORIGIN && ADMIN_APP_ORIGIN !== ALLOWED_ORIGIN;
-  } catch { return false; }
-})();
-const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN, ...(ADMIN_ORIGIN_CONFIGURED ? [ADMIN_APP_ORIGIN] : [])]);
+const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN]);
 const OWNER_ONLY_COMMERCIAL_PATHS = new Set([
   "/commercial/occurrences/review",
   "/commercial/contests/review",
@@ -1248,11 +1242,14 @@ const createLegacyRenewalCheckout = createRenewalHandler({
   pool,bodyOf,json,identity,randomUUID,STRIPE_PAYMENT_LINK,
   STRIPE_PAYMENT_LINK_ID,AUDIT_SQL,commitDirectoryPayment
 });
+const adminControl = createAdminControlHandlers({
+  directoryPool,accountPools,bodyOf,json,passwordMatches,AUTH_TOKEN_SECRET,clientAddress
+});
 const commercialHandlers = createCommercialHandlers({
-  pool,directoryPool,accountPools,identity,bodyOf,json,randomUUID,currentShardId,
+  pool,directoryPool,accountPools,identity,adminIdentity:adminControl.identity,bodyOf,json,randomUUID,currentShardId,
   STRIPE_SECRET_KEY,commitDirectoryPayment
 });
-const areaOperationsHandlers=createAreaOperationsHandlers({directoryPool,accountPools,identity,bodyOf,json});
+const areaOperationsHandlers=createAreaOperationsHandlers({directoryPool,accountPools,identity,adminIdentity:adminControl.identity,bodyOf,json});
 const createRenewalCheckout = STRIPE_SECRET_KEY
   ? commercialHandlers.createPlanCheckout
   : createLegacyRenewalCheckout;
@@ -1596,9 +1593,8 @@ export default {
     if (req.headers.has("origin") && !origin) return json({error:"origin_not_allowed"},403);
     const path = new URL(req.url).pathname.replace(/\/+$/,"") || "/";
     const isAdminPath = path === "/admin" || path.startsWith("/admin/");
-    if ((isAdminPath || OWNER_ONLY_COMMERCIAL_PATHS.has(path)) &&
-        (!ADMIN_ORIGIN_CONFIGURED || origin !== ADMIN_APP_ORIGIN)) {
-      return json({error:"admin_origin_forbidden",message:"Administrative actions require the separate, configured Southstabr Control HTTPS origin."},403,origin);
+    if ((isAdminPath || OWNER_ONLY_COMMERCIAL_PATHS.has(path)) && origin !== ALLOWED_ORIGIN) {
+      return json({error:"admin_origin_forbidden",message:"Administrator endpoints are restricted to the Southstabr GitHub Pages origin and a verified owner session."},403,origin);
     }
     try {
       const requestContext=await resolveRequestShard(req,path);
@@ -1636,9 +1632,19 @@ export default {
           stripeCheckoutConfigured,
           stripeWebhookConfigured,
           stripeApiConfigured,
-          adminOriginConfigured: ADMIN_ORIGIN_CONFIGURED
+          adminAccessMode: "github-pages-same-origin-owner-session", adminOwnerRegistryEnabled: true
         },ok?200:503,origin);
       }
+      if (req.method==="GET" && path==="/admin/auth/status") return await adminControl.status(req,origin);
+      if (req.method==="POST" && path==="/admin/auth/bootstrap") return await adminControl.bootstrap(req,origin);
+      if (req.method==="POST" && path==="/admin/auth/activate-mfa") return await adminControl.activateMfa(req,origin);
+      if (req.method==="POST" && path==="/admin/auth/login") return await adminControl.login(req,origin);
+      if (req.method==="GET" && path==="/admin/auth/me") return await adminControl.me(req,origin);
+      if (req.method==="POST" && path==="/admin/auth/logout") return await adminControl.logout(req,origin);
+      if (req.method==="GET" && path==="/admin/overview") return await adminControl.overview(req,origin);
+      if (req.method==="GET" && path==="/admin/contests") return await adminControl.contests(req,origin);
+      if (req.method==="POST" && path==="/admin/contests/review") return await commercialHandlers.reviewContest(req,origin);
+      if (req.method==="GET" && path==="/admin/audit") return await adminControl.audit(req,origin);
       if (req.method==="POST" && path==="/finance/token") return await createFinanceToken(req,origin);
       if (req.method==="POST" && path==="/finance/token/verify") return await verifyFinanceToken(req,origin);
       if (req.method==="POST" && path==="/commercial/write-conflict") return await recordFinanceWriteConflict(req,origin);
