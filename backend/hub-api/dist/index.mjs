@@ -5749,7 +5749,7 @@ function createPaymentHandlers(dependencies) {
     const apiCreatedCheckout = !session.payment_link && session.metadata?.source === "southstabr_core" && session.metadata?.payment_id === payment.id && session.metadata?.plan_id === payment.plan_id && session.metadata?.user_id === payment.user_id;
     const validSession = sessionId.startsWith("cs_") && stripeEventMatchesConfiguredMode({ livemode: session.livemode }, STRIPE_SECRET_KEY2) && session.client_reference_id === orderReference && session.mode === "payment" && session.status === "complete" && session.payment_status === "paid" && (legacyPaymentLink || apiCreatedCheckout) && String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() && Number(session.amount_total) === Number(payment.amount_cents) && paymentIntentId.startsWith("pi_");
     if (!validSession) {
-      await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_essential_order" });
+      await updateEvent(eventRowId, "manual_review", { reason: "checkout_session_does_not_match_plan_order" });
       return json2({ ok: true, manualReview: true }, 200);
     }
     const client = await pool2.connect();
