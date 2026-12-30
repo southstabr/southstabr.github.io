@@ -25,7 +25,7 @@ test("cycle invoices are checked against the mapped recurring price and plan amo
   assert.match(source, /lineAmount === expectedAmount/);
   assert.match(source, /invoiceAmount === expectedAmount/);
   assert.match(source, /periodEnd > periodStart/);
-  assert.match(source, /SELECT id,status FROM public\\.payments WHERE provider_invoice_id=\\$1 FOR UPDATE/);
+  assert.match(source, /SELECT id,status FROM public\.payments WHERE provider_invoice_id=\$1 FOR UPDATE/);
   assert.match(source, /invoice\.hosted_invoice_url/);
 });
 
