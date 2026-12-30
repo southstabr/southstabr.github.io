@@ -107,14 +107,16 @@ function consentFields() {
   '</div>';
 }
 
-function credentialFields(confirmPassword) {
+function credentialFields(confirmPassword, familyGuest = false) {
+  const maxUsername = familyGuest || !confirmPassword ? 50 : 24;
+  const maxPassword = familyGuest || !confirmPassword ? 128 : 64;
   return '' +
     '<label for="auth-username">Username</label>' +
-    '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="3–24 letters, numbers, . _ -">' +
+    '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="' + maxUsername + '" required placeholder="3–' + maxUsername + ' letters, numbers, . _ -">' +
     '<label for="auth-password">Password</label>' +
-    '<input id="auth-password" name="password" type="password" autocomplete="' + (confirmPassword ? "new-password" : "current-password") + '" minlength="' + (confirmPassword ? "10" : "1") + '" maxlength="' + (confirmPassword ? "64" : "128") + '" required placeholder="' + (confirmPassword ? "At least 10 characters" : "Enter your password") + '">' +
+    '<input id="auth-password" name="password" type="password" autocomplete="' + (confirmPassword ? "new-password" : "current-password") + '" minlength="' + (confirmPassword ? "10" : "1") + '" maxlength="' + maxPassword + '" required placeholder="' + (confirmPassword ? "At least 10 characters" : "Enter your password") + '">' +
     (confirmPassword
-      ? '<label for="auth-confirmation">Confirm password</label><input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="64" required placeholder="Re-enter your password">'
+      ? '<label for="auth-confirmation">Confirm password</label><input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="' + maxPassword + '" required placeholder="Re-enter your password">'
       : "");
 }
 
@@ -709,7 +711,7 @@ function guest() {
         '<label for="invite-code">Invitation code</label>' +
         '<input id="invite-code" name="code" required minlength="32" maxlength="128" value="' + escapeHTML(code) + '" placeholder="Paste your Family invitation code">' +
         '<p class="auth-message" id="guest-invitation-status" role="status" aria-live="polite">The invitation is checked before a guest account is created.</p>' +
-        credentialFields(true) +
+        credentialFields(true, true) +
         consentFields() +
         '<button class="auth-primary" type="submit"><span data-button-label>Create guest account</span><span aria-hidden="true">→</span></button>' +
         '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
