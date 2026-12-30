@@ -1828,7 +1828,7 @@ try {
     await page.goto(origin + "/account/?payment=pending");
     await waitForLanguage(page);
     await page.locator("#payment-title").waitFor();
-    assert.equal(new URL(page.url()).pathname, "/register/", "Legacy payment callbacks move to the dedicated registration/check-out route");
+    assert.equal(new URL(page.url()).pathname, "/account/", "Legacy payment callbacks stay in the unified account experience");
     assert.equal(new URL(page.url()).searchParams.get("payment"), "pending");
     await page.close();
   }
