@@ -300,7 +300,7 @@ async function register() {
       individualDescription:"Individual access to {areas} areas.",
       familyDescription:"Shared access for the owner and up to {guests} invited {guestWord}.",
       already:"Already have an account?", signIn:"Sign in", familyPrompt:"Joining a Family account?", invitation:"I have a Family invitation",
-      createTitle:"Create your account.", createIntro:"Set up your login details.",
+      createTitle:"Create your account.", createIntro:"",
       change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
       password:"Password", passwordHint:"At least 10 characters", confirm:"Confirm password",
       confirmHint:"Re-enter your password", terms:"I agree to the", termsLink:"Terms of Service",
@@ -324,7 +324,7 @@ async function register() {
       individualDescription:"Acesso individual a {areas} áreas.",
       familyDescription:"Acesso compartilhado para o titular e até {guests} {guestWord}.",
       already:"Já possui uma conta?", signIn:"Entrar", familyPrompt:"Vai entrar em uma Família?", invitation:"Tenho um convite Família",
-      createTitle:"Crie sua conta.", createIntro:"Defina seus dados de acesso.",
+      createTitle:"Crie sua conta.", createIntro:"",
       change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
       password:"Senha", passwordHint:"Pelo menos 10 caracteres", confirm:"Confirmar senha",
       confirmHint:"Digite sua senha novamente", terms:"Concordo com os", termsLink:"Termos de Serviço",
@@ -348,7 +348,7 @@ async function register() {
       individualDescription:"Acceso individual a {areas} áreas.",
       familyDescription:"Acceso compartido para el titular y hasta {guests} {guestWord}.",
       already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", familyPrompt:"¿Te sumás a una Familia?", invitation:"Tengo una invitación familiar",
-      createTitle:"Creá tu cuenta.", createIntro:"Configurá tus datos de acceso.",
+      createTitle:"Creá tu cuenta.", createIntro:"",
       change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
       password:"Contraseña", passwordHint:"Al menos 10 caracteres", confirm:"Confirmar contraseña",
       confirmHint:"Volvé a ingresar tu contraseña", terms:"Acepto los", termsLink:"Términos del Servicio",
@@ -454,11 +454,9 @@ async function register() {
 
   function showPlanSelection(loading = false, message = "") {
     shell(
-      '<section class="auth-card auth-card--register auth-card--plan-step auth-card--split">' +
-        '<div class="auth-register-main">' +
-          '<div class="auth-step-meta"><span>' + escapeHTML(t("kicker")) + '</span><span>' + escapeHTML(t("step1")) + '</span></div>' +
+      '<div class="auth-register-layout auth-register-layout--plans">' +
+        '<section class="auth-register-panel auth-register-panel--plan-picker">' +
           '<h1>' + escapeHTML(t("title")) + '</h1>' +
-          '<p class="auth-intro">' + escapeHTML(t("intro")) + '</p>' +
           '<form id="plan-select-form" novalidate>' +
             '<div class="auth-plan-tabs" role="tablist" aria-label="' + escapeHTML(t("membershipType")) + '">' +
               '<button type="button" role="tab" aria-selected="' + (activeGroup === "individual") +
@@ -478,11 +476,11 @@ async function register() {
             '</div>' +
             '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
           '</form>' +
-        '</div>' +
-        '<div class="auth-register-secondary">' +
+        '</section>' +
+        '<section class="auth-register-panel auth-register-panel--alternatives">' +
           registrationAccessLinks() +
-        '</div>' +
-      '</section>'
+        '</section>' +
+      '</div>'
     );
 
     if (loading) return;
@@ -545,34 +543,26 @@ async function register() {
 
   function showRegistrationDetails() {
     shell(
-      '<section class="auth-card auth-card--register auth-card--details-step auth-card--split">' +
-        '<form id="register-form" class="auth-register-form" novalidate>' +
-          '<div class="auth-register-main">' +
-            '<div class="auth-step-meta"><span>' + escapeHTML(t("kicker")) + '</span><span>' + escapeHTML(t("step2")) + '</span></div>' +
-            '<h1>' + escapeHTML(t("createTitle")) + '</h1>' +
-            '<p class="auth-intro">' + escapeHTML(t("createIntro")) + '</p>' +
-            '<div class="auth-credentials">' + registrationCredentials() + '</div>' +
+      '<div class="auth-register-layout auth-register-layout--details">' +
+        '<section class="auth-register-panel auth-register-panel--selected-plan">' +
+          '<div class="auth-selected-plan-copy">' +
+            '<span class="auth-selected-plan-label">' + escapeHTML(t("selected")) + '</span>' +
+            '<strong class="auth-plan-summary-name">' + escapeHTML(planName(plan)) + '</strong>' +
+            '<b class="auth-plan-summary-price">' + escapeHTML(money(plan.price_cents, plan.currency)) + '</b>' +
+            '<small>' + escapeHTML(t("term")) + '</small>' +
           '</div>' +
-          '<div class="auth-register-secondary">' +
-            '<div class="auth-registration-lower-grid">' +
-              '<div class="auth-plan auth-plan-summary" id="auth-plan">' +
-                '<span>' + escapeHTML(t("selected")) + '</span>' +
-                '<strong class="auth-plan-summary-name">' + escapeHTML(planName(plan)) + '</strong>' +
-                '<b class="auth-plan-summary-price">' + escapeHTML(money(plan.price_cents, plan.currency)) + '</b>' +
-                '<small>' + escapeHTML(t("term")) + '</small>' +
-                '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
-              '</div>' +
-              '<div class="auth-registration-actions">' +
-                registrationConsents() +
-                '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(t("payment")) +
-                  '</span><span aria-hidden="true">→</span></button>' +
-                '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
-              '</div>' +
-            '</div>' +
-            registrationAccessLinks() +
-          '</div>' +
+          '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
+        '</section>' +
+        '<form id="register-form" class="auth-register-panel auth-register-panel--form" novalidate>' +
+          '<h1>' + escapeHTML(t("createTitle")) + '</h1>' +
+          '<div class="auth-credentials">' + registrationCredentials() + '</div>' +
+          registrationConsents() +
+          '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(t("payment")) +
+            '</span><span aria-hidden="true">→</span></button>' +
+          '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+          registrationAccessLinks() +
         '</form>' +
-      '</section>'
+      '</div>'
     );
 
     el("#back-to-plans")?.addEventListener("click", () => {
