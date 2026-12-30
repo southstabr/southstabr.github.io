@@ -5,14 +5,6 @@ const PAGE_SEQUENCE = new Map([
 ]);
 
 const STORAGE_KEY = "southstabr.public-page-journey.v2";
-const MIN_GESTURE_DURATION_MS = 200;
-const MAX_GESTURE_DURATION_MS = 2000;
-const MIN_MEANINGFUL_UPWARD_DELTA = 1.25;
-const MIN_NORMALISED_VELOCITY = 0.12;
-const MAX_NORMALISED_VELOCITY = 1.5;
-const INTENT_SAMPLE_WINDOW_MS = 420;
-const MAX_MOVEMENT_GAP_MS = 900;
-const MAX_COUNTED_INTERVAL_MS = 150;
 const MIN_PULL_DISTANCE_PX = 42;
 const MAX_PULL_DISTANCE_PX = 76;
 const EXIT_DURATION_MS = 480;
@@ -285,11 +277,6 @@ if (nextPath) {
   // handlers and destination preflight are ready.
   function consumeEarlyJourneyIntent() {
     if (!window.__southstabrEarlyJourneyReady || navigating) return;
-    const earlyState = window.__southstabrEarlyJourney;
-    if (earlyState?.expiresAt && performance.now() > earlyState.expiresAt) {
-      window.__southstabrEarlyJourneyReady = false;
-      return;
-    }
     if (!isAtDocumentEnd()) return;
     window.__southstabrEarlyJourneyReady = false;
     renderProgress(1);
