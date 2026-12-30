@@ -300,6 +300,28 @@ export function createAdminControlHandlers(deps) {
     const client = await directoryPool.connect();
     try {
       await client.query("BEGIN");
+      // Serialize owner sign-ins against the single DIRECTORY owner row. This
+      // makes the one-active-session rule atomic even under simultaneous logins.
+      const ownerLock = await client.query(
+        "SELECT singleton,user_id,shard_id,status FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
+      );
+      const lockedOwner = ownerLock.rows[0];
+      if (!lockedOwner || lockedOwner.status !== "active" ||
+          lockedOwner.user_id !== user.id || lockedOwner.shard_id !== owner.shard_id) {
+        await client.query("ROLLBACK");
+        return json({ error: "owner_configuration_changed", message: "The owner configuration changed. Refresh the sign-in page and try again." }, 409, origin);
+      }
+      const activeSession = await client.query(
+        "SELECT id FROM public.platform_admin_sessions WHERE user_id=$1 AND shard_id=$2 AND revoked_at IS NULL AND idle_expires_at>NOW() AND absolute_expires_at>NOW() LIMIT 1 FOR UPDATE",
+        [user.id, owner.shard_id]
+      );
+      if (activeSession.rowCount) {
+        await client.query("ROLLBACK");
+        return json({
+          error: "owner_session_in_use",
+          message: "The administrator account is already active on another session. Use LOG OUT on the active session before signing in here."
+        }, 409, origin);
+      }
       await client.query(
         "INSERT INTO public.platform_admin_sessions(token_hash,user_id,shard_id,idle_expires_at,absolute_expires_at,mfa_verified_at,ip_hash,user_agent_hash) VALUES($1,$2,$3,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '12 hours',NOW(),$4,$5)",
         [hash(token), user.id, owner.shard_id, fingerprints.ip, fingerprints.agent]
