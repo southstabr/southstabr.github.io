@@ -93,7 +93,7 @@ export function createCommercialHandlers(deps) {
     const [plans, subs, charges, warnings, signals, changes, restrictions, contests, occurrences] = await Promise.all([
       pool.query("SELECT id,code,name,description,price_cents,currency,billing_interval,tier_code,family_seats,is_active,is_purchasable,sort_order FROM public.plans WHERE is_active=TRUE OR $1='admin' ORDER BY sort_order,billing_interval",[user.role]),
       pool.query("SELECT s.id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.cancel_at_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.code AS plan_code,p.name AS plan_name,p.price_cents AS listed_price_cents,p.billing_interval FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id WHERE s.user_id=$1 ORDER BY s.created_at DESC LIMIT 1", [owner]),
-      pool.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
+      pool.query("SELECT id,charge_type,status,amount_cents,currency,checkout_url,checkout_session_id,due_at,created_at,paid_at,metadata FROM public.account_charges WHERE owner_user_id=$1 ORDER BY created_at DESC LIMIT 20", [owner]),
       pool.query("SELECT w.id,w.warning_level,w.policy_version,w.state,w.issued_at,w.acknowledged_at,o.occurrence_number,o.status AS occurrence_status,o.detected_at FROM public.account_warnings w JOIN public.account_occurrences o ON o.id=w.occurrence_id WHERE w.owner_user_id=$1 ORDER BY w.issued_at DESC LIMIT 20", [owner]),
       pool.query("SELECT id,event_type,review_status,signal_count,last_seen_at,created_at,context FROM public.account_session_events WHERE owner_user_id=$1 AND event_type IN ('concurrent_write_detected','concurrent_use_detected') ORDER BY last_seen_at DESC LIMIT 20", [owner]),
       pool.query("SELECT r.id,r.status,r.fee_amount_cents,r.fee_currency,r.initial_plan_amount_cents,r.initial_total_amount_cents,r.billing_day,r.billing_timezone,r.first_recurring_at,r.created_at,r.completed_at,p.name AS requested_plan_name FROM public.plan_change_requests r JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.user_id=$1 ORDER BY r.created_at DESC LIMIT 10", [owner])
@@ -304,6 +304,48 @@ export function createCommercialHandlers(deps) {
       await pool.query("UPDATE public.plan_change_requests SET status='requested',updated_at=NOW() WHERE id=$1 AND status='awaiting_payment'",[request.id]).catch(()=>{});
       return json({error:error.code||"stripe_checkout_failed",message:"The plan remains unchanged because its fee checkout failed."},502,origin);
     }
+  }
+
+  async function cancelPlanChange(req,origin){
+    const user=await signedIn(req,origin);if(user.response)return user.response;
+    const body=await bodyOf(req),requestId=typeof body.requestId==="string"?body.requestId:"";
+    if(!UUID.test(requestId))return json({error:"invalid_request"},400,origin);
+    const client=await pool.connect();let sessionId=null,requestStatus=null;
+    try{
+      await client.query("BEGIN");
+      const locked=await client.query(
+        "SELECT r.id,r.status,r.charge_id,c.status AS charge_status,c.checkout_session_id FROM public.plan_change_requests r LEFT JOIN public.account_charges c ON c.id=r.charge_id AND c.owner_user_id=r.user_id WHERE r.id=$1 AND r.user_id=$2 FOR UPDATE OF r,c",
+        [requestId,user.id]);
+      const row=locked.rows[0];
+      if(!row||!["requested","awaiting_confirmation","awaiting_payment"].includes(row.status)){
+        await client.query("ROLLBACK");
+        return json({error:"plan_change_not_cancellable",message:"Only an unpaid, pending plan-change request can be cancelled. A confirmed change remains in effect."},409,origin);
+      }
+      if(row.charge_status==="paid"){
+        await client.query("ROLLBACK");
+        return json({error:"plan_change_payment_already_received",message:"The payment has already been received. The request cannot be cancelled automatically and requires payment review."},409,origin);
+      }
+      sessionId=row.checkout_session_id||null;
+      await client.query("UPDATE public.plan_change_requests SET status='cancelled',updated_at=NOW() WHERE id=$1 AND status IN ('requested','awaiting_confirmation','awaiting_payment')",[requestId]);
+      if(row.charge_id)await client.query(
+        "UPDATE public.account_charges SET status='cancelled',updated_at=NOW(),metadata=metadata||jsonb_build_object('cancelledByCustomer',true,'cancelledAt',NOW()) WHERE id=$1 AND status IN ('draft','awaiting_payment','failed')",
+        [row.charge_id]);
+      await client.query("COMMIT");requestStatus="cancelled";
+    }catch(error){
+      await client.query("ROLLBACK").catch(()=>{});console.error("Plan-change cancellation failed",error.message);
+      return json({error:"plan_change_cancel_failed"},503,origin);
+    }finally{client.release();}
+    let checkoutExpired=false;
+    if(sessionId&&stripeReady()){
+      try{
+        const result=await stripeFetch(STRIPE+"/checkout/sessions/"+encodeURIComponent(sessionId)+"/expire",{
+          method:"POST",headers:{Authorization:"Bearer "+STRIPE_SECRET_KEY,"Idempotency-Key":"southstabr-plan-change-cancel-"+requestId}
+        });
+        const payload=await result.json().catch(()=>({}));
+        checkoutExpired=result.ok&&payload.status==="expired";
+      }catch{}
+    }
+    return json({ok:true,status:requestStatus,checkoutExpired,message:"The unpaid plan-change request was cancelled. It does not consume the five-month change allowance; the active plan remains unchanged."},200,origin);
   }
 
   async function reviewOccurrence(req,origin){
@@ -830,6 +872,6 @@ export function createCommercialHandlers(deps) {
     }finally{client.release();}
   }
 
-  return { overview,createPlanCheckout,previewPlanChange,changePlan,reviewOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
+  return { overview,createPlanCheckout,previewPlanChange,changePlan,cancelPlanChange,reviewOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
 }
 
