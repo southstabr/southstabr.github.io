@@ -53,6 +53,7 @@ jobs:
             tests/login-enumeration.test.mjs \
             tests/payment-processing-contract.test.mjs \
             tests/commercial-operations.test.mjs \
+            tests/admin-commercial-control.test.mjs \
             tests/payment-provider-allowlist-contract.test.mjs \
             tests/payment-status-contract.test.mjs \
             tests/plan-catalogue.test.mjs \
