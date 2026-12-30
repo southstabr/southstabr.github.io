@@ -64,7 +64,7 @@ test("a signed live R$15 Essential event activates the pending order for exactly
     mode: "payment",
     status: "complete",
     payment_status: "paid",
-    payment_link: "plink_essential_live",
+    payment_link: "plink_essentiallive",
     currency: "brl",
     amount_total: 1500,
     payment_intent: "pi_live_contract_test",
@@ -113,8 +113,8 @@ test("a signed live R$15 Essential event activates the pending order for exactly
     pool,
     json: (body, status = 200) => ({ body, status }),
     STRIPE_WEBHOOK_SECRET: secret,
-    STRIPE_PAYMENT_LINK: "https://buy.stripe.com/essential_live",
-    STRIPE_PAYMENT_LINK_ID: "plink_essential_live",
+    STRIPE_PAYMENT_LINK: "https://buy.stripe.com/essentiallive",
+    STRIPE_PAYMENT_LINK_ID: "plink_essentiallive",
     AUDIT_SQL: { paymentConfirmed: "AUDIT_PAYMENT_CONFIRMED" },
     onPaymentConfirmed: async userId => { activatedUser = userId; }
   });

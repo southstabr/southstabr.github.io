@@ -62,7 +62,7 @@ test("the recurring billing migration preserves manual subscriptions and adds pr
 test("legacy one-time checkout remains supported until the recurring Payment Link is explicitly activated", async () => {
   const source = await read("../modules/payment-flow.mjs");
   const renewal = await read("../modules/renewal-flow.mjs");
-  assert.match(source, /legacyPaymentLink && session\.mode === "payment"/);
+  assert.match(source, /mappedOneTimePaymentLink && session\.mode === "payment"/);
   assert.match(source, /recurringPaymentLink && session\.mode === "subscription"/);
   assert.match(renewal, /billing_mode/);
   assert.match(renewal, /renewal: plan\.billing_mode === "stripe_subscription" \? "automatic" : "manual"/);

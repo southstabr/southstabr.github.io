@@ -26,7 +26,7 @@ test("registration enforces the database purchase gate and uses dynamic Checkout
  assert.match(source,/resolvePlanStripePaymentLink\(/);
  assert.doesNotMatch(source,/plan\.code!==\"essential-monthly\"/);
  assert.match(source,/stripeFetch\(\"https:\/\/api\.stripe\.com\/v1\/checkout\/sessions\"/);
- assert.match(index,/STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_SECRET_KEY,AUDIT_SQL/);
+ assert.match(index,/STRIPE_PAYMENT_LINK,STRIPE_PAYMENT_LINK_ID,STRIPE_PAYMENT_LINKS,STRIPE_SECRET_KEY,AUDIT_SQL/);
 });
 test("registration saves the Stripe order reference and checkout URL before returning it",()=>{
  assert.match(source,/buildStripePaymentLink\(staticPaymentLink\.url, orderId\)/);
