@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = relative => readFile(new URL(relative, import.meta.url), "utf8");
+
+test("the independent owner console exposes cross-shard commercial control", async () => {
+  const admin = await read("../modules/admin-control.mjs");
+  const router = await read("../index.mjs");
+  const html = await read("../../../control/pagesdev/index.html");
+  const ui = await read("../../../control/pagesdev/control.mjs");
+  assert.match(admin, /async function commercial\(req, origin\)/);
+  assert.match(admin, /requireOwner\(req, origin\)/);
+  assert.match(admin, /Object\.entries\(accountPools\)/);
+  assert.match(admin, /stripeCheckoutAvailable:Boolean\(stripeCheckoutAvailable\)/);
+  assert.match(router, /path==="\/admin\/commercial"\) return await adminControl\.commercial/);
+  assert.match(html, /data-page="commercial"/);
+  assert.match(html, /id="commercial-signals"/);
+  assert.match(html, /id="commercial-enforcement-form"/);
+  assert.match(ui, /request\("\/admin\/commercial"\)/);
+  assert.match(ui, /\/commercial\/occurrences\/review/);
+  assert.match(ui, /\/commercial\/penalties\/create/);
+  assert.match(ui, /\/commercial\/policies\/publish/);
+  assert.match(ui, /\/commercial\/enforcement\/config\/publish/);
+});
+
+test("owner commercial control does not create payments or trust browser checkout success", async () => {
+  const admin = await read("../modules/admin-control.mjs");
+  const commercial = await read("../modules/commercial-operations.mjs");
+  assert.match(admin, /SELECT c\.id,c\.owner_user_id,c\.charge_type,c\.status,c\.amount_cents/);
+  assert.match(commercial, /stripeEventMatchesConfiguredMode\(event,STRIPE_SECRET_KEY\)/);
+  assert.match(commercial, /ON CONFLICT\(provider,provider_event_id\)/);
+  assert.match(commercial, /Number\(session\.amount_total\)===expectedCheckoutAmount/);
+});
