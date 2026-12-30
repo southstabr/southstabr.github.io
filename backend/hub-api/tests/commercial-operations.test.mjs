@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildConcurrencySignal, progressiveOccurrenceAction } from "../modules/commercial-operations.mjs";
+import { buildConcurrencySignal, progressiveOccurrenceAction, observeConcurrentSessions } from "../modules/commercial-operations.mjs";
 
 test("concurrent signal requires two distinct hashed devices",()=>{
  assert.equal(buildConcurrencySignal([{id:"a",device_key_hash:"one"}]),null);
@@ -50,8 +50,33 @@ test("concurrency review signals are deduplicated per owner and UTC day",async()
  const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
  const observer=source.slice(source.indexOf("export async function observeConcurrentSessions"));
  assert.match(observer,/signalWindow=now\.toISOString\(\)\.slice\(0,10\)/);
- assert.match(observer,/signalFingerprint=hash\(signal\.fingerprint\+"\\|"+signalWindow\)/);
+ assert.match(observer,/signalFingerprint=hash\(user\.id\+"\|"\+signal\.fingerprint\+"\|"\+signalWindow\)/);
  assert.match(observer,/ON CONFLICT\(owner_user_id,signal_fingerprint\)/);
+});
+test("family members sharing a device set keep separate concurrency review fingerprints",async()=>{
+ const fingerprints=[];
+ const makePool=()=>({
+  async query(sql,params=[]){
+   if(sql.startsWith("UPDATE public.sessions"))return {rows:[{device_key_hash:"device-a"}],rowCount:1};
+   if(sql.startsWith("SELECT id,device_key_hash FROM public.sessions"))return {rows:[
+    {id:"session-a",device_key_hash:"device-a"},
+    {id:"session-b",device_key_hash:"device-b"}
+   ],rowCount:2};
+   if(sql.startsWith("SELECT owner_user_id FROM public.account_memberships"))return {rows:[{owner_user_id:"family-owner"}],rowCount:1};
+   if(sql.startsWith("INSERT INTO public.account_session_events")){
+    fingerprints.push(params[5]);
+    return {rows:[{id:"event",review_status:"pending",signal_count:1}],rowCount:1};
+   }
+   throw new Error("Unexpected query in concurrency fingerprint test: "+sql);
+  }
+ });
+ const now=new Date("2026-12-30T12:00:00.000Z");
+ await observeConcurrentSessions({pool:makePool(),user:{id:"family-guest-one"},sessionId:"session-a",now});
+ await observeConcurrentSessions({pool:makePool(),user:{id:"family-guest-two"},sessionId:"session-a",now});
+ await observeConcurrentSessions({pool:makePool(),user:{id:"family-guest-one"},sessionId:"session-b",now});
+ assert.equal(fingerprints.length,3);
+ assert.notEqual(fingerprints[0],fingerprints[1],"Different family profiles must not share one review signal");
+ assert.equal(fingerprints[0],fingerprints[2],"The same profile and device set remain deduplicated within the UTC day");
 });
 test("overlapping devices are security signals and not an automatic charge",async()=>{
  const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
