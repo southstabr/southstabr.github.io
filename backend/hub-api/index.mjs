@@ -73,7 +73,9 @@ const STRIPE_PAYMENT_LINKS_CONFIGURED = hasCompleteStripePaymentLinks(
 const STRIPE_LEGACY_LINK_VALID = typeof STRIPE_PAYMENT_LINK === "string" &&
   /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) &&
   /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
-const STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID && STRIPE_PAYMENT_LINKS_CONFIGURED;
+// Existing Essential remains sellable through its verified legacy Payment Link even
+// while the remaining plan-specific links are intentionally not configured.
+const STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID || Object.keys(STRIPE_PAYMENT_LINKS).length > 0;
 const AUTH_TOKEN_SECRET = process.env.AUTH_TOKEN_SECRET || "";
 const FINANCE_TOKEN_LIFETIME_SECONDS = 120;
 
@@ -1270,7 +1272,7 @@ const createLegacyRenewalCheckout = createRenewalHandler({
 });
 const adminControl = createAdminControlHandlers({
   directoryPool,accountPools,bodyOf,json,passwordMatches,AUTH_TOKEN_SECRET,clientAddress,
-  stripeCheckoutAvailable:STRIPE_API_CONFIGURED||STRIPE_STATIC_CHECKOUT_READY
+  stripeCheckoutAvailable:STRIPE_API_CONFIGURED
 });
 const commercialHandlers = createCommercialHandlers({
   pool,directoryPool,accountPools,identity,adminIdentity:adminControl.identity,bodyOf,json,randomUUID,currentShardId,
@@ -1660,6 +1662,7 @@ export default {
           stripeWebhookConfigured,
           stripeApiConfigured,
           stripePaymentLinksConfigured,
+          stripeStaticCheckoutReady:STRIPE_STATIC_CHECKOUT_READY,
           adminAccessMode: "github-pages-same-origin-owner-session", adminOwnerRegistryEnabled: true
         },ok?200:503,origin);
       }
