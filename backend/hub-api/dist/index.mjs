@@ -8286,7 +8286,7 @@ var COOKIE = "__Host-southstabr-control";
 var IDLE_SECONDS = 30 * 60;
 var ABSOLUTE_SECONDS = 12 * 60 * 60;
 function createAdminControlHandlers(deps) {
-  const { directoryPool: directoryPool2, accountPools: accountPools2, bodyOf: bodyOf2, json: json2, passwordMatches: passwordMatches2, AUTH_TOKEN_SECRET: AUTH_TOKEN_SECRET2, clientAddress: clientAddress2 } = deps;
+  const { directoryPool: directoryPool2, accountPools: accountPools2, bodyOf: bodyOf2, json: json2, passwordMatches: passwordMatches2, AUTH_TOKEN_SECRET: AUTH_TOKEN_SECRET2, clientAddress: clientAddress2, stripeCheckoutAvailable = false } = deps;
   const hash2 = (value) => createHash4("sha256").update(String(value)).digest("hex");
   const encryptionKey = createHash4("sha256").update(String(AUTH_TOKEN_SECRET2 || "")).update(":southstabr-control-mfa:v1").digest();
   function cookieToken(req) {
@@ -8707,13 +8707,45 @@ function createAdminControlHandlers(deps) {
     }));
     return json2({ ok: true, areas: registry.rows, capacityPolicies: capacity.rows, shardSystems: Object.fromEntries(shardSystems) }, 200, origin);
   }
+  async function commercial(req, origin) {
+    const auth = await requireOwner(req, origin);
+    if (auth.response) return auth.response;
+    const shards = await Promise.all(Object.entries(accountPools2).map(async ([shardId, database]) => {
+      const [subscriptions, changes, charges, signals, occurrences, restrictions, policies, enforcement] = await Promise.all([
+        database.query("SELECT s.id,s.user_id,s.plan_id,s.status,s.price_cents,s.currency,s.current_period_start,s.current_period_end,s.billing_day,s.billing_timezone,s.next_billing_at,p.name AS plan_name,u.username FROM public.subscriptions s JOIN public.plans p ON p.id=s.plan_id JOIN public.users u ON u.id=s.user_id ORDER BY s.created_at DESC LIMIT 150"),
+        database.query("SELECT r.id,r.user_id,r.current_subscription_id,r.requested_plan_id,r.status,r.fee_amount_cents,r.fee_currency,r.initial_plan_amount_cents,r.initial_total_amount_cents,r.billing_day,r.billing_timezone,r.first_recurring_at,r.created_at,r.completed_at,p.name AS requested_plan_name,u.username FROM public.plan_change_requests r JOIN public.plans p ON p.id=r.requested_plan_id JOIN public.users u ON u.id=r.user_id ORDER BY r.created_at DESC LIMIT 150"),
+        database.query("SELECT c.id,c.owner_user_id,c.charge_type,c.status,c.amount_cents,c.currency,c.provider,c.provider_order_id,c.checkout_url,c.created_at,c.paid_at,c.related_occurrence_id,c.metadata,u.username FROM public.account_charges c JOIN public.users u ON u.id=c.owner_user_id ORDER BY c.created_at DESC LIMIT 200"),
+        database.query("SELECT e.id,e.owner_user_id,e.user_id,e.session_id,e.signal_fingerprint,e.review_status,e.signal_count,e.created_at,e.last_seen_at,e.context,u.username FROM public.account_session_events e LEFT JOIN public.users u ON u.id=e.owner_user_id WHERE e.event_type='concurrent_write_detected' ORDER BY e.last_seen_at DESC LIMIT 150"),
+        database.query("SELECT o.id,o.owner_user_id,o.related_user_id,o.occurrence_number,o.occurrence_type,o.status,o.detected_at,o.resolved_at,o.review_note,o.context,u.username,c.id AS charge_id,c.status AS charge_status,c.amount_cents AS charge_amount_cents,c.currency AS charge_currency FROM public.account_occurrences o LEFT JOIN public.users u ON u.id=o.owner_user_id LEFT JOIN LATERAL (SELECT id,status,amount_cents,currency FROM public.account_charges WHERE related_occurrence_id=o.id AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1) c ON TRUE ORDER BY o.detected_at DESC LIMIT 150"),
+        database.query("SELECT id,owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at,lifted_at FROM public.account_access_restrictions ORDER BY applied_at DESC LIMIT 150"),
+        database.query("SELECT id,policy_code,version,currency,enabled,policy_document_url,published_at,effective_at,created_at,updated_at FROM public.commercial_policies ORDER BY created_at DESC LIMIT 100"),
+        database.query("SELECT config_key,stage_2_gap_seconds,stage_3_gap_seconds,stage_4_gap_seconds,policy_document_url,effective_at,approved_by,updated_at FROM public.commercial_enforcement_config WHERE config_key='default' LIMIT 1")
+      ]);
+      return { shardId, subscriptions: subscriptions.rows, planChanges: changes.rows, charges: charges.rows, signals: signals.rows, occurrences: occurrences.rows, restrictions: restrictions.rows, policies: policies.rows, enforcement: enforcement.rows[0] || null };
+    }));
+    const all = (key) => shards.flatMap((shard) => shard[key].map((row) => ({ ...row, shardId: shard.shardId })));
+    const sortDate = (key) => (a2, b2) => new Date(b2[key] || 0) - new Date(a2[key] || 0);
+    return json2({
+      ok: true,
+      owner: { username: auth.username, shardId: auth.shardId },
+      subscriptions: all("subscriptions").sort(sortDate("current_period_start")),
+      planChanges: all("planChanges").sort(sortDate("created_at")),
+      charges: all("charges").sort(sortDate("created_at")),
+      signals: all("signals").sort(sortDate("last_seen_at")),
+      occurrences: all("occurrences").sort(sortDate("detected_at")),
+      restrictions: all("restrictions").sort(sortDate("applied_at")),
+      policies: all("policies").sort(sortDate("created_at")),
+      enforcement: shards.map((shard) => ({ shardId: shard.shardId, ...shard.enforcement || {} })),
+      stripeCheckoutAvailable: Boolean(stripeCheckoutAvailable)
+    }, 200, origin);
+  }
   async function audit(req, origin) {
     const auth = await requireOwner(req, origin);
     if (auth.response) return auth.response;
     const result = await directoryPool2.query("SELECT id,actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin,batch_id,created_at FROM public.platform_admin_audit ORDER BY created_at DESC LIMIT 200");
     return json2({ ok: true, events: result.rows }, 200, origin);
   }
-  return { status, bootstrap, mfaSetup, activateMfa, login: login2, me: me2, logout: logout2, identity: identity2, overview, contests, accounts, plans: plans2, areas, audit };
+  return { status, bootstrap, mfaSetup, activateMfa, login: login2, me: me2, logout: logout2, identity: identity2, overview, contests, accounts, plans: plans2, areas, commercial, audit };
 }
 
 // index.mjs
@@ -9976,7 +10008,8 @@ var adminControl = createAdminControlHandlers({
   json,
   passwordMatches,
   AUTH_TOKEN_SECRET,
-  clientAddress
+  clientAddress,
+  stripeCheckoutAvailable: /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY)
 });
 var commercialHandlers = createCommercialHandlers({
   pool,
@@ -10392,6 +10425,7 @@ var index_default = {
           if (req.method === "GET" && path === "/admin/contests") return await adminControl.contests(req, origin);
           if (req.method === "GET" && path === "/admin/accounts") return await adminControl.accounts(req, origin);
           if (req.method === "GET" && path === "/admin/plans") return await adminControl.plans(req, origin);
+          if (req.method === "GET" && path === "/admin/commercial") return await adminControl.commercial(req, origin);
           if (req.method === "GET" && path === "/admin/areas") return await adminControl.areas(req, origin);
           if (req.method === "POST" && path === "/admin/contests/review") return await commercialHandlers.reviewContest(req, origin);
           if (req.method === "GET" && path === "/admin/audit") return await adminControl.audit(req, origin);
