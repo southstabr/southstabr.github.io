@@ -1410,8 +1410,9 @@ try {
     assert.equal(held.hiddenAfterRelease,true,"Releasing the finger hides and resets the arrow");
     assert.ok(held.progress<0.08,"A stationary hold does not accumulate gesture progress: "+held.progress);
 
-    async function swipeUpToNextPage(){
-      await page.evaluate(async()=>{
+    async function swipeUpToNextPage(expectedPath){
+      const navigation=page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
+      const evaluation=page.evaluate(async()=>{
         const target=document.querySelector("footer a.footer-link")||document.querySelector("footer")||document.body;
         const bounds=target.getBoundingClientRect();
         const x=Math.round(bounds.left+bounds.width/2), startY=Math.min(window.innerHeight-12,Math.max(window.innerHeight*0.42,bounds.top+bounds.height/2)), distance=220, steps=50;
@@ -1426,14 +1427,18 @@ try {
           await new Promise(resolve=>setTimeout(resolve,40));
         }
         send("touchend",startY-distance);
+      }).catch(error=>{
+        if(/execution context was destroyed|frame was detached|navigation/i.test(error.message))return "navigated";
+        throw error;
       });
+      await Promise.race([evaluation,navigation]);
     }
 
     async function reachBottomAndSwipe(expectedPath){
       await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
       await page.waitForFunction(()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-5);
       const started=Date.now();
-      await swipeUpToNextPage();
+      await swipeUpToNextPage(expectedPath);
       await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
       assert.ok(Date.now()-started>=1000,"A deliberate slow upward gesture retains a substantial part of the two-second baseline");
       assert.ok(Date.now()-started<4000,"A completed gesture does not wait for an additional pull");
