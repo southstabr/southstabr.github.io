@@ -1605,7 +1605,11 @@ try {
   // A missing or unavailable destination restores the current page with its entrance animation.
   {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
-    await page.route("**/privacy/",route=>route.fulfill({status:503,contentType:"text/html",body:"Unavailable"}));
+    let unavailableDestinationRequested=false;
+    await page.route("**/privacy/",route=>{
+      unavailableDestinationRequested=true;
+      return route.fulfill({status:503,contentType:"text/html",body:"Unavailable"});
+    });
     await page.goto(origin + "/");
     await waitForLanguage(page);
     await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
@@ -1627,7 +1631,21 @@ try {
       }
       send("touchend",y-270);
     });
-    await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true",null,{timeout:5000});
+    try {
+      await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true",null,{timeout:5000});
+    } catch(error) {
+      const diagnostic=await page.evaluate(()=>({
+        path:location.pathname,journeyReady:document.documentElement.dataset.pageJourneyReady,
+        leaving:document.documentElement.dataset.pageJourneyLeaving,arrival:document.documentElement.dataset.pageJourneyArrival,
+        ariaBusy:document.body.hasAttribute("aria-busy"),progress:document.querySelector(".journey-indicator")?.dataset.progress,
+        scrollY:window.scrollY,innerHeight:window.innerHeight,scrollHeight:document.documentElement.scrollHeight,
+        earlyReady:window.__southstabrEarlyJourneyReady,earlyState:window.__southstabrEarlyJourney||null,
+        privacyResources:performance.getEntriesByType("resource").filter(entry=>entry.name.includes("/privacy/")).map(entry=>({name:entry.name,duration:entry.duration,transferSize:entry.transferSize}))
+      }));
+      console.error("FAILED_PUBLIC_JOURNEY_PREFLIGHT_DIAGNOSTIC",JSON.stringify({intercepted:unavailableDestinationRequested,diagnostic,runtime:page.runtimeDiagnostics}));
+      throw error;
+    }
+    assert.equal(unavailableDestinationRequested,true,"The unavailable destination preflight is intercepted by the test");
     assert.equal(new URL(page.url()).pathname,"/","A failed preflight leaves the visitor on the current page");
     await page.waitForFunction(()=>{
       const main=document.querySelector("body.home-page>main");
