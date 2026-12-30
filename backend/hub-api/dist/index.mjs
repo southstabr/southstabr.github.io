@@ -7790,6 +7790,16 @@ function createFriendManagementHandlers({ directoryPool: directoryPool2, account
         return json2({ error: "forbidden" }, 403, origin, headers);
       }
       if (decision === "accept") {
+        const [requesterEligible, recipientEligible] = await Promise.all([
+          hasFriendFeature(row.requester_user_id),
+          hasFriendFeature(row.recipient_user_id)
+        ]);
+        if (!requesterEligible || !recipientEligible) {
+          await client.query("ROLLBACK");
+          return json2({ error: "friend_feature_not_included", message: "Both accounts must retain an eligible individual plan to confirm a friendship." }, 409, origin, headers);
+        }
+      }
+      if (decision === "accept") {
         if (!await lockPeople(client, [row.requester_user_id, row.recipient_user_id])) {
           await client.query("ROLLBACK");
           return json2({ error: "account_unavailable" }, 409, origin, headers);
