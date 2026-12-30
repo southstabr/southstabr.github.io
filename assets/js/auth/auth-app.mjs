@@ -281,88 +281,275 @@ function familyInvitationConfirmation(profile, code) {
 }
 
 async function register() {
-  purchasablePlans = [];
-  plan = null;
+  let cataloguePlans = [];
+  let selectedPlan = null;
+  let activeGroup = "individual";
+
+  const locale = ["pt-BR","es-AR","en-CA"].includes(document.documentElement.lang)
+    ? document.documentElement.lang : "en-CA";
+  const copy = {
+    "en-CA": {
+      kicker:"SOUTHSTABR CORE / MEMBERSHIP", step1:"STEP 1 OF 2", step2:"STEP 2 OF 2",
+      title:"Choose your plan.", intro:"Choose the membership that fits the way you want to use Southstabr.",
+      individual:"Individual", family:"Family", individualCount:"INDIVIDUAL PLANS",
+      familyCount:"FAMILY PLANS", selected:"SELECTED PLAN", available:"AVAILABLE",
+      unavailable:"NOT AVAILABLE YET", unavailableMessage:"This plan is not available for purchase yet.",
+      continue:"Continue", loading:"Loading membership plans…", empty:"No membership plans are currently available.",
+      catalogueError:"The membership catalogue could not be loaded. No payment has been started.",
+      monthly:"/ month", term:"30 days · one-time payment · manual renewal",
+      individualDescription:"Individual access to {areas} areas.",
+      familyDescription:"Shared access for the owner and up to {guests} invited {guestWord}.",
+      already:"Already have an account?", signIn:"Sign in", invitation:"I have a Family invitation",
+      createTitle:"Create your account.", createIntro:"Enter your details to prepare secure payment for this membership. Access begins only after payment is confirmed.",
+      change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
+      password:"Password", passwordHint:"At least 10 characters", confirm:"Confirm password",
+      confirmHint:"Re-enter your password", terms:"I agree to the", termsLink:"Terms of Service",
+      privacy:"I acknowledge the", privacyLink:"Privacy Notice", payment:"Continue to secure payment",
+      chooseError:"Choose a plan before continuing.", unavailableError:"This plan is not available for purchase yet.",
+      credentialsError:"Check your username and password requirements.",
+      mismatch:"Your password confirmation does not match.",
+      consentError:"Accept both legal documents to continue.",
+      preparing:"Preparing secure checkout…", planError:"Choose an available membership again before continuing.",
+      days:"30 DAYS", oneTime:"One-time payment · manual renewal"
+    },
+    "pt-BR": {
+      kicker:"SOUTHSTABR CORE / ASSINATURA", step1:"ETAPA 1 DE 2", step2:"ETAPA 2 DE 2",
+      title:"Escolha seu plano.", intro:"Escolha a assinatura que melhor combina com a forma como você deseja usar a Southstabr.",
+      individual:"Individual", family:"Família", individualCount:"PLANOS INDIVIDUAIS",
+      familyCount:"PLANOS FAMILIARES", selected:"PLANO SELECIONADO", available:"DISPONÍVEL",
+      unavailable:"AINDA INDISPONÍVEL", unavailableMessage:"Este plano ainda não está disponível para contratação.",
+      continue:"Continuar", loading:"Carregando planos…", empty:"Nenhum plano está disponível no momento.",
+      catalogueError:"Não foi possível carregar os planos. Nenhum pagamento foi iniciado.",
+      monthly:"/ mês", term:"30 dias · pagamento único · renovação manual",
+      individualDescription:"Acesso individual a {areas} áreas.",
+      familyDescription:"Acesso compartilhado para o titular e até {guests} {guestWord} convidados.",
+      already:"Já possui uma conta?", signIn:"Entrar", invitation:"Tenho um convite Família",
+      createTitle:"Crie sua conta.", createIntro:"Informe seus dados para preparar o pagamento seguro deste plano. O acesso começa somente após a confirmação do pagamento.",
+      change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
+      password:"Senha", passwordHint:"Pelo menos 10 caracteres", confirm:"Confirmar senha",
+      confirmHint:"Digite sua senha novamente", terms:"Concordo com os", termsLink:"Termos de Serviço",
+      privacy:"Reconheço o", privacyLink:"Aviso de Privacidade", payment:"Continuar para o pagamento seguro",
+      chooseError:"Escolha um plano antes de continuar.", unavailableError:"Este plano ainda não está disponível para contratação.",
+      credentialsError:"Verifique os requisitos do nome de usuário e da senha.",
+      mismatch:"A confirmação da senha não corresponde.",
+      consentError:"Aceite os dois documentos legais para continuar.",
+      preparing:"Preparando o checkout seguro…", planError:"Escolha novamente um plano disponível para continuar.",
+      days:"30 DIAS", oneTime:"Pagamento único · renovação manual"
+    },
+    "es-AR": {
+      kicker:"SOUTHSTABR CORE / MEMBRESÍA", step1:"PASO 1 DE 2", step2:"PASO 2 DE 2",
+      title:"Elegí tu plan.", intro:"Elegí la membresía que mejor se adapte a cómo querés usar Southstabr.",
+      individual:"Individual", family:"Familia", individualCount:"PLANES INDIVIDUALES",
+      familyCount:"PLANES FAMILIARES", selected:"PLAN SELECCIONADO", available:"DISPONIBLE",
+      unavailable:"AÚN NO DISPONIBLE", unavailableMessage:"Este plan todavía no está disponible para contratar.",
+      continue:"Continuar", loading:"Cargando planes…", empty:"No hay planes disponibles en este momento.",
+      catalogueError:"No se pudo cargar el catálogo. No se inició ningún pago.",
+      monthly:"/ mes", term:"30 días · pago único · renovación manual",
+      individualDescription:"Acceso individual a {areas} áreas.",
+      familyDescription:"Acceso compartido para el titular y hasta {guests} invitados.",
+      already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", invitation:"Tengo una invitación familiar",
+      createTitle:"Creá tu cuenta.", createIntro:"Ingresá tus datos para preparar el pago seguro de esta membresía. El acceso comienza solo después de confirmar el pago.",
+      change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
+      password:"Contraseña", passwordHint:"Al menos 10 caracteres", confirm:"Confirmar contraseña",
+      confirmHint:"Volvé a ingresar tu contraseña", terms:"Acepto los", termsLink:"Términos del Servicio",
+      privacy:"Reconozco el", privacyLink:"Aviso de Privacidad", payment:"Continuar al pago seguro",
+      chooseError:"Elegí un plan antes de continuar.", unavailableError:"Este plan todavía no está disponible para contratar.",
+      credentialsError:"Revisá los requisitos del nombre de usuario y la contraseña.",
+      mismatch:"La confirmación de contraseña no coincide.",
+      consentError:"Aceptá ambos documentos legales para continuar.",
+      preparing:"Preparando el pago seguro…", planError:"Volvé a elegir un plan disponible para continuar.",
+      days:"30 DÍAS", oneTime:"Pago único · renovación manual"
+    }
+  }[locale];
+  const t = key => copy[key] || key;
+  const format = (key, values) => Object.keys(values).reduce(
+    (value, name) => value.replace("{" + name + "}", String(values[name])), t(key)
+  );
+  const familyPlan = item => Number(item.family_seats || 0) > 0;
+  const purchasable = item => item && item.is_active === true && item.is_purchasable === true &&
+    Number.isSafeInteger(Number(item.price_cents)) && Number(item.price_cents) >= 100 &&
+    item.currency === "BRL" && item.billing_interval === "monthly";
+  const featureNumber = (item, key, fallback) => {
+    const value = item.features && item.features[key];
+    const number = Number(value && typeof value === "object" && "value" in value ? value.value : value);
+    return Number.isFinite(number) && number >= 0 ? number : fallback;
+  };
+  const planDescription = item => {
+    if (familyPlan(item)) {
+      const guests = Math.max(1, Number(item.family_seats) || 1);
+      return format("familyDescription", { guests, guestWord: guests === 1 ? "guest" : "guests" })
+        .replace("guest", locale === "pt-BR" ? "convidado" : locale === "es-AR" ? "invitado" : "guest")
+        .replace("guests", locale === "pt-BR" ? "convidados" : locale === "es-AR" ? "invitados" : "guests");
+    }
+    const areas = featureNumber(item, "areas.individual_limit", featureNumber(item, "areas.total_limit", 0));
+    return format("individualDescription", { areas: areas || "—" });
+  };
+
+  function renderPlanCards() {
+    const visiblePlans = cataloguePlans.filter(item => familyPlan(item) === (activeGroup === "family"));
+    const countLabel = activeGroup === "family" ? t("familyCount") : t("individualCount");
+    const container = el("#auth-plan-options");
+    if (!container) return;
+
+    container.innerHTML =
+      '<div class="auth-plan-group-label">' + escapeHTML(countLabel) + '<span>' +
+        String(visiblePlans.length).padStart(2, "0") + '</span></div>' +
+      '<div class="auth-plan-grid">' + visiblePlans.map(item => {
+        const isSelected = selectedPlan?.id === item.id;
+        const isAvailable = purchasable(item);
+        const days = Number(item.access_days) > 0 ? Number(item.access_days) : 30;
+        return '<label class="auth-plan-choice' + (isSelected ? ' is-selected' : '') +
+          (isAvailable ? ' is-available' : ' is-unavailable') + '">' +
+          '<input type="radio" name="planChoice" value="' + escapeHTML(item.id) + '" ' +
+            (isSelected ? 'checked' : '') + ' aria-label="' + escapeHTML(item.name) + '">' +
+          '<span class="auth-plan-choice-copy">' +
+            '<span class="auth-plan-choice-topline"><strong>' + escapeHTML(item.name) + '</strong>' +
+              '<span class="auth-plan-status">' + escapeHTML(isAvailable ? t("available") : t("unavailable")) + '</span></span>' +
+            '<span class="auth-plan-price">' + escapeHTML(money(item.price_cents, item.currency)) +
+              '<small>' + escapeHTML(t("monthly")) + '</small></span>' +
+            '<small class="auth-plan-description">' + escapeHTML(planDescription(item)) + '</small>' +
+            '<span class="auth-plan-choice-term">' + escapeHTML(days + " days · one-time payment · manual renewal") + '</span>' +
+          '</span>' +
+          '<span class="auth-plan-check" aria-hidden="true"></span>' +
+        '</label>';
+      }).join("") + '</div>';
+
+    const continueButton = el('#plan-select-form button[type="submit"]');
+    if (continueButton) continueButton.disabled = !purchasable(selectedPlan);
+    const message = el("[data-message]");
+    if (message && selectedPlan && !purchasable(selectedPlan)) {
+      message.textContent = t("unavailableMessage");
+      message.dataset.kind = "info";
+    } else if (message) {
+      message.textContent = "";
+      message.dataset.kind = "";
+    }
+
+    container.querySelectorAll('input[name="planChoice"]').forEach(input => {
+      input.addEventListener("change", () => {
+        selectedPlan = cataloguePlans.find(item => item.id === input.value) || null;
+        renderPlanCards();
+      });
+    });
+  }
 
   function showPlanSelection(loading = false, message = "") {
     shell(
       '<section class="auth-card auth-card--register auth-card--plan-step">' +
-        '<div class="auth-kicker">SOUTHSTABR CORE / MEMBERSHIP · STEP 1 OF 2</div>' +
-        '<h1>Choose your plan.</h1>' +
-        '<p class="auth-intro">Choose an available membership. Every plan is a one-time payment for 30 days, with manual renewal.</p>' +
+        '<div class="auth-kicker">' + escapeHTML(t("kicker")) + ' · ' + escapeHTML(t("step1")) + '</div>' +
+        '<h1>' + escapeHTML(t("title")) + '</h1>' +
+        '<p class="auth-intro">' + escapeHTML(t("intro")) + '</p>' +
         '<form id="plan-select-form" novalidate>' +
-          '<div class="auth-plan-options" id="auth-plan-options"><p class="auth-loading">Loading available memberships…</p></div>' +
+          '<div class="auth-plan-tabs" role="tablist" aria-label="Membership type">' +
+            '<button type="button" role="tab" aria-selected="' + (activeGroup === "individual") +
+              '" class="auth-plan-tab' + (activeGroup === "individual" ? ' is-active' : '') +
+              '" data-plan-group="individual">' + escapeHTML(t("individual")) +
+              '<span>' + cataloguePlans.filter(item => !familyPlan(item)).length + '</span></button>' +
+            '<button type="button" role="tab" aria-selected="' + (activeGroup === "family") +
+              '" class="auth-plan-tab' + (activeGroup === "family" ? ' is-active' : '') +
+              '" data-plan-group="family">' + escapeHTML(t("family")) +
+              '<span>' + cataloguePlans.filter(familyPlan).length + '</span></button>' +
+          '</div>' +
+          '<div class="auth-plan-options" id="auth-plan-options">' +
+            (loading ? '<p class="auth-loading">' + escapeHTML(t("loading")) + '</p>' : '') +
+          '</div>' +
           '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
-          '<button class="auth-primary" type="submit" ' + (loading ? 'disabled' : '') + '><span data-button-label>Continue</span><span aria-hidden="true">→</span></button>' +
+          '<button class="auth-primary" type="submit" disabled><span data-button-label>' +
+            escapeHTML(t("continue")) + '</span><span aria-hidden="true">→</span></button>' +
         '</form>' +
-        '<div class="auth-switch-row"><span>Already have an account?</span><a class="auth-create-link" href="/account/">Sign in <span aria-hidden="true">→</span></a></div>' +
-        '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">I have a Family invitation</a></div>' +
+        '<div class="auth-switch-row"><span>' + escapeHTML(t("already")) + '</span>' +
+          '<a class="auth-create-link" href="/account/">' + escapeHTML(t("signIn")) + ' <span aria-hidden="true">→</span></a></div>' +
+        '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">' +
+          escapeHTML(t("invitation")) + '</a></div>' +
       '</section>'
     );
 
-    const container = el("#auth-plan-options");
-    if (!container) return;
     if (loading) return;
-    if (!purchasablePlans.length) {
-      container.innerHTML = '<p class="auth-plan-empty">No memberships are currently available for purchase.</p>';
-      const button = el('#plan-select-form button[type="submit"]');
-      if (button) button.disabled = true;
-      setMessage(message || "The membership catalogue is unavailable. No payment has been started.", "error");
+    if (!cataloguePlans.length) {
+      const container = el("#auth-plan-options");
+      if (container) container.innerHTML = '<p class="auth-plan-empty">' + escapeHTML(t("empty")) + '</p>';
+      setMessage(message || t("catalogueError"), "error");
       return;
     }
 
-    container.innerHTML = purchasablePlans.map((item, index) => {
-      const days = Number(item.access_days) > 0 ? Number(item.access_days) : 30;
-      const description = item.description || days + " days · one-time payment · manual renewal";
-      return '<label class="auth-plan-choice">' +
-        '<input type="radio" name="planChoice" value="' + escapeHTML(item.id) + '" ' + (index === 0 ? 'checked' : '') + '>' +
-        '<span class="auth-plan-choice-copy">' +
-          '<span class="auth-plan-choice-heading"><strong>' + escapeHTML(item.name) + '</strong><b>' + escapeHTML(money(item.price_cents, item.currency)) + '</b></span>' +
-          '<small>' + escapeHTML(description) + '</small>' +
-          '<span class="auth-plan-choice-term">' + days + ' days · one-time payment · manual renewal</span>' +
-        '</span>' +
-      '</label>';
-    }).join("");
+    renderPlanCards();
+    el("#plan-select-form")?.querySelectorAll("[data-plan-group]").forEach(button => {
+      button.addEventListener("click", () => {
+        activeGroup = button.dataset.planGroup;
+        selectedPlan = null;
+        showPlanSelection();
+      });
+    });
 
     const form = el("#plan-select-form");
     form.addEventListener("submit", event => {
       event.preventDefault();
-      const selected = form.elements.planChoice?.value || "";
-      plan = purchasablePlans.find(item => item.id === selected) || null;
-      if (!plan) {
-        setMessage("Choose an available membership before continuing.", "error");
+      if (!selectedPlan) {
+        setMessage(t("chooseError"), "error");
         return;
       }
+      if (!purchasable(selectedPlan)) {
+        setMessage(t("unavailableError"), "error");
+        return;
+      }
+      plan = selectedPlan;
       showRegistrationDetails();
     });
     if (message) setMessage(message, "error");
+  }
+
+  function registrationCredentials() {
+    return '<label for="auth-username">' + escapeHTML(t("username")) + '</label>' +
+      '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="50" required placeholder="' + escapeHTML(t("usernameHint")) + '">' +
+      '<label for="auth-password">' + escapeHTML(t("password")) + '</label>' +
+      '<input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("passwordHint")) + '">' +
+      '<label for="auth-confirmation">' + escapeHTML(t("confirm")) + '</label>' +
+      '<input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("confirmHint")) + '">';
+  }
+
+  function registrationConsents() {
+    return '<div class="auth-consents">' +
+      '<label><input name="termsAccepted" type="checkbox" required><span>' + escapeHTML(t("terms")) +
+        ' <a href="/terms/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("termsLink")) + '</a>.</span></label>' +
+      '<label><input name="privacyAccepted" type="checkbox" required><span>' + escapeHTML(t("privacy")) +
+        ' <a href="/privacy/" target="_blank" rel="noopener noreferrer">' + escapeHTML(t("privacyLink")) + '</a>.</span></label>' +
+      '</div>';
   }
 
   function showRegistrationDetails() {
     const days = Number(plan?.access_days) > 0 ? Number(plan.access_days) : 30;
     shell(
       '<section class="auth-card auth-card--register auth-card--details-step">' +
-        '<button class="auth-text-button auth-back-link" type="button" id="back-to-plans">← Back to plans</button>' +
-        '<div class="auth-kicker">SOUTHSTABR CORE / MEMBERSHIP · STEP 2 OF 2</div>' +
-        '<h1>Create your account.</h1>' +
-        '<p class="auth-intro">Enter your details to prepare secure payment for ' + escapeHTML(plan.name) + '. Access begins only after Stripe confirms payment.</p>' +
-        '<div class="auth-plan" id="auth-plan">' +
-          '<span>' + escapeHTML(plan.name) + ' / ' + days + ' DAYS</span>' +
-          '<strong>' + escapeHTML(money(plan.price_cents, plan.currency)) + '</strong>' +
-          '<small>One-time payment · manual renewal</small>' +
+        '<div class="auth-kicker">' + escapeHTML(t("kicker")) + ' · ' + escapeHTML(t("step2")) + '</div>' +
+        '<h1>' + escapeHTML(t("createTitle")) + '</h1>' +
+        '<p class="auth-intro">' + escapeHTML(t("createIntro")) + '</p>' +
+        '<div class="auth-plan auth-plan-summary" id="auth-plan">' +
+          '<span>' + escapeHTML(t("selected")) + '</span>' +
+          '<strong class="auth-plan-summary-name">' + escapeHTML(plan.name) + '</strong>' +
+          '<b class="auth-plan-summary-price">' + escapeHTML(money(plan.price_cents, plan.currency)) + '</b>' +
+          '<small>' + escapeHTML(days + " days · one-time payment · manual renewal") + '</small>' +
+          '<button class="auth-text-button auth-plan-change" type="button" id="back-to-plans">' + escapeHTML(t("change")) + '</button>' +
         '</div>' +
         '<form id="register-form" novalidate>' +
-          credentialFields(true) +
-          consentFields() +
-          '<button class="auth-primary" type="submit"><span data-button-label>Continue to secure payment</span><span aria-hidden="true">→</span></button>' +
+          registrationCredentials() +
+          registrationConsents() +
+          '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(t("payment")) +
+            '</span><span aria-hidden="true">→</span></button>' +
           '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
         '</form>' +
-        '<div class="auth-switch-row"><span>Already have an account?</span><a class="auth-create-link" href="/account/">Sign in <span aria-hidden="true">→</span></a></div>' +
-        '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">I have a Family invitation</a></div>' +
+        '<div class="auth-switch-row"><span>' + escapeHTML(t("already")) + '</span>' +
+          '<a class="auth-create-link" href="/account/">' + escapeHTML(t("signIn")) + ' <span aria-hidden="true">→</span></a></div>' +
+        '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/?mode=guest">' +
+          escapeHTML(t("invitation")) + '</a></div>' +
       '</section>'
     );
 
-    el("#back-to-plans")?.addEventListener("click", () => showPlanSelection());
+    el("#back-to-plans")?.addEventListener("click", () => {
+      selectedPlan = plan;
+      activeGroup = familyPlan(plan) ? "family" : "individual";
+      showPlanSelection();
+    });
+
     const form = el("#register-form");
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -370,27 +557,22 @@ async function register() {
       const password = form.elements.password.value;
       const confirmation = form.elements.passwordConfirmation.value;
 
-      if (!plan || !purchasablePlans.some(item => item.id === plan.id)) {
-        setMessage("Choose an available membership again before continuing.", "error");
+      if (!plan || !cataloguePlans.some(item => item.id === plan.id && purchasable(item))) {
+        setMessage(t("planError"), "error");
         return;
       }
       if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
           password.length < 10 || password.length > 128 || password !== confirmation) {
-        setMessage(
-          password !== confirmation
-            ? "Your password confirmation does not match."
-            : "Check your username and password requirements.",
-          "error"
-        );
+        setMessage(password !== confirmation ? t("mismatch") : t("credentialsError"), "error");
         return;
       }
       if (!form.elements.termsAccepted.checked || !form.elements.privacyAccepted.checked) {
-        setMessage("Accept both legal documents to continue.", "error");
+        setMessage(t("consentError"), "error");
         return;
       }
 
       setMessage("");
-      setSubmitting(form, true, "Preparing secure checkout…");
+      setSubmitting(form, true, t("preparing"));
       try {
         const result = await api("/checkout/create", {
           method: "POST",
@@ -411,25 +593,25 @@ async function register() {
         payment();
       } catch (error) {
         setMessage(error.message || "Your account request could not be created.", "error");
-        setSubmitting(form, false, "Continue to secure payment");
+        setSubmitting(form, false, t("payment"));
       }
     });
   }
 
   showPlanSelection(true);
   api("/plans").then(result => {
-    purchasablePlans = (result.plans || [])
-      .filter(item => item.is_active === true && item.is_purchasable === true &&
+    cataloguePlans = (result.plans || [])
+      .filter(item => item && item.is_active === true &&
+        typeof item.id === "string" && item.id.length > 0 &&
         Number.isSafeInteger(Number(item.price_cents)) && Number(item.price_cents) >= 100 &&
         item.currency === "BRL" && item.billing_interval === "monthly")
       .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
     showPlanSelection();
   }).catch(error => {
-    purchasablePlans = [];
-    showPlanSelection(false, error.message || "The membership catalogue could not be loaded.");
+    cataloguePlans = [];
+    showPlanSelection(false, error.message || t("catalogueError"));
   });
 }
-
 function guest() {
   const code = params.get("code") || "";
   shell(
