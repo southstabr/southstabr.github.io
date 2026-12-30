@@ -997,7 +997,15 @@ try {
         accessDisplay:getComputedStyle(access).display,
         overflow:document.documentElement.scrollWidth>innerWidth+2,
         planWidth:Math.round(plan.getBoundingClientRect().width),
-        formWidth:Math.round(form.getBoundingClientRect().width)
+        formWidth:Math.round(form.getBoundingClientRect().width),
+        shellWidth:Math.round(document.querySelector("main.auth-shell").getBoundingClientRect().width),
+        shellStyle:document.querySelector("main.auth-shell").getAttribute("style"),
+        adaptiveEffectiveWidth:getComputedStyle(document.documentElement).getPropertyValue("--adaptive-effective-width").trim(),
+        screenWidth:screen.width,
+        screenAvailWidth:screen.availWidth,
+        layoutWidth:innerWidth,
+        deviceClass:document.documentElement.dataset.deviceClass,
+        globalCompatibilityLoaded:performance.getEntriesByType("resource").some(entry=>entry.name.includes("global-compatibility.js"))
       };
     });
     assert.equal(handsetDetailsBefore.profile,"handheld");
