@@ -32,7 +32,7 @@ test("verified Checkout Sessions accept the legacy Essential link and server-cre
   assert.match(source, /payment\.plan_code === "essential-monthly"/);
   assert.match(source, /legacyPaymentLink/);
   assert.match(source, /resolvePlanStripePaymentLink/);
-  assert.match(source, /payment\.currency === "BRL"/);
+  assert.match(source, /String\(session\.currency \|\| ""\)\.toLowerCase\(\) === String\(payment\.currency \|\| ""\)\.toLowerCase\(\)/);
   assert.match(indexSource, /STRIPE_SECRET_KEY/);
   assert.match(registrationSource, /STRIPE_SECRET_KEY/);
   assert.match(registrationSource, /stripeFetch\("https:\/\/api\.stripe\.com\/v1\/checkout\/sessions"/);
