@@ -68,9 +68,9 @@ Replace the placeholder with the verified owner username before running it. If t
 
 ## Cross-shard administration and policies
 
-Plan catalogue edits and published commercial policies are mirrored across ACCOUNTS A, B and C. A policy is enabled only when an administrator supplies a BRL amount, a published official policy document, an effective date and explicit confirmation that the service owner and qualified legal reviewer have approved it. If a multi-shard policy commit fails, the new policy version is disabled wherever it became visible; the operation reports failure and no new charge should be issued.
+Plan catalogue edits and published commercial policies are mirrored across ACCOUNTS A, B and C. A policy is enabled only when an administrator supplies its published official policy document, effective date and explicit confirmation that the service owner and qualified legal reviewer have approved it. Pricing is derived from the approved rule: 50% of the destination plan's monthly price for a plan change, or one active-plan monthly price for a contractual penalty; these are not fixed BRL amounts stored in the policy row. If a multi-shard policy commit fails, the new policy version is disabled wherever it became visible; the operation reports failure and no new charge should be issued.
 
-A confirmed occurrence that predates a published policy remains in the penalty review queue. Publishing a policy does not retroactively charge it. An administrator must explicitly initiate a checkout, add an issuance note, and share the hosted Stripe URL with the account owner. The occurrence is resolved only after the verified payment webhook confirms settlement.
+A confirmed occurrence that predates a published policy remains in the review queue. Publishing a policy does not retroactively charge it. An administrator must explicitly review and confirm each occurrence with a reason. If the policy is effective and Stripe API credentials are configured, the system creates the separate penalty charge and hosted Checkout session, then displays it in the account dashboard. If those gates are unavailable, no charge is created. The occurrence is resolved only after the verified payment webhook confirms settlement; failed or expired sessions can be retried against the same charge.
 
 
 ## Implementation and deployment record — 30 December 2026
