@@ -63,8 +63,8 @@ test("a write conflict requires two distinct active sessions and distinct operat
 
 test("progressive stages match the four requested actions", () => {
   assert.deepEqual(progressiveOccurrenceAction(1), {kind:"warning",level:1});
-  assert.deepEqual(progressiveOccurrenceAction(2), {kind:"temporary_restriction",durationHours:24});
-  assert.deepEqual(progressiveOccurrenceAction(3), {kind:"revoke_competing_session"});
+  assert.deepEqual(progressiveOccurrenceAction(2), {kind:"warning",level:2});
+  assert.deepEqual(progressiveOccurrenceAction(3), {kind:"warning",level:3});
   assert.deepEqual(progressiveOccurrenceAction(4), {kind:"penalty",level:4});
   assert.deepEqual(progressiveOccurrenceAction(9), {kind:"penalty",level:4});
 });
@@ -118,8 +118,9 @@ test("progression only accepts distinct reviewed database write conflicts and ap
   assert.match(block, /commercial_enforcement_config/);
   assert.match(block, /stage_\"\+n\+\"_gap_seconds/);
   assert.match(block, /progression_interval_not_elapsed/);
-  assert.match(block, /temporary_24h/);
-  assert.match(block, /revokedSessionId/);
+  assert.doesNotMatch(block, /temporary_24h/);
+  assert.doesNotMatch(block, /revokedSessionId/);
+  assert.doesNotMatch(block, /account_access_restrictions/);
 });
 
 test("contest and enforcement controls are exposed as server-side routes", async () => {

@@ -53,9 +53,7 @@ export function calculateFirstRecurringDate(paidAt, billingDay, timeZone) {
 
 export function progressiveOccurrenceAction(number) {
   const n = Math.max(1, Math.trunc(Number(number) || 1));
-  if (n === 1) return { kind: "warning", level: 1 };
-  if (n === 2) return { kind: "temporary_restriction", durationHours: 24 };
-  if (n === 3) return { kind: "revoke_competing_session" };
+  if (n <= 3) return { kind: "warning", level: n };
   return { kind: "penalty", level: 4 };
 }
 
