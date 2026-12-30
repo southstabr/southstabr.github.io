@@ -1501,3 +1501,70 @@ html[data-device-class="handheld"] body.auth-unified-page > main.auth-shell > .a
   min-width:0!important;
   box-sizing:border-box!important;
 }
+
+
+/* Stable, branded first paint while the secure account state is resolved. */
+.auth-unified-page .auth-app {
+  align-content: center;
+}
+.auth-unified-page .auth-loading {
+  width: min(100%, 620px);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 13px;
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid var(--ss-line);
+  border-radius: 22px;
+  background: var(--ss-panel, #fff);
+  box-shadow: 0 18px 54px rgba(15, 22, 17, .07);
+}
+.auth-loading__mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 5px;
+  border: 1px solid var(--ss-line);
+  border-radius: 50%;
+  color: var(--ss-ink);
+  font: 700 20px/1 var(--font, system-ui);
+}
+.auth-loading__eyebrow,
+.auth-loading__title,
+.auth-loading__line,
+.auth-loading__field,
+.auth-loading__button {
+  display: block;
+  overflow: hidden;
+  position: relative;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ss-muted, #66736b) 11%, var(--ss-panel, #fff));
+}
+.auth-loading__eyebrow::after,
+.auth-loading__title::after,
+.auth-loading__line::after,
+.auth-loading__field::after,
+.auth-loading__button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ss-ink) 7%, transparent), transparent);
+  animation: auth-loading-sheen 1.45s ease-in-out infinite;
+}
+.auth-loading__eyebrow { width: 122px; height: 9px; border-radius: 99px; }
+.auth-loading__title { width: min(78%, 360px); height: 38px; margin: 4px 0 2px; }
+.auth-loading__line { width: min(88%, 430px); height: 10px; }
+.auth-loading__line--short { width: min(58%, 280px); margin-bottom: 8px; }
+.auth-loading__field { width: 100%; height: 48px; margin-top: 3px; border-radius: 10px; }
+.auth-loading__button { width: 100%; height: 50px; margin-top: 8px; border-radius: 10px; }
+@keyframes auth-loading-sheen {
+  100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-loading__eyebrow::after,
+  .auth-loading__title::after,
+  .auth-loading__line::after,
+  .auth-loading__field::after,
+  .auth-loading__button::after { animation: none; opacity: 0; }
+}
