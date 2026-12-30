@@ -1615,7 +1615,7 @@ try {
       ["back", "/", "body.home-page>main"],
       ["forward", "/privacy/", "body.legal-page>main"],
       ["forward", "/terms/", "body.legal-page>main"],
-      ["forward", "/register/", "body.access-page>.access-shell"]
+      ["forward", "/account/?mode=register", "body.access-page>.access-shell"]
     ]) {
       if (direction === "back") await page.goBack();
       else await page.goForward();
