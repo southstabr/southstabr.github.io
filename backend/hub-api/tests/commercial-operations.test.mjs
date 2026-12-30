@@ -78,6 +78,15 @@ test("family members sharing a device set keep separate concurrency review finge
  assert.notEqual(fingerprints[0],fingerprints[1],"Different family profiles must not share one review signal");
  assert.equal(fingerprints[0],fingerprints[2],"The same profile and device set remain deduplicated within the UTC day");
 });
+test("progressive warnings and penalty review are counted per family member profile",async()=>{
+ const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
+ const start=source.indexOf("async function reviewOccurrence");
+ const end=source.indexOf("async function createPenaltyCheckout",start);
+ const review=source.slice(start,end);
+ assert.ok(start>=0&&end>start);
+ assert.match(review,/SELECT count\(\)::int AS total FROM public\.account_occurrences WHERE owner_user_id=\$1 AND related_user_id=\$2 AND status<>\'void\'/);
+ assert.match(review,/\[signal\.owner_user_id,signal\.user_id\]/);
+});
 test("overlapping devices are security signals and not an automatic charge",async()=>{
  const source=await readFile(new URL("../modules/commercial-operations.mjs",import.meta.url),"utf8");
  const observer=source.slice(source.indexOf("export async function observeConcurrentSessions"));
