@@ -160,10 +160,14 @@ jobs:
               db.accountsC?.familyMembershipRequired!==true ||
               db.accountsA?.guestPermissionsConstrained!==true ||
               db.accountsA?.profileIdentityReady!==true ||
+              db.accountsA?.socialEntitlementsReady!==true ||
               db.accountsB?.guestPermissionsConstrained!==true ||
               db.accountsB?.profileIdentityReady!==true ||
+              db.accountsB?.socialEntitlementsReady!==true ||
               db.accountsC?.guestPermissionsConstrained!==true ||
-              db.accountsC?.profileIdentityReady!==true) {
+              db.accountsC?.profileIdentityReady!==true ||
+              db.accountsC?.socialEntitlementsReady!==true ||
+              db.directory?.friendRelationshipsReady!==true) {
             throw new Error("Core account shards or central directory are not ready: " + JSON.stringify({
               accountsA:db.accountsA?.state,
               accountsB:db.accountsB?.state,
@@ -211,11 +215,11 @@ jobs:
           if (!plansResponse.ok) throw new Error("Core plan catalogue failed: " + plansResponse.status);
           const catalogue = await plansResponse.json();
           const expected = new Map([
-            ["essential-monthly", { price: 1500, total: 4, individual: 4, exclusive: 0, guests: 0, purchasable: true }],
-            ["plus-monthly", { price: 2500, total: 10, individual: 10, exclusive: 0, guests: 0, purchasable: false }],
-            ["premium-monthly", { price: 4000, total: 20, individual: 20, exclusive: 0, guests: 0, purchasable: false }],
-            ["family-premium-monthly", { price: 5500, total: 25, individual: 20, exclusive: 5, guests: 2, purchasable: false }],
-            ["family-advanced-monthly", { price: 7000, total: 25, individual: 20, exclusive: 5, guests: 4, purchasable: false }]
+            ["essential-monthly", { price: 1500, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: true, friends: false }],
+            ["plus-monthly", { price: 2500, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: false, friends: true }],
+            ["premium-monthly", { price: 4000, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: false, friends: true }],
+            ["family-premium-monthly", { price: 5500, total: 2, individual: 2, exclusive: 0, guests: 2, purchasable: false, friends: false }],
+            ["family-advanced-monthly", { price: 7000, total: 2, individual: 2, exclusive: 0, guests: 4, purchasable: false, friends: false }]
           ]);
           if (!Array.isArray(catalogue.plans) || catalogue.plans.length !== expected.size) throw new Error("The live API did not return exactly five plans.");
           for (const plan of catalogue.plans) {
@@ -226,14 +230,16 @@ jobs:
                 Number(features["areas.total_limit"]) !== target.total ||
                 Number(features["areas.individual_limit"]) !== target.individual ||
                 Number(features["areas.family_exclusive_limit"]) !== target.exclusive ||
-                Number(plan.family_seats) !== target.guests) {
+                Number(plan.family_seats) !== target.guests ||
+                JSON.parse(String(features["social.friends"] ?? "false")) !== target.friends ||
+                JSON.stringify((plan.system_codes||[]).slice().sort()) !== JSON.stringify(["DICTIONARY","FINANCE"])) {
               throw new Error("Live plan price or area entitlement mismatch: " + plan.code);
             }
             if (target.guests > 0 && Number(features["family.extra_guest_accounts"]) !== target.guests) {
               throw new Error("Live Family guest entitlement mismatch: " + plan.code);
             }
           }
-          console.log("Live Core API verified: five plans, only Essential purchasable, current prices, 4/10/20 individual area limits, 20+5 Family areas, and 2/4 additional guests.");
+          console.log("Live Core API verified: five plans, exactly two product areas per plan, Plus/Premium friendship entitlements, 2/4 additional Family guests, and only plans with a verified checkout configuration marked purchasable.");
           NODE
       - name: Smoke-test authenticated membership boundaries
         env:
