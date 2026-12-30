@@ -178,10 +178,11 @@ test("cross-shard plan and policy administration remains mirrored", async () => 
 
 test("account restrictions follow the family subscription owner without merging member identities", async () => {
   const source = await read("../index.mjs");
+  const commercial = await read("../modules/commercial-operations.mjs");
   assert.match(source, /WHERE owner_user_id=COALESCE\(\(SELECT owner_user_id FROM public\.account_memberships WHERE member_user_id=\$1 AND status='active' LIMIT 1\),\$1\)/);
-  assert.match(source, /WHERE o\.owner_user_id=\$1 AND o\.related_user_id=\$2/);
   assert.match(source, /SELECT owner_user_id FROM public\.account_memberships WHERE member_user_id=\$1 AND status='active'/);
   assert.match(source, /const accountOwnerId=membership\.rows\[0\]\?\.owner_user_id\|\|body\.userId/);
   assert.match(source, /VALUES\(\$1,\$2,\$3,'concurrent_write_detected'/);
-  assert.match(source, /signal\.session_id/);
+  assert.match(commercial, /WHERE o\.owner_user_id=\$1 AND o\.related_user_id=\$2/);
+  assert.match(commercial, /signal\.session_id/);
 });
