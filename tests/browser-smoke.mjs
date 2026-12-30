@@ -1068,7 +1068,7 @@ try {
     await registerPage.locator('#plan-select-form button[type="submit"]').click();
     await registerPage.locator("#register-form").waitFor();
     await registerPage.waitForFunction(()=>document.querySelector("#auth-plan")?.textContent.toUpperCase().includes("30 DAYS"));
-    assert.match(await registerPage.locator("#payment-amount").innerText(),/R\$\s?15/);
+    assert.match(await registerPage.locator("#auth-plan .auth-plan-summary-price").innerText(),/R\$\s?15/);
 
     await registerPage.locator("#auth-username").fill("browser-smoke-new");
     await registerPage.locator("#auth-password").fill("browser-smoke-password-123");
