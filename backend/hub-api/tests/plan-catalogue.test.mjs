@@ -21,7 +21,7 @@ test("the plan catalogue remains database-backed and only approved plans can be 
  assert.doesNotMatch(indexSource,/WHERE p\.is_active=TRUE AND p\.code IN/);
  assert.match(indexSource,/30 AS access_days,'one_time' AS payment_mode/);
 });
-test("registration loads every server-approved purchasable plan while legacy renewal stays Essential-only",()=>{
+test("registration and renewal resolve every server-approved purchasable plan through its own Stripe link",()=>{
  assert.match(authSource,/api\("\/plans"\)/);
  assert.ok(authSource.includes("item.is_active === true && item.is_purchasable === true"));
  assert.match(authSource,/name="planChoice"/);
@@ -34,7 +34,8 @@ test("registration loads every server-approved purchasable plan while legacy ren
  assert.match(backendRegistrationSource,/dynamicCheckoutReady/);
  assert.match(backendRegistrationSource,/api\.stripe\.com\/v1\/checkout\/sessions/);
  assert.match(renewalSource,/plan\.is_purchasable/);
- assert.match(renewalSource,/plan\.code !== "essential-monthly"/);
+ assert.match(renewalSource,/resolvePlanStripePaymentLink\(/);
+ assert.doesNotMatch(renewalSource,/plan\.code !== "essential-monthly"/);
  assert.match(registrationHtml,/data-auth-page="register"/);
  assert.match(registrationHtml,/id="auth-app"/);
  assert.match(registrationHtml,/assets\/js\/auth\/auth-app\.mjs/);
