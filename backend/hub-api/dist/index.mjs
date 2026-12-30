@@ -7793,8 +7793,11 @@ function createCommercialHandlers(deps) {
         );
         if (cooldown.rowCount) return await manualReview("plan_change_five_month_cooldown");
         let firstRecurringAt;
+        const paymentConfirmedAt = Number(event.created) > 0 && Number.isSafeInteger(Number(event.created)) ? new Date(Number(event.created) * 1e3) : null;
+        if (!paymentConfirmedAt || Number.isNaN(paymentConfirmedAt.getTime()))
+          return await manualReview("stripe_event_timestamp_invalid");
         try {
-          firstRecurringAt = calculateFirstRecurringDate(/* @__PURE__ */ new Date(), Number(row.billing_day), row.billing_timezone);
+          firstRecurringAt = calculateFirstRecurringDate(paymentConfirmedAt, Number(row.billing_day), row.billing_timezone);
         } catch {
           return await manualReview("plan_change_billing_schedule_invalid");
         }
