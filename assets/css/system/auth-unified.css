@@ -1185,3 +1185,123 @@ html[data-auth-presentation-profile="tablet"] .auth-register-panel--form .auth-c
   .auth-register-panel--form .auth-access-links { display:grid;grid-template-columns:1fr;gap:8px; }
   .auth-register-panel--form .auth-access-item + .auth-access-item { padding:8px 0 0;border-left:0;border-top:1px solid var(--ss-line); }
 }
+
+
+/* Registration finishing pass: keep the account title with the selected plan. */
+.auth-register-panel--selected-plan {
+  display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+  gap:13px;padding-block:clamp(19px,2.3vw,28px);
+}
+.auth-selected-plan-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;
+}
+.auth-register-panel--selected-plan .auth-register-heading {
+  margin:0;color:#fff;font:760 clamp(22px,2.5vw,29px)/1.08 var(--font);
+  letter-spacing:-.055em;
+}
+.auth-selected-plan-heading .auth-plan-change {
+  flex:0 0 auto;margin:0;padding:6px 0;color:#d9e0da;font-size:10px;
+}
+.auth-register-panel--selected-plan .auth-selected-plan-copy { gap:5px 16px; }
+.auth-register-panel--selected-plan .auth-selected-plan-label { font-size:8px;letter-spacing:.15em; }
+.auth-register-panel--selected-plan .auth-plan-summary-name { font-size:clamp(18px,1.8vw,22px); }
+.auth-register-panel--selected-plan .auth-plan-summary-price { font-size:clamp(21px,2.1vw,26px); }
+.auth-register-panel--selected-plan .auth-selected-plan-copy small { font-size:10px; }
+
+/* The two access routes sit on opposite sides directly below the payment action. */
+.auth-register-panel--form .auth-access-links {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:start;justify-content:space-between;gap:16px;
+  margin-top:11px;padding-top:10px;border-top:1px solid var(--ss-line);
+}
+.auth-register-panel--form .auth-access-item {
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  min-width:0;min-height:0;padding:0;border:0;text-align:left;
+}
+.auth-register-panel--form .auth-access-item + .auth-access-item {
+  align-items:flex-end;padding:0;border:0;text-align:right;
+}
+.auth-register-panel--form .auth-access-item > span {
+  color:var(--ss-muted);font-size:9px;line-height:1.35;
+}
+.auth-register-panel--form .auth-access-item > a {
+  color:var(--ss-ink);font-size:11px;font-weight:750;line-height:1.35;
+}
+
+/* One legal panel, two explicit decisions, one clear statement of the result. */
+.auth-register-panel--form .auth-consents--registration {
+  gap:0;margin:9px 0 7px;padding:9px 12px 10px;
+  border:1px solid color-mix(in srgb,var(--ss-ink) 13%,var(--ss-line));
+  border-radius:11px;background:color-mix(in srgb,var(--ss-canvas) 96%,var(--ss-ink));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+}
+.auth-register-panel--form .auth-consents-legend {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;margin:0 0 4px;padding:0;color:var(--ss-ink);
+  font:750 10px/1.3 var(--font);letter-spacing:.01em;
+}
+.auth-register-panel--form .auth-consents-required {
+  padding:3px 7px;border:1px solid var(--ss-line);border-radius:999px;
+  color:var(--ss-muted);font:650 8px/1.2 var(--font);white-space:nowrap;
+}
+.auth-register-panel--form .auth-consent-row {
+  min-height:35px;gap:10px;padding:7px 3px;border-radius:7px;
+  transition:background .14s ease;
+}
+.auth-register-panel--form .auth-consent-row:hover {
+  background:color-mix(in srgb,var(--ss-ink) 4%,transparent);
+}
+.auth-register-panel--form .auth-consent-row + .auth-consent-row {
+  border-top:1px solid color-mix(in srgb,var(--ss-ink) 9%,var(--ss-line));
+}
+.auth-register-panel--form .auth-consent-row input {
+  flex-basis:18px;width:18px;height:18px;border-radius:5px;
+}
+.auth-register-panel--form .auth-consent-row input:checked {
+  border-color:#304b37;background:#304b37;
+}
+.auth-register-panel--form .auth-consent-copy {
+  font-size:10.5px;font-weight:600;line-height:1.45;
+}
+.auth-register-panel--form .auth-consent-copy a {
+  font-weight:800;text-underline-offset:3px;
+}
+.auth-register-panel--form .auth-consent-outcome {
+  display:flex;align-items:flex-start;gap:8px;margin:6px 0 0;padding:8px 9px;
+  border:0;border-radius:7px;
+  background:color-mix(in srgb,#52745a 8%,var(--ss-canvas));
+  color:var(--ss-muted);font-size:9px;line-height:1.45;
+}
+.auth-register-panel--form .auth-consent-note-mark {
+  flex:0 0 6px;width:6px;height:6px;margin-top:4px;
+  border-radius:50%;background:#52745a;
+}
+:root[data-theme="dark"] .auth-register-panel--form .auth-consents--registration {
+  border-color:#303830;background:#0b0f0c;box-shadow:none;
+}
+:root[data-theme="dark"] .auth-register-panel--form .auth-consents-legend { color:#f1f4f1; }
+:root[data-theme="dark"] .auth-register-panel--form .auth-consents-required {
+  border-color:#303830;color:#aeb9b0;
+}
+:root[data-theme="dark"] .auth-register-panel--form .auth-consent-row + .auth-consent-row {
+  border-top-color:#303830;
+}
+:root[data-theme="dark"] .auth-register-panel--form .auth-consent-row:hover { background:#121814; }
+:root[data-theme="dark"] .auth-register-panel--form .auth-consent-row input:checked {
+  border-color:#718b75;background:#718b75;
+}
+:root[data-theme="dark"] .auth-register-panel--form .auth-consent-outcome {
+  background:rgba(113,139,117,.12);color:#aeb9b0;
+}
+:root[data-theme="dark"] .auth-register-panel--selected-plan .auth-plan-change { color:#d9e0da; }
+
+@media (max-width:600px) {
+  .auth-register-panel--selected-plan { gap:12px;padding:18px 17px; }
+  .auth-register-panel--selected-plan .auth-register-heading { font-size:23px; }
+  .auth-register-panel--form .auth-access-links {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:9px;margin-top:10px;padding-top:9px;
+  }
+  .auth-register-panel--form .auth-access-item > span { font-size:8px; }
+  .auth-register-panel--form .auth-access-item > a { font-size:10px; }
+}
