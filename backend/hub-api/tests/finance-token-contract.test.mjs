@@ -21,7 +21,8 @@ test("Finance access tokens are short-lived HS256 JWTs signed only by the HUB", 
   assert.match(api, /createHmac\("sha256",AUTH_TOKEN_SECRET\)/);
   assert.match(api, /iss:"southstabr-hub",aud:"southstabr-finance"/);
   assert.match(api, /scope:"finance:readwrite",area_access_key:requestedKey/);
-  assert.match(api, /claims\.area_access_key!==undefined&&claims\.area_access_key!=="southstabr\.area\.finance\.access"/);
+  assert.match(api, /const tokenAreaKey=claims\.area_access_key\|\|"southstabr\.area\.finance\.access"/);
+  assert.match(api, /tokenAreaKey!=="southstabr\.area\.finance\.access"/);
   assert.match(api, /sid:user\.session_id/);
   assert.doesNotMatch(api, /INSERT INTO public\.finance_access_tokens\(token_hash,user_id,session_id,scope,expires_at\)/);
   assert.doesNotMatch(api, /INSERT INTO public\.finance_token_directory\(token_hash,user_id,shard_id,expires_at\)/);
