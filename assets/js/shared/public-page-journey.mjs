@@ -65,10 +65,16 @@ if (nextPath) {
 
   function isAtDocumentEnd() {
     const scroller = document.scrollingElement || root;
+    const viewportHeight = Math.max(1, window.innerHeight || scroller.clientHeight || 1);
+    const footer = document.querySelector("footer");
+    if (footer) {
+      const bounds = footer.getBoundingClientRect();
+      if (bounds.height > 0) return bounds.bottom <= viewportHeight + Math.max(24, Math.round(viewportHeight * 0.035));
+    }
     const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
-    const viewportHeight = Math.max(1, scroller.clientHeight || window.innerHeight || 1);
     const documentHeight = scroller.scrollHeight || 0;
-    return documentHeight - (scrollTop + viewportHeight) <= Math.max(32, Math.round(viewportHeight * 0.035));
+    const layoutHeight = Math.max(1, scroller.clientHeight || viewportHeight);
+    return documentHeight - (scrollTop + layoutHeight) <= Math.max(32, Math.round(layoutHeight * 0.035));
   }
 
   function isFormControl(target) {
