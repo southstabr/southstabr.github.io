@@ -73,5 +73,8 @@ test("legacy one-time checkout remains supported until the recurring Payment Lin
   assert.match(source, /legacyPaymentLink && session\.mode === "payment"/);
   assert.match(source, /recurringPaymentLink && session\.mode === "subscription"/);
   assert.match(renewal, /billing_mode/);
-  assert.match(renewal, /renewal: plan\.billing_mode === "stripe_subscription" \? "automatic" : "manual"/);
+  assert.match(renewal, /renewal: "manual"/);
+  assert.match(renewal, /resolvePlanStripePaymentLink\(/);
+  assert.match(renewal, /stripePaymentLinkMatchesCheckoutUrl\(/);
+  assert.doesNotMatch(renewal, /plan\.code !== "essential-monthly"/);
 });
