@@ -177,6 +177,13 @@ function login() {
       }
 
       const continueAfterLogin = async () => {
+        // The platform owner has a separate MFA-protected Control session.
+        // Never send the administrator through the customer dashboard.
+        if (result.user.role === "admin") {
+          try { await api("/auth/logout", { method: "POST" }); } catch {}
+          navigate("/control/", true);
+          return;
+        }
         if (pendingInvitationCode) {
           await familyInvitationConfirmation(result.user, pendingInvitationCode);
           return;
