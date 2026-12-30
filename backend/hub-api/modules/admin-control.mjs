@@ -15,7 +15,7 @@ export function createAdminControlHandlers(deps) {
     return part ? part.slice(COOKIE.length + 1) : "";
   }
   function cookie(token, maxAge) {
-    return COOKIE + "=" + (token || "") + "; Path=/; Max-Age=" + maxAge + "; Secure; HttpOnly; SameSite=Strict";
+    return COOKIE + "=" + (token || "") + "; Path=/; Max-Age=" + maxAge + "; Secure; HttpOnly; SameSite=None; Partitioned";
   }
   function encryptSecret(secret) {
     const iv = randomBytes(12);
