@@ -14,14 +14,20 @@ test("the independent owner console exposes cross-shard commercial control", asy
   assert.match(admin, /Object\.entries\(accountPools\)/);
   assert.match(admin, /stripeCheckoutAvailable:Boolean\(stripeCheckoutAvailable\)/);
   assert.match(admin, /sessions:sessions\.rows/);
+  assert.match(admin, /pay\.provider_invoice_id/);
+  assert.match(admin, /payments:all\("payments"\)/);
+
   assert.match(admin, /LEFT JOIN public\.account_memberships m ON m\.member_user_id=s\.user_id AND m\.status='active'/);
   assert.match(router, /path==="\/admin\/commercial"\) return await adminControl\.commercial/);
   assert.match(html, /data-page="commercial"/);
   assert.match(html, /id="commercial-signals"/);
   assert.match(html, /id="commercial-sessions"/);
+  assert.match(html, /id="commercial-payments"/);
   assert.match(html, /id="commercial-enforcement-form"/);
   assert.match(ui, /request\("\/admin\/commercial"\)/);
   assert.match(ui, /data\.sessions/);
+  assert.match(ui, /data\.payments\.length/);
+  assert.match(ui, /Open invoice/);
   assert.match(ui, /FAMILY GUEST \/ INDEPENDENT IDENTITY/);
   assert.match(ui, /\/commercial\/occurrences\/review/);
   assert.match(ui, /\/commercial\/penalties\/create/);
