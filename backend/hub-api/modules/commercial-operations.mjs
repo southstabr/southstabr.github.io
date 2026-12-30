@@ -515,13 +515,13 @@ export function createCommercialHandlers(deps) {
       if(current.charge_type==="plan_change_fee"){
         const requestId=current.metadata?.planChangeRequestId,targetId=current.metadata?.requestedPlanId;
         if(!UUID.test(String(requestId||""))||!UUID.test(String(targetId||"")))return await manualReview("plan_change_metadata_invalid");
-        const change=await client.query("SELECT r.id,r.current_subscription_id,r.requested_plan_id,r.status,s.status AS subscription_status,(s.current_period_end>NOW()) AS subscription_period_active,p.price_cents,p.currency FROM public.plan_change_requests r JOIN public.subscriptions s ON s.id=r.current_subscription_id AND s.user_id=r.user_id JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.id=$1 AND r.charge_id=$2 FOR UPDATE OF r,s",[requestId,charge.id]);
+        const change=await client.query("SELECT r.id,r.current_subscription_id,r.requested_plan_id,r.status,s.status AS subscription_status,(s.current_period_end>NOW()) AS subscription_period_active,s.currency AS current_currency,p.price_cents,p.currency,p.is_active,p.is_purchasable FROM public.plan_change_requests r JOIN public.subscriptions s ON s.id=r.current_subscription_id AND s.user_id=r.user_id JOIN public.plans p ON p.id=r.requested_plan_id WHERE r.id=$1 AND r.charge_id=$2 FOR UPDATE OF r,s",[requestId,charge.id]);
         if(!change.rowCount){
           await client.query("UPDATE public.plan_change_requests SET status='cancelled',updated_at=NOW() WHERE id=$1 AND charge_id=$2 AND status IN ('awaiting_payment','requested')",[requestId,charge.id]);
           return await manualReview("plan_change_request_not_found");
         }
         const row=change.rows[0];
-        const eligible=row.requested_plan_id===targetId&&["awaiting_payment","requested"].includes(row.status)&&row.subscription_status==="active"&&row.subscription_period_active===true;
+        const eligible=row.requested_plan_id===targetId&&["awaiting_payment","requested"].includes(row.status)&&row.subscription_status==="active"&&row.subscription_period_active===true&&row.is_active===true&&row.is_purchasable===true&&row.currency===row.current_currency;
         if(!eligible){
           const nextStatus=row.subscription_status==="expired"||row.subscription_period_active===false?"expired":"cancelled";
           if(["awaiting_payment","requested"].includes(row.status))await client.query("UPDATE public.plan_change_requests SET status=$2,updated_at=NOW() WHERE id=$1 AND status IN ('awaiting_payment','requested')",[row.id,nextStatus]);
