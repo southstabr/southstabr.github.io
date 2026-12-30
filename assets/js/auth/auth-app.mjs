@@ -366,7 +366,7 @@ async function register() {
     (value, name) => value.replace("{" + name + "}", String(values[name])), t(key)
   );
   const familyPlan = item => Number(item.family_seats || 0) > 0;
-  const purchasable = item => item && item.is_active === true && item.is_purchasable === true &&
+  const purchasable = item => item && !familyPlan(item) && item.is_active === true && item.is_purchasable === true &&
     Number.isSafeInteger(Number(item.price_cents)) && Number(item.price_cents) >= 100 &&
     item.currency === "BRL" && item.billing_interval === "monthly";
   const featureNumber = (item, key, fallback) => {
@@ -400,7 +400,6 @@ async function register() {
       '<div class="auth-plan-grid">' + visiblePlans.map(item => {
         const isSelected = selectedPlan?.id === item.id;
         const isAvailable = purchasable(item);
-        const days = Number(item.access_days) > 0 ? Number(item.access_days) : 30;
         return '<label class="auth-plan-choice' + (isSelected ? ' is-selected' : '') +
           (isAvailable ? ' is-available' : ' is-unavailable') + '">' +
           '<input type="radio" name="planChoice" value="' + escapeHTML(item.id) + '" ' +
@@ -520,7 +519,6 @@ async function register() {
   }
 
   function showRegistrationDetails() {
-    const days = Number(plan?.access_days) > 0 ? Number(plan.access_days) : 30;
     shell(
       '<section class="auth-card auth-card--register auth-card--details-step">' +
         '<div class="auth-kicker">' + escapeHTML(t("kicker")) + ' · ' + escapeHTML(t("step2")) + '</div>' +
