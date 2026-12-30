@@ -71,7 +71,12 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes('data-plan-group="family"'));
   assert.ok(app.includes("continueButton.disabled = !purchasable(selectedPlan)"));
   assert.ok(app.includes("t(\"unavailableMessage\")"));
-  assert.ok(app.includes("item.localized_descriptions?.[locale]"));
+  assert.ok(app.includes('familyDescription:"Shared access to {areas} areas for the paying owner plus up to {guests} additional invited {guestWord}."'));
+  assert.ok(app.includes('familyDescription:"Acesso compartilhado a {areas} áreas para a pessoa titular pagante e até {guests} {guestWord} adicionais."'));
+  assert.ok(app.includes('familyDescription:"Acceso compartido a {areas} áreas para la persona titular que paga y hasta {guests} {guestWord} adicionales."'));
+  assert.ok(app.includes('friendsDescription:"Includes friend requests and favourites, with up to 10 friends."'));
+  assert.ok(app.includes('const planDescription = item => {'));
+  assert.ok(!app.includes('item.description.trim()'), "registration must not display stale, hard-coded area counts");
   assert.match(app,/name="planChoice"/);
   assert.ok(!app.includes('t("kicker")') && !app.includes('t("step1")') && !app.includes('t("step2")'));
   assert.ok(app.includes('class="auth-register-layout auth-register-layout--plans"'));
