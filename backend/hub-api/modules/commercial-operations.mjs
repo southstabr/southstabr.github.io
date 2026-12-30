@@ -240,7 +240,7 @@ export function createCommercialHandlers(deps) {
         await client.query("COMMIT");return json({ok:true,decision:"dismissed"},200,origin);
       }
       await client.query("SELECT id FROM public.users WHERE id=$1 FOR UPDATE",[signal.owner_user_id]);
-      const previous=await client.query("SELECT count(*)::int AS total FROM public.account_occurrences WHERE owner_user_id=$1 AND status<>'void'",[signal.owner_user_id]);
+      const previous=await client.query("SELECT count(*)::int AS total FROM public.account_occurrences WHERE owner_user_id=$1 AND related_user_id=$2 AND status<>'void'",[signal.owner_user_id,signal.user_id]);
       const n=Number(previous.rows[0]?.total||0)+1,action=progressiveOccurrenceAction(n);
       const occurrence=await client.query("INSERT INTO public.account_occurrences(owner_user_id,related_user_id,occurrence_number,occurrence_type,status,context,source_session_event_id,reviewed_by,review_note,policy_version) VALUES($1,$2,$3,'simultaneous_profile_use',$4,$5::jsonb,$6,$7,$8,$9) RETURNING id,occurrence_number,status",
         [signal.owner_user_id,signal.user_id,Math.min(n,4),action.kind==="warning"?"warning_issued":"penalty_pending",JSON.stringify({...signal.context,reviewDecision:"confirmed",signalOnly:true,reviewReason:reason,reviewActor:{adminShardId:currentShardId(),adminUserId:user.id}}),eventId,reviewerId,reason,POLICY_VERSION]);
