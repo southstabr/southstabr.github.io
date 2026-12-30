@@ -50,6 +50,31 @@ test("all authentication views are rendered in place on the account page", () =>
 });
 
 
+test("the account legal-only footer matches the homepage in the default, login and register URL modes", () => {
+  const siteFooterContent = html => {
+    const footers = [...html.matchAll(/<footer\\b([^>]*)>([\\s\\S]*?)<\\/footer>/g)];
+    const match = footers.find(([, attributes]) => /\\bsite-footer\\b/.test(attributes));
+    return match?.[2].replace(/\\s+/g, " ").trim();
+  };
+  const accountFooter = siteFooterContent(account);
+  assert.ok(accountFooter, "the account page must contain its own site footer");
+  assert.equal(accountFooter, siteFooterContent(home), "the account footer links and structure must match the homepage");
+  assert.equal((accountFooter.match(/<a\\b/g) || []).length, 2);
+  assert.match(accountFooter, /href="\\/privacy\\/">Privacy Notice/);
+  assert.match(accountFooter, /href="\\/terms\\/">Terms of Service/);
+
+  const footerElement = account.match(/<footer\\b[^>]*\\bid="site-footer"[^>]*>[\\s\\S]*?<\\/footer>/)?.[0] || "";
+  assert.ok(footerElement);
+  assert.doesNotMatch(footerElement, /star\\.svg|footer-brand|©/i);
+  assert.ok(account.indexOf('id="auth-app"') < account.indexOf('<footer id="site-footer"'));
+  assert.ok(account.includes("access.css?v=20261230-account-legal-footer-r2"));
+  assert.ok(account.includes("auth-unified.css?v=20261230-account-legal-footer-r2"));
+
+  assert.ok(app.includes('const requestedMode = params.get("mode");'));
+  assert.ok(app.includes('} else if (requestedMode === "register") {'));
+  assert.ok(app.includes('} else {\\n    login();'));
+});
+
 test("registration legal footer matches the home page and the registration panel is split 60/40", () => {
   const footer = html => html.match(/<footer class="site-footer"[^>]*>[\s\S]*?<\/footer>/)?.[0].replace(/\s+/g, " ").trim();
   assert.equal(footer(register), footer(home));
