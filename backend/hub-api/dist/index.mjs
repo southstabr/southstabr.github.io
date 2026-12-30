@@ -5351,6 +5351,11 @@ function loginAttemptKey(username, address) {
   const client = String(address || "unknown").trim().slice(0, 100);
   return createHash("sha256").update(normalized + "\0" + client).digest("hex");
 }
+function deviceIdentityKey(value) {
+  const identifier = String(value || "").trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(identifier)) return null;
+  return createHash("sha256").update("device:" + identifier).digest("hex");
+}
 
 // modules/neon-pooler.mjs
 function pooledNeonConnectionString(connectionString, label = "Neon") {
@@ -6316,7 +6321,7 @@ function createCommercialHandlers(deps) {
         return json2({ ok: true, decision: "dismissed" }, 200, origin);
       }
       await client.query("SELECT id FROM public.users WHERE id=$1 FOR UPDATE", [signal.owner_user_id]);
-      const previous = await client.query("SELECT count(*)::int AS total FROM public.account_occurrences WHERE owner_user_id=$1 AND status<>'void'", [signal.owner_user_id]);
+      const previous = await client.query("SELECT count(*)::int AS total FROM public.account_occurrences WHERE owner_user_id=$1 AND related_user_id=$2 AND status<>'void'", [signal.owner_user_id, signal.user_id]);
       const n = Number(previous.rows[0]?.total || 0) + 1, action = progressiveOccurrenceAction(n);
       const occurrence = await client.query(
         "INSERT INTO public.account_occurrences(owner_user_id,related_user_id,occurrence_number,occurrence_type,status,context,source_session_event_id,reviewed_by,review_note,policy_version) VALUES($1,$2,$3,'simultaneous_profile_use',$4,$5::jsonb,$6,$7,$8,$9) RETURNING id,occurrence_number,status",
@@ -6691,7 +6696,7 @@ async function observeConcurrentSessions({ pool: pool2, user, sessionId, now = /
   const member = await pool2.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1", [user.id]);
   const owner = member.rows[0]?.owner_user_id || user.id;
   const signalWindow = now.toISOString().slice(0, 10);
-  const signalFingerprint = hash(signal.fingerprint + "|" + signalWindow);
+  const signalFingerprint = hash(user.id + "|" + signal.fingerprint + "|" + signalWindow);
   const context = {
     deviceCount: signal.deviceCount,
     sessionCount: signal.sessionIds.length,
@@ -6753,7 +6758,7 @@ function json(body, status = 200, origin = null, extraHeaders = {}) {
     headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN;
     headers["Access-Control-Allow-Credentials"] = "true";
     headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Device-ID";
     headers["Access-Control-Max-Age"] = "600";
   }
   for (const [name, value] of Object.entries(extraHeaders)) {
@@ -6818,7 +6823,7 @@ function sessionDeviceContext(req) {
   const userAgent = String(req?.headers?.get("user-agent") || "").slice(0, 512);
   const address = clientAddress(req);
   return {
-    deviceKeyHash: digest("device:" + userAgent + "|" + address),
+    deviceKeyHash: deviceIdentityKey(req?.headers?.get("x-device-id")),
     userAgentHash: digest(userAgent || "unknown"),
     clientIpHash: digest(address)
   };
