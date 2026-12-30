@@ -26,7 +26,11 @@ test("all Core product access and profile queries use the shared entitlement rul
   const featureQueries = [...indexSource.matchAll(/jsonb_object_agg\(f\.feature_code,f\.feature_value\)/g)].length;
   assert.equal(featureQueries, 3, "plans, authenticated profiles and product access must expose the database-backed feature catalogue");
   assert.equal([...indexSource.matchAll(/f\.product_code IN \('CORE','HUB'\)/g)].length, 3, "all feature readers accept canonical Core and legacy HUB during migration");
-  assert.match(indexSource, /entitlements: access\.rows\[0\]\.features/);
+  assert.match(indexSource, /entitlements:decision\.entitlements/);
+  assert.match(indexSource, /features:decision\.features/);
+  assert.match(indexSource, /async function getAreaAccessDecision/);
+  assert.match(indexSource, /plan_area_entitlements/);
+  assert.match(indexSource, /area_access_registry/);
   assert.match(indexSource, /AS current_plan_price_cents/);
 });
 
