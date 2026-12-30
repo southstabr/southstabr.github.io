@@ -84,7 +84,8 @@ test("area authorization resolves the key, plan grant, guest override and DIRECT
  assert.match(source,/effectiveEntitlementUserId/);
  assert.match(source,/allow_new_sessions/);
  assert.match(source,/capabilities/);
- assert.match(index,/getAreaAccessDecision\(user\.id,"FINANCE"\)/);
+ assert.match(index,/getAreaAccessDecision\(user\.id,requestedKey\)/);
+ assert.match(index,/getAreaAccessDecision\(user\.id,requestedKey\)/);
  assert.match(index,/systems AS \([\s\S]*plan_area_entitlements/);
 });
 test("Finance token creation is blocked by global outage and read/write restrictions",()=>{
