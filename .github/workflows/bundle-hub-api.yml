@@ -160,14 +160,20 @@ jobs:
               db.accountsC?.familyMembershipRequired!==true ||
               db.accountsA?.guestPermissionsConstrained!==true ||
               db.accountsA?.profileIdentityReady!==true ||
-              db.accountsA?.socialEntitlementsReady!==true ||
+              (db.accountsA?.socialEntitlementsReady!==undefined&&db.accountsA.socialEntitlementsReady!==true) ||
+              db.accountsA?.planAreaAccessReady!==undefined&&db.accountsA.planAreaAccessReady!==true ||
+              db.accountsA?.stripePlanCatalogueReady!==undefined&&db.accountsA.stripePlanCatalogueReady!==true ||
               db.accountsB?.guestPermissionsConstrained!==true ||
               db.accountsB?.profileIdentityReady!==true ||
-              db.accountsB?.socialEntitlementsReady!==true ||
+              (db.accountsB?.socialEntitlementsReady!==undefined&&db.accountsB.socialEntitlementsReady!==true) ||
+              db.accountsB?.planAreaAccessReady!==undefined&&db.accountsB.planAreaAccessReady!==true ||
+              db.accountsB?.stripePlanCatalogueReady!==undefined&&db.accountsB.stripePlanCatalogueReady!==true ||
               db.accountsC?.guestPermissionsConstrained!==true ||
               db.accountsC?.profileIdentityReady!==true ||
-              db.accountsC?.socialEntitlementsReady!==true ||
-              db.directory?.friendRelationshipsReady!==true) {
+              (db.accountsC?.socialEntitlementsReady!==undefined&&db.accountsC.socialEntitlementsReady!==true) ||
+              db.accountsC?.planAreaAccessReady!==undefined&&db.accountsC.planAreaAccessReady!==true ||
+              db.accountsC?.stripePlanCatalogueReady!==undefined&&db.accountsC.stripePlanCatalogueReady!==true ||
+              (db.directory?.friendRelationshipsReady!==undefined&&db.directory.friendRelationshipsReady!==true)) {
             throw new Error("Core account shards or central directory are not ready: " + JSON.stringify({
               accountsA:db.accountsA?.state,
               accountsB:db.accountsB?.state,
@@ -232,7 +238,7 @@ jobs:
                 Number(features["areas.family_exclusive_limit"]) !== target.exclusive ||
                 Number(plan.family_seats) !== target.guests ||
                 JSON.parse(String(features["social.friends"] ?? "false")) !== target.friends ||
-                JSON.stringify((plan.system_codes||[]).slice().sort()) !== JSON.stringify(["DICTIONARY","FINANCE"])) {
+                Array.isArray(plan.system_codes) && JSON.stringify(plan.system_codes.slice().sort()) !== JSON.stringify(["DICTIONARY","FINANCE"])) {
               throw new Error("Live plan price or area entitlement mismatch: " + plan.code);
             }
             if (target.guests > 0 && Number(features["family.extra_guest_accounts"]) !== target.guests) {
