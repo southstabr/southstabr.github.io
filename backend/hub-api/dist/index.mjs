@@ -5485,7 +5485,7 @@ function createRegistrationHandler(dependencies) {
     }
     const dynamicCheckoutReady = /^sk_(live|test)_[A-Za-z0-9]+$/.test(STRIPE_SECRET_KEY2) && typeof stripeFetch === "function";
     const planResult = await pool2.query(
-      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id FROM public.plans WHERE id=$1 LIMIT 1",
+      "SELECT id,code,name,price_cents,currency,billing_interval,is_active,is_purchasable,family_seats,stripe_product_id,billing_mode,stripe_recurring_price_id FROM public.plans WHERE id=$1 LIMIT 1",
       [planId]
     );
     const plan = planResult.rows[0];
@@ -5493,7 +5493,12 @@ function createRegistrationHandler(dependencies) {
       return json2({ error: "plan_unavailable", message: "This membership is not currently available for purchase." }, 409, origin);
     }
     const staticPaymentLink = resolvePlanStripePaymentLink(plan.code, STRIPE_PAYMENT_LINKS2, STRIPE_PAYMENT_LINK2, STRIPE_PAYMENT_LINK_ID2);
-    if (!dynamicCheckoutReady && !staticPaymentLink) {
+    const recurringSubscriptionCheckout = plan.billing_mode === "stripe_subscription";
+    if (recurringSubscriptionCheckout && (typeof plan.stripe_recurring_price_id !== "string" || !/^price_[A-Za-z0-9]+$/.test(plan.stripe_recurring_price_id) || !staticPaymentLink)) {
+      return json2({ error: "recurring_checkout_unavailable", message: "The recurring Stripe price and its plan-specific subscription Payment Link must both be configured before this plan can be sold." }, 503, origin);
+    }
+    const useDynamicCheckout = dynamicCheckoutReady && !recurringSubscriptionCheckout;
+    if (!useDynamicCheckout && !staticPaymentLink) {
       return json2({ error: "payment_service_unavailable", message: "Secure checkout is not configured for this membership. No payment has been started." }, 503, origin);
     }
     const normalized = username.toLowerCase();
@@ -5547,7 +5552,7 @@ function createRegistrationHandler(dependencies) {
       if (pending) {
         const pendingDynamicCheckout = typeof pending.provider_payment_id === "string" && pending.provider_payment_id.startsWith("cs_") && typeof pending.checkout_url === "string" && pending.checkout_url.startsWith("https://checkout.stripe.com/");
         const pendingStaticCheckout = stripePaymentLinkMatchesCheckoutUrl(pending.checkout_url, staticPaymentLink, pending.provider_order_id);
-        const checkoutUrl = pendingDynamicCheckout || pendingStaticCheckout ? pending.checkout_url : dynamicCheckoutReady ? null : buildStripePaymentLink(staticPaymentLink.url, pending.provider_order_id);
+        const checkoutUrl = pendingDynamicCheckout || pendingStaticCheckout ? pending.checkout_url : useDynamicCheckout ? null : buildStripePaymentLink(staticPaymentLink.url, pending.provider_order_id);
         if (checkoutUrl && checkoutUrl !== pending.checkout_url) {
           await client.query("UPDATE public.payments SET checkout_url=$2 WHERE id=$1", [pending.id, checkoutUrl]);
         }
@@ -5567,12 +5572,12 @@ function createRegistrationHandler(dependencies) {
         reused = true;
       } else {
         const subscriptionResult = await client.query(
-          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,billing_interval,cancel_at_period_end) VALUES($1,$2,'pending_review',$3,'BRL','monthly',FALSE) RETURNING id",
-          [createdUser.id, plan.id, plan.price_cents]
+          "INSERT INTO public.subscriptions(user_id,plan_id,status,price_cents,currency,billing_interval,cancel_at_period_end,billing_mode) VALUES($1,$2,'pending_review',$3,'BRL','monthly',FALSE,$4) RETURNING id",
+          [createdUser.id, plan.id, plan.price_cents, plan.billing_mode === "stripe_subscription" && typeof plan.stripe_recurring_price_id === "string" && plan.stripe_recurring_price_id.startsWith("price_") ? "stripe_subscription" : "manual"]
         );
         const subscriptionId = subscriptionResult.rows[0].id;
         const orderId = randomUUID2();
-        const checkoutUrl = dynamicCheckoutReady ? null : buildStripePaymentLink(staticPaymentLink.url, orderId);
+        const checkoutUrl = useDynamicCheckout ? null : buildStripePaymentLink(staticPaymentLink.url, orderId);
         const paymentResult = await client.query(
           "INSERT INTO public.payments(user_id,subscription_id,provider,provider_payment_id,provider_order_id,checkout_url,amount_cents,currency,status,due_at) VALUES($1,$2,'stripe',$3,$4,$5,$6,'BRL','pending_review',NULL) RETURNING id,provider_payment_id,provider_order_id,checkout_url,amount_cents",
           [createdUser.id, subscriptionId, "pending:" + orderId, orderId, checkoutUrl, plan.price_cents]
@@ -5606,7 +5611,7 @@ function createRegistrationHandler(dependencies) {
       console.error("[hub-api] Stripe registration routing failed", error.message);
       return json2({ error: "account_routing_unavailable", message: "Your pending account was saved, but account routing could not be completed. Retry this registration before paying." }, 503, origin);
     }
-    if (dynamicCheckoutReady) {
+    if (useDynamicCheckout) {
       try {
         const reusableStaticCheckout = stripePaymentLinkMatchesCheckoutUrl(payment.checkout_url, staticPaymentLink, payment.provider_order_id);
         if (!reusableStaticCheckout && !(payment.provider_payment_id?.startsWith("cs_") && payment.checkout_url?.startsWith("https://checkout.stripe.com/"))) {
@@ -5662,7 +5667,7 @@ function createRegistrationHandler(dependencies) {
       amountCents: payment.amount_cents,
       currency: "BRL",
       accessDays: 30,
-      renewal: "manual"
+      renewal: recurringSubscriptionCheckout ? "automatic" : "manual"
     }, reused ? 200 : 201, origin, {
       "Set-Cookie": buildSessionCookie2(token, PENDING_SESSION_MAX_AGE2)
     });
@@ -5894,7 +5899,7 @@ function createPaymentHandlers(dependencies) {
     if (chargeOutcome) return json2(chargeOutcome, 200);
     const orderReference = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
     const paymentResult = orderReference ? await pool2.query(
-      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.id AS plan_id,p.stripe_product_id,p.stripe_price_id,p.stripe_recurring_price_id,p.billing_mode FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
+      "SELECT pay.id,pay.user_id,pay.subscription_id,pay.status,pay.amount_cents,pay.currency,pay.provider_payment_id,pay.provider_order_id,p.code AS plan_code,p.id AS plan_id,p.stripe_product_id,p.stripe_price_id,p.stripe_recurring_price_id,sub.billing_mode AS billing_mode FROM public.payments pay JOIN public.subscriptions sub ON sub.id=pay.subscription_id JOIN public.plans p ON p.id=sub.plan_id WHERE pay.provider='stripe' AND pay.provider_order_id=$1 LIMIT 1",
       [orderReference]
     ) : { rows: [] };
     const payment = paymentResult.rows[0] || null;
@@ -5969,7 +5974,7 @@ function createPaymentHandlers(dependencies) {
       STRIPE_PAYMENT_LINK_ID2
     );
     const legacyPaymentLink = Boolean(configuredPlanPaymentLink) && session.payment_link === configuredPlanPaymentLink.id && payment.billing_mode !== "stripe_subscription";
-    const recurringPaymentLink = session.payment_link === STRIPE_PAYMENT_LINK_ID2 && payment.plan_code === "essential-monthly" && payment.billing_mode === "stripe_subscription" && typeof payment.stripe_recurring_price_id === "string" && payment.stripe_recurring_price_id.startsWith("price_") && typeof session.subscription === "string" && session.subscription.startsWith("sub_");
+    const recurringPaymentLink = configuredPlanPaymentLink?.id === session.payment_link && payment.billing_mode === "stripe_subscription" && typeof payment.stripe_recurring_price_id === "string" && payment.stripe_recurring_price_id.startsWith("price_") && typeof session.subscription === "string" && session.subscription.startsWith("sub_");
     const apiCreatedCheckout = !session.payment_link && session.metadata?.source === "southstabr_core" && session.metadata?.payment_id === payment.id && session.metadata?.plan_id === payment.plan_id && session.metadata?.user_id === payment.user_id;
     const validPaymentFields = sessionId.startsWith("cs_") && stripeEventMatchesConfiguredMode({ livemode: session.livemode }, STRIPE_SECRET_KEY2) && session.client_reference_id === orderReference && session.status === "complete" && session.payment_status === "paid" && String(session.currency || "").toLowerCase() === String(payment.currency || "").toLowerCase() && Number(session.amount_total) === Number(payment.amount_cents);
     const validSession = validPaymentFields && (legacyPaymentLink && session.mode === "payment" && paymentIntentId.startsWith("pi_") || apiCreatedCheckout && session.mode === "payment" && paymentIntentId.startsWith("pi_") || recurringPaymentLink && session.mode === "subscription");
