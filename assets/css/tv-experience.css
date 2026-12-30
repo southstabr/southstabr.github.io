@@ -20,7 +20,6 @@ html[data-tv-mode="true"] body > :not(#tv-experience) {
 }
 
 html[data-tv-mode="true"] #tv-experience {
-  --tv-scale: 1;
   position: fixed;
   z-index: 2147483000;
   isolation: isolate;
