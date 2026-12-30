@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 const indexSource=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
 const migrationSource=await readFile(new URL("../migrations/2026_12_28_001_stripe_essential_gate.sql",import.meta.url),"utf8");
+const planSeedSource=await readFile(new URL("../migrations/2026_12_26_001_plan_catalogue.sql",import.meta.url),"utf8");
 const areaMigrationSource=await readFile(new URL("../migrations/2026_12_29_001_reduce_plan_area_limits.sql",import.meta.url),"utf8");
 const authSource=await readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
 const backendRegistrationSource=await readFile(new URL("../modules/registration-flow.mjs",import.meta.url),"utf8");
 const renewalSource=await readFile(new URL("../modules/renewal-flow.mjs",import.meta.url),"utf8");
 const registrationHtml=await readFile(new URL("../../../register/index.html",import.meta.url),"utf8");
 test("the five current plans remain seeded and initial sales remain limited to Essential",()=>{
- for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly"])assert.ok(indexSource.includes(code),"missing plan "+code);
+ for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly"])assert.ok(planSeedSource.includes(code),"missing plan seed "+code);
  assert.match(migrationSource,/is_purchasable = \(code = 'essential-monthly'\)/);
  assert.match(migrationSource,/family-ultimate-monthly/);
  assert.match(indexSource,/p\.is_purchasable/);
