@@ -5660,7 +5660,7 @@ function createPaymentHandlers(dependencies) {
       return json2({ error: "invalid_event" }, 400);
     }
     if (!stripeEventMatchesConfiguredMode(event, STRIPE_SECRET_KEY2)) return json2({ ok: true, ignored: true, reason: "livemode_mismatch" }, 200);
-    const supported = /* @__PURE__ */ new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired"]);
+    const supported = /* @__PURE__ */ new Set(["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired", "charge.refunded"]);
     if (!supported.has(event.type)) return json2({ ok: true, ignored: true }, 200);
     const session = event.data?.object || {};
     const chargeOutcome = await onChargeWebhook(event);
@@ -6512,7 +6512,7 @@ function createCommercialHandlers(deps) {
     } finally {
       client.release();
     }
-    let checkoutExpired = false;
+    let checkoutExpired = !sessionId;
     if (sessionId && stripeReady()) {
       try {
         const result = await stripeFetch(STRIPE + "/checkout/sessions/" + encodeURIComponent(sessionId) + "/expire", {
@@ -6739,9 +6739,9 @@ function createCommercialHandlers(deps) {
         }
         charge = prior;
       } else if (prior && ["failed", "cancelled"].includes(prior.status)) {
-        if (Number(prior.amount_cents) !== Number(activePlan.price_cents) || prior.currency !== activePlan.currency) {
+        if (Number(prior.amount_cents) !== Number(prior.metadata?.monthlyPlanPriceCents) || prior.currency !== policy.currency) {
           await client.query("ROLLBACK");
-          return json2({ error: "penalty_amount_changed", message: "The active plan price changed after this penalty was created. An administrator must review the original amount before retrying." }, 409, origin);
+          return json2({ error: "penalty_amount_changed", message: "The original penalty amount or currency could not be verified. An administrator must review the existing charge before retrying." }, 409, origin);
         }
         const oldAttempt = Math.max(1, Number(prior.metadata?.checkoutAttempt || 1));
         const nextAttempt = oldAttempt + (prior.checkout_session_id ? 1 : 0);
@@ -6831,11 +6831,11 @@ function createCommercialHandlers(deps) {
       }
       const policyId = typeof current.metadata?.policyId === "string" ? current.metadata.policyId : "";
       const policyResult = await client.query(
-        "SELECT id,policy_document_url,currency FROM public.commercial_policies WHERE id=$1 AND policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() LIMIT 1 FOR SHARE",
+        "SELECT id,version,policy_document_url,currency FROM public.commercial_policies WHERE id=$1 AND policy_code='simultaneous_use_penalty' LIMIT 1 FOR SHARE",
         [policyId]
       );
       const policy = policyResult.rows[0];
-      if (!policy || !policy.policy_document_url || policy.currency !== current.currency || Number(current.amount_cents) < 100 || Number(current.metadata?.monthlyPlanPriceCents) !== Number(current.amount_cents)) {
+      if (!policy || !policy.policy_document_url || policy.version !== current.metadata?.policyVersion || policy.policy_document_url !== current.metadata?.policyDocumentUrl || policy.currency !== current.currency || Number(current.amount_cents) < 100 || Number(current.metadata?.monthlyPlanPriceCents) !== Number(current.amount_cents)) {
         await client.query("ROLLBACK");
         return json2({ error: "penalty_policy_unavailable", message: "The approved penalty policy or original monthly amount could not be verified. No payment was started." }, 409, origin);
       }
@@ -7127,9 +7127,156 @@ function createCommercialHandlers(deps) {
     }
     return json2({ ok: true, plan: results[0].result.rows[0], shards: results.map((entry) => entry.shardId) }, 200, origin);
   }
+  async function handleChargeRefundWebhook(event, refundObject) {
+    const paymentIntentId = typeof refundObject.payment_intent === "string" ? refundObject.payment_intent : typeof refundObject.payment_intent?.id === "string" ? refundObject.payment_intent.id : "";
+    if (!paymentIntentId) return { ok: true, ignored: true, reason: "refund_missing_payment_intent" };
+    if (!stripeReady()) throw new Error("Stripe API credentials are required to reconcile refund events.");
+    const paymentIntentResponse = await stripeFetch("https://api.stripe.com/v1/payment_intents/" + encodeURIComponent(paymentIntentId), {
+      headers: { Authorization: "Bearer " + STRIPE_SECRET_KEY2 }
+    });
+    const paymentIntent = await paymentIntentResponse.json().catch(() => ({}));
+    if (!paymentIntentResponse.ok || paymentIntent.id !== paymentIntentId) throw new Error("Stripe PaymentIntent could not be verified for the refund event.");
+    const chargeId = typeof paymentIntent.metadata?.charge_id === "string" ? paymentIntent.metadata.charge_id : "";
+    if (!UUID2.test(chargeId)) {
+      for (const [membershipShardId, membershipPool] of Object.entries(accountPools2 || {})) {
+        const paymentLookup = await membershipPool.query(
+          "SELECT id,user_id,status,amount_cents,currency,provider_transaction_id,provider_paid_amount_cents FROM public.payments WHERE provider='stripe' AND provider_transaction_id=$1 LIMIT 1",
+          [paymentIntentId]
+        );
+        const payment = paymentLookup.rows[0];
+        if (!payment) continue;
+        const membershipClient = await membershipPool.connect();
+        try {
+          await membershipClient.query("BEGIN");
+          const locked = await membershipClient.query(
+            "SELECT id,status,amount_cents,currency,provider_transaction_id,provider_paid_amount_cents FROM public.payments WHERE id=$1 AND provider='stripe' AND provider_transaction_id=$2 FOR UPDATE",
+            [payment.id, paymentIntentId]
+          );
+          const current = locked.rows[0];
+          if (!current) {
+            await membershipClient.query("ROLLBACK");
+            continue;
+          }
+          const digest2 = hash(JSON.stringify(event));
+          const inserted = await membershipClient.query(
+            "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
+            [event.id, current.id, event.type, digest2]
+          );
+          if (!inserted.rowCount) {
+            await membershipClient.query("COMMIT");
+            return { ok: true, duplicate: true, paymentId: current.id, shard: membershipShardId };
+          }
+          const eventRowId = inserted.rows[0].id;
+          const paidCents = Number(current.provider_paid_amount_cents || current.amount_cents);
+          const refundedCents = Number(refundObject.amount_refunded);
+          const currency = String(refundObject.currency || "").toUpperCase();
+          const refundRows = Array.isArray(refundObject.refunds?.data) ? refundObject.refunds.data : [];
+          const refundStatusesVerified = refundRows.length > 0 && !refundObject.refunds?.has_more && refundRows.every((item) => item?.status === "succeeded");
+          const refundIds = refundRows.map((item) => item?.id).filter((id) => typeof id === "string").slice(0, 20);
+          const valid = refundStatusesVerified && paymentIntent.status === "succeeded" && paymentIntent.livemode === event.livemode && Number(paymentIntent.amount) === paidCents && Number(refundObject.amount) === paidCents && currency === String(current.currency).trim().toUpperCase() && Number.isSafeInteger(refundedCents) && refundedCents > 0 && refundedCents <= paidCents;
+          const fullyRefunded = valid && refundedCents >= paidCents;
+          const result = {
+            paymentIntentId,
+            providerChargeId: refundObject.id || null,
+            refundIds,
+            amountRefundedCents: Number.isFinite(refundedCents) ? refundedCents : null,
+            originalAmountCents: paidCents,
+            currency,
+            refundStatusesVerified,
+            fullyRefunded,
+            requiresManualReview: true,
+            reason: valid ? fullyRefunded ? "membership_payment_refunded" : "membership_partial_refund_requires_review" : "membership_refund_validation_mismatch"
+          };
+          await membershipClient.query(
+            "UPDATE public.payments SET status=$2 WHERE id=$1 AND status<>'rejected'",
+            [current.id, fullyRefunded ? "refunded" : "disputed"]
+          );
+          await membershipClient.query(
+            "UPDATE public.payment_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+            [eventRowId, JSON.stringify(result)]
+          );
+          await membershipClient.query("COMMIT");
+          return { ok: true, refunded: fullyRefunded, manualReview: true, paymentId: current.id, shard: membershipShardId, ...result };
+        } catch (error) {
+          await membershipClient.query("ROLLBACK").catch(() => {
+          });
+          throw error;
+        } finally {
+          membershipClient.release();
+        }
+      }
+      return { ok: true, ignored: true, reason: "payment_intent_not_mapped" };
+    }
+    const directoryResult = await directoryPool2.query(
+      "SELECT shard_id FROM public.account_charge_directory WHERE provider='stripe' AND charge_id=$1 LIMIT 1",
+      [chargeId]
+    );
+    const shardId = directoryResult.rows[0]?.shard_id;
+    const targetPool = shardId && accountPools2?.[shardId] ? accountPools2[shardId] : shardId === currentShardId2() ? pool2 : null;
+    if (!targetPool) throw new Error("The refund charge could not be routed to its account shard.");
+    const client = await targetPool.connect();
+    try {
+      await client.query("BEGIN");
+      const chargeResult = await client.query(
+        "SELECT id,owner_user_id,charge_type,status,amount_cents,currency,related_occurrence_id,payment_intent_id,metadata FROM public.account_charges WHERE id=$1 AND provider='stripe' AND payment_intent_id=$2 FOR UPDATE",
+        [chargeId, paymentIntentId]
+      );
+      const charge = chargeResult.rows[0];
+      if (!charge) throw new Error("The refund PaymentIntent does not match an issued Southstabr charge.");
+      const digest2 = hash(JSON.stringify(event));
+      const inserted = await client.query(
+        "INSERT INTO public.account_charge_events(provider,provider_event_id,event_type,charge_id,payload_sha256,processing_status) VALUES('stripe',$1,$2,$3,$4,'received') ON CONFLICT(provider,provider_event_id) DO UPDATE SET processing_status='received',payload_sha256=EXCLUDED.payload_sha256,received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE public.account_charge_events.processing_status IN ('received','failed') RETURNING id",
+        [event.id, event.type, charge.id, digest2]
+      );
+      if (!inserted.rowCount) {
+        await client.query("COMMIT");
+        return { ok: true, duplicate: true, charge: charge.id };
+      }
+      const eventRowId = inserted.rows[0].id;
+      const totalCents = Number(refundObject.amount);
+      const refundedCents = Number(refundObject.amount_refunded);
+      const currency = String(refundObject.currency || "").toUpperCase();
+      const refundRows = Array.isArray(refundObject.refunds?.data) ? refundObject.refunds.data : [];
+      const refundStatusesVerified = refundRows.length > 0 && !refundObject.refunds?.has_more && refundRows.every((item) => item?.status === "succeeded");
+      const valid = refundStatusesVerified && paymentIntent.status === "succeeded" && paymentIntent.livemode === event.livemode && Number(paymentIntent.amount) === Number(charge.amount_cents) && totalCents === Number(charge.amount_cents) && currency === String(charge.currency).trim().toUpperCase() && Number.isSafeInteger(refundedCents) && refundedCents > 0 && refundedCents <= Number(charge.amount_cents);
+      const fullyRefunded = valid && refundedCents >= Number(charge.amount_cents);
+      const refundIds = refundRows.map((item) => item?.id).filter((id) => typeof id === "string").slice(0, 20);
+      const result = {
+        paymentIntentId,
+        providerChargeId: refundObject.id || null,
+        refundIds,
+        amountRefundedCents: Number.isFinite(refundedCents) ? refundedCents : null,
+        originalAmountCents: Number(charge.amount_cents),
+        currency,
+        refundStatusesVerified,
+        fullyRefunded,
+        requiresManualReview: true,
+        reason: valid ? fullyRefunded ? "full_refund_recorded_pending_business_review" : "partial_refund_requires_review" : "refund_validation_mismatch"
+      };
+      const nextStatus = valid && fullyRefunded ? "refunded" : "manual_review";
+      await client.query(
+        "UPDATE public.account_charges SET status=$2,metadata=metadata||$3::jsonb,updated_at=NOW() WHERE id=$1",
+        [charge.id, nextStatus, JSON.stringify({ refund: { ...result, eventId: event.id, receivedAt: (/* @__PURE__ */ new Date()).toISOString() } })]
+      );
+      await client.query(
+        "UPDATE public.account_charge_events SET processing_status='manual_review',processed_at=NOW(),result=$2::jsonb WHERE id=$1",
+        [eventRowId, JSON.stringify(result)]
+      );
+      await client.query("COMMIT");
+      return { ok: true, refunded: nextStatus === "refunded", manualReview: nextStatus === "manual_review", charge: charge.id, ...result };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
   async function handleChargeWebhook(event) {
     if (!stripeEventMatchesConfiguredMode(event, STRIPE_SECRET_KEY2)) return { ok: true, ignored: true, reason: "livemode_mismatch" };
-    const session = event?.data?.object || {}, order = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
+    const session = event?.data?.object || {};
+    if (event?.type === "charge.refunded") return await handleChargeRefundWebhook(event, session);
+    const order = typeof session.client_reference_id === "string" ? session.client_reference_id : "";
     const allowed = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed", "checkout.session.expired"];
     if (!order || !allowed.includes(event?.type)) return null;
     const lookup = await pool2.query("SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,related_occurrence_id,checkout_session_id,metadata FROM public.account_charges WHERE provider='stripe' AND provider_order_id=$1 LIMIT 1", [order]);
