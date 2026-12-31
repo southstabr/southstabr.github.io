@@ -145,6 +145,8 @@ function credentialFields(confirmPassword, familyGuest = false) {
 }
 
 function navigate(destination, replace = false) {
+  // Keep the startup layer in place while the browser transfers to a protected route.
+  window.__southstabrNavigationPending = true;
   if (replace) location.replace(destination);
   else location.assign(destination);
 }
@@ -1177,4 +1179,8 @@ async function boot() {
   }
 }
 
-void boot();
+void boot().finally(() => {
+  if (window.__southstabrNavigationPending !== true) {
+    window.__southstabrReleasePreloader?.();
+  }
+});
