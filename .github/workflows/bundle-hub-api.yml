@@ -97,10 +97,25 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = "https://southstabr-core-ingress.southstabr-api.workers.dev";
+          async function requestWithRetry(url, options, label) {
+            let response;
+            for (let attempt = 0; attempt < 4; attempt++) {
+              response = await fetch(url, options);
+              if (response.status !== 429 && response.status < 500) return response;
+              if (attempt === 3) return response;
+              const retryAfter = Number(response.headers.get("retry-after"));
+              const delay = Number.isFinite(retryAfter) && retryAfter > 0
+                ? Math.min(retryAfter * 1000, 60000)
+                : 10000 * (2 ** attempt);
+              console.warn(label + " returned HTTP " + response.status + "; retrying after " + delay + "ms.");
+              await new Promise(resolve => setTimeout(resolve, delay));
+            }
+            return response;
+          }
           for (const path of ["/health", "/plans", "/areas/status", "/admin/auth/status"]) {
             const headers = { "Cache-Control": "no-store" };
             if (path === "/admin/auth/status") headers.Origin = "https://southstabr.github.io";
-            const response = await fetch(base + path, { headers });
+            const response = await requestWithRetry(base + path, { headers }, "Live Core " + path);
             const body = await response.text();
             console.log("LIVE_Core_CHECK", path, response.status, body.slice(0, 1800));
             if (!response.ok) throw new Error("Live Core endpoint failed: " + path + " (" + response.status + ")");
