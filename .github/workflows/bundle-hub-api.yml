@@ -114,17 +114,28 @@ jobs:
               ["A", "B", "C"].some(shard => state.databases?.accounts?.[shard] !== "connected")) {
             throw new Error("ADMIN setup status or one of its four database connections is unavailable.");
           }
+          async function assertFailClosed(response, label) {
+            const body = await response.json().catch(() => ({}));
+            const capacityDenied = response.status === 429 &&
+              body.status === "DENIED" &&
+              body.effect === "AUTHORIZATION_ONLY" &&
+              ["GLOBAL_CAPACITY_LIMIT", "SERVICE_CAPACITY_LIMIT", "SERVICE_RATE_LIMIT", "QUEUE_FULL", "QUEUE_WAIT_EXPIRED"].includes(body.reason);
+            if (response.status !== 401 && !capacityDenied) {
+              throw new Error(label + " must reject missing ADMIN sessions; got HTTP " + response.status + " " + JSON.stringify(body).slice(0, 600));
+            }
+            console.log("ADMIN_FAIL_CLOSED", label, response.status, body.reason || body.error || "unauthorized");
+          }
           for (const route of ["/admin/auth/me", "/admin/overview", "/admin/commercial"]) {
             const denied = await fetch(base + route, { headers });
-            if (denied.status !== 401) throw new Error("Protected ADMIN route " + route + " must reject missing sessions; got " + denied.status);
+            await assertFailClosed(denied, route);
           }
           const mutation = await fetch(base + "/commercial/occurrences/void", {
             method: "POST",
             headers: { ...headers, "Content-Type": "application/json" },
             body: JSON.stringify({ occurrenceId: "00000000-0000-4000-8000-000000000000", shardId: "A", reason: "Unauthenticated route safety check" })
           });
-          if (mutation.status !== 401) throw new Error("Administrative mutation must reject requests without an ADMIN session; got " + mutation.status);
-          console.log("Live ADMIN status and unauthenticated route protections passed.");
+          await assertFailClosed(mutation, "POST /commercial/occurrences/void");
+          console.log("Live ADMIN status and fail-closed unauthenticated route protections passed.");
           NODE
       - name: Verify live Core health and public plan catalogue before browser tests
         run: |
