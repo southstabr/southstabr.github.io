@@ -108,9 +108,11 @@ if (page) {
     if (state === "pending") authActions.setAttribute("aria-busy", "true");
     else authActions.removeAttribute("aria-busy");
 
-    // Public access is the safe, stable fallback. A network error, timeout,
-    // malformed response or unavailable Core must never hide both entry points.
-    // Only a confirmed authenticated session replaces them with the dashboard.
+    // Keep the last stable presentation while identity is pending or unavailable.
+    // On first load the static HTML already exposes the public entry points.
+    // Only a definitive Core response may change which actions are shown.
+    if (!["authenticated", "unauthenticated", "expired"].includes(state)) return;
+
     if (registerAction) registerAction.hidden = authenticated || expired;
     if (signInAction) signInAction.hidden = authenticated;
     if (dashboardAction) dashboardAction.hidden = !authenticated;
