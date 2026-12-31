@@ -316,7 +316,7 @@ assert.ok(register.includes("/assets/css/essential/public-page-journey.css?v="),
   assert.ok(journey.includes("consumeEarlyJourneyIntent"), "A first-load gesture captured before module startup is consumed");
   assert.ok(journey.includes("journey-indicator__ring"), "The gesture uses the original circular progress ring");
   assert.ok(journey.includes("Pull up to continue"), "The indicator includes concise adjacent guidance");
-  assert.ok(styles.includes("conic-gradient"), "The ring fills smoothly as the gesture progresses");
+  assert.ok(styles.includes(".journey-indicator { display: none !important; }"), "The gesture affordance is hidden without disabling pull navigation");
   assert.ok(styles.includes("body.home-page > main") && styles.includes("body.legal-page > main") && styles.includes("body.home-page > footer") && styles.includes("body.legal-page > footer"), "The page content and footer participate in the coordinated transition");
   assert.ok(styles.includes("opacity: 0 !important"), "The outgoing interface fades out while moving upward");
   assert.ok(styles.includes("opacity: 0;"), "The incoming interface fades in while moving upward");
