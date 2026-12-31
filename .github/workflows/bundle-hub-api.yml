@@ -709,11 +709,9 @@ jobs:
           const base = "https://southstabr-finance-ingress.southstabr-api.workers.dev";
           const healthResponse = await fetchWithRetry(base + "/health", { cache: "no-store" });
           const health = await healthResponse.json();
-          if (!healthResponse.ok || health.service !== "obsidian" || health.status !== "ready" ||
-              health.providers?.neon !== true ||
-              health.providers?.finance !== true ||
-              health.providers?.stripe !== true) {
-            throw new Error("Obsidian provider readiness is incomplete: " + JSON.stringify(health));
+          if (!healthResponse.ok || health.service !== "obsidian-finance" || health.status !== "ready" ||
+              health.providers?.finance !== true) {
+            throw new Error("Obsidian Finance provider readiness is incomplete: " + JSON.stringify(health));
           }
           const unauthenticated = await fetchWithRetry(base + "/v1/finance/profile?currency=BRL", { cache: "no-store" });
           if (unauthenticated.status !== 401) {
