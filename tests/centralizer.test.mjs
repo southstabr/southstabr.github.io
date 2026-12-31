@@ -328,8 +328,7 @@ test("the four product directory entries remain Essential content", async () => 
     "Turn what you discover into knowledge.",
     "Bring people together around a game.",
     "Keep confirmed records separate from plans and forecasts",
-    "Personal entries",
-    "Accounts and balances"
+    "private tables, teams and shared challenges"
   ]) assert.ok(html.includes(phrase), `Missing product explanation: ${phrase}`);
   assert.equal((html.match(/<p data-content-priority="supporting">/g) || []).length, 4, "Product descriptions are Supporting content inside Essential product tiles");
   assert.equal((html.match(/class="tile-details"/g) || []).length, 0, "Retired secondary feature chips must not return to the product cards");
