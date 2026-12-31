@@ -288,15 +288,15 @@ function brailleDigits(value) {
   const digits = String(safeCount(value) ?? "").replace(/\D/g, "");
   return digits ? "⠼" + [...digits].map(digit => patterns[digit] || "").join("") : "—";
 }
-function metricMarkup(label, value, detail, key, updated = false, partial = false) {
+function metricMarkup(label, value, detail, key, updated = false, partial = false, braille = false) {
   const numeric = safeCount(value);
   const display = numeric === null ? "—" : formatNumber(numeric);
-  const braille = numeric === null ? "—" : brailleDigits(numeric);
+  const brailleText = braille && numeric !== null ? brailleDigits(numeric) : "";
   return '<div class="metric" data-metric="' + escapeHtml(key || label) + '">' +
     '<span class="metric-label">' + escapeHtml(t(label)) + (partial ? '<em class="metric-partial">' + escapeHtml(t("Parcial")) + '</em>' : '') + '</span>' +
-    '<strong class="metric-value' + (updated ? " is-updated" : "") + '" aria-label="' + escapeHtml(t(label) + ": " + display) + '">' +
-      '<span class="braille-glyphs" aria-hidden="true">' + escapeHtml(braille) + '</span>' +
-      '<span class="metric-latin" aria-hidden="true">' + escapeHtml(display) + '</span>' +
+    '<strong class="metric-value' + (updated ? " is-updated" : "") + (braille ? " metric-value--braille" : " metric-value--standard") + '" aria-label="' + escapeHtml(t(label) + ": " + display) + '">' +
+      (braille ? '<span class="braille-glyphs" aria-hidden="true">' + escapeHtml(brailleText || "—") + '</span>' : '') +
+      '<span class="metric-latin' + (braille ? "" : " metric-latin--large") + '" aria-hidden="true">' + escapeHtml(display) + '</span>' +
     '</strong><small class="metric-detail">' + escapeHtml(t(detail)) + '</small></div>';
 }
 function requestErrorMessage(error, fallback) {
@@ -460,7 +460,7 @@ function renderOverview(data) {
   const changed = signature !== lastMetricSignature;
   lastMetricSignature = signature;
   const partial = disclosureState(data) === "partial";
-  const metrics = fields.map(item => metricMarkup(item[0], item[1], item[2], item[0], changed, partial)).join("");
+  const metrics = fields.map((item,index) => metricMarkup(item[0], item[1], item[2], item[0], changed, partial, index === 1 || index === 2)).join("");
   return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / TELEMETRIA</span><span class="read-state" data-state="' +
     (partial ? "partial" : "full") + '">' + escapeHtml(t(partial ? "Leitura parcial" : "Leitura autorizada")) + '</span></div>' +
     '<section class="metric-grid" aria-label="Indicadores principais">' + metrics + '</section>' +
