@@ -10,6 +10,7 @@ const home = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const homeExperience = await readFile(new URL("../assets/js/system/home-experience.js", import.meta.url), "utf8");
 const app = await readFile(new URL("../assets/js/auth/auth-app.mjs", import.meta.url), "utf8");
 const css = await readFile(new URL("../assets/css/system/auth-unified.css", import.meta.url), "utf8");
+const planCss = await readFile(new URL("../assets/css/system/registration-plans.css", import.meta.url), "utf8");
 const handheld = await readFile(new URL("../assets/css/extensions/auth-handheld.css", import.meta.url), "utf8");
 const tablet = await readFile(new URL("../assets/css/extensions/auth-tablet.css", import.meta.url), "utf8");
 const wide = await readFile(new URL("../assets/css/extensions/auth-wide.css", import.meta.url), "utf8");
@@ -220,6 +221,26 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes("paymentDone"));
 });
 
+
+test("the membership selector uses its own responsive editorial experience", () => {
+  assert.ok(app.includes('chooseTitle:"A membership that fits your life."'));
+  assert.ok(app.includes('chooseTitle:"Um espaço que acompanha sua vida."'));
+  assert.ok(app.includes('chooseTitle:"Un espacio que acompaña tu vida."'));
+  assert.ok(app.includes('role="group" aria-label="\' + escapeHTML(t("membershipType")) + \'"'));
+  assert.ok(app.includes('aria-pressed="\' + (activeGroup === "individual") +'));
+  assert.ok(app.includes('data-selected-price'));
+  assert.ok(app.includes('const syncSelection = () =>'));
+  assert.ok(app.includes('continueButton.disabled = !purchasable(selectedPlan)'));
+  assert.ok(app.includes('choice.classList.toggle("is-selected", Boolean(choiceInput?.checked))'));
+  assert.ok(planCss.includes(".auth-plan-masthead"));
+  assert.ok(planCss.includes(".auth-plan-emblem"));
+  assert.ok(planCss.includes(".auth-plan-selection"));
+  assert.ok(planCss.includes("@media(max-width:760px)"));
+  assert.ok(planCss.includes("@media(max-width:420px)"));
+  assert.ok(handheld.includes("Membership selector v2"));
+  assert.ok(planCss.split("{").length === planCss.split("}").length);
+});
+
 test("registration requires both current legal acknowledgements and preserves account recovery", () => {
   assert.ok(app.includes("termsAccepted: true"));
   assert.ok(app.includes("privacyAccepted: true"));
@@ -274,7 +295,7 @@ test("desktop-site handset sizing uses the physical viewport height without a bl
   assert.ok(handheld.includes('.auth-register-panel--form'));
   assert.ok(handheld.includes('.auth-register-panel--plan-picker .auth-plan-grid'));
   assert.ok(centralizer.includes("Math.min(layoutWidth, physicalWidth)"));
-  assert.ok(catalogue.includes("auth-handheld.css?v=20261231-registration-polish-r1"));
+  assert.ok(catalogue.includes("auth-handheld.css?v=20261231-plan-editorial-r1"));
 });
 
 test("Family invitation acceptance verifies the invitation and records explicit legal consent", () => {
