@@ -77,7 +77,10 @@ test("dashboard values and charts come only from returned data and missing value
 
 test("partial or denied Obsidian readings are never silently completed", () => {
   assert.match(script, /requestErrorMessage/);
+  assert.match(script, /QUEUE_WAIT_EXPIRED/);
+  assert.match(script, /DECISION_TIMEOUT/);
   assert.match(script, /Obsidian temporariamente limitado/);
+  assert.doesNotMatch(script, /\[429,503,504\]/);
   assert.match(script, /function disclosureState/);
   assert.match(script, /Dados retidos pelo Obsidian/);
   assert.match(script, /Campos não disponibilizados/);
