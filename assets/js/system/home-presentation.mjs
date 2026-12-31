@@ -13,9 +13,9 @@ export function registerHomePresentation(centralizer) {
     apply: (selected, page) => {
       const directory = page.querySelector(".home-products");
       const previewSelected = selected.includes("A1");
-      // The product directory is Essential content. A2 enhances its presentation,
-      // but an empty Group A must not remove the four product destinations.
-      if (!previewSelected && directory) directory.hidden = false;
+      // Product descriptions and access to the available Dictionary are Essential.
+      // The preview is an additional visual aid, never a replacement for the directory.
+      if (directory) directory.hidden = false;
       page.dataset.productShowcase = previewSelected ? "preview" : "directory";
     }
   });
@@ -39,7 +39,8 @@ export function registerHomePresentation(centralizer) {
   centralizer.registerExtension({
     id: "A2",
     group: "A",
-    target: ".home-products",
+    // This extension adds a visual treatment only. It does not own or hide
+    // the Essential product directory when another presentation is selected.
     priority: 84,
     informationValue: 88,
     legibility: 96,
@@ -47,8 +48,8 @@ export function registerHomePresentation(centralizer) {
     cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
     stylesheet: "/assets/css/extensions/home-directory.css?v=20261228-neutral-black-v2",
     stylesheetRequired: false,
-    // Handhelds use the complete Essential directory from first paint.
-    // Do not inject an optional presentation stylesheet after the page is visible.
+    // Handhelds keep the Essential directory's first-paint CSS. Optional
+    // desktop styling is loaded only when the actual device has room for it.
     when: context => context.deviceClass !== "handheld",
     replaces: ["A1"]
   });
