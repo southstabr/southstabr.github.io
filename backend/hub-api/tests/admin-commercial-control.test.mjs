@@ -44,7 +44,7 @@ test("administrator identities are excluded from customer sessions and all custo
   assert.ok(core.includes('if(authenticatedUser?.role==="admin")return null'));
   assert.ok(core.includes("u.role<>'admin'"));
   assert.ok(core.includes('if(user.role==="admin"){'));
-  assert.ok(core.includes('error:"owner_auth_required"'));
+  assert.ok(core.includes('error:"admin_auth_required"'));
   assert.ok(core.includes('if(!user||user.role==="admin")return json({error:"unauthorized"},401,origin);'));
   assert.ok(core.includes("SELECT id,username,role FROM public.users WHERE username_normalized="));
   assert.ok(core.includes('if(!target||target.role==="admin")'));
