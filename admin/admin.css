@@ -216,6 +216,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .metric:nth-child(3n){border-right:0}
 .metric:nth-last-child(-n+3){border-bottom:0}
 .metric-label{display:block;color:var(--muted);font-size:9px;line-height:1.45}
+.metric-partial,.chart-partial{display:inline-block;margin-left:6px;padding:2px 4px;border:1px solid var(--line);border-radius:3px;color:var(--quiet);font:600 6px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;vertical-align:middle}
+.chart-partial{margin:0 0 4px 7px}
 .metric-value{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:10px;min-width:0}
 .braille-glyphs{
   display:block;max-width:100%;overflow:hidden;
