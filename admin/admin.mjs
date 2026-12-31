@@ -15,7 +15,7 @@ const COPY = {
   "pt-BR": {
     "Visão geral":"Visão geral","Monitoramento":"Monitoramento","Configurações":"Configurações",
     "Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.":"Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.",
-    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Saúde da infraestrutura, atividade dos clientes e tendências agregadas.",
+    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Estado geral dos serviços e providências administrativas necessárias.","Estado resumido":"Estado resumido","Dados administrativos mínimos":"Dados administrativos mínimos","A área administrativa recebe apenas o estado operacional e as providências necessárias.":"A área administrativa recebe apenas o estado operacional e as providências necessárias.","O Obsidian mantém avaliações e medições internas restritas. Esta área mostra apenas o estado operacional e as providências necessárias.":"O Obsidian mantém avaliações e medições internas restritas. Esta área mostra apenas o estado operacional e as providências necessárias.","Estado não confirmado":"Estado não confirmado","Intervenção administrativa necessária":"Intervenção administrativa necessária","O estado exige atenção, mas os detalhes técnicos permanecem restritos.":"O estado exige atenção, mas os detalhes técnicos permanecem restritos.","A leitura não confirmou um estado operacional.":"A leitura não confirmou um estado operacional.","Não há providências administrativas pendentes.":"Não há providências administrativas pendentes.","Plataforma":"Plataforma","Finance":"Finance","Obsidian":"Obsidian","Última leitura":"Última leitura",
     "Ferramentas administrativas, solicitações e histórico de decisões.":"Ferramentas administrativas, solicitações e histórico de decisões.",
     "Aguardando leitura":"Aguardando leitura","Normal":"Normal","Atenção":"Atenção","Sob pressão":"Sob pressão",
     "Indisponível":"Indisponível","Leitura autorizada":"Leitura autorizada","Leitura parcial":"Leitura parcial",
@@ -265,15 +265,6 @@ function escapeHtml(value) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
   })[char]);
 }
-function safeCount(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const number = Number(value);
-  return Number.isSafeInteger(number) && number >= 0 ? number : null;
-}
-function formatNumber(value) {
-  const number = safeCount(value);
-  return number === null ? "—" : new Intl.NumberFormat(locale).format(number);
-}
 function formatDate(value, options = {}) {
   const date = new Date(value);
   return Number.isFinite(date.getTime())
@@ -282,22 +273,6 @@ function formatDate(value, options = {}) {
 }
 function formatTime(value) {
   return formatDate(value, { hour: "2-digit", minute: "2-digit" });
-}
-function brailleDigits(value) {
-  const patterns = { "0":"⠚", "1":"⠁", "2":"⠃", "3":"⠉", "4":"⠙", "5":"⠑", "6":"⠋", "7":"⠛", "8":"⠓", "9":"⠊" };
-  const digits = String(safeCount(value) ?? "").replace(/\D/g, "");
-  return digits ? "⠼" + [...digits].map(digit => patterns[digit] || "").join("") : "—";
-}
-function metricMarkup(label, value, detail, key, updated = false, partial = false, braille = false) {
-  const numeric = safeCount(value);
-  const display = numeric === null ? "—" : formatNumber(numeric);
-  const brailleText = braille && numeric !== null ? brailleDigits(numeric) : "";
-  return '<div class="metric" data-metric="' + escapeHtml(key || label) + '">' +
-    '<span class="metric-label">' + escapeHtml(t(label)) + (partial ? '<em class="metric-partial">' + escapeHtml(t("Parcial")) + '</em>' : '') + '</span>' +
-    '<strong class="metric-value' + (updated ? " is-updated" : "") + (braille ? " metric-value--braille" : " metric-value--standard") + '" aria-label="' + escapeHtml(t(label) + ": " + display) + '">' +
-      (braille ? '<span class="braille-glyphs" aria-hidden="true">' + escapeHtml(brailleText || "—") + '</span>' : '') +
-      '<span class="metric-latin' + (braille ? "" : " metric-latin--large") + '" aria-hidden="true">' + escapeHtml(display) + '</span>' +
-    '</strong><small class="metric-detail">' + escapeHtml(t(detail)) + '</small></div>';
 }
 function isCapacityDenial(error) {
   const reason = String(error?.data?.reason || error?.data?.error || error?.code || "").toUpperCase();
@@ -333,315 +308,121 @@ function updateHeader(data) {
   setSystemState(state, label);
   sampleTime.textContent = data?.sampledAt ? t("Amostra") + " " + formatTime(data.sampledAt) : t("Sem amostra");
 }
-function disclosureState(data) {
-  const level = String(data?.disclosure?.level || data?.access?.disclosure || "").toLowerCase();
-  if (level === "none" || data?.disclosure?.allowed === false) return "blocked";
-  if (level === "partial" || data?.disclosure?.partial === true) return "partial";
-  const required = ["registeredUsers", "onlineUsers", "concurrentSessions", "activeOperations", "queuedOperations"];
-  const present = required.filter(key => safeCount(data?.[key]) !== null).length;
-  const historyPresent = Array.isArray(data?.history) && data.history.length > 0;
-  const dailyPresent = Array.isArray(data?.dailyHistory) && data.dailyHistory.length > 0;
-  return present === required.length && Array.isArray(data?.history) ? "full" :
-    present > 0 || historyPresent || dailyPresent ? "partial" : "blocked";
-}
-function disclosureNote(data) {
-  const state = disclosureState(data);
-  if (state === "blocked") return '<p class="data-note">' + escapeHtml(t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")) + '</p>';
-  if (state === "partial") {
-    const withheld = Array.isArray(data?.disclosure?.withheldFields) ? data.disclosure.withheldFields : [];
-    const suffix = withheld.length ? " " + t("Campos não disponibilizados") + ": " + withheld.map(escapeHtml).join(", ") + "." : "";
-    return '<p class="data-note">' + escapeHtml(t("A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento.")) + suffix + '</p>';
+const STATUS_LABEL = Object.freeze({
+  normal: "Normal",
+  attention: "Atenção",
+  pressure: "Sob pressão",
+  critical: "Crítico",
+  unavailable: "Indisponível",
+  unknown: "Estado não confirmado"
+});
+function normaliseProjectionState(value, available = true) {
+  if (available === false || value === "unavailable") return "unavailable";
+  if (value === "normal") return "normal";
+  if (["attention", "pressure", "critical", "high_consumption", "limited", "temporarily_limited", "degraded"].includes(value)) {
+    return "attention";
   }
-  return '<p class="data-note">' + escapeHtml(t("Dados agregados. Nenhum identificador individual é necessário nesta visualização.")) + '</p>';
+  return "unknown";
 }
-function chartRows(data, range, key) {
-  const rows = Array.isArray(data?.history) ? data.history : [];
-  if (range === "24h") return rows.filter(row => row?.[key] !== null && row?.[key] !== undefined)
-    .map(row => ({ at: row.sampled_at, value: Number(row[key]), partial: Boolean(row?.partialFields?.includes(key)) }))
-    .filter(row => Number.isFinite(row.value) && row.value >= 0);
-  const daily = Array.isArray(data?.dailyHistory) ? data.dailyHistory : [];
-  const limit = range === "7d" ? 7 : 30;
-  const dailyKey = key === "online_users" ? "peak_online_users" :
-    key === "concurrent_sessions" ? "peak_concurrent_sessions" :
-    key === "active_operations" ? "peak_active_operations" :
-    key === "queued_operations" ? "peak_queued_operations" :
-    key === "admitted_operations" ? "total_operations" :
-    key === "new_profiles" ? "newProfiles" :
-    key === "contests" ? "contests" :
-    key === "penalties" ? "penalties" :
-    key === "accepted_contests" ? "acceptedContests" :
-    key === "rejected_contests" ? "rejectedContests" : null;
-  if (!dailyKey) return [];
-  return daily.slice(-limit).filter(row => row?.[dailyKey] !== null && row?.[dailyKey] !== undefined)
-    .map(row => ({ at: row.day, value: Number(row[dailyKey]), partial: Array.isArray(row?.partialFields) && row.partialFields.includes(dailyKey) }))
-    .filter(row => Number.isFinite(row.value) && row.value >= 0);
+function projectionSeverity(state) {
+  return state === "normal" ? "normal" : state === "unavailable" ? "critical" : "warning";
 }
-function chartMarkup(title, description, data, key, range, wide = false) {
-  const rows = chartRows(data, range, key);
-  const values = rows.length > 90 ? rows.filter((_, index) => index % Math.ceil(rows.length / 90) === 0 || index === rows.length - 1) : rows;
-  const latest = values.length ? formatNumber(values[values.length - 1].value) : "—";
-  const partial = values.some(row => row.partial) || data?.disclosure?.level === "partial" ||
-    (Array.isArray(data?.history) && disclosureState(data) === "partial");
-  const label = range === "24h" ? t("Últimas 24 horas") : range === "7d" ? t("7 dias") : t("30 dias");
-  let plot = '<div class="chart-empty"><strong>' + escapeHtml(t("Sem histórico suficiente")) + '</strong><p>' +
-    escapeHtml(t("O histórico será formado somente com leituras reais do Obsidian.")) + '</p></div>';
-  if (values.length) {
-    const width = 720, height = 142, left = 4, right = 716, top = 10, bottom = 126;
-    const max = Math.max(1, ...values.map(row => row.value));
-    const points = values.map((row, index) => {
-      const x = values.length < 2 ? width / 2 : left + index * (right - left) / (values.length - 1);
-      const y = bottom - (row.value / max) * (bottom - top);
-      return { x, y };
-    });
-    const line = points.map((point, index) => (index ? "L" : "M") + point.x.toFixed(1) + " " + point.y.toFixed(1)).join(" ");
-    const area = line + " L " + right + " " + bottom + " L " + left + " " + bottom + " Z";
-    const grid = [38, 76, 114].map(y => '<line class="chart-gridline" x1="0" y1="' + y + '" x2="720" y2="' + y + '"/>').join("");
-    const last = points[points.length - 1];
-    plot = '<div class="chart-plot"><svg viewBox="0 0 720 142" preserveAspectRatio="none" role="img" aria-label="' +
-      escapeHtml(t(title) + ", " + latest) + '">' + grid +
-      '<path class="chart-area" d="' + area + '"/><path class="chart-line" d="' + line + '"/>' +
-      '<circle class="chart-point" cx="' + last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) + '" r="4.2"/></svg></div>' +
-      '<div class="chart-axis"><span>' + escapeHtml(formatDate(values[0].at, range === "24h" ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "short" })) +
-      '</span><span>' + escapeHtml(formatDate(values[Math.floor(values.length / 2)].at, range === "24h" ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "short" })) +
-      '</span><span>' + escapeHtml(formatDate(values[values.length - 1].at, range === "24h" ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "short" })) + '</span></div>';
-  }
-  return '<section class="chart-section' + (wide ? " chart-section--wide" : "") + '">' +
-    '<div class="chart-head"><div class="chart-head-copy"><span class="section-kicker">' + escapeHtml(label) +
-    '</span>' + (partial ? '<span class="chart-partial">' + escapeHtml(t("Parcial")) + '</span>' : '') +
-    '<h2>' + escapeHtml(t(title)) + '</h2><p>' + escapeHtml(t(description)) + '</p></div>' +
-    '<div><strong class="chart-value">' + escapeHtml(latest) + '</strong><small class="chart-status">' +
-    escapeHtml(values.length ? partial ? t("Parcial") : t("Atualizado") : t("Sem amostra")) + '</small></div></div>' + plot + '</section>';
+function projectionStateMarkup(label, rawState, available = true, sampledAt = null) {
+  const state = normaliseProjectionState(rawState, available);
+  const visualState = state === "normal" ? "connected" : state === "unavailable" ? "unavailable" : "unknown";
+  const updated = sampledAt ? t("Última leitura") + " " + formatTime(sampledAt) : t("Estado não confirmado");
+  return '<div class="database-row" data-state="' + visualState + '">' +
+    '<div class="database-name"><i class="database-indicator" aria-hidden="true"></i><div><strong>' +
+    escapeHtml(t(label)) + '</strong><small>' + escapeHtml(updated) + '</small></div></div>' +
+    '<span class="database-state">' + escapeHtml(t(STATUS_LABEL[state])) + '</span></div>';
 }
-function rangeControls() {
-  return '<div class="range-switch" aria-label="Período">' +
-    '<button type="button" data-range="24h" aria-pressed="' + (activeRange === "24h") + '">' + escapeHtml(t("Últimas 24 horas")) + '</button>' +
-    '<button type="button" data-range="7d" aria-pressed="' + (activeRange === "7d") + '">' + escapeHtml(t("7 dias")) + '</button>' +
-    '<button type="button" data-range="30d" aria-pressed="' + (activeRange === "30d") + '">' + escapeHtml(t("30 dias")) + '</button></div>';
+function projectionNotice(actionRequired, state) {
+  if (state === "unknown") return t("A leitura não confirmou um estado operacional.");
+  if (actionRequired) return t("O estado exige atenção, mas os detalhes técnicos permanecem restritos.");
+  return t("Não há providências administrativas pendentes.");
 }
-function renderCharts(data, monitoring = false) {
-  const history = Array.isArray(data?.history) ? data.history : [];
-  const daily = Array.isArray(data?.dailyHistory) ? data.dailyHistory : [];
-  const available = activeRange === "24h" ? history.length > 0 : daily.length > 0;
-  const chartData = available ? data : { ...data, history: [], dailyHistory: [] };
-  const rows = [
-    chartMarkup("Presença online", "Pessoas distintas com sessão ativa.", chartData, "online_users", activeRange),
-    chartMarkup("Concorrência de sessões", "Sessões válidas observadas pelo Obsidian.", chartData, "concurrent_sessions", activeRange),
-    chartMarkup("Operações em andamento", "Operações admitidas e ainda em execução.", chartData, "active_operations", "24h"),
-    chartMarkup("Pressão da fila", "Solicitações aguardando capacidade de execução.", chartData, "queued_operations", "24h"),
-    chartMarkup("Operações admitidas", "Volume de solicitações admitidas pelo coordenador.", chartData, "admitted_operations", activeRange, true)
-  ];
-  return '<div class="section-intro"><span class="section-kicker">' + escapeHtml(t("Indicadores agregados")) + '</span>' +
-    rangeControls() + '</div><div class="chart-grid">' + rows.join("") + '</div>';
+function renderProjectionBanner(state, actionRequired, description) {
+  const severity = projectionSeverity(state);
+  return '<div class="status-banner"><div class="status-banner-copy"><strong>' +
+    escapeHtml(t(STATUS_LABEL[state])) + '</strong><p>' + escapeHtml(description) +
+    '</p></div><span class="severity-tag" data-severity="' + severity + '">' +
+    escapeHtml(t(actionRequired ? "Intervenção administrativa necessária" : "Estado resumido")) +
+    '</span></div>';
+}
+function renderUnavailableProjection() {
+  return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / ' +
+    escapeHtml(t("Estado resumido")) + '</span></div>' +
+    renderProjectionBanner("unknown", true, t("A leitura não confirmou um estado operacional.")) +
+    '<p class="data-note">' + escapeHtml(t("A área administrativa recebe apenas o estado operacional e as providências necessárias.")) + '</p>';
 }
 function renderOverview(data) {
-  if (data?.disclosure?.level === "none" || data?.disclosure?.allowed === false) {
-    return '<div class="status-banner"><div class="status-banner-copy"><strong>' +
-      escapeHtml(t("Dados retidos pelo Obsidian")) + '</strong><p>' +
-      escapeHtml(t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")) +
-      '</p></div><span class="severity-tag" data-severity="critical">' + escapeHtml(t("Leitura bloqueada")) + '</span></div>';
-  }
-  const hasHistoricalData = (Array.isArray(data?.history) && data.history.length > 0) ||
-    (Array.isArray(data?.dailyHistory) && data.dailyHistory.length > 0);
-  if (!data || (data.available !== true && !hasHistoricalData)) {
-    return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / TELEMETRIA</span><span class="read-state" data-state="partial">' +
-      escapeHtml(t("Sem amostra")) + '</span></div><div class="status-banner"><div class="status-banner-copy"><strong>' +
-      escapeHtml(t("A primeira amostra ainda não foi registrada.")) + '</strong><p>' +
-      escapeHtml(t("O histórico será formado somente com leituras reais do Obsidian.")) + '</p></div><span class="severity-tag">' +
-      escapeHtml(t("Aguardando leitura")) + '</span></div>';
-  }
-  if (disclosureState(data) === "blocked") {
-    return '<div class="status-banner"><div class="status-banner-copy"><strong>' +
-      escapeHtml(t("Dados retidos pelo Obsidian")) + '</strong><p>' +
-      escapeHtml(t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")) +
-      '</p></div><span class="severity-tag" data-severity="critical">' + escapeHtml(t("Leitura bloqueada")) + '</span></div>';
-  }
-  const fields = [
-    ["Contas cadastradas", data.registeredUsers, "Perfis de clientes"],
-    ["Usuários online", data.onlineUsers, "Presença online"],
-    ["Sessões simultâneas", data.concurrentSessions, "Concorrência de sessões"],
-    ["Operações em andamento", data.activeOperations, "Operações admitidas"],
-    ["Operações na fila", data.queuedOperations, "Pressão da fila"],
-    ["Pico de operações de dados", data.peakDataOperations, "Conexões observadas"]
-  ];
-  const signature = fields.map(item => safeCount(item[1]) ?? "x").join("|");
-  const changed = signature !== lastMetricSignature;
-  lastMetricSignature = signature;
-  const partial = disclosureState(data) === "partial";
-  const metrics = fields.map((item,index) => metricMarkup(item[0], item[1], item[2], item[0], changed, partial, index === 1 || index === 2)).join("");
-  return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / TELEMETRIA</span><span class="read-state" data-state="' +
-    (partial ? "partial" : "full") + '">' + escapeHtml(t(partial ? "Leitura parcial" : "Leitura autorizada")) + '</span></div>' +
-    '<section class="metric-grid" aria-label="Indicadores principais">' + metrics + '</section>' +
-    '<div class="section-intro"><span class="section-kicker">SÉRIES / TEMPORALIDADE</span>' + rangeControls() + '</div>' +
-    '<div class="chart-grid">' +
-    chartMarkup("Presença online", "Pessoas distintas com sessão ativa.", data, "online_users", activeRange) +
-    chartMarkup("Concorrência de sessões", "Sessões válidas observadas pelo Obsidian.", data, "concurrent_sessions", activeRange) +
-    chartMarkup("Operações em andamento", "Operações admitidas e ainda em execução.", data, "active_operations", "24h") +
-    chartMarkup("Pressão da fila", "Solicitações aguardando capacidade de execução.", data, "queued_operations", "24h") +
-    chartMarkup("Operações admitidas", "Volume de solicitações admitidas pelo coordenador.", data, "admitted_operations", activeRange, true) +
-    '</div>' + disclosureNote(data) + (changed ? '<span class="sr-only" aria-live="polite">' + escapeHtml(t("Atualizado")) + '</span>' : "");
-}
-function aggregateMetric(metrics, key) {
-  const value = safeCount(metrics?.[key]);
-  return { value, partial: value === null || metrics?.disclosure?.level === "partial" };
-}
-function mergeDailyTrends(metrics) {
-  return Array.isArray(metrics?.dailyHistory) ? metrics.dailyHistory : [];
-}
-function clientRangeControls() {
-  return '<div class="range-switch" aria-label="Período de clientes">' +
-    '<button type="button" data-client-range="7d" aria-pressed="' + (activeClientRange === "7d") + '">' + escapeHtml(t("7 dias")) + '</button>' +
-    '<button type="button" data-client-range="30d" aria-pressed="' + (activeClientRange === "30d") + '">' + escapeHtml(t("30 dias")) + '</button></div>';
-}
-function databaseRows(overview, metrics) {
-  const directory = overview?.databases?.directory;
-  const accounts = overview?.databases?.accounts || {};
-  const rows = [
-    { name: "DIRECTORY", state: directory?.state },
-    { name: "ACCOUNTS A", state: accounts?.A?.state },
-    { name: "ACCOUNTS B", state: accounts?.B?.state },
-    { name: "ACCOUNTS C", state: accounts?.C?.state },
-    { name: "D1 / FINANCE", state: overview?.databases?.financeD1?.state },
-    { name: "D1-6 / TELEMETRIA", state: overview?.databases?.telemetryD1?.state }
-  ];
-  return rows;
+  if (!data || data.ok !== true || typeof data.available !== "boolean") return renderUnavailableProjection();
+  const state = normaliseProjectionState(data.status, data.available);
+  const actionRequired = data.administratorActionRequired === true || state !== "normal";
+  return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / ' +
+    escapeHtml(t("Estado resumido")) + '</span><span class="read-state" data-state="' +
+    (state === "normal" ? "full" : state === "unknown" || state === "unavailable" ? "blocked" : "partial") +
+    '">' + escapeHtml(t("Dados administrativos mínimos")) + '</span></div>' +
+    renderProjectionBanner(state, actionRequired, projectionNotice(actionRequired, state)) +
+    '<div class="database-list">' +
+    projectionStateMarkup("Obsidian", data.status, data.available, data.sampledAt) +
+    '</div><p class="data-note">' +
+    escapeHtml(t("A área administrativa recebe apenas o estado operacional e as providências necessárias.")) +
+    '</p>';
 }
 function buildAlerts(metrics, overview) {
   const alerts = [];
-  const state = String(metrics?.status || "").toLowerCase();
-  if (["pressure","critical","unavailable"].includes(state)) {
-    const title = state === "critical" ? t("Crítico") : state === "unavailable" ? t("Indisponível") : t("Pressão operacional");
-    alerts.push({ severity: "critical", title, detail: t("A infraestrutura requer atenção.") });
-  } else if (["attention","high_consumption","limited","temporarily_limited","degraded"].includes(state)) {
-    const title = state === "high_consumption" ? t("Alto consumo") : state === "limited" || state === "temporarily_limited" ? t("Temporariamente limitado") : t("Atenção");
-    alerts.push({ severity: "warning", title, detail: t("A infraestrutura requer atenção.") });
+  const metricState = normaliseProjectionState(metrics?.status, metrics?.available);
+  const overviewState = normaliseProjectionState(overview?.status, overview?.available);
+  if (metrics?.ok === true && (metrics.administratorActionRequired === true || metricState !== "normal")) {
+    alerts.push({
+      severity: projectionSeverity(metricState),
+      title: t("Intervenção administrativa necessária"),
+      detail: projectionNotice(true, metricState)
+    });
   }
-  for (const db of databaseRows(overview, metrics)) {
-    if (db.state === "unavailable") alerts.push({ severity: "critical", title: t("Falha de conexão") + " · " + db.name, detail: t("A leitura de um componente não foi confirmada.") });
+  if (overview?.ok === true && (overview.administratorActionRequired === true || overviewState !== "normal")) {
+    alerts.push({
+      severity: projectionSeverity(overviewState),
+      title: t("Intervenção administrativa necessária"),
+      detail: projectionNotice(true, overviewState)
+    });
   }
+  if (alerts.length > 1) return [alerts.reduce((worst, item) =>
+    item.severity === "critical" || (item.severity === "warning" && worst.severity === "normal") ? item : worst
+  )];
   return alerts;
 }
-function renderFlowLine() {
-  return '<section class="flow-line" aria-label="Fluxo lógico de dados">' +
-    '<div class="flow-stage"><span>01 / INTERFACE</span><strong>SOUTHSTABR CONTROL</strong></div>' +
-    '<div class="flow-arrow" aria-hidden="true">↓</div>' +
-    '<div class="flow-stage"><span>02 / TRANSPORTE</span><strong>CORE GATEWAY</strong></div>' +
-    '<div class="flow-arrow" aria-hidden="true">↓</div>' +
-    '<div class="flow-stage flow-stage--authority"><span>03 / AUTORIDADE ÚNICA</span><strong>OBSIDIAN</strong><small>Identidade · autorização · segurança · execução</small></div>' +
-    '<div class="flow-arrow" aria-hidden="true">↓</div>' +
-    '<div class="flow-stage"><span>04 / RECURSOS</span><strong>NEON + CLOUDFLARE D1</strong></div>' +
-    '<p class="flow-note">' + escapeHtml(t("A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.")) + '</p>' +
-    '</section>';
-}
 function renderMonitoring(metrics, overview) {
-  if (metrics && disclosureState(metrics) === "blocked") metrics = null;
-  if (overview && (overview.disclosure?.level === "none" || overview.disclosure?.allowed === false)) overview = null;
-  const databases = databaseRows(overview, metrics);
-  const confirmed = databases.filter(item => item.state === "connected").length;
-  const unknown = databases.filter(item => !["connected","unavailable"].includes(item.state)).length;
-  const unavailable = databases.length - confirmed - unknown;
-  const healthState = String(metrics?.status || "").toLowerCase();
-  const criticalHealth = ["pressure","critical","unavailable"].includes(healthState) || unavailable > 0;
-  const warningHealth = ["attention","high_consumption","limited","temporarily_limited","degraded"].includes(healthState) ||
-    unknown > 0 || (!healthState || healthState !== "normal");
-  const overall = criticalHealth ? "critical" : warningHealth ? "warning" : "normal";
-  const severity = overall === "critical" ? "critical" : overall === "warning" ? "warning" : "normal";
-  const stateLabel = unavailable > 0 || healthState === "unavailable" ? t("Indisponível") :
-    healthState === "critical" ? t("Crítico") : criticalHealth ? t("Sob pressão") : warningHealth ? t("Atenção") : t("Normal");
-  const profiles = aggregateMetric(metrics, "registeredUsers");
-  const activeAccounts = aggregateMetric(metrics, "activeCustomerProfiles");
-  const subscriptions = aggregateMetric(metrics, "activeSubscriptions");
-  const contests = aggregateMetric(metrics, "pendingContests");
-  const acceptedContests = aggregateMetric(metrics, "acceptedContests");
-  const rejectedContests = aggregateMetric(metrics, "rejectedContests");
-  const recentContests = aggregateMetric(metrics, "contests30d");
-  const occurrences = aggregateMetric(metrics, "occurrences");
-  const penalties = aggregateMetric(metrics, "penaltiesTotal");
-  const openPenalties = aggregateMetric(metrics, "penaltiesOpen");
-  const dbMarkup = databases.map(item => {
-    const state = item.state === "connected" ? "connected" : item.state === "unavailable" ? "unavailable" : "unknown";
-    const label = state === "connected" ? t("Conexão confirmada") : state === "unavailable" ? t("Conexão indisponível") : state === "no-sample" ? t("Sem amostra") : t("Estado não informado");
-    return '<div class="database-row" data-state="' + state + '"><div class="database-name"><i class="database-indicator" aria-hidden="true"></i><div><strong>' +
-      escapeHtml(item.name) + '</strong><small>' + escapeHtml(t("Estado geral")) + '</small></div></div><span class="database-state">' +
-      escapeHtml(label) + '</span></div>';
-  }).join("");
-  const aggregates = [
-    ["Perfis de clientes", profiles, "Contas"],
-    ["Perfis ativos", activeAccounts, "Contas"],
-    ["Assinaturas ativas", subscriptions, "Assinaturas"],
-    ["Contestações pendentes", contests, "Contestações"],
-    ["Contestações aprovadas", acceptedContests, "Contestações"],
-    ["Contestações rejeitadas", rejectedContests, "Contestações"],
-    ["Contestações nos últimos 30 dias", recentContests, "Contestações"],
-    ["Multas registradas", penalties, "Cobranças"],
-    ["Multas em aberto", openPenalties, "Cobranças"],
-    ["Ocorrências registradas", occurrences, "Ocorrências"]
-  ];
-  const clientTrends = { dailyHistory: mergeDailyTrends(metrics) };
-  const partialAggregates = aggregates.some(item => item[1].partial);
-  const overviewPartial = !overview || !metrics || metrics?.disclosure?.level === "partial" || unknown > 0 || partialAggregates;
-  const aggregateMarkup = aggregates.map(item => '<div class="aggregate"><span>' + escapeHtml(t(item[0])) +
-    (item[1].partial ? '<em class="metric-partial">' + escapeHtml(t("Parcial")) + '</em>' : '') +
-    '</span><strong>' + escapeHtml(formatNumber(item[1].value)) + '</strong><small>' + escapeHtml(t(item[2])) + '</small></div>').join("");
-  return renderFlowLine() + '<div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / ESTADO RESUMIDO</span><span class="read-state" data-state="' +
-    (overviewPartial ? "partial" : "full") + '">' + escapeHtml(overviewPartial ? t("Leitura parcial") : t("Leitura autorizada")) + '</span></div>' +
-    '<div class="status-banner"><div class="status-banner-copy"><strong>' + escapeHtml(stateLabel) +
-    '</strong><p>' + escapeHtml(t("Conexões observadas")) + ": " + confirmed + "/" + databases.length +
-    (unknown ? " · " + unknown + " " + escapeHtml(t("Estado não informado")) : "") + '</p></div><span class="severity-tag" data-severity="' +
-    severity + '">' + escapeHtml(stateLabel) + '</span></div>' +
-    '<div class="database-list">' + dbMarkup + '</div>' +
-    '<div class="section-intro"><span class="section-kicker">CLIENTES / INDICADORES AGREGADOS</span></div>' +
-    '<div class="aggregate-grid">' + aggregateMarkup + '</div>' +
-    (partialAggregates ? '<p class="data-note">' + escapeHtml(t("Os totais parciais incluem somente os dados liberados pelo Obsidian.")) + '</p>' : '') +
-    '<div class="section-intro"><span class="section-kicker">INCIDENTES / ALERTAS ATUAIS</span></div>' +
-    renderIncidentList(buildAlerts(metrics, overview), metrics, overview) +
-    '<div class="section-intro"><span class="section-kicker">CLIENTES / TENDÊNCIAS DIÁRIAS</span>' + clientRangeControls() + '</div>' +
-    '<div class="chart-grid">' +
-      chartMarkup("Novos perfis", "Novos perfis de cliente registrados.", clientTrends, "new_profiles", activeClientRange) +
-      chartMarkup("Contestações por dia", "Solicitações de contestação recebidas.", clientTrends, "contests", activeClientRange) +
-      chartMarkup("Multas por dia", "Multas registradas no período.", clientTrends, "penalties", activeClientRange) +
-      chartMarkup("Decisões aprovadas por dia", "Decisões de contestações aprovadas.", clientTrends, "accepted_contests", activeClientRange) +
-      chartMarkup("Decisões rejeitadas por dia", "Decisões de contestações rejeitadas.", clientTrends, "rejected_contests", activeClientRange) +
-    '</div><div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / TENDÊNCIAS OPERACIONAIS</span>' + rangeControls() + '</div>' +
-    '<div class="chart-grid">' +
-      chartMarkup("Presença online", "Pessoas distintas com sessão ativa.", metrics, "online_users", activeRange) +
-      chartMarkup("Concorrência de sessões", "Sessões válidas observadas pelo Obsidian.", metrics, "concurrent_sessions", activeRange) +
-      chartMarkup("Operações admitidas", "Volume de solicitações admitidas pelo coordenador.", metrics, "admitted_operations", activeRange, true) +
-    '</div><p class="data-note">' + escapeHtml(t("Dados agregados. Nenhum identificador individual é necessário nesta visualização.")) + '</p>';
-}
-function buildIncidentTimeline(metrics) {
-  const history = Array.isArray(metrics?.history) ? metrics.history : [];
-  const events = [];
-  let previous = null;
-  for (const row of history) {
-    const state = String(row?.status || "").toLowerCase();
-    const critical = ["pressure","critical","unavailable"].includes(state);
-    const warning = ["attention","high_consumption","limited","temporarily_limited","degraded"].includes(state);
-    if (!(state === "normal" || critical || warning) || state === previous) continue;
-    if (critical) {
-      const title = state === "critical" ? t("Crítico") : state === "unavailable" ? t("Indisponível") : t("Pressão operacional");
-      events.push({ severity:"critical", title, detail:t("A infraestrutura requer atenção."), at:row.sampled_at });
-    } else if (warning) {
-      const title = state === "high_consumption" ? t("Alto consumo") : state === "limited" || state === "temporarily_limited" ? t("Temporariamente limitado") : t("Atenção operacional");
-      events.push({ severity:"warning", title, detail:t("A infraestrutura requer atenção."), at:row.sampled_at });
-    } else if (previous && previous !== "normal") {
-      events.push({ severity:"info", title:t("Sistema normalizado"), detail:t("Nenhum alerta ativo nesta leitura."), at:row.sampled_at });
-    }
-    previous = state;
+  if ((!metrics || metrics.ok !== true) && (!overview || overview.ok !== true)) {
+    return renderUnavailableProjection();
   }
-  return events.slice(-30).reverse();
-}
-function renderIncidentList(alerts, metrics, overview) {
-  if (!metrics && !overview) return '<p class="quiet-note">' + escapeHtml(t("Não há dados suficientes para confirmar o estado dos alertas.")) + '</p>';
-  const timeline = buildIncidentTimeline(metrics);
-  const current = alerts.map(alert => ({ ...alert, at:metrics?.sampledAt || null }));
-  const combined = [...current, ...timeline].filter((event,index,array) =>
-    array.findIndex(candidate => candidate.title === event.title && candidate.at === event.at) === index
-  ).sort((a,b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime()).slice(0,30);
-  if (!combined.length) return '<p class="quiet-note">' + escapeHtml(t("Nenhum alerta ativo nesta leitura.")) + '</p>';
-  return '<div class="incident-list">' + combined.map(alert => '<div class="incident-row" data-severity="' + alert.severity +
-    '"><i aria-hidden="true"></i><div><strong>' + escapeHtml(alert.title) + '</strong><p>' +
-    escapeHtml(alert.detail) + '</p></div><time>' + escapeHtml(alert.at ? formatTime(alert.at) : "—") +
-    '</time></div>').join("") + '</div>';
+  const platformAvailable = overview?.ok === true && overview.available === true;
+  const telemetryAvailable = metrics?.ok === true && metrics.available === true;
+  const rows = [
+    projectionStateMarkup("Plataforma", overview?.platformStatus, platformAvailable, overview?.sampledAt),
+    projectionStateMarkup("Finance", overview?.financeStatus, platformAvailable, overview?.sampledAt),
+    projectionStateMarkup("Obsidian", metrics?.status, telemetryAvailable, metrics?.sampledAt)
+  ].join("");
+  const states = [
+    normaliseProjectionState(overview?.platformStatus, platformAvailable),
+    normaliseProjectionState(overview?.financeStatus, platformAvailable),
+    normaliseProjectionState(metrics?.status, telemetryAvailable)
+  ];
+  const overall = states.includes("unavailable") ? "unavailable" :
+    states.includes("attention") ? "attention" :
+    states.every(state => state === "normal") ? "normal" : "unknown";
+  const actionRequired = metrics?.administratorActionRequired === true ||
+    overview?.administratorActionRequired === true || overall !== "normal";
+  return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / ' +
+    escapeHtml(t("Estado resumido")) + '</span><span class="read-state" data-state="' +
+    (overall === "normal" ? "full" : overall === "unknown" || overall === "unavailable" ? "blocked" : "partial") +
+    '">' + escapeHtml(t("Dados administrativos mínimos")) + '</span></div>' +
+    renderProjectionBanner(overall, actionRequired, projectionNotice(actionRequired, overall)) +
+    '<div class="database-list">' + rows + '</div>' +
+    '<p class="data-note">' +
+    escapeHtml(t("O Obsidian mantém avaliações e medições internas restritas. Esta área mostra apenas o estado operacional e as providências necessárias.")) +
+    '</p>';
 }
 function renderSettingsHome() {
   const tools = [
@@ -789,8 +570,7 @@ async function loadMetrics(force = false) {
   if (metricsInFlight) return metricsInFlight;
   metricsInFlight = api("/admin/metrics", { headers: { "Accept": "application/json" }, cache: "no-store" })
     .then(data => {
-      if (!data || data.ok !== true || typeof data.available !== "boolean") throw new Error(t("A leitura não está disponível no momento."));
-      if (data.available && data.history !== undefined && !Array.isArray(data.history)) throw new Error(t("A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento."));
+      if (!data || data.ok !== true || typeof data.available !== "boolean" || typeof data.status !== "string") throw new Error(t("A leitura não está disponível no momento."));
       metricsCache = data;
       metricsCacheAt = Date.now();
       updateHeader(data);
@@ -803,7 +583,7 @@ async function loadOverview(force = false) {
   if (overviewInFlight) return overviewInFlight;
   overviewInFlight = api("/admin/overview", { headers: { "Accept": "application/json" }, cache: "no-store" })
     .then(data => {
-      if (!data || data.ok !== true || (!data.databases && !data.disclosure)) throw new Error(t("A leitura não está disponível no momento."));
+      if (!data || data.ok !== true || typeof data.available !== "boolean" || typeof data.status !== "string" || typeof data.platformStatus !== "string" || typeof data.financeStatus !== "string") throw new Error(t("A leitura não está disponível no momento."));
       overviewCache = data;
       overviewCacheAt = Date.now();
       return data;
@@ -913,29 +693,6 @@ function refreshCartDock() {
   if (list && selectedContests.size) list.insertAdjacentHTML("afterend",renderCartDock());
 }
 dashboardContent.addEventListener("click", event => {
-  const clientRangeButton = event.target.closest("[data-client-range]");
-  if (clientRangeButton) {
-    activeClientRange = clientRangeButton.dataset.clientRange || "30d";
-    if (activeView === "monitoring") void Promise.allSettled([loadMetrics(),loadOverview()]).then(results => {
-      if (activeView !== "monitoring") return;
-      animateRender(renderMonitoring(results[0].status === "fulfilled" ? results[0].value : null,
-        results[1].status === "fulfilled" ? results[1].value : null),1);
-    });
-    return;
-  }
-  const rangeButton = event.target.closest("[data-range]");
-  if (rangeButton) {
-    activeRange = rangeButton.dataset.range || "24h";
-    if (activeView === "overview" && metricsCache) animateRender(renderOverview(metricsCache),1);
-    else if (activeView === "monitoring") {
-      void Promise.allSettled([loadMetrics(),loadOverview()]).then(results => {
-        if (activeView !== "monitoring") return;
-        animateRender(renderMonitoring(results[0].status === "fulfilled" ? results[0].value : null,
-          results[1].status === "fulfilled" ? results[1].value : null),1);
-      });
-    }
-    return;
-  }
   const toolButton = event.target.closest("[data-tool]");
   if (toolButton) { void loadTool(toolButton.dataset.tool); return; }
   const action = event.target.closest("[data-action]")?.dataset.action;
