@@ -79,6 +79,8 @@ test("partial or denied Obsidian readings are never silently completed", () => {
 test("monitoring exposes only aggregate customer and superficial infrastructure indicators", () => {
   assert.match(script, /function renderMonitoring/);
   assert.match(script, /function databaseRows/);
+  assert.match(script, /D1 \/ FINANCE/);
+  assert.match(script, /D1 \/ TELEMETRIA/);
   assert.match(script, /customer_profiles/);
   assert.match(script, /active_customer_profiles/);
   assert.match(script, /penalties_total/);
