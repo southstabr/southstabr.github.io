@@ -59,6 +59,9 @@ test("dashboard values and charts come only from returned data and missing value
   assert.match(script, /data\.concurrentSessions/);
   assert.match(script, /Array\.isArray\(data\?\.history\)/);
   assert.match(script, /dailyHistory/);
+  assert.match(script, /mergeDailyTrends/);
+  assert.match(script, /new_profiles/);
+  assert.match(script, /chartMarkup\("Multas por dia"/);
   assert.match(script, /safeCount/);
   assert.match(script, /A interface não estima, completa ou inventa valores ausentes/);
   assert.doesNotMatch(script, /Math\.random|faker|mockOnline|onlineUsers\s*=\s*\d/);
