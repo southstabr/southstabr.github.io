@@ -617,9 +617,10 @@ jobs:
               response = await globalThis.fetch(url, options);
               if (response.status !== 429 && response.status !== 503) return response;
               const retryAfter = Number(response.headers.get("retry-after"));
-              const delay = Number.isFinite(retryAfter) && retryAfter > 0
-                ? Math.min(15000, retryAfter * 1000)
-                : Math.min(8000, 750 * (2 ** attempt));
+              const delay = Math.min(60000, Math.max(
+                10000 * (2 ** attempt),
+                Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 0
+              ));
               console.warn("Live infrastructure endpoint returned " + response.status + "; retrying after " + delay + "ms.");
               await new Promise(resolve => setTimeout(resolve, delay));
             }
@@ -631,6 +632,9 @@ jobs:
           const db = health.databases || {};
           const result = {
             status: response.status,
+            reason: health.reason || health.error || health.decision?.reason || null,
+            capacity: health.load || health.decision?.load || null,
+            queue: health.queue || health.decision?.queue || null,
             accountsA: db.accountsA?.state,
             entitlementFunctionA: db.accountsA?.entitlementFunctionExists,
             accountsB: db.accountsB?.state,
