@@ -55,11 +55,11 @@ test("the customer sign-in page does not expose Control and still routes a verif
   assert.equal(auth.includes("Open Southstabr Control"),false);
   assert.match(auth,/api\("\/admin\/auth\/me"\)/);
   assert.match(auth,/result\.user\.role === "admin"/);
-  assert.match(auth,/navigate\("\/control\/", true\)/);
+  assert.match(auth,/navigate\("\/admin\/", true\)/);
 });
 
 test("Core API distinguishes timeout, network and server failures",()=>{
-  assert.match(sharedClient,/},12000\)/);
+  assert.match(sharedClient,/},25000\)/);
   assert.match(sharedClient,/request_timeout/);
   assert.match(sharedClient,/network_unavailable/);
   assert.match(sharedClient,/temporary service error/);
