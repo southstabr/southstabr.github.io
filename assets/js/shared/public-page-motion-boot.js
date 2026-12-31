@@ -5,29 +5,8 @@
   if (!root || root.dataset.tvMode === "true") return;
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  function normalise(value) {
-    var path = String(value || "/").split(/[?#]/, 1)[0];
-    if (path.endsWith("/index.html")) path = path.slice(0, -10);
-    while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
-    return path || "/";
-  }
-
-  var sequence = { "/": "/privacy", "/privacy": "/terms", "/terms": "/register" };
-  try {
-    var marker = JSON.parse(sessionStorage.getItem("southstabr.public-page-journey.v2") || "null");
-    var current = normalise(location.pathname);
-    var expectedDestination = marker && sequence[normalise(marker.from)];
-    var age = Date.now() - Number(marker && marker.at);
-    if (
-      marker &&
-      expectedDestination &&
-      normalise(marker.to) === current &&
-      normalise(expectedDestination) === current &&
-      Number.isFinite(age) &&
-      age >= 0 &&
-      age < 15000
-    ) return;
-  } catch (_) {}
+  // The star preloader also runs on page-journey arrivals. The destination
+  // interface stays hidden until its own readiness checks release this layer.
 
   var navigationType = performance.getEntriesByType &&
     performance.getEntriesByType("navigation")[0] &&
