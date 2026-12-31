@@ -37,6 +37,7 @@ test("the interface uses Braille-inspired numeric readouts with accessible Arabi
   assert.match(script, /"0":"⠚"/);
   assert.match(script, /"9":"⠊"/);
   assert.match(script, /class="braille-glyphs"/);
+  assert.match(script, /is-updated/);
   assert.match(script, /class="metric-latin"/);
   assert.match(script, /aria-label="/);
 });
