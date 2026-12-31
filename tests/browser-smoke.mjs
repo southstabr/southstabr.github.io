@@ -456,27 +456,26 @@ try {
     assert.equal(await page.locator(".home-approach, .principle-list, .principle-item").count(), 0, "The redundant point of view panel is removed");
     assert.equal(await page.locator(".home-products#product-directory .product-tile").count(), 4, "The useful product directory is integrated into the main page");
     assert.equal(await page.locator(".section-heading, .invitation-copy, .home-invitation").count(), 0, "The two standalone section title blocks are removed");
-    assert.equal(await page.locator(".hero-actions a[href='/register/']").count(), 1, "Create account sits beside Explore the spaces");
-    assert.equal(await page.locator(".hero-actions a[href='/account/']").count(), 1, "Sign in sits beside Explore the spaces");
+    assert.equal(await page.locator(".hero-actions a[href='/register/']").count(), 1, "Create account is a primary homepage action");
+    assert.equal(await page.locator(".hero-actions a[href='/account/']").count(), 1, "Sign in is the secondary homepage action");
+    assert.equal(await page.locator(".hero-actions a[href='/dashboard/'][hidden]").count(), 1, "The dashboard action is reserved but hidden for anonymous visitors");
+    assert.equal(await page.locator(".hero-actions a").count(), 3, "The homepage exposes two actions and one state-aware dashboard destination");
     assert.equal(await page.getByText("Personal Dictionary is available now.",{exact:true}).count(),0,"The redundant availability line is removed");
     assert.equal(await page.getByText("A home for everyday tools",{exact:true}).count(),0,"The hero kicker is removed completely");
 
     assert.equal(await page.getByText("Choose a space above to see what it is being built for.",{exact:true}).count(),0,"The redundant preview instruction is removed");
     assert.equal(await page.locator(".site-footer .footer-brand").count(),0,"The footer does not repeat the header brand");
     assert.equal(await page.locator(".site-footer .footer-link").count(),2,"The footer keeps both legal links");
-    assert.equal(await page.locator(".hero-actions .button-text").count(),2,"Account actions remain beside Explore");
+    assert.equal(await page.locator(".hero-actions .button-text").count(),1,"Sign in keeps the secondary button style");
     assert.equal(await page.locator(".directory-actions").count(), 0, "No duplicate account actions remain below the product directory");
     assert.equal(await page.locator("main").evaluate(element=>getComputedStyle(element,"::before").backgroundImage.includes("radial-gradient")),true,"The page uses one continuous ambient background across its main sections");
-    assert.equal(await page.locator(".product-grid").evaluate(element=>getComputedStyle(element).gap),"1px","The product tiles read as one connected surface");
+    assert.notEqual(await page.locator(".product-grid").evaluate(element=>getComputedStyle(element).gap),"1px","Product cards have individual breathing room rather than one joined strip");
+    assert.notEqual(await page.locator(".product-tile").first().evaluate(element=>getComputedStyle(element).borderRadius),"0px","Product cards have independent rounded surfaces");
     assert.equal(await page.locator(".preview-tab").count(), 4, "The landing page exposes four explorable product previews");
     assert.notEqual(await page.locator("body").evaluate(element=>getComputedStyle(element).overflowY),"clip","The page body must remain vertically scrollable");
-    await page.locator("[data-scroll-to=product-showcase]").first().click();
-    await page.waitForFunction(() => {
-      const target = document.querySelector(document.querySelector(".home-page").dataset.productShowcase === "preview" ? ".preview-wrap" : ".home-products");
-      const bounds = target?.getBoundingClientRect();
-      return Boolean(bounds && bounds.bottom > 0 && bounds.top < window.innerHeight);
-    }, null, {timeout:3000});
-    assert.equal(new URL(page.url()).hash, "", "Product navigation scrolls without creating a fragment route");
+    await page.locator("#product-directory").scrollIntoViewIfNeeded();
+    assert.equal(await page.locator(".home-products").isVisible(),true,"The directory remains available without an Explore button");
+    assert.equal(new URL(page.url()).hash, "", "Reading the directory does not create a fragment route");
     await page.evaluate(() => window.scrollTo({top:0,behavior:"instant"}));
     await page.waitForFunction(() => window.scrollY === 0, null, {timeout:3000});
     assert.equal(await page.locator(".home-hero").isVisible(), true, "Visitors can return to the top after exploring products");
@@ -536,11 +535,12 @@ try {
       assert.equal(dimensions.hero.left >= -1 && dimensions.hero.right <= dimensions.viewport + 1, true, `Hero stays inside the viewport at ${width}px`);
       assert.equal(dimensions.products.left >= -1 && dimensions.products.right <= dimensions.viewport + 1, true, `Product directory stays inside the viewport at ${width}px`);
       assert.equal(dimensions.hero.width / dimensions.viewport >= .8, true, `Hero uses the available width at ${width}px`);
-      assert.equal(dimensions.previewVisible !== dimensions.productsVisible, true, `Only one product showcase is visible at ${width}px`);
+      assert.equal(dimensions.productsVisible, true, `The Essential product directory remains visible at ${width}px`);
+      assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The optional preview follows the selected presentation at ${width}px`);
       assert.ok(Array.isArray(dimensions.groupSelections.A), `The audit API reports Group A at ${width}px`);
       assert.ok(dimensions.diagnostics.A?.candidates?.some(candidate => candidate.id === "A1"), `A1 is evaluated at ${width}px`);
       assert.ok(dimensions.diagnostics.A?.candidates?.some(candidate => candidate.id === "A2"), `A2 is evaluated at ${width}px`);
-      if (width === 320) assert.deepEqual(dimensions.groupSelections.A, ["A2"], "The compact cards alternative wins at 320px when its score is better; environment=" + JSON.stringify(dimensions.diagnostics.environment) + "; validation=" + JSON.stringify(dimensions.diagnostics.validation) + "; runtime=" + JSON.stringify(dimensions.diagnostics.runtime) + "; candidates=" + JSON.stringify(dimensions.diagnostics.A.candidates));
+      if (width === 320) assert.equal(dimensions.groupSelections.A.length, 0, "Essential mobile layout needs no optional extension at 320px");
       if (width === 1280) assert.deepEqual(dimensions.groupSelections.A, ["A1"], "The interactive preview wins at 1280px when its score is better; environment=" + JSON.stringify(dimensions.diagnostics.environment) + "; validation=" + JSON.stringify(dimensions.diagnostics.validation) + "; runtime=" + JSON.stringify(dimensions.diagnostics.runtime) + "; groups=" + JSON.stringify(dimensions.diagnostics));
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
       if (dimensions.presentation === "preview") {
@@ -2402,11 +2402,11 @@ try {
     assert.equal(phoneSnapshot.device,"handheld");
     assert.equal(phoneSnapshot.flow,"vertical");
     assert.equal(phoneSnapshot.presentation,"directory");
-    assert.equal(phoneSnapshot.activeExtensions.includes("A2"),true);
+    assert.equal(phoneSnapshot.activeExtensions.includes("A2"),false,"The handheld uses its essential CSS rather than an optional directory presentation");
     assert.equal(phoneSnapshot.activeExtensions.includes("A1"),false);
     assert.equal(phoneSnapshot.previewVisible,false);
     assert.equal(phoneSnapshot.directoryVisible,true);
-    assert.equal(phoneSnapshot.primaryActionSingleLine,true,"Explore the spaces remains on one line in the phone layout");
+    assert.equal(phoneSnapshot.primaryActionSingleLine,true,"Create account remains on one line in the phone layout");
     assert.equal(phoneSnapshot.directoryColumns,1,"The handheld directory stacks into one column");
     assert.ok(phoneSnapshot.directoryWidthRatio>.88,"The directory uses the available width; snapshot="+JSON.stringify(phoneSnapshot));
     await phone.close();
@@ -2426,7 +2426,7 @@ try {
     assert.deepEqual(desktopRequestSnapshot.activeExtensions.filter(id=>id==="A1"||id==="A2"),phoneSnapshot.activeExtensions.filter(id=>id==="A1"||id==="A2"));
     assert.equal(desktopRequestSnapshot.previewVisible,false);
     assert.equal(desktopRequestSnapshot.directoryVisible,true);
-    assert.equal(desktopRequestSnapshot.primaryActionSingleLine,true,"Desktop-site mode must not wrap the primary Explore label");
+    assert.equal(desktopRequestSnapshot.primaryActionSingleLine,true,"Desktop-site mode must not wrap the Create account label");
     assert.equal(desktopRequestSnapshot.directoryColumns,1);
     assert.ok(desktopRequestSnapshot.directoryWidthRatio>.88,"Desktop-requested handheld directory uses the available width; snapshot="+JSON.stringify(desktopRequestSnapshot));
     assert.ok(Math.abs(desktopRequestSnapshot.titleFontSize-phoneSnapshot.titleFontSize)<1);
