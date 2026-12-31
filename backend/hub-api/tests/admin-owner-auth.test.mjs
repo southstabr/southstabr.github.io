@@ -10,7 +10,7 @@ test("an account login routes the sole ADMIN identity to /admin/ without droppin
   const register = await read("../../../register/index.html");
   assert.ok(auth.includes('if (result.user.role === "admin")'));
   assert.ok(auth.includes('navigate("/admin/", true)'));
-  assert.ok(auth.includes('error.code === "owner_auth_required"'));
+  assert.ok(auth.includes('error.code === "admin_auth_required"'));
   assert.ok(auth.includes("adminSecondPasswordStep"));
   assert.ok(auth.includes('api("/admin/auth/status")'));
   assert.ok(auth.includes('api("/admin/auth/login"'));
