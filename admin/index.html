@@ -34,28 +34,20 @@
           <div><p class="card-eyebrow">IDENTIDADE ADMINISTRATIVA</p><h2 id="auth-title">Entrar no Control</h2></div>
           <span class="lock-mark" aria-hidden="true">⌑</span>
         </div>
-        <p class="card-copy">Entre com sua conta administrativa. As duas senhas são verificadas pelo Obsidian, no servidor.</p>
+        <p class="card-copy">Entre com seu usuário e sua senha. O Obsidian valida suas credenciais no servidor.</p>
 
         <form id="identity-form" autocomplete="on">
           <label for="admin-id">Nome de usuário</label>
           <input id="admin-id" name="username" type="text" autocomplete="username" placeholder="Nome de usuário" required>
-          <label for="admin-password">Senha principal</label>
+          <label for="admin-password">Senha</label>
           <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
-          <button class="primary-button" type="submit"><span>Continuar</span><span aria-hidden="true">↗</span></button>
+          <button class="primary-button" type="submit"><span>Entrar</span><span aria-hidden="true">↗</span></button>
         </form>
 
-        <form id="second-form" autocomplete="off" hidden>
-          <div class="step-indicator"><span class="step-complete">01</span><span class="step-line"></span><span class="step-current">02</span><span>SEGUNDA ETAPA</span></div>
-          <label for="admin-extra" id="admin-extra-label">Segunda senha</label>
-          <input id="admin-extra" name="secondPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Digite a segunda senha" required>
-          <p class="field-hint" id="admin-extra-hint">Use uma senha diferente da senha principal, com pelo menos 12 caracteres.</p>
-          <button class="primary-button" type="submit"><span>Verificar acesso</span><span aria-hidden="true">↗</span></button>
-          <button class="back-button" id="back-button" type="button">Voltar à identificação</button>
-        </form>
-        <p class="auth-route-note">Você também pode iniciar pelo <a href="/account/">login da área de cliente</a>. Quando o servidor reconhecer a função ADMIN, ele encaminhará você para esta central.</p>
+        <p class="auth-route-note">Acesso independente da área de cliente, validado pelo Obsidian.</p>
 
         <p class="auth-status" id="auth-status" role="status" aria-live="polite" hidden></p>
-        <div class="card-foot"><span aria-hidden="true">◈</span><p>As credenciais não são armazenadas nesta página. Acesso administrativo depende de validação no servidor.</p></div>
+        <div class="card-foot"><span aria-hidden="true">◈</span><p>As credenciais são verificadas no servidor. A sessão é protegida por cookie HttpOnly.</p></div>
       </section>
     </section>
 
