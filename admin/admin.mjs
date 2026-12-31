@@ -1,17 +1,12 @@
 import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr-core-api-v7";
 
 const identityForm = document.querySelector("#identity-form");
-const secondForm = document.querySelector("#second-form");
 const authLayout = document.querySelector("#auth-layout");
 const dashboardLayout = document.querySelector("#dashboard-layout");
 const authStatus = document.querySelector("#auth-status");
 const dashboardMessage = document.querySelector("#dashboard-message");
 const dashboardContent = document.querySelector("#dashboard-content");
-const secondPasswordField = document.querySelector("#admin-extra");
-const secondPasswordLabel = document.querySelector("#admin-extra-label");
-const secondPasswordHint = document.querySelector("#admin-extra-hint");
 
-let pendingCredentials = null;
 let dashboardUser = null;
 let activePanel = "overview";
 let panelRequestId = 0;
@@ -47,15 +42,6 @@ function setAuthStatus(message, kind = "") {
   authStatus.hidden = !message;
 }
 
-function showPrimaryRecoveryLink() {
-  setAuthStatus("Por segurança, redefina a senha principal da conta administrativa usando o código de recuperação antes de configurar a segunda senha.", "error");
-  const link = document.createElement("a");
-  link.href = "/account/?mode=recover";
-  link.textContent = "Redefinir senha principal";
-  link.className = "auth-inline-link";
-  authStatus.append(document.createTextNode(" "), link);
-}
-
 function setDashboardMessage(message, kind = "") {
   dashboardMessage.textContent = message;
   dashboardMessage.dataset.kind = kind;
@@ -71,69 +57,22 @@ function setBusy(form, busy, label) {
 }
 
 function showAuth() {
-  pendingCredentials = null;
   authLayout.hidden = false;
   dashboardLayout.hidden = true;
   identityForm.hidden = false;
-  secondForm.hidden = true;
   identityForm.reset();
-  secondForm.reset();
-  void refreshAuthStatus();
 }
 
 async function refreshAuthStatus() {
   try {
     const state = await api("/admin/auth/status");
-    if (state.primaryPasswordRotationRequired) {
-      showPrimaryRecoveryLink();
-    } else if (state.ownerIdentityReady !== true) {
-      setAuthStatus("A identidade administrativa protegida não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado até corrigir a configuração privada no Obsidian.", "error");
-    } else if (state.setupAvailable) {
-      setAuthStatus("Primeiro acesso: confirme sua conta ADMIN e cadastre uma segunda senha exclusiva, com pelo menos 12 caracteres.");
-    } else if (state.ownerConfigured) {
-      setAuthStatus("A autenticação administrativa está configurada. Entre com o usuário ADMIN e as duas senhas.");
-    } else {
-      setAuthStatus("O acesso ainda não pode ser habilitado: é necessário existir exatamente uma conta ADMIN ativa entre ACCOUNTS A, B e C.");
-    }
-  } catch (error) {
-    setAuthStatus(error.message || "Não foi possível verificar o serviço privado de autenticação.", "error");
-  }
-}
-
-async function beginSecondPasswordStep(username, password) {
-  setAuthStatus("");
-  try {
-    const state = await api("/admin/auth/status");
-    if (state.primaryPasswordRotationRequired) {
-      pendingCredentials = null;
-      identityForm.elements.password.value = "";
-      showPrimaryRecoveryLink();
-      return;
-    }
     if (state.ownerIdentityReady !== true) {
-      throw new Error("A identidade administrativa protegida não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado até corrigir a configuração privada no Obsidian.");
+      setAuthStatus("A conta de acesso não está disponível no Obsidian. A autenticação não foi liberada.", "error");
+    } else {
+      setAuthStatus("Entre com o usuário e a senha da sua conta.");
     }
-    if (!state.ownerConfigured && !state.setupAvailable) {
-      throw new Error("A configuração administrativa não está disponível. O serviço precisa localizar exatamente uma conta ADMIN ativa.");
-    }
-    const setup = state.setupAvailable === true && state.ownerConfigured !== true;
-    pendingCredentials = { username, password, setup };
-    identityForm.hidden = true;
-    secondForm.hidden = false;
-    secondPasswordField.value = "";
-    secondPasswordField.autocomplete = setup ? "new-password" : "current-password";
-    secondPasswordLabel.textContent = setup ? "Defina sua segunda senha" : "Senha adicional";
-    secondPasswordField.placeholder = setup ? "Crie uma senha exclusiva" : "Digite sua segunda senha";
-    secondPasswordHint.textContent = setup
-      ? "Mínimo de 12 caracteres. Ela será armazenada somente como hash no DIRECTORY, sob controle do Obsidian."
-      : "Use a segunda senha cadastrada. Ela deve ser diferente da senha principal.";
-    setAuthStatus(setup
-      ? "Etapa 2 de 2: cadastre a segunda senha da conta ADMIN."
-      : "Etapa 2 de 2: confirme a segunda senha da conta ADMIN.");
-    secondPasswordField.focus();
   } catch (error) {
-    pendingCredentials = null;
-    setAuthStatus(error.message || "Não foi possível iniciar a autenticação administrativa.", "error");
+    setAuthStatus(error.message || "Não foi possível verificar o serviço de autenticação.", "error");
   }
 }
 
@@ -142,82 +81,28 @@ identityForm.addEventListener("submit", async event => {
   const username = identityForm.elements.username.value.trim().toLowerCase();
   const password = identityForm.elements.password.value;
   if (!/^[a-z0-9._-]{3,50}$/.test(username) || password.length < 1 || password.length > 128) {
-    setAuthStatus("Confira o nome de usuário e a senha principal.", "error");
+    setAuthStatus("Confira o nome de usuário e a senha.", "error");
     return;
   }
+  setBusy(identityForm, true, "Entrando…");
   setAuthStatus("");
-  setBusy(identityForm, true, "Verificando…");
-  await beginSecondPasswordStep(username, password);
-  setBusy(identityForm, false, "Continuar");
-});
-
-secondForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  if (!pendingCredentials) {
-    showAuth();
-    return;
-  }
-  const secondPassword = secondPasswordField.value;
-  if (secondPassword.length < 12 || secondPassword.length > 128 ||
-      secondPassword === pendingCredentials.password) {
-    setAuthStatus("A segunda senha precisa ter pelo menos 12 caracteres e ser diferente da senha principal.", "error");
-    secondPasswordField.focus();
-    return;
-  }
-
-  setBusy(secondForm, true, "Validando…");
-  setAuthStatus("");
-  const credentials = pendingCredentials;
   try {
-    if (credentials.setup) {
-      const setup = await api("/admin/auth/bootstrap", {
-        method: "POST",
-        body: JSON.stringify({
-          username: credentials.username,
-          password: credentials.password,
-          secondPassword
-        })
-      });
-      if (setup.ownerConfigured !== true) throw new Error("O cadastro da segunda senha administrativa não foi confirmado pelo servidor.");
-    }
-
     const result = await api("/admin/auth/login", {
       method: "POST",
-      body: JSON.stringify({
-        username: credentials.username,
-        password: credentials.password,
-        secondPassword
-      })
+      body: JSON.stringify({ username, password })
     });
     if (result?.user?.role !== "admin" || typeof result.user.username !== "string") {
-      throw new Error("O servidor não confirmou uma sessão administrativa válida.");
+      throw new Error("O servidor não confirmou uma sessão válida.");
     }
-    pendingCredentials = null;
     identityForm.reset();
-    secondForm.reset();
     await enterDashboard(result.user);
   } catch (error) {
-    pendingCredentials = null;
-    identityForm.reset();
-    secondForm.reset();
-    identityForm.hidden = false;
-    secondForm.hidden = true;
-    setAuthStatus(error.message || "Não foi possível autenticar a conta ADMIN.", "error");
-    identityForm.elements.username.focus();
+    setAuthStatus(error.message || "Não foi possível entrar. Confira usuário e senha.", "error");
   } finally {
-    setBusy(secondForm, false, "Verificar acesso");
+    setBusy(identityForm, false, "Entrar");
   }
 });
 
-document.querySelector("#back-button").addEventListener("click", () => {
-  pendingCredentials = null;
-  secondForm.reset();
-  secondForm.hidden = true;
-  identityForm.hidden = false;
-  setAuthStatus("A autenticação foi cancelada. As senhas digitadas não foram mantidas.");
-  identityForm.elements.password.value = "";
-  identityForm.elements.username.focus();
-});
 
 function metric(label, value) {
   return '<article class="metric-card"><span>' + escapeHTML(label) + '</span><strong>' + escapeHTML(displayValue(value)) + '</strong></article>';
