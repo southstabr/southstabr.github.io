@@ -553,28 +553,30 @@ async function register() {
     const selectionName = el("[data-selected-name]");
     const selectionPrice = el("[data-selected-price]");
     const selectionHint = el("[data-selection-hint]");
-    if (selectionName) selectionName.textContent = selectedPlan && purchasable(selectedPlan)
-      ? planName(selectedPlan) : "";
-    if (selectionPrice) selectionPrice.textContent = selectedPlan && purchasable(selectedPlan)
-      ? money(selectedPlan.price_cents, selectedPlan.currency) : "";
-    if (selectionHint) selectionHint.textContent = selectedPlan && purchasable(selectedPlan)
-      ? t("oneTime") : t("selectionPrompt");
-
     const continueButton = el('#plan-select-form button[type="submit"]');
-    if (continueButton) continueButton.disabled = !purchasable(selectedPlan);
     const message = el("[data-message]");
-    if (message && selectedPlan && !purchasable(selectedPlan)) {
-      message.textContent = t("unavailableMessage");
-      message.dataset.kind = "info";
-    } else if (message) {
-      message.textContent = "";
-      message.dataset.kind = "";
-    }
+    const syncSelection = () => {
+      const validSelection = Boolean(selectedPlan && purchasable(selectedPlan));
+      if (selectionName) selectionName.textContent = validSelection ? planName(selectedPlan) : "";
+      if (selectionPrice) selectionPrice.textContent = validSelection
+        ? money(selectedPlan.price_cents, selectedPlan.currency) : "";
+      if (selectionHint) selectionHint.textContent = validSelection ? t("oneTime") : t("selectionPrompt");
+      if (continueButton) continueButton.disabled = !validSelection;
+      if (message) {
+        message.textContent = selectedPlan && !validSelection ? t("unavailableMessage") : "";
+        message.dataset.kind = selectedPlan && !validSelection ? "info" : "";
+      }
+    };
+    syncSelection();
 
     container.querySelectorAll('input[name="planChoice"]').forEach(input => {
       input.addEventListener("change", () => {
         selectedPlan = cataloguePlans.find(item => item.id === input.value) || null;
-        renderPlanCards();
+        container.querySelectorAll(".auth-plan-choice").forEach(choice => {
+          const choiceInput = choice.querySelector('input[name="planChoice"]');
+          choice.classList.toggle("is-selected", Boolean(choiceInput?.checked));
+        });
+        syncSelection();
       });
     });
   }
@@ -620,7 +622,7 @@ async function register() {
               '</div>' +
             '</div>' +
             '<div class="auth-plan-list-heading"><span>' + escapeHTML(t("plansLabel")) + '</span><span>' + escapeHTML(t("priceLabel")) + '</span></div>' +
-            '<div class="auth-plan-options" id="auth-plan-options" role="tabpanel" aria-live="polite">' +
+            '<div class="auth-plan-options" id="auth-plan-options" role="region" aria-label="' + escapeHTML(t("plansLabel")) + '" aria-live="polite">' +
               (loading ? '<p class="auth-loading">' + escapeHTML(t("loading")) + '</p>' : '') +
             '</div>' +
             '<div class="auth-plan-actions">' +
