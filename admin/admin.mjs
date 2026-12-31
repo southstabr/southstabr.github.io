@@ -136,6 +136,7 @@ identityForm.addEventListener("submit", async event => {
   } catch (error) {
     setAuthStatus(error.message || "Não foi possível entrar. Confira usuário e senha.", "error");
   } finally {
+    identityForm.elements.password.value = "";
     setBusy(identityForm, false, "Entrar");
   }
 });
