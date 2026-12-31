@@ -7,7 +7,7 @@ const ADMIN_CATALOGS = {
   "es-AR": "../assets/js/shared/language-catalog.es-AR.js?v=southstabr-home-copy-r4",
   "en-CA": "../assets/js/shared/language-catalog.en-CA.js?v=southstabr-home-copy-r4"
 };
-const locale = resolveInitialLanguage(readSharedPreferences()?.language);
+let locale = resolveInitialLanguage(readSharedPreferences()?.language);
 const initialModule = await import(ADMIN_CATALOGS[locale]);
 const initialCatalog = initialModule.LANGUAGE_CATALOG[locale];
 
@@ -879,6 +879,18 @@ async function refreshActiveView() {
     refreshing = false;
   }
 }
+window.addEventListener("southstar:languagechange",event => {
+  const next = event.detail?.language;
+  if (!COPY[next] || next === locale) return;
+  locale = next;
+  setViewHeader(activeView);
+  if (activeView === "settings" && activeTool) {
+    if (activeTool === "cart") animateRender(renderCartReview(),1);
+    else void loadTool(activeTool);
+  } else {
+    void loadView(activeView,1,false);
+  }
+});
 document.addEventListener("visibilitychange",() => {
   if (document.visibilityState === "visible") void refreshActiveView();
 });
