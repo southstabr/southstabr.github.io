@@ -79,6 +79,7 @@ const STRIPE_LEGACY_LINK_VALID = typeof STRIPE_PAYMENT_LINK === "string" &&
 // while the remaining plan-specific links are intentionally not configured.
 const STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID || Object.keys(STRIPE_PAYMENT_LINKS).length > 0;
 const AUTH_TOKEN_SECRET = process.env.AUTH_TOKEN_SECRET || "";
+const OBSIDIAN_OWNER_SUBJECT_ID = process.env.OBSIDIAN_OWNER_SUBJECT_ID || "";
 const FINANCE_TOKEN_LIFETIME_SECONDS = 120;
 
 function json(body, status = 200, origin = null, extraHeaders = {}) {
@@ -1283,7 +1284,8 @@ const createLegacyRenewalCheckout = createRenewalHandler({
   STRIPE_PAYMENT_LINK_ID,STRIPE_PAYMENT_LINKS,AUDIT_SQL,commitDirectoryPayment
 });
 const adminControl = createAdminControlHandlers({
-  directoryPool,accountPools,bodyOf,json,passwordMatches,AUTH_TOKEN_SECRET,clientAddress,
+  directoryPool,accountPools,bodyOf,json,passwordMatches,passwordHash,
+  ownerSubjectId:OBSIDIAN_OWNER_SUBJECT_ID,clientAddress,
   stripeCheckoutAvailable:STRIPE_API_CONFIGURED
 });
 const commercialHandlers = createCommercialHandlers({
@@ -1682,13 +1684,11 @@ export default {
           stripeApiConfigured,
           stripePaymentLinksConfigured,
           stripeStaticCheckoutReady:STRIPE_STATIC_CHECKOUT_READY,
-          adminAccessMode: "github-pages-same-origin-owner-session", adminOwnerRegistryEnabled: true
+          adminAccessMode: "github-pages-same-origin-admin-session", adminRegistryEnabled: true
         },ok?200:503,origin);
       }
       if (req.method==="GET" && path==="/admin/auth/status") return await adminControl.status(req,origin);
       if (req.method==="POST" && path==="/admin/auth/bootstrap") return await adminControl.bootstrap(req,origin);
-      if (req.method==="POST" && path==="/admin/auth/mfa-setup") return await adminControl.mfaSetup(req,origin);
-      if (req.method==="POST" && path==="/admin/auth/activate-mfa") return await adminControl.activateMfa(req,origin);
       if (req.method==="POST" && path==="/admin/auth/login") return await adminControl.login(req,origin);
       if (req.method==="GET" && path==="/admin/auth/me") return await adminControl.me(req,origin);
       if (req.method==="POST" && path==="/admin/auth/logout") return await adminControl.logout(req,origin);
