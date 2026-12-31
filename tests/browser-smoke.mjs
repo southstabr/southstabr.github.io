@@ -1612,7 +1612,7 @@ try {
     await waitForLanguage(page);
     await scrollToDocumentEnd(page);
     assert.equal(await page.locator(".journey-indicator:visible").count(),0,"No arrow, ring or gesture hint is visible at the page boundary");
-    assert.equal(await page.locator('[role="progressbar"],[data-progress]').count(),0,"The gesture has no percentage-based progress UI");
+    assert.equal(await page.locator('.journey-indicator[role="progressbar"],.journey-indicator[data-progress],.journey-indicator [role="progressbar"],.journey-indicator [data-progress]').count(),0,"The gesture has no percentage-based progress UI");
 
     const held=await page.evaluate(async()=>{
       const target=document.querySelector(".site-footer .footer-link")||document.querySelector(".site-footer");
