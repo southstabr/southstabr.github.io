@@ -6,13 +6,13 @@ import { LANGUAGE_CATALOG as EN_CA_CATALOG } from "../assets/js/shared/language-
 
 const SOUTHSTAR_LANGUAGE_CATALOGS = {
   hub: { "pt-BR": PT_BR_CATALOG["pt-BR"].hub, "es-AR": ES_AR_CATALOG["es-AR"].hub, "en-CA": EN_CA_CATALOG["en-CA"].hub },
-  dictionary: { "pt-BR": PT_BR_CATALOG["pt-BR"].dictionary, "es-AR": ES_AR_CATALOG["es-AR"].dictionary, "en-CA": EN_CA_CATALOG["en-CA"].dictionary },
-  moneta: { "pt-BR": PT_BR_CATALOG["pt-BR"].moneta, "es-AR": ES_AR_CATALOG["es-AR"].moneta, "en-CA": EN_CA_CATALOG["en-CA"].moneta }
+  personal_dictionary: { "pt-BR": PT_BR_CATALOG["pt-BR"].personal_dictionary, "es-AR": ES_AR_CATALOG["es-AR"].personal_dictionary, "en-CA": EN_CA_CATALOG["en-CA"].personal_dictionary },
+  finance: { "pt-BR": PT_BR_CATALOG["pt-BR"].finance, "es-AR": ES_AR_CATALOG["es-AR"].finance, "en-CA": EN_CA_CATALOG["en-CA"].finance }
 };
 
 const failures = [];
 const ignored = new Set([
-  "Finance", "DICTIONARY", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
+  "Finance", "SOUTHSTAR", "SOUTHSTAR HUB", "BRL", "CAD",
   "R$", "CA$", "Pix", "PIX", "Stripe", "ID", "JSON", "CSV",
   "PDF", "HTML", "CSS", "JavaScript", "TypeScript", "UUID", "URL",
   "learn | acquire knowledge", "forget | lose what was learned", "to break the ice",
@@ -47,7 +47,7 @@ for (const blockMatch of financeSource.matchAll(declaration)) {
     if (isTranslatable(value)) englishStrings.add(value);
   }
 }
-const spanishFinance = SOUTHSTAR_LANGUAGE_CATALOGS.moneta?.["es-AR"] ?? {};
+const spanishFinance = SOUTHSTAR_LANGUAGE_CATALOGS.finance?.["es-AR"] ?? {};
 const missingFinance = [...englishStrings].filter(value => typeof spanishFinance[value] !== "string");
 if (missingFinance.length) failures.push({
   product: "Finance",
@@ -68,8 +68,8 @@ async function listFiles(directory) {
 const dictionaryFiles = (await listFiles("studio/PersonalDictionary/src"))
   .filter(file => file.includes("/src/app/") || file.includes("/src/bootstrap/"))
   .filter(file => !/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file));
-const dictionaryPt = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["pt-BR"] ?? {};
-const dictionaryEs = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["es-AR"] ?? {};
+const dictionaryPt = SOUTHSTAR_LANGUAGE_CATALOGS.personal_dictionary?.["pt-BR"] ?? {};
+const dictionaryEs = SOUTHSTAR_LANGUAGE_CATALOGS.personal_dictionary?.["es-AR"] ?? {};
 const dictionaryUiStrings = new Set();
 
 function isSourceCodeFragment(value) {
