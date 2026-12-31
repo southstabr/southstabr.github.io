@@ -102,6 +102,9 @@ test("the visual system is flat, responsive and does not use generic cards", () 
   assert.match(css, /\.tool-index/);
   assert.match(css, /@media\(max-width:760px\)/);
   assert.match(css, /@media\(max-width:380px\)/);
+  assert.match(css, /width:min\(680px,100%\)/);
+  assert.doesNotMatch(css, /chart-grid\{display:grid;grid-template-columns:repeat\(2/);
+  assert.match(css, /overflow-x:hidden/);
   assert.doesNotMatch(css, /box-shadow:0 18px 50px/);
   assert.doesNotMatch(html, /class="card|class="dashboard-card/);
 });
