@@ -104,6 +104,7 @@ async function beginSecondPasswordStep(username, password) {
     const state = await api("/admin/auth/status");
     if (state.primaryPasswordRotationRequired) {
       pendingCredentials = null;
+      identityForm.elements.password.value = "";
       showPrimaryRecoveryLink();
       return;
     }
