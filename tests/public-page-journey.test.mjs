@@ -16,7 +16,7 @@ function extractEarlyBootstrap(html, path) {
   return html.slice(start + "<script>".length, end).trim();
 }
 
-function createHarness(source) {
+function createHarness(source, pathname = "/", { mainAtEnd = false } = {}) {
   const documentListeners = new Map();
   const windowListeners = new Map();
   const emitted = [];
@@ -31,17 +31,19 @@ function createHarness(source) {
     collection.set(type, listeners);
   };
   const scroller = { scrollHeight: 2400, scrollTop: 0, clientHeight: 800 };
+  const main = mainAtEnd ? { scrollHeight: 1800, scrollTop: 1000, clientHeight: 800 } : null;
   const document = {
     scrollingElement: scroller,
     documentElement: { scrollHeight: 2400, scrollTop: 0 },
     body: { scrollHeight: 2400 },
     hidden: false,
-    querySelector() { return null; },
+    querySelector(selector) { return selector === "main" ? main : null; },
     addEventListener(type, listener) { addListener(documentListeners, type, listener); }
   };
   const window = {
     innerHeight: 800,
     scrollY: 0,
+    getComputedStyle(element) { return { overflowY: element === main ? "auto" : "visible" }; },
     addEventListener(type, listener) { addListener(windowListeners, type, listener); },
     dispatchEvent(event) { emitted.push(event.type); return true; }
   };
@@ -55,6 +57,7 @@ function createHarness(source) {
     performance: { now: () => now },
     Event: FakeEvent,
     Element: FakeElement,
+    location: { pathname },
     Math
   });
 
@@ -79,7 +82,7 @@ function createHarness(source) {
     dispatch("touchend");
   };
 
-  return { window, document, emitted, dispatch, scrollToBottom, setTime, swipeUp, FakeElement };
+  return { window, document, emitted, dispatch, scrollToBottom, setTime, swipeUp, FakeElement, main };
 }
 
 test("all public pages ship an identical early gesture bridge before the journey module", async () => {
@@ -103,6 +106,7 @@ test("an early upward pull can finish after the main module starts and is dispat
   harness.window.__southstabrJourneyModuleReady = true;
   harness.setTime(80);
   harness.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 610 }] });
+  assert.deepEqual(harness.emitted, [], "The early bridge must not navigate while the finger is still down");
   harness.dispatch("touchend");
   harness.setTime(6000);
   assert.equal(harness.window.__southstabrEarlyJourneyReady, true, "A completed pull remains available when the main module takes more than five seconds to load");
@@ -159,7 +163,7 @@ test("cancellation, direction reversal, horizontal movement and multi-touch do n
   assert.deepEqual(multiTouch.emitted, []);
 });
 
-test("a slow deliberate pull is accepted without velocity or retry checks", async () => {
+test("a slow deliberate pull is accepted after release without velocity or retry checks", async () => {
   const html = await read("index.html");
   const harness = createHarness(extractEarlyBootstrap(html, "index.html"));
   harness.scrollToBottom();
@@ -194,17 +198,55 @@ test("tiny movement and form-control interaction do not become page navigation",
   assert.deepEqual(form.emitted, []);
 });
 
-test("the main controller shows the next-page cue at the boundary and uses a short direct pull", async () => {
+test("the main controller detects the page boundary and uses deliberate page-specific pull distances", async () => {
   const journey = await read("assets/js/shared/public-page-journey.mjs");
   assert.match(journey, /const main = typeof document\.querySelector === "function" \? document\.querySelector\("main"\) : null/);
   assert.match(journey, /main\.scrollHeight - \(main\.scrollTop \+ main\.clientHeight\)/);
   assert.match(journey, /function showBoundaryIndicator\(\)/);
   assert.match(journey, /function updateBoundaryIndicator\(\)/);
   assert.match(journey, /window\.requestAnimationFrame\(updateBoundaryIndicator\)/);
-  assert.match(journey, /MIN_PULL_DISTANCE_PX = 42/);
+  assert.match(journey, /HOME_PULL_MIN_DISTANCE_PX = 72/);\n  assert.match(journey, /LEGAL_PULL_MIN_DISTANCE_PX = 118/);\n  assert.match(journey, /document\\.querySelector\\("\\.site-footer"\\)/);\n  assert.match(journey, /document\\.addEventListener\\("scroll", updateBoundaryIndicator/);\n  assert.match(journey, /const shouldNavigate = gesture\\.upwardDistance >= gesture\\.threshold && isAtDocumentEnd\\(\\)/);\n  assert.doesNotMatch(journey, /if \\(progress >= 1\\) navigateForward\\(\\)/);
   assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_MIN|inertiaCandidate|rapidAttempts/);
   assert.doesNotMatch(journey, /MIN_GESTURE_DURATION_MS|MIN_NORMALISED_VELOCITY|MAX_MOVEMENT_GAP_MS/);
   assert.equal(journey.includes("expiresAt"), false, "Early gesture handoff has no time-based expiry");
+});
+
+
+test("the homepage remains easier to advance than the legal documents", async () => {
+  const html = await read("index.html");
+  const source = extractEarlyBootstrap(html, "index.html");
+
+  const home = createHarness(source, "/");
+  home.scrollToBottom();
+  home.dispatch("touchstart", { touches: [{ clientX: 100, clientY: 700 }] });
+  home.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 600 }] });
+  assert.deepEqual(home.emitted, []);
+  home.dispatch("touchend");
+  assert.deepEqual(home.emitted, ["southstabr:early-journey-ready"]);
+
+  const legal = createHarness(source, "/terms/");
+  legal.scrollToBottom();
+  legal.dispatch("touchstart", { touches: [{ clientX: 100, clientY: 700 }] });
+  legal.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 600 }] });
+  legal.dispatch("touchend");
+  assert.deepEqual(legal.emitted, [], "A short legal-page pull must not skip the document");
+
+  legal.dispatch("touchstart", { touches: [{ clientX: 100, clientY: 700 }] });
+  legal.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 560 }] });
+  legal.dispatch("touchend");
+  assert.deepEqual(legal.emitted, ["southstabr:early-journey-ready"]);
+});
+
+test("the early bridge recognizes a scrollable main region at its own bottom", async () => {
+  const html = await read("index.html");
+  const source = extractEarlyBootstrap(html, "index.html");
+  const harness = createHarness(source, "/", { mainAtEnd: true });
+
+  harness.dispatch("touchstart", { touches: [{ clientX: 100, clientY: 700 }] });
+  harness.dispatch("touchmove", { touches: [{ clientX: 100, clientY: 600 }] });
+  harness.dispatch("touchend");
+
+  assert.deepEqual(harness.emitted, ["southstabr:early-journey-ready"]);
 });
 
 test("touchcancel cancels an unfinished pull but does not invoke navigation", async () => {

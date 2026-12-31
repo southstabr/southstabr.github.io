@@ -5,8 +5,10 @@ const PAGE_SEQUENCE = new Map([
 ]);
 
 const STORAGE_KEY = "southstabr.public-page-journey.v2";
-const MIN_PULL_DISTANCE_PX = 42;
-const MAX_PULL_DISTANCE_PX = 76;
+const HOME_PULL_MIN_DISTANCE_PX = 72;
+const HOME_PULL_MAX_DISTANCE_PX = 96;
+const LEGAL_PULL_MIN_DISTANCE_PX = 118;
+const LEGAL_PULL_MAX_DISTANCE_PX = 152;
 const EXIT_DURATION_MS = 480;
 const NAVIGATION_WATCHDOG_MS = 6500;
 const PREFLIGHT_TIMEOUT_MS = 6500;
@@ -49,30 +51,51 @@ if (nextPath) {
   }
 
   function isAtDocumentEnd() {
+    const viewportHeight = Math.max(1, window.visualViewport?.height || window.innerHeight || root.clientHeight || 1);
+    const tolerance = Math.max(48, Math.round(viewportHeight * 0.055));
     const scroller = document.scrollingElement || root;
-    const viewportHeight = Math.max(1, window.innerHeight || scroller.clientHeight || 1);
-    const footer = typeof document.querySelector === "function" ? document.querySelector("footer, .site-footer") : null;
+    const footer = document.querySelector(".site-footer") ||
+      document.querySelector("body.legal-page > footer") ||
+      document.querySelector("footer:not(.tv-footer)");
+
+    const isScrollable = element => {
+      if (!element || typeof getComputedStyle !== "function") return false;
+      const style = getComputedStyle(element);
+      return /(auto|scroll|overlay)/i.test(style.overflowY || "") &&
+        element.scrollHeight > element.clientHeight + 2;
+    };
+    const isNearEnd = element =>
+      element.scrollHeight - (element.scrollTop + element.clientHeight) <= tolerance;
+
     if (footer) {
       const bounds = footer.getBoundingClientRect();
-      if (bounds.height > 0 && bounds.bottom <= viewportHeight + Math.max(24, Math.round(viewportHeight * 0.035))) return true;
+      const rendered = typeof footer.getClientRects !== "function" || footer.getClientRects().length > 0;
+      if (rendered && bounds.height > 0 && bounds.bottom <= viewportHeight + tolerance &&
+          bounds.bottom >= -tolerance) return true;
+
       let ancestor = footer.parentElement;
-      while (ancestor && ancestor !== document.documentElement) {
-        const style = getComputedStyle(ancestor);
-        if (/(auto|scroll|overlay)/.test(style.overflowY) && ancestor.scrollHeight > ancestor.clientHeight + 2 &&
-            ancestor.scrollHeight - (ancestor.scrollTop + ancestor.clientHeight) <= Math.max(32, Math.round(ancestor.clientHeight * 0.035))) return true;
+      while (ancestor && ancestor !== document.body && ancestor !== root) {
+        if (isScrollable(ancestor) && isNearEnd(ancestor)) return true;
         ancestor = ancestor.parentElement;
       }
     }
-    const main = typeof document.querySelector === "function" ? document.querySelector("main") : null;
-    if (main && main.scrollHeight > main.clientHeight + 2) {
-      const style = getComputedStyle(main);
-      if (/(auto|scroll|overlay)/.test(style.overflowY) &&
-          main.scrollHeight - (main.scrollTop + main.clientHeight) <= Math.max(32, Math.round(main.clientHeight * 0.035))) return true;
-    }
-    const scrollTop = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
-    const documentHeight = scroller.scrollHeight || 0;
-    const layoutHeight = Math.max(1, scroller.clientHeight || viewportHeight);
-    return documentHeight - (scrollTop + layoutHeight) <= Math.max(32, Math.round(layoutHeight * 0.035));
+
+    const main = document.querySelector("main");
+    if (isScrollable(main) && isNearEnd(main)) return true;
+
+    const scrollTop = Math.max(
+      window.scrollY || 0,
+      scroller.scrollTop || 0,
+      root.scrollTop || 0,
+      body.scrollTop || 0
+    );
+    const documentHeight = Math.max(
+      scroller.scrollHeight || 0,
+      root.scrollHeight || 0,
+      body.scrollHeight || 0
+    );
+    const layoutHeight = Math.max(1, window.innerHeight || scroller.clientHeight || viewportHeight);
+    return documentHeight - (scrollTop + layoutHeight) <= tolerance;
   }
 
   function isFormControl(target) {
@@ -290,7 +313,10 @@ if (nextPath) {
   // No rapid-attempt counter or velocity-based accidental-swipe guard is used.
   function pullThreshold() {
     const viewport = Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
-    return Math.max(MIN_PULL_DISTANCE_PX, Math.min(MAX_PULL_DISTANCE_PX, viewport * 0.085));
+    if (currentPath === "/") {
+      return Math.max(HOME_PULL_MIN_DISTANCE_PX, Math.min(HOME_PULL_MAX_DISTANCE_PX, viewport * 0.11));
+    }
+    return Math.max(LEGAL_PULL_MIN_DISTANCE_PX, Math.min(LEGAL_PULL_MAX_DISTANCE_PX, viewport * 0.16));
   }
 
   document.addEventListener("touchstart", event => {
@@ -300,7 +326,7 @@ if (nextPath) {
       return;
     }
     const touch = event.touches[0];
-    gesture = { active: true, lastX: touch.clientX, lastY: touch.clientY, upwardDistance: 0 };
+    gesture = { active: true, lastX: touch.clientX, lastY: touch.clientY, upwardDistance: 0, threshold: pullThreshold() };
     showBoundaryIndicator();
   }, { capture: true, passive: true });
 
@@ -326,14 +352,14 @@ if (nextPath) {
     }
     if (event.cancelable) event.preventDefault();
     gesture.upwardDistance += -deltaY;
-    const progress = Math.min(1, gesture.upwardDistance / pullThreshold());
+    const progress = Math.min(1, gesture.upwardDistance / gesture.threshold);
     renderProgress(progress);
-    if (progress >= 1) navigateForward();
+    // Reaching 100% arms the gesture. Navigation waits until the finger is released.
   }, { capture: true, passive: false });
 
   function finishGesture() {
     if (!gesture?.active) return;
-    const shouldNavigate = gesture.upwardDistance >= pullThreshold() && isAtDocumentEnd();
+    const shouldNavigate = gesture.upwardDistance >= gesture.threshold && isAtDocumentEnd();
     gesture = null;
     if (shouldNavigate) {
       renderProgress(1);
@@ -349,8 +375,16 @@ if (nextPath) {
   }, { capture: true, passive: true });
 
   window.addEventListener("scroll", updateBoundaryIndicator, { capture: true, passive: true });
+  document.addEventListener("scroll", updateBoundaryIndicator, { capture: true, passive: true });
+  document.addEventListener("scrollend", updateBoundaryIndicator, { capture: true, passive: true });
   window.addEventListener("resize", updateBoundaryIndicator, { passive: true });
-  window.requestAnimationFrame(updateBoundaryIndicator);
+  window.visualViewport?.addEventListener("resize", updateBoundaryIndicator, { passive: true });
+  window.addEventListener("load", updateBoundaryIndicator, { once: true });
+  window.requestAnimationFrame(() => {
+    updateBoundaryIndicator();
+    window.requestAnimationFrame(updateBoundaryIndicator);
+  });
+  document.fonts?.ready?.then(updateBoundaryIndicator).catch(() => {});
 
   function cancelPendingInteraction() {
     if (gesture) cancelGesture();

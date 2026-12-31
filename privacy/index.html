@@ -23,21 +23,58 @@
 </script>
 <script>
 (() => {
-  // First-load gesture bridge for the public page sequence.
+    // First-load gesture bridge for the public page sequence.
   const state = { ready: false, fired: false };
   let touch = null;
   const viewportHeight = () => Math.max(1, window.visualViewport?.height || window.innerHeight || 1);
-  const pullThreshold = () => Math.max(42, Math.min(76, viewportHeight() * 0.085));
+  const isHome = location.pathname === "/" || location.pathname === "/index.html";
+  const pullThreshold = () => {
+    const viewport = viewportHeight();
+    return isHome
+      ? Math.max(72, Math.min(96, viewport * 0.11))
+      : Math.max(118, Math.min(152, viewport * 0.16));
+  };
+  const remainingScroll = element =>
+    Math.max(0, element.scrollHeight - element.clientHeight - element.scrollTop);
+  const isScrollable = element => {
+    if (!element || typeof window.getComputedStyle !== "function") return false;
+    const style = window.getComputedStyle(element);
+    return /(auto|scroll|overlay)/i.test(style.overflowY || "") &&
+      element.scrollHeight > element.clientHeight + 2;
+  };
   const atBottom = () => {
-    const scroller = document.scrollingElement || document.documentElement;
+    const root = document.documentElement;
+    const body = document.body;
+    const scroller = document.scrollingElement || root;
     const height = viewportHeight();
-    const footer = typeof document.querySelector === "function" ? document.querySelector("footer, .site-footer") : null;
+    const tolerance = Math.max(48, Math.round(height * 0.055));
+    const footer = document.querySelector(".site-footer") ||
+      document.querySelector("body.legal-page > footer") ||
+      document.querySelector("footer:not(.tv-footer)");
+
     if (footer) {
       const bounds = footer.getBoundingClientRect();
-      if (bounds.height > 0 && bounds.bottom <= height + Math.max(24, height * 0.035)) return true;
+      const rendered = typeof footer.getClientRects !== "function" || footer.getClientRects().length > 0;
+      if (rendered && bounds.height > 0 && bounds.bottom <= height + tolerance &&
+          bounds.bottom >= -tolerance) return true;
+      let ancestor = footer.parentElement;
+      while (ancestor && ancestor !== body && ancestor !== root) {
+        if (isScrollable(ancestor) && remainingScroll(ancestor) <= tolerance) return true;
+        ancestor = ancestor.parentElement;
+      }
     }
-    const top = Math.max(window.scrollY || 0, scroller.scrollTop || 0);
-    return scroller.scrollHeight - (top + Math.max(1, scroller.clientHeight || height)) <= Math.max(32, height * 0.035);
+
+    const main = document.querySelector("main");
+    if (isScrollable(main) && remainingScroll(main) <= tolerance) return true;
+
+    const top = Math.max(
+      window.scrollY || 0,
+      scroller.scrollTop || 0,
+      root.scrollTop || 0,
+      body.scrollTop || 0
+    );
+    const documentHeight = Math.max(scroller.scrollHeight || 0, root.scrollHeight || 0, body.scrollHeight || 0);
+    return documentHeight - (top + height) <= tolerance;
   };
   const reset = () => {
     touch = null;
@@ -62,7 +99,7 @@
       return;
     }
     const point = event.touches[0];
-    touch = { x: point.clientX, y: point.clientY, distance: 0 };
+    touch = { x: point.clientX, y: point.clientY, distance: 0, threshold: pullThreshold() };
     state.ready = false;
     state.fired = false;
     window.__southstabrEarlyJourneyReady = false;
@@ -76,17 +113,14 @@
     }
     const point = event.touches[0];
     const deltaX = point.clientX - touch.x;
-    const deltaY = point.clientY - touch.y;
+    const deltaY = point.y - touch.y;
     if (Math.abs(deltaX) > Math.abs(deltaY) * 1.35 + 8 || deltaY > 2.5) {
       reset();
       return;
     }
     if (deltaY < -0.6) {
       touch.distance += -deltaY;
-      if (touch.distance >= pullThreshold() && atBottom()) {
-        state.ready = true;
-        fire();
-      }
+      state.ready = touch.distance >= touch.threshold;
     }
     touch.x = point.clientX;
     touch.y = point.clientY;
@@ -94,7 +128,7 @@
 
   document.addEventListener("touchend", () => {
     if (!touch) return;
-    if (touch.distance >= pullThreshold() && atBottom()) {
+    if (touch.distance >= touch.threshold && atBottom()) {
       state.ready = true;
       fire();
     }
@@ -102,9 +136,6 @@
   }, { capture: true, passive: true });
 
   document.addEventListener("touchcancel", reset, { capture: true, passive: true });
-  window.addEventListener("scroll", () => {
-    if (state.ready) fire();
-  }, { capture: true, passive: true });
   state.cancel = reset;
   window.__southstabrEarlyJourney = state;
 })();
@@ -387,7 +418,7 @@
 </div>
 </main>
 <footer><span>© 2026 Southstabr</span><span><a href="/terms/">Terms of Service</a> · <a href="/account/">Account access</a></span></footer>
-<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-bottom-pull-r2"></script>
+<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-bottom-pull-r3"></script>
 
 <script type="module" src="/assets/js/shared/public-plan-catalogue.mjs?v=20261230-live-plan-areas-r1"></script>
 </body>
