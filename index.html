@@ -237,11 +237,7 @@
     delete root.dataset.pageJourneyLeaving;
     document.body?.removeAttribute("aria-busy");
     root.dataset.pageJourneyArrival = "true";
-    window.clearTimeout(root.__pageJourneyArrivalTimer);
-    root.__pageJourneyArrivalTimer = window.setTimeout(() => {
-      delete root.dataset.pageJourneyArrival;
-      delete root.__pageJourneyArrivalTimer;
-    }, 900);
+    
   };
 
   try {
@@ -748,7 +744,7 @@
   </footer>
 
   <script type="module" src="/assets/js/system/home-experience.js?v=20261231-home-actions-r6"></script>
-<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-folio-journey-v7"></script>
+<script type="module" src="/assets/js/shared/public-page-journey.mjs?v=southstabr-folio-journey-v8"></script>
 <script type="module" src="/assets/js/shared/public-page-motion.mjs?v=southstabr-motion-v1"></script>
 
 </body>
