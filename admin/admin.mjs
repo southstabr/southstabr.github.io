@@ -17,7 +17,21 @@ const ADMIN_COPY = {
     "Painel do proprietário":"Panel del propietario",
     "Visão geral":"Vista general",
     "Proprietário único":"Propietario único",
+    "Southstabr, página inicial":"Inicio de Southstabr",
+    "Idioma":"Idioma",
+    "Painel do proprietário":"Panel del propietario",
     "Uma leitura do movimento da Southstabr, sem interferir na execução da plataforma.":"Una lectura del movimiento de Southstabr, sin interferir en la ejecución de la plataforma.",
+    "Aguardando leitura autorizada":"Esperando una lectura autorizada",
+    "Presença confirmada pelo Obsidian":"Presencia confirmada por Obsidian",
+    "Volume e pressão das operações":"Volumen y presión de las operaciones",
+    "BASE DE USUÁRIOS":"BASE DE USUARIOS",
+    "PRESENÇA":"PRESENCIA",
+    "FLUXO OPERACIONAL":"FLUJO OPERATIVO",
+    "Gráficos da plataforma":"Gráficos de la plataforma",
+    "Os gráficos estão preparados. Os valores serão exibidos quando a leitura autorizada do Obsidian estiver conectada a esta interface.":"Los gráficos están preparados. Los valores aparecerán cuando la lectura autorizada de Obsidian esté conectada a esta interfaz.",
+    "O painel não consulta bancos de dados para montar estes indicadores. As leituras aparecerão quando o Obsidian as disponibilizar por uma rota administrativa autorizada. A frequência de atualização continuará sob controle do Obsidian.":"El panel no consulta bases de datos para construir estos indicadores. Las lecturas aparecerán cuando Obsidian las habilite mediante una ruta administrativa autorizada. Obsidian seguirá controlando la frecuencia de actualización.",
+    "Não foi possível validar a sessão administrativa. O painel permanece bloqueado até a autenticação ser confirmada.":"No se pudo validar la sesión administrativa. El panel permanecerá bloqueado hasta confirmar la autenticación.",
+    "LEITURA SOB DEMANDA · SEM ATUALIZAÇÃO CONTÍNUA":"LECTURA BAJO DEMANDA · SIN ACTUALIZACIÓN CONTINUA",
     "Indicadores mantidos pelo Obsidian. Esta área apenas apresenta as leituras autorizadas.":"Indicadores mantenidos por Obsidian. Esta área solo presenta las lecturas autorizadas.",
     "Leitura sob demanda":"Lectura bajo demanda",
     "Usuários cadastrados":"Usuarios registrados",
@@ -48,7 +62,21 @@ const ADMIN_COPY = {
     "Painel do proprietário":"Owner dashboard",
     "Visão geral":"Overview",
     "Proprietário único":"Sole owner",
+    "Southstabr, página inicial":"Southstabr homepage",
+    "Idioma":"Language",
+    "Painel do proprietário":"Owner dashboard",
     "Uma leitura do movimento da Southstabr, sem interferir na execução da plataforma.":"A view of Southstabr activity, without intervening in platform execution.",
+    "Aguardando leitura autorizada":"Waiting for an authorised reading",
+    "Presença confirmada pelo Obsidian":"Presence confirmed by Obsidian",
+    "Volume e pressão das operações":"Operational volume and pressure",
+    "BASE DE USUÁRIOS":"USER BASE",
+    "PRESENÇA":"PRESENCE",
+    "FLUXO OPERACIONAL":"OPERATIONAL FLOW",
+    "Gráficos da plataforma":"Platform charts",
+    "Os gráficos estão preparados. Os valores serão exibidos quando a leitura autorizada do Obsidian estiver conectada a esta interface.":"The charts are ready. Values will appear when the authorised Obsidian reading is connected to this interface.",
+    "O painel não consulta bancos de dados para montar estes indicadores. As leituras aparecerão quando o Obsidian as disponibilizar por uma rota administrativa autorizada. A frequência de atualização continuará sob controle do Obsidian.":"This panel does not query databases to build these indicators. Readings will appear when Obsidian makes them available through an authorised administrative route. Obsidian will continue to control the update frequency.",
+    "Não foi possível validar a sessão administrativa. O painel permanece bloqueado até a autenticação ser confirmada.":"The administrative session could not be validated. The dashboard will remain locked until authentication is confirmed.",
+    "LEITURA SOB DEMANDA · SEM ATUALIZAÇÃO CONTÍNUA":"ON-DEMAND READING · NO CONTINUOUS REFRESH",
     "Indicadores mantidos pelo Obsidian. Esta área apenas apresenta as leituras autorizadas.":"Indicators maintained by Obsidian. This area only presents authorised readings.",
     "Leitura sob demanda":"On-demand reading",
     "Usuários cadastrados":"Registered users",
@@ -160,7 +188,7 @@ function renderOverview() {
     '</div>' +
     '<section class="signal-strip" aria-label="Indicadores principais">' +
       metric("Usuários cadastrados", "Aguardando leitura autorizada") +
-      metric("Usuários online agora", "Presença confirmada pelo Obsidian") +
+      metric("Usuários online agora", "Aguardando leitura autorizada") +
       metric("Intensidade do fluxo", "Volume e pressão das operações") +
     '</section>' +
     '<section class="analytics-grid" aria-label="Gráficos da plataforma">' +
