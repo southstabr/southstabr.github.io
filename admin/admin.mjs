@@ -299,13 +299,15 @@ function metricMarkup(label, value, detail, key, updated = false, partial = fals
       '<span class="metric-latin' + (braille ? "" : " metric-latin--large") + '" aria-hidden="true">' + escapeHtml(display) + '</span>' +
     '</strong><small class="metric-detail">' + escapeHtml(t(detail)) + '</small></div>';
 }
-function requestErrorMessage(error, fallback) {
+function isCapacityDenial(error) {
   const reason = String(error?.data?.reason || error?.data?.error || error?.code || "").toUpperCase();
-  const capacityDenial = [
+  return [
     "QUEUE_WAIT_EXPIRED","DECISION_TIMEOUT","P0_RATE_LIMIT","P1_RATE_LIMIT",
     "SERVICE_RATE_LIMIT","QUEUE_FULL","GLOBAL_CAPACITY_LIMIT","SERVICE_CAPACITY_LIMIT"
   ].includes(reason);
-  if (capacityDenial) {
+}
+function requestErrorMessage(error, fallback) {
+  if (isCapacityDenial(error)) {
     return t("Obsidian temporariamente limitado. Nenhum dado foi liberado; a validação será retomada quando a capacidade estiver disponível.");
   }
   if ([401,403].includes(Number(error?.status))) {
@@ -1039,7 +1041,7 @@ async function start() {
     dashboardLayout.hidden = true;
     bottomNav.hidden = true;
     logoutButton.hidden = true;
-    accessError.textContent = [429,503,504].includes(Number(error?.status))
+    accessError.textContent = isCapacityDenial(error)
       ? requestErrorMessage(error,"A sessão administrativa não pôde ser confirmada.")
       : t("A sessão administrativa não pôde ser confirmada.") + " " + t("O painel permanece bloqueado até a autenticação ser confirmada.");
     accessError.hidden = false;
