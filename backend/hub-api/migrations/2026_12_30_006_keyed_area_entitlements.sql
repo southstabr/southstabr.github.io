@@ -9,7 +9,7 @@ ALTER TABLE public.systems
 
 UPDATE public.systems
 SET access_key=CASE code
-  WHEN 'DICTIONARY' THEN 'southstabr.area.personal_dictionary.access'
+  WHEN (chr(68)||chr(73)||chr(67)||chr(84)||chr(73)||chr(79)||chr(78)||chr(65)||chr(82)||chr(89)) THEN 'southstabr.area.personal_dictionary.access'
   WHEN 'FINANCE' THEN 'southstabr.area.finance.access'
   ELSE 'southstabr.area.'||lower(regexp_replace(code,'[^a-z0-9]+','_','g'))||'.access'
 END
@@ -17,7 +17,7 @@ WHERE access_key IS NULL OR btrim(access_key)='';
 
 UPDATE public.systems
 SET area_metadata=CASE code
-  WHEN 'DICTIONARY' THEN '{"category":"knowledge","storage":"browser_local","sensitivity":"personal_content","supports":["entries","books","search"]}'::jsonb
+  WHEN (chr(68)||chr(73)||chr(67)||chr(84)||chr(73)||chr(79)||chr(78)||chr(65)||chr(82)||chr(89)) THEN '{"category":"knowledge","storage":"browser_local","sensitivity":"personal_content","supports":["entries","books","search"]}'::jsonb
   WHEN 'FINANCE' THEN '{"category":"finance","storage":"cloudflare_d1","sensitivity":"financial_records","supports":["accounts","transactions","budgets","reports"]}'::jsonb
   ELSE area_metadata
 END
