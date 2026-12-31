@@ -41,6 +41,9 @@ test("verified Checkout Sessions accept the legacy Essential link and server-cre
 });
 test("webhook events are deduplicated and the payment row is locked before entitlement", () => {
   assert.match(source, /ON CONFLICT\(provider,provider_event_id\)/);
+  assert.ok(source.includes("public.payment_events.processing_status='failed' OR (public.payment_events.processing_status='received' AND public.payment_events.received_at < NOW()-INTERVAL '15 minutes')"));
+  assert.ok(source.includes("public.payment_events.payload_sha256=EXCLUDED.payload_sha256"));
+  assert.equal(source.includes("processing_status IN ('received','failed')"), false);
   assert.match(source, /FOR UPDATE/);
   assert.match(source, /processing_status='manual_review'/);
   assert.match(source, /current_period_end=NOW\(\)\+INTERVAL '30 days'/);
