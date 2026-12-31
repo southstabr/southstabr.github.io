@@ -1,5 +1,5 @@
-import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261228-centralizer-v18";
-import { registerHomePresentation } from "./home-presentation.mjs?v=20261228-neutral-black-v2";
+import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261231-essential-content-r1";
+import { registerHomePresentation } from "./home-presentation.mjs?v=20261231-essential-directory-r1";
 import { coreRequest, clearCoreIdentitySnapshot } from "../shared/core-api.js?v=southstabr-session-routing-v7";
 import { hasAuthenticatedProfile } from "../shared/auth-routing.js?v=southstabr-session-routing-v7";
 
@@ -7,21 +7,6 @@ const page = document.querySelector(".home-page");
 if (page) {
   const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   const reduceMotion = () => reduceMotionQuery.matches;
-
-  // Homepage navigation is static public markup. Authentication is enforced
-  // by the destination routes, so a session request must never rearrange it.
-  // Keep Explore, Create account and Sign in stable throughout first paint.
-  page.querySelectorAll("[data-scroll-to]").forEach(control => {
-    control.addEventListener("click", event => {
-      const requestedId = control.dataset.scrollTo;
-      const target = requestedId === "product-showcase"
-        ? page.querySelector(page.dataset.productShowcase === "preview" ? ".preview-wrap" : ".home-products")
-        : document.getElementById(requestedId);
-      if (!target || target.hidden) return;
-      event.preventDefault();
-      target.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
-    });
-  });
 
   const tabs = Array.from(page.querySelectorAll("[data-preview-tab]"));
   const panels = Array.from(page.querySelectorAll("[data-preview-panel]"));
