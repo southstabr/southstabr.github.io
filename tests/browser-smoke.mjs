@@ -68,6 +68,8 @@ function profile(accessStatus = "active", userId = "browser-smoke-user") {
 async function openPage({ authenticated = false, identityStatus = null, identityError = "unauthorized", logoutStatus = 200, accessStatus = "active", viewport = { width: 1280, height: 900 }, hasTouch = false, deviceScaleFactor = 1 } = {}) {
   let session = authenticated;
   let sessionUserId = authenticated ? "browser-smoke-user" : null;
+  let adminSession = false;
+  let adminSetupAvailable = true;
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor, ignoreHTTPSErrors:true });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(20000);
@@ -157,10 +159,12 @@ async function openPage({ authenticated = false, identityStatus = null, identity
   page.invitationRegistrationCalls = [];
   page.invitationAcceptanceCalls = [];
   page.recoveryResetCalls = [];
+  page.adminCalls = [];
   await page.route(apiOrigin + "/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
     if (url.pathname === "/auth/me") page.identityCalls.push({method:request.method()});
+    if (url.pathname.startsWith("/admin/")) page.adminCalls.push({path:url.pathname,method:request.method(),payload:request.method()==="POST" ? request.postDataJSON() : null});
     if (url.pathname.startsWith("/preferences/")) {
       page.preferenceCalls.push({path:url.pathname,method:request.method()});
     }
@@ -178,8 +182,66 @@ async function openPage({ authenticated = false, identityStatus = null, identity
     let status = 200;
     let body = {};
     if (url.pathname === "/admin/auth/me") {
-      status = 401;
-      body = { ok:false,error:"unauthorized",message:"No active owner session." };
+      status = adminSession ? 200 : 401;
+      body = adminSession
+        ? { ok:true,user:{username:"browser-smoke-admin",role:"admin"} }
+        : { ok:false,error:"unauthorized",message:"No active ADMIN session." };
+    } else if (url.pathname === "/admin/auth/status") {
+      body = {
+        ok:true,
+        ownerConfigured:!adminSetupAvailable,
+        ownerNeedsSecondPassword:adminSetupAvailable,
+        ownerIdentityReady:true,
+        ownerStatus:adminSetupAvailable ? "unclaimed" : "active",
+        eligibleAdminAccounts:1,
+        primaryPasswordRotationRequired:false,
+        setupAvailable:adminSetupAvailable,
+        databases:{directory:"connected",accounts:{A:"connected",B:"connected",C:"connected"}}
+      };
+    } else if (url.pathname === "/admin/auth/bootstrap" && request.method() === "POST") {
+      const credentials=request.postDataJSON();
+      if (adminSetupAvailable && credentials.username==="browser-smoke-admin" &&
+          credentials.password==="browser-smoke-primary-password" &&
+          typeof credentials.secondPassword==="string" &&
+          credentials.secondPassword.length>=12 &&
+          credentials.secondPassword!==credentials.password) {
+        adminSetupAvailable=false;
+        body={ok:true,ownerConfigured:true,ownerIdentityReady:true,user:{username:credentials.username,role:"admin"}};
+        status=201;
+      } else {
+        status=400;
+        body={error:"invalid_admin_credentials",message:"Mock ADMIN setup rejected invalid test credentials."};
+      }
+    } else if (url.pathname === "/admin/auth/login" && request.method() === "POST") {
+      const credentials=request.postDataJSON();
+      if (!adminSetupAvailable && credentials.username==="browser-smoke-admin" &&
+          credentials.password==="browser-smoke-primary-password" &&
+          credentials.secondPassword==="browser-smoke-second-password") {
+        adminSession=true;
+        body={ok:true,user:{username:"browser-smoke-admin",role:"admin"},expiresIn:43200};
+      } else {
+        status=401;
+        body={error:"invalid_admin_credentials",message:"Mock ADMIN credentials were rejected."};
+      }
+    } else if (url.pathname === "/admin/overview" && request.method() === "GET") {
+      if (!adminSession) {
+        status=401;
+        body={error:"admin_unauthorized",message:"An active ADMIN session is required."};
+      } else {
+        body={
+          databases:{
+            directory:{metrics:{mapped_accounts:1,active_accounts:1,audit_events:1},shards:[]},
+            accounts:{
+              A:{state:"connected",total_users:1,active_users:1,admin_users:1,active_subscriptions:0,pending_contests:0},
+              B:{state:"connected",total_users:0,active_users:0,admin_users:0,active_subscriptions:0,pending_contests:0},
+              C:{state:"connected",total_users:0,active_users:0,admin_users:0,active_subscriptions:0,pending_contests:0}
+            }
+          }
+        };
+      }
+    } else if (url.pathname.startsWith("/admin/")) {
+      status=adminSession ? 404 : 401;
+      body={error:adminSession ? "not_found" : "admin_unauthorized",message:adminSession ? "No mock route." : "An active ADMIN session is required."};
     } else if (url.pathname === "/auth/me") {
       status = identityStatus ?? (session ? 200 : 401);
       if(status === 200 && session){
@@ -2297,6 +2359,34 @@ try {
       }));
       assert.equal(dimensions.scrollWidth <= dimensions.viewportWidth + 1, true, path + " horizontal overflow at " + width + "px");
     }
+    await page.close();
+  }
+
+  // The dedicated ADMIN page completes first setup and opens the dashboard after two-password validation.
+  {
+    const page=await openPage();
+    await page.goto(origin+"/admin/");
+    await page.locator("#identity-form").waitFor({state:"visible"});
+    assert.equal(await page.locator("#dashboard-layout").isHidden(),true,"An unauthenticated visitor starts outside the ADMIN dashboard");
+    await page.locator("#admin-id").fill("browser-smoke-admin");
+    await page.locator("#admin-password").fill("browser-smoke-primary-password");
+    await page.locator('#identity-form button[type="submit"]').click();
+    await page.locator("#second-form").waitFor({state:"visible"});
+    assert.equal(await page.locator("#admin-extra-label").textContent(),"Defina sua segunda senha");
+    await page.locator("#admin-extra").fill("browser-smoke-second-password");
+    await page.locator('#second-form button[type="submit"]').click();
+    await page.locator("#dashboard-layout").waitFor({state:"visible"});
+    await page.locator("#dashboard-content .metric-card").first().waitFor({state:"visible"});
+    assert.equal(await page.locator("#dashboard-username").textContent(),"browser-smoke-admin");
+    assert.equal(await page.locator("#dashboard-title").textContent(),"Visão geral");
+    assert.equal(page.adminCalls.filter(call=>call.path==="/admin/auth/bootstrap"&&call.method==="POST").length,1,
+      "First ADMIN entry configures the separate second password exactly once");
+    assert.equal(page.adminCalls.filter(call=>call.path==="/admin/auth/login"&&call.method==="POST").length,1,
+      "The page verifies both passwords with the server before entering the dashboard");
+    assert.ok(page.adminCalls.some(call=>call.path==="/admin/overview"&&call.method==="GET"),
+      "The dashboard loads its first panel only after mock ADMIN authentication succeeds");
+    assert.equal(page.runtimeDiagnostics.filter(item=>item.type==="pageerror").length,0,
+      "The ADMIN setup and dashboard flow has no browser runtime errors");
     await page.close();
   }
 
