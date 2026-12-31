@@ -290,7 +290,7 @@ test("the pull controller navigates immediately without a percentage indicator",
     const html = await read(path);
     assert.ok(html.includes("public-page-journey.css?v=southstabr-folio-journey-v12"),
       path + " loads the hidden-indicator stylesheet");
-    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-folio-journey-v6"),
+    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-folio-journey-v7"),
       path + " retains the gesture controller");
   }
 });
