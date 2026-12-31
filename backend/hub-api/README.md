@@ -1,24 +1,31 @@
-# Southstabr Core API
+# Southstabr Core provider and migration reference
 
-**Legacy live backend, not the final security boundary.** This Neon Function still creates direct PostgreSQL pools for DIRECTORY and ACCOUNTS A/B/C and still owns Stripe webhook/payment secrets in its server runtime. The GitHub Pages front end contains no database credentials or payment secrets, but the server-side backend has not yet been cut over to Obsidian. Keep it running until Obsidian and Core ingress are deployed and verified; do not describe its privileges as transferred.
+**Production backend boundary is now Obsidian.** The old Neon Function `hubapi` was deleted after the Core ingress was deployed and its live health and plan-catalogue checks passed. This repository's `backend/hub-api` directory is retained as a historical source, schema-migration and test reference; it is not a live endpoint and must not be redeployed as a Neon Function.
 
-## Target Obsidian boundary
+## Production request path
 
-Target request path: Core browser → Core ingress Worker → signed Service Binding → Obsidian → Core provider → four dedicated Neon PostgreSQL connections managed with `@neondatabase/serverless` (no Hyperdrive). Checkout initiation remains a Core customer-facing operation, but Obsidian must own the protected Stripe API/webhook boundary and authoritative payment confirmation. Stripe's signed webhook is verified and processed server-side; only then may account/subscription state be activated. A browser return or success URL is never proof of payment.
+Core browser → `southstabr-core-ingress` → signed private Cloudflare Service Binding → `southstabr-obsidian` → Core provider → DIRECTORY / ACCOUNTS A/B/C through the four dedicated Neon roles. No Hyperdrive is used.
 
-The provider implementation has been copied into `southstabr/obsidian`, and a 67-route ingress map exists there. Obsidian owns the four Neon connection secrets, one restricted role per project, and connects without Hyperdrive. Neither the Obsidian Worker nor Core ingress is deployed. The current browser client still points to the Neon Function URL below. Therefore the current live path remains direct and this migration is incomplete.
+Finance browser → `southstabr-finance-ingress` → signed private Service Binding → Obsidian Finance provider → `southstabr_finance_clean` (D1). The old direct-D1 Worker and old D1 database were deleted.
 
-## Runtime and data boundaries (current legacy behavior)
+Personal Dictionary stores its content in browser `localStorage`; account identity and area access checks use the shared Core ingress. It does not need its own database.
+
+Only Obsidian owns Neon connection strings, the Finance D1 binding, Finance encryption key, service-signing secrets, Core session assertion secret and Stripe webhook signing secret. The Obsidian Worker is not publicly exposed; the Core and Finance ingress Workers are the public API boundaries.
+
+Stripe's live webhook now targets `https://southstabr-core-ingress.southstabr-api.workers.dev/webhooks/stripe` and is forwarded privately to Obsidian for signature verification and payment-event processing. The old Neon webhook endpoint is disabled. Five existing live Payment Links are configured in Obsidian. Dynamic Stripe API operations requiring `STRIPE_SECRET_KEY` remain unavailable until that secret is installed through a protected channel; the static Payment Link flow does not require exposing it to the browser.
+
+## Runtime and data boundaries
 
 - Runtime: Node.js 24 on Neon Functions.
 - Account identity, credentials, sessions, memberships, subscriptions, payments and product permissions live in four Neon projects: `DIRECTORY`, `ACCOUNTS A`, `ACCOUNTS B` and `ACCOUNTS C`.
 - `DIRECTORY_DATABASE_URL`, `ACCOUNTS_A_DATABASE_URL`, `ACCOUNTS_B_DATABASE_URL` and `ACCOUNTS_C_DATABASE_URL` remain server-side secrets.
 - DIRECTORY assigns each account to a shard. Southstabr Core routes each account request to that shard; A, B and C share the same schema, indexes, functions and plan catalogue. Registration allocation locks only the relevant username and selected shard row; live reservation counts are calculated without locking every shard or recounting every account. Optional max-account and max-pending-reservation caps are enforced when configured; unset caps remain unlimited rather than inventing a capacity number. Each account pool is limited to five PostgreSQL connections per function instance, and DIRECTORY has its own five-connection pool.
-- Finance records and encrypted recovery backups live in Cloudflare D1 through the `finance-api` Worker. Neon does not store Finance workspaces.
+- Finance records and encrypted recovery backups live in Cloudflare D1 through the Obsidian Finance provider. Neither Core nor Engine connects directly to D1.
 - Personal Dictionary is browser-local only. Its library is stored in the browser's `localStorage`, with user-controlled import and export.
 - The fixed Stripe Payment Link URL and ID are non-secret configuration. The Stripe webhook signing secret is a server-side secret. The webhook does not require a Stripe API secret: it verifies the signed event snapshot against the exact live Payment Link, BRL 15.00 amount, payment state and pending Essential order.
-- Public function URL: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/`
-- Stripe webhook: `https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech/webhooks/stripe`
+- Public Core API ingress: `https://southstabr-core-ingress.southstabr-api.workers.dev/`
+- Public Finance API ingress: `https://southstabr-finance-ingress.southstabr-api.workers.dev/`
+- Stripe webhook ingress: `https://southstabr-core-ingress.southstabr-api.workers.dev/webhooks/stripe`
 
 Never place environment values in the Pages repository or browser code.
 
@@ -151,7 +158,7 @@ The API returns plan features and purchase availability from PostgreSQL. Family 
 Southstabr Core can grant time-bounded access without inventing a provider payment. The database records these in `subscription_grants`, while the shared `subscription_has_valid_entitlement(subscription_id)` function recognises either a verified approved payment or a live, non-revoked grant. Product access, profile status, activity tracking and renewal blocking all use that same database rule. A grant does not create a payment row or appear as collected revenue.
 
 
-The persisted product feature discriminator is `CORE` on both ACCOUNTS A and ACCOUNTS B. Migration `2026_12_28_010` has been applied and verified: each shard contains 21 canonical `CORE` rows and zero legacy `HUB` rows. The active Southstabr Core API deployment retains dual-read compatibility during the rollback window. The Neon function's permanent URL slug remains `hubapi`, while its display name is `Southstabr Core API`.
+The persisted product feature discriminator is `CORE` on both ACCOUNTS A and ACCOUNTS B. Migration `2026_12_28_010` has been applied and verified: each shard contains 21 canonical `CORE` rows and zero legacy `HUB` rows. The active Southstabr Core API deployment retains dual-read compatibility during the rollback window. The old Neon Function slug `hubapi` has been deleted. Its production replacement is the private Obsidian provider behind the Core ingress.
 
 
 ## Account and profile identity
