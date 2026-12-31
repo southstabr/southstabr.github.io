@@ -7,300 +7,880 @@ const ADMIN_CATALOGS = {
   "es-AR": "../assets/js/shared/language-catalog.es-AR.js?v=southstabr-home-copy-r4",
   "en-CA": "../assets/js/shared/language-catalog.en-CA.js?v=southstabr-home-copy-r4"
 };
-const initialAdminLocale = resolveInitialLanguage(readSharedPreferences()?.language);
-const initialAdminModule = await import(ADMIN_CATALOGS[initialAdminLocale]);
-const initialAdminCatalog = initialAdminModule.LANGUAGE_CATALOG[initialAdminLocale];
+const locale = resolveInitialLanguage(readSharedPreferences()?.language);
+const initialModule = await import(ADMIN_CATALOGS[locale]);
+const initialCatalog = initialModule.LANGUAGE_CATALOG[locale];
 
-const ADMIN_COPY = {
+const COPY = {
+  "pt-BR": {
+    "Visão geral":"Visão geral","Monitoramento":"Monitoramento","Configurações":"Configurações",
+    "Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.":"Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.",
+    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Saúde da infraestrutura, atividade dos clientes e tendências agregadas.",
+    "Ferramentas administrativas, solicitações e histórico de decisões.":"Ferramentas administrativas, solicitações e histórico de decisões.",
+    "Aguardando leitura":"Aguardando leitura","Normal":"Normal","Atenção":"Atenção","Sob pressão":"Sob pressão",
+    "Indisponível":"Indisponível","Leitura autorizada":"Leitura autorizada","Leitura parcial":"Leitura parcial",
+    "Leitura bloqueada":"Leitura bloqueada","Sem amostra":"Sem amostra","Atualizado":"Atualizado",
+    "Contas cadastradas":"Contas cadastradas","Usuários online":"Usuários online","Sessões simultâneas":"Sessões simultâneas",
+    "Operações em andamento":"Operações em andamento","Operações na fila":"Operações na fila",
+    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas",
+    "Assinaturas ativas":"Assinaturas ativas","Contestações pendentes":"Contestações pendentes",
+    "Ocorrências registradas":"Ocorrências registradas","Cobranças em aberto":"Cobranças em aberto",
+    "Presença online":"Presença online","Concorrência de sessões":"Concorrência de sessões",
+    "Operações admitidas":"Operações admitidas","Pressão da fila":"Pressão da fila",
+    "Últimas 24 horas":"Últimas 24 horas","7 dias":"7 dias","30 dias":"30 dias",
+    "Sem histórico suficiente":"Sem histórico suficiente","A primeira amostra ainda não foi registrada.":"A primeira amostra ainda não foi registrada.",
+    "O histórico será formado somente com leituras reais do Obsidian.":"O histórico será formado somente com leituras reais do Obsidian.",
+    "Dados agregados. Nenhum identificador individual é necessário nesta visualização.":"Dados agregados. Nenhum identificador individual é necessário nesta visualização.",
+    "Infraestrutura":"Infraestrutura","Bancos de dados":"Bancos de dados","Estado geral":"Estado geral",
+    "Conexão confirmada":"Conexão confirmada","Conexão indisponível":"Conexão indisponível",
+    "Estado não informado":"Estado não informado","DIRECTORY":"DIRECTORY","ACCOUNTS A":"ACCOUNTS A",
+    "ACCOUNTS B":"ACCOUNTS B","ACCOUNTS C":"ACCOUNTS C","Telemetria":"Telemetria",
+    "Clientes e perfis":"Clientes e perfis","Perfis de clientes":"Perfis de clientes",
+    "Leituras de clientes":"Leituras de clientes","Contestações":"Contestações","Multas e cobranças":"Multas e cobranças",
+    "Indicadores agregados":"Indicadores agregados","Alertas atuais":"Alertas atuais",
+    "Nenhum alerta ativo nesta leitura.":"Nenhum alerta ativo nesta leitura.",
+    "Não há dados suficientes para confirmar o estado dos alertas.":"Não há dados suficientes para confirmar o estado dos alertas.",
+    "Pressão operacional":"Pressão operacional","A infraestrutura requer atenção.":"A infraestrutura requer atenção.",
+    "Falha de conexão":"Falha de conexão","A leitura de um componente não foi confirmada.":"A leitura de um componente não foi confirmada.",
+    "Notificações":"Notificações","Fechar":"Fechar","Aguardando uma leitura autorizada.":"Aguardando uma leitura autorizada.",
+    "Ferramentas":"Ferramentas","Fila de contestações":"Fila de contestações",
+    "Revisar solicitações de contestação, sem executar decisões finais nesta interface.":"Revisar solicitações de contestação, sem executar decisões finais nesta interface.",
+    "Histórico administrativo":"Histórico administrativo","Eventos e decisões em ordem cronológica.":"Eventos e decisões em ordem cronológica.",
+    "Planos e catálogo":"Planos e catálogo","Consulta de planos, disponibilidade e condições publicadas.":"Consulta de planos, disponibilidade e condições publicadas.",
+    "Áreas e capacidade":"Áreas e capacidade","Estado operacional das áreas e políticas de capacidade.":"Estado operacional das áreas e políticas de capacidade.",
+    "Voltar às ferramentas":"Voltar às ferramentas","Nenhuma solicitação pendente.":"Nenhuma solicitação pendente.",
+    "Selecionar para o carrinho":"Selecionar para o carrinho","Revisar carrinho":"Revisar carrinho",
+    "item(ns) selecionado(s)":"item(ns) selecionado(s)","Limpar seleção":"Limpar seleção",
+    "Revisão do carrinho":"Revisão do carrinho","Solicitações selecionadas":"Solicitações selecionadas",
+    "Enviar para reavaliação":"Enviar para reavaliação",
+    "Envio protegido ainda não disponível":"Envio protegido ainda não disponível",
+    "O endpoint atual permite uma decisão final direta. Ele não será utilizado: o fluxo solicitado exige que o Obsidian receba a proposta, faça uma reavaliação independente e registre sua própria decisão.":"O endpoint atual permite uma decisão final direta. Ele não será utilizado: o fluxo solicitado exige que o Obsidian receba a proposta, faça uma reavaliação independente e registre sua própria decisão.",
+    "Nenhum dado pessoal é necessário para esta etapa de preparação.":"Nenhum dado pessoal é necessário para esta etapa de preparação.",
+    "Solicitação":"Solicitação","Conta":"Conta","Enviada em":"Enviada em","Motivo":"Motivo",
+    "Reavaliação pendente":"Reavaliação pendente","Resultado":"Resultado","Operação":"Operação",
+    "Data":"Data","Detalhes":"Detalhes","Estado":"Estado","Preço":"Preço","Periodicidade":"Periodicidade",
+    "Ativo":"Ativo","Inativo":"Inativo","Sim":"Sim","Não":"Não","Sem registros disponíveis.":"Sem registros disponíveis.",
+    "Não foi possível carregar esta ferramenta.":"Não foi possível carregar esta ferramenta.",
+    "A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.":"A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.",
+    "A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento.":"A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento.",
+    "A leitura não está disponível no momento.":"A leitura não está disponível no momento.",
+    "A interface não estima, completa ou inventa valores ausentes.":"A interface não estima, completa ou inventa valores ausentes.",
+    "Última leitura":"Última leitura","Sem dados de tendência para este período.":"Sem dados de tendência para este período.",
+    "Amostra":"Amostra","Administrador":"Administrador","Sair":"Sair","Carregando leitura autorizada…":"Carregando leitura autorizada…",
+    "A sessão administrativa não pôde ser confirmada.":"A sessão administrativa não pôde ser confirmada.",
+    "O painel permanece bloqueado até a autenticação ser confirmada.":"O painel permanece bloqueado até a autenticação ser confirmada.",
+    "Não foi possível atualizar os indicadores.":"Não foi possível atualizar os indicadores.",
+    "Dados retidos pelo Obsidian":"Dados retidos pelo Obsidian","Campos não disponibilizados":"Campos não disponibilizados",
+    "Status":"Status","Sem descrição adicional.":"Sem descrição adicional.","Conexões observadas":"Conexões observadas",
+    "Amostra do Obsidian":"Amostra do Obsidian","Apenas dados agregados":"Apenas dados agregados",
+    "Contas":"Contas","Assinaturas":"Assinaturas","Ocorrências":"Ocorrências","Cobranças":"Cobranças"
+  },
   "es-AR": {
-    "Área administrativa":"Área de administración",
-    "Administrador · Obsidian":"Administrador · Obsidian",
-    "Visão geral":"Vista general",
-    "Administrador":"Administrador",
-    "SOUTHSTABR · ÁREA ADMINISTRATIVA":"SOUTHSTABR · ÁREA DE ADMINISTRACIÓN",
-    "Southstabr · Área administrativa":"Southstabr · Área de administración",
-    "Southstabr, página inicial":"Inicio de Southstabr",
-    "Idioma":"Idioma",
-    "Uma leitura do movimento da Southstabr, sem interferir na execução da plataforma.":"Una lectura del movimiento de Southstabr, sin interferir en la ejecución de la plataforma.",
-    "Aguardando leitura autorizada":"Esperando una lectura autorizada",
-    "Presença confirmada pelo Obsidian":"Presencia confirmada por Obsidian",
-    "Volume e pressão das operações":"Volumen y presión de las operaciones",
-    "BASE DE USUÁRIOS":"BASE DE USUARIOS",
-    "PRESENÇA":"PRESENCIA",
-    "FLUXO OPERACIONAL":"FLUJO OPERATIVO",
-    "Gráficos da plataforma":"Gráficos de la plataforma",
-    "Os gráficos estão preparados. Os valores serão exibidos quando a leitura autorizada do Obsidian estiver conectada a esta interface.":"Los gráficos están preparados. Los valores aparecerán cuando la lectura autorizada de Obsidian esté conectada a esta interfaz.",
-    "O painel não consulta bancos de dados para montar estes indicadores. As leituras aparecerão quando o Obsidian as disponibilizar por uma rota administrativa autorizada. A frequência de atualização continuará sob controle do Obsidian.":"El panel no consulta bases de datos para construir estos indicadores. Las lecturas aparecerán cuando Obsidian las habilite mediante una ruta administrativa autorizada. Obsidian seguirá controlando la frecuencia de actualización.",
-    "Não foi possível validar a sessão administrativa. O painel permanece bloqueado até a autenticação ser confirmada.":"No se pudo validar la sesión administrativa. El panel permanecerá bloqueado hasta confirmar la autenticación.",
-    "LEITURA SOB DEMANDA · SEM ATUALIZAÇÃO CONTÍNUA":"LECTURA BAJO DEMANDA · SIN ACTUALIZACIÓN CONTINUA",
-    "Indicadores mantidos pelo Obsidian. Esta área apenas apresenta as leituras autorizadas.":"Indicadores mantenidos por Obsidian. Esta área solo presenta las lecturas autorizadas.",
-    "Leitura sob demanda":"Lectura bajo demanda",
-    "Usuários cadastrados":"Usuarios registrados",
-    "Usuários online agora":"Usuarios en línea ahora",
-    "Contas ativas":"Cuentas activas",
-    "Usuários online":"Usuarios en línea",
-    "Sessões simultâneas":"Sesiones simultáneas",
-    "Operações em andamento":"Operaciones en curso",
-    "Operações na fila":"Operaciones en cola",
-    "Pico de solicitações de dados simultâneas":"Pico de solicitudes de datos simultáneas",
-    "Pico de requisições simultâneas":"Máximo de solicitudes simultáneas",
-    "Intensidade do fluxo":"Intensidad del flujo",
-    "Crescimento de usuários":"Crecimiento de usuarios",
-    "Série histórica da base registrada":"Serie histórica de la base registrada",
-    "Presença online":"Presencia en línea",
-    "Presença confirmada no momento":"Presencia confirmada en este momento",
-    "Intensidade das operações":"Intensidad de las operaciones",
-    "Volume, fila e latência das operações processadas pelo Obsidian":"Volumen, cola y latencia de las operaciones procesadas por Obsidian",
-    "Aguardando dados do Obsidian":"Esperando datos de Obsidian",
-    "O painel ainda não recebe esta série por uma rota administrativa autorizada.":"El panel todavía no recibe esta serie mediante una ruta administrativa autorizada.",
-    "O painel não consulta bancos de dados para montar estes indicadores. As leituras aparecerão quando o Obsidian as disponibilizar por uma rota administrativa autorizada.":"El panel no consulta bases de datos para construir estos indicadores. Las lecturas aparecerán cuando Obsidian las ponga a disposición mediante una ruta administrativa autorizada.",
-    "Leitura do Obsidian · sob demanda":"Lectura de Obsidian · bajo demanda",
-    "Sem amostra":"Sin muestra",
-    "Sair da conta":"Cerrar sesión",
-    "Não foi possível encerrar a sessão administrativa. Ela continua ativa; tente novamente.":"No se pudo cerrar la sesión administrativa. Sigue activa; vuelve a intentarlo.",
-    "Não foi possível validar a sessão administrativa.":"No se pudo validar la sesión administrativa.",
-    "AGUARDANDO TELEMETRIA":"ESPERANDO TELEMETRÍA",
-    "SEM AMOSTRA":"SIN MUESTRA",
-    "OBSIDIAN · SEM AMOSTRA":"OBSIDIAN · SIN MUESTRA"
+    "Visão geral":"Vista general","Monitoramento":"Monitoreo","Configurações":"Configuración",
+    "Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.":"Indicadores generales de la plataforma, a partir de las lecturas autorizadas por Obsidian.",
+    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Estado de la infraestructura, actividad de clientes y tendencias agregadas.",
+    "Ferramentas administrativas, solicitações e histórico de decisões.":"Herramientas administrativas, solicitudes e historial de decisiones.",
+    "Aguardando leitura":"Esperando lectura","Normal":"Normal","Atenção":"Atención","Sob pressão":"Bajo presión",
+    "Indisponível":"No disponible","Leitura autorizada":"Lectura autorizada","Leitura parcial":"Lectura parcial",
+    "Leitura bloqueada":"Lectura bloqueada","Sem amostra":"Sin muestra","Atualizado":"Actualizado",
+    "Contas cadastradas":"Cuentas registradas","Usuários online":"Usuarios en línea","Sessões simultâneas":"Sesiones simultáneas",
+    "Operações em andamento":"Operaciones en curso","Operações na fila":"Operaciones en cola",
+    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas",
+    "Assinaturas ativas":"Suscripciones activas","Contestações pendentes":"Reclamos pendientes",
+    "Ocorrências registradas":"Incidentes registrados","Cobranças em aberto":"Cargos pendientes",
+    "Presença online":"Presencia en línea","Concorrência de sessões":"Concurrencia de sesiones",
+    "Operações admitidas":"Operaciones admitidas","Pressão da fila":"Presión de la cola",
+    "Últimas 24 horas":"Últimas 24 horas","7 dias":"7 días","30 dias":"30 días",
+    "Sem histórico suficiente":"Historial insuficiente","A primeira amostra ainda não foi registrada.":"Todavía no se registró la primera muestra.",
+    "O histórico será formado somente com leituras reais do Obsidian.":"El historial se formará únicamente con lecturas reales de Obsidian.",
+    "Dados agregados. Nenhum identificador individual é necessário nesta visualização.":"Datos agregados. Esta vista no necesita identificadores individuales.",
+    "Infraestrutura":"Infraestructura","Bancos de dados":"Bases de datos","Estado geral":"Estado general",
+    "Conexão confirmada":"Conexión confirmada","Conexão indisponível":"Conexión no disponible",
+    "Estado não informado":"Estado no informado","DIRECTORY":"DIRECTORY","ACCOUNTS A":"ACCOUNTS A",
+    "ACCOUNTS B":"ACCOUNTS B","ACCOUNTS C":"ACCOUNTS C","Telemetria":"Telemetría",
+    "Clientes e perfis":"Clientes y perfiles","Perfis de clientes":"Perfiles de clientes",
+    "Leituras de clientes":"Lecturas de clientes","Contestações":"Reclamos","Multas e cobranças":"Multas y cargos",
+    "Indicadores agregados":"Indicadores agregados","Alertas atuais":"Alertas actuales",
+    "Nenhum alerta ativo nesta leitura.":"No hay alertas activos en esta lectura.",
+    "Não há dados suficientes para confirmar o estado dos alertas.":"No hay datos suficientes para confirmar el estado de las alertas.",
+    "Pressão operacional":"Presión operativa","A infraestrutura requer atenção.":"La infraestructura requiere atención.",
+    "Falha de conexão":"Fallo de conexión","A leitura de um componente não foi confirmada.":"No se pudo confirmar la lectura de un componente.",
+    "Notificações":"Notificaciones","Fechar":"Cerrar","Aguardando uma leitura autorizada.":"Esperando una lectura autorizada.",
+    "Ferramentas":"Herramientas","Fila de contestações":"Cola de reclamos",
+    "Revisar solicitações de contestação, sem executar decisões finais nesta interface.":"Revisar solicitudes de reclamo sin ejecutar decisiones finales desde esta interfaz.",
+    "Histórico administrativo":"Historial administrativo","Eventos e decisões em ordem cronológica.":"Eventos y decisiones en orden cronológico.",
+    "Planos e catálogo":"Planes y catálogo","Consulta de planos, disponibilidade e condições publicadas.":"Consulta de planes, disponibilidad y condiciones publicadas.",
+    "Áreas e capacidade":"Áreas y capacidad","Estado operacional das áreas e políticas de capacidade.":"Estado operativo de las áreas y políticas de capacidad.",
+    "Voltar às ferramentas":"Volver a herramientas","Nenhuma solicitação pendente.":"No hay solicitudes pendientes.",
+    "Selecionar para o carrinho":"Seleccionar para el carrito","Revisar carrinho":"Revisar carrito",
+    "item(ns) selecionado(s)":"elemento(s) seleccionado(s)","Limpar seleção":"Limpiar selección",
+    "Revisão do carrinho":"Revisión del carrito","Solicitações selecionadas":"Solicitudes seleccionadas",
+    "Enviar para reavaliação":"Enviar para reevaluación",
+    "Envio protegido ainda não disponível":"Envío protegido aún no disponible",
+    "O endpoint atual permite uma decisão final direta. Ele não será utilizado: o fluxo solicitado exige que o Obsidian receba a proposta, faça uma reavaliação independente e registre sua própria decisão.":"La ruta actual permite una decisión final directa. No se utilizará: el flujo solicitado requiere que Obsidian reciba la propuesta, realice una reevaluación independiente y registre su propia decisión.",
+    "Nenhum dado pessoal é necessário para esta etapa de preparação.":"No se necesitan datos personales para esta etapa de preparación.",
+    "Solicitação":"Solicitud","Conta":"Cuenta","Enviada em":"Enviada el","Motivo":"Motivo",
+    "Reavaliação pendente":"Reevaluación pendiente","Resultado":"Resultado","Operação":"Operación",
+    "Data":"Fecha","Detalhes":"Detalles","Estado":"Estado","Preço":"Precio","Periodicidade":"Periodicidad",
+    "Ativo":"Activo","Inativo":"Inactivo","Sim":"Sí","Não":"No","Sem registros disponíveis.":"No hay registros disponibles.",
+    "Não foi possível carregar esta ferramenta.":"No se pudo cargar esta herramienta.",
+    "A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.":"Obsidian denegó la lectura o no pudo validarla. No se mostró ningún dato.",
+    "A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento.":"La respuesta contiene solo algunos campos esperados. Los campos ausentes permanecerán vacíos.",
+    "A leitura não está disponível no momento.":"La lectura no está disponible en este momento.",
+    "A interface não estima, completa ou inventa valores ausentes.":"La interfaz no estima, completa ni inventa valores ausentes.",
+    "Última leitura":"Última lectura","Sem dados de tendência para este período.":"No hay datos de tendencia para este período.",
+    "Amostra":"Muestra","Administrador":"Administrador","Sair":"Salir","Carregando leitura autorizada…":"Cargando lectura autorizada…",
+    "A sessão administrativa não pôde ser confirmada.":"No se pudo confirmar la sesión administrativa.",
+    "O painel permanece bloqueado até a autenticação ser confirmada.":"El panel permanece bloqueado hasta confirmar la autenticación.",
+    "Não foi possível atualizar os indicadores.":"No se pudieron actualizar los indicadores.",
+    "Dados retidos pelo Obsidian":"Datos retenidos por Obsidian","Campos não disponibilizados":"Campos no disponibles",
+    "Status":"Estado","Sem descrição adicional.":"Sin descripción adicional.","Conexões observadas":"Conexiones observadas",
+    "Amostra do Obsidian":"Muestra de Obsidian","Apenas dados agregados":"Solo datos agregados",
+    "Contas":"Cuentas","Assinaturas":"Suscripciones","Ocorrências":"Incidentes","Cobranças":"Cargos"
   },
   "en-CA": {
-    "Área administrativa":"Administrator workspace",
-    "Administrador · Obsidian":"Administrator · Obsidian",
-    "Visão geral":"Overview",
-    "Administrador":"Administrator",
-    "SOUTHSTABR · ÁREA ADMINISTRATIVA":"SOUTHSTABR · ADMINISTRATOR WORKSPACE",
-    "Southstabr · Área administrativa":"Southstabr · Administrator workspace",
-    "Southstabr, página inicial":"Southstabr homepage",
-    "Idioma":"Language",
-    "Uma leitura do movimento da Southstabr, sem interferir na execução da plataforma.":"A view of Southstabr activity, without intervening in platform execution.",
-    "Aguardando leitura autorizada":"Waiting for an authorised reading",
-    "Presença confirmada pelo Obsidian":"Presence confirmed by Obsidian",
-    "Volume e pressão das operações":"Operational volume and pressure",
-    "BASE DE USUÁRIOS":"USER BASE",
-    "PRESENÇA":"PRESENCE",
-    "FLUXO OPERACIONAL":"OPERATIONAL FLOW",
-    "Gráficos da plataforma":"Platform charts",
-    "Os gráficos estão preparados. Os valores serão exibidos quando a leitura autorizada do Obsidian estiver conectada a esta interface.":"The charts are ready. Values will appear when the authorised Obsidian reading is connected to this interface.",
-    "O painel não consulta bancos de dados para montar estes indicadores. As leituras aparecerão quando o Obsidian as disponibilizar por uma rota administrativa autorizada. A frequência de atualização continuará sob controle do Obsidian.":"This panel does not query databases to build these indicators. Readings will appear when Obsidian makes them available through an authorised administrative route. Obsidian will continue to control the update frequency.",
-    "Não foi possível validar a sessão administrativa. O painel permanece bloqueado até a autenticação ser confirmada.":"The administrative session could not be validated. The dashboard will remain locked until authentication is confirmed.",
-    "LEITURA SOB DEMANDA · SEM ATUALIZAÇÃO CONTÍNUA":"ON-DEMAND READING · NO CONTINUOUS REFRESH",
-    "Indicadores mantidos pelo Obsidian. Esta área apenas apresenta as leituras autorizadas.":"Indicators maintained by Obsidian. This area only presents authorised readings.",
-    "Leitura sob demanda":"On-demand reading",
-    "Usuários cadastrados":"Registered users",
-    "Usuários online agora":"Users online now",
-    "Contas ativas":"Active accounts",
-    "Usuários online":"Users online",
-    "Sessões simultâneas":"Concurrent sessions",
-    "Operações em andamento":"Operations in progress",
-    "Operações na fila":"Queued operations",
-    "Pico de solicitações de dados simultâneas":"Peak simultaneous data requests",
-    "Pico de requisições simultâneas":"Peak concurrent requests",
-    "Intensidade do fluxo":"Traffic intensity",
-    "Crescimento de usuários":"User growth",
-    "Série histórica da base registrada":"Historical view of the registered user base",
-    "Presença online":"Online presence",
-    "Presença confirmada no momento":"Confirmed presence at this time",
-    "Intensidade das operações":"Operational intensity",
-    "Volume, fila e latência das operações processadas pelo Obsidian":"Volume, queue and latency of operations processed by Obsidian",
-    "Aguardando dados do Obsidian":"Waiting for Obsidian data",
-    "O painel ainda não recebe esta série por uma rota administrativa autorizada.":"This panel does not yet receive this series through an authorised administrative route.",
-    "O painel não consulta bancos de dados para montar estes indicadores. As leituras aparecerão quando o Obsidian as disponibilizar por uma rota administrativa autorizada.":"This panel does not query databases to build these indicators. Readings will appear when Obsidian makes them available through an authorised administrative route.",
-    "Leitura do Obsidian · sob demanda":"Obsidian reading · on demand",
-    "Sem amostra":"No sample",
-    "Sair da conta":"Log out",
-    "Não foi possível encerrar a sessão administrativa. Ela continua ativa; tente novamente.":"The administrative session could not be ended. It remains active; try again.",
-    "Não foi possível validar a sessão administrativa.":"The administrative session could not be validated.",
-    "AGUARDANDO TELEMETRIA":"WAITING FOR TELEMETRY",
-    "SEM AMOSTRA":"NO SAMPLE",
-    "OBSIDIAN · SEM AMOSTRA":"OBSIDIAN · NO SAMPLE"
+    "Visão geral":"Overview","Monitoramento":"Monitoring","Configurações":"Settings",
+    "Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.":"Platform-wide indicators based on readings authorised by Obsidian.",
+    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Infrastructure health, customer activity and aggregated trends.",
+    "Ferramentas administrativas, solicitações e histórico de decisões.":"Administrative tools, requests and decision history.",
+    "Aguardando leitura":"Waiting for reading","Normal":"Normal","Atenção":"Attention","Sob pressão":"Under pressure",
+    "Indisponível":"Unavailable","Leitura autorizada":"Authorised reading","Leitura parcial":"Partial reading",
+    "Leitura bloqueada":"Reading blocked","Sem amostra":"No sample","Atualizado":"Updated",
+    "Contas cadastradas":"Registered accounts","Usuários online":"Users online","Sessões simultâneas":"Concurrent sessions",
+    "Operações em andamento":"Operations in progress","Operações na fila":"Queued operations",
+    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts",
+    "Assinaturas ativas":"Active subscriptions","Contestações pendentes":"Pending disputes",
+    "Ocorrências registradas":"Recorded incidents","Cobranças em aberto":"Open charges",
+    "Presença online":"Online presence","Concorrência de sessões":"Session concurrency",
+    "Operações admitidas":"Admitted operations","Pressão da fila":"Queue pressure",
+    "Últimas 24 horas":"Last 24 hours","7 dias":"7 days","30 dias":"30 days",
+    "Sem histórico suficiente":"Insufficient history","A primeira amostra ainda não foi registrada.":"The first sample has not been recorded yet.",
+    "O histórico será formado somente com leituras reais do Obsidian.":"History will be built only from real Obsidian readings.",
+    "Dados agregados. Nenhum identificador individual é necessário nesta visualização.":"Aggregated data. Individual identifiers are not needed in this view.",
+    "Infraestrutura":"Infrastructure","Bancos de dados":"Databases","Estado geral":"Overall state",
+    "Conexão confirmada":"Connection confirmed","Conexão indisponível":"Connection unavailable",
+    "Estado não informado":"State not reported","DIRECTORY":"DIRECTORY","ACCOUNTS A":"ACCOUNTS A",
+    "ACCOUNTS B":"ACCOUNTS B","ACCOUNTS C":"ACCOUNTS C","Telemetria":"Telemetry",
+    "Clientes e perfis":"Customers and profiles","Perfis de clientes":"Customer profiles",
+    "Leituras de clientes":"Customer readings","Contestações":"Disputes","Multas e cobranças":"Fines and charges",
+    "Indicadores agregados":"Aggregated indicators","Alertas atuais":"Current alerts",
+    "Nenhum alerta ativo nesta leitura.":"No active alerts in this reading.",
+    "Não há dados suficientes para confirmar o estado dos alertas.":"There is not enough data to confirm alert status.",
+    "Pressão operacional":"Operational pressure","A infraestrutura requer atenção.":"Infrastructure requires attention.",
+    "Falha de conexão":"Connection failure","A leitura de um componente não foi confirmada.":"A component reading could not be confirmed.",
+    "Notificações":"Notifications","Fechar":"Close","Aguardando uma leitura autorizada.":"Waiting for an authorised reading.",
+    "Ferramentas":"Tools","Fila de contestações":"Dispute queue",
+    "Revisar solicitações de contestação, sem executar decisões finais nesta interface.":"Review dispute requests without making final decisions in this interface.",
+    "Histórico administrativo":"Administrative history","Eventos e decisões em ordem cronológica.":"Events and decisions in chronological order.",
+    "Planos e catálogo":"Plans and catalogue","Consulta de planos, disponibilidade e condições publicadas.":"Review plans, availability and published terms.",
+    "Áreas e capacidade":"Areas and capacity","Estado operacional das áreas e políticas de capacidade.":"Operational state of areas and capacity policies.",
+    "Voltar às ferramentas":"Back to tools","Nenhuma solicitação pendente.":"No pending requests.",
+    "Selecionar para o carrinho":"Select for cart","Revisar carrinho":"Review cart",
+    "item(ns) selecionado(s)":"item(s) selected","Limpar seleção":"Clear selection",
+    "Revisão do carrinho":"Cart review","Solicitações selecionadas":"Selected requests",
+    "Enviar para reavaliação":"Send for reassessment",
+    "Envio protegido ainda não disponível":"Protected submission not yet available",
+    "O endpoint atual permite uma decisão final direta. Ele não será utilizado: o fluxo solicitado exige que o Obsidian receba a proposta, faça uma reavaliação independente e registre sua própria decisão.":"The current endpoint allows a direct final decision. It will not be used: the requested flow requires Obsidian to receive the proposal, independently reassess it and record its own decision.",
+    "Nenhum dado pessoal é necessário para esta etapa de preparação.":"No personal data is required for this preparation step.",
+    "Solicitação":"Request","Conta":"Account","Enviada em":"Submitted","Motivo":"Reason",
+    "Reavaliação pendente":"Reassessment pending","Resultado":"Result","Operação":"Operation",
+    "Data":"Date","Detalhes":"Details","Estado":"State","Preço":"Price","Periodicidade":"Billing interval",
+    "Ativo":"Active","Inativo":"Inactive","Sim":"Yes","Não":"No","Sem registros disponíveis.":"No records available.",
+    "Não foi possível carregar esta ferramenta.":"This tool could not be loaded.",
+    "A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.":"Obsidian denied the reading or could not validate it. No data was displayed.",
+    "A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento.":"The response contains only some expected fields. Missing fields will remain blank.",
+    "A leitura não está disponível no momento.":"The reading is currently unavailable.",
+    "A interface não estima, completa ou inventa valores ausentes.":"The interface does not estimate, fill in or invent missing values.",
+    "Última leitura":"Last reading","Sem dados de tendência para este período.":"No trend data for this period.",
+    "Amostra":"Sample","Administrador":"Administrator","Sair":"Log out","Carregando leitura autorizada…":"Loading authorised reading…",
+    "A sessão administrativa não pôde ser confirmada.":"The administrator session could not be confirmed.",
+    "O painel permanece bloqueado até a autenticação ser confirmada.":"The dashboard remains locked until authentication is confirmed.",
+    "Não foi possível atualizar os indicadores.":"The indicators could not be refreshed.",
+    "Dados retidos pelo Obsidian":"Data withheld by Obsidian","Campos não disponibilizados":"Fields not provided",
+    "Status":"Status","Sem descrição adicional.":"No additional description.","Conexões observadas":"Observed connections",
+    "Amostra do Obsidian":"Obsidian sample","Apenas dados agregados":"Aggregated data only",
+    "Contas":"Accounts","Assinaturas":"Subscriptions","Ocorrências":"Incidents","Cobranças":"Charges"
   }
 };
 
-const adminCatalog = (locale, catalog) => ({ ...(catalog.hub || {}), ...(ADMIN_COPY[locale] || {}) });
-initialiseLanguage({ hub: { [initialAdminLocale]: adminCatalog(initialAdminLocale, initialAdminCatalog) } }, "hub");
-const loadedAdminCatalogs = new Map([[initialAdminLocale, initialAdminCatalog]]);
-
-window.SouthstarLanguage.setCatalogLoader(async locale => {
-  if (!loadedAdminCatalogs.has(locale)) {
-    const module = await import(ADMIN_CATALOGS[locale]);
-    const catalog = module.LANGUAGE_CATALOG[locale];
-    if (!catalog) throw new Error("O catálogo de idioma não está disponível.");
-    loadedAdminCatalogs.set(locale, catalog);
-    window.SouthstarLanguage.registerCatalog(
-      "hub",
-      Object.fromEntries([...loadedAdminCatalogs].map(([key, value]) => [key, adminCatalog(key, value)]))
-    );
-  }
+const t = key => COPY[locale]?.[key] || COPY["pt-BR"][key] || key;
+const mergedCatalog = catalog => ({ ...(catalog?.hub || {}), ...(COPY[locale] || {}) });
+initialiseLanguage({ hub: { [locale]: mergedCatalog(initialCatalog) } }, "hub");
+const loadedCatalogs = new Map([[locale, initialCatalog]]);
+window.SouthstarLanguage?.setCatalogLoader?.(async nextLocale => {
+  if (loadedCatalogs.has(nextLocale)) return;
+  const module = await import(ADMIN_CATALOGS[nextLocale]);
+  const catalog = module.LANGUAGE_CATALOG[nextLocale];
+  if (!catalog) throw new Error("Language catalogue unavailable.");
+  loadedCatalogs.set(nextLocale, catalog);
+  window.SouthstarLanguage.registerCatalog(
+    "hub",
+    Object.fromEntries([...loadedCatalogs].map(([key, value]) => [key, { ...(value?.hub || {}), ...(COPY[key] || {}) }]))
+  );
 });
 
 const dashboardLayout = document.querySelector("#dashboard-layout");
-const dashboardMessage = document.querySelector("#dashboard-message");
 const dashboardContent = document.querySelector("#dashboard-content");
-const dashboardUsername = document.querySelector("#dashboard-username");
+const dashboardTitle = document.querySelector("#dashboard-title");
+const dashboardSubtitle = document.querySelector("#dashboard-subtitle");
+const contextLabel = document.querySelector("#context-label");
+const dashboardMessage = document.querySelector("#dashboard-message");
 const accessError = document.querySelector("#access-error");
 const logoutButton = document.querySelector("#logout-button");
-const lastUpdated = document.querySelector("#last-updated");
+const bottomNav = document.querySelector("#bottom-nav");
+const sampleTime = document.querySelector("#sample-time");
+const systemState = document.querySelector("#system-state");
+const systemStateLabel = document.querySelector("#system-state-label");
+const alertsToggle = document.querySelector("#alerts-toggle");
+const alertsPanel = document.querySelector("#alerts-panel");
+const alertsClose = document.querySelector("#alerts-close");
+const alertsContent = document.querySelector("#alerts-content");
+const alertDot = document.querySelector("#alert-dot");
 
+const VIEW_META = {
+  overview: { title: "Visão geral", eyebrow: "VISÃO GERAL", subtitle: "Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian." },
+  monitoring: { title: "Monitoramento", eyebrow: "MONITORAMENTO", subtitle: "Saúde da infraestrutura, atividade dos clientes e tendências agregadas." },
+  settings: { title: "Configurações", eyebrow: "CONFIGURAÇÕES", subtitle: "Ferramentas administrativas, solicitações e histórico de decisões." }
+};
+let activeView = "overview";
+let activeTool = "";
+let activeRange = "24h";
+let metricsCache = null;
+let metricsCacheAt = 0;
+let overviewCache = null;
+let overviewCacheAt = 0;
+let metricsInFlight = null;
+let overviewInFlight = null;
+let refreshTimer = null;
+let refreshing = false;
+let selectedContests = new Map();
+let contestCache = null;
+let contestCacheAt = 0;
+let activeDirection = 1;
+let lastMetricSignature = "";
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  })[char]);
+}
+function safeCount(value) {
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= 0 ? number : null;
+}
+function formatNumber(value) {
+  const number = safeCount(value);
+  return number === null ? "—" : new Intl.NumberFormat(locale).format(number);
+}
+function formatDate(value, options = {}) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime())
+    ? new Intl.DateTimeFormat(locale, options).format(date)
+    : "—";
+}
+function formatTime(value) {
+  return formatDate(value, { hour: "2-digit", minute: "2-digit" });
+}
+function brailleDigits(value) {
+  const patterns = { "0":"⠚", "1":"⠁", "2":"⠃", "3":"⠉", "4":"⠙", "5":"⠑", "6":"⠋", "7":"⠛", "8":"⠓", "9":"⠊" };
+  const digits = String(safeCount(value) ?? "").replace(/\D/g, "");
+  return digits ? "⠼" + [...digits].map(digit => patterns[digit] || "").join("") : "—";
+}
+function metricMarkup(label, value, detail, key) {
+  const numeric = safeCount(value);
+  const display = numeric === null ? "—" : formatNumber(numeric);
+  const braille = numeric === null ? "—" : brailleDigits(numeric);
+  return '<div class="metric" data-metric="' + escapeHtml(key || label) + '">' +
+    '<span class="metric-label">' + escapeHtml(t(label)) + '</span>' +
+    '<strong class="metric-value" aria-label="' + escapeHtml(t(label) + ": " + display) + '">' +
+      '<span class="braille-glyphs" aria-hidden="true">' + escapeHtml(braille) + '</span>' +
+      '<span class="metric-latin" aria-hidden="true">' + escapeHtml(display) + '</span>' +
+    '</strong><small class="metric-detail">' + escapeHtml(t(detail)) + '</small></div>';
+}
 function setDashboardMessage(message, kind = "") {
-  dashboardMessage.textContent = message;
+  dashboardMessage.textContent = message || "";
   dashboardMessage.dataset.kind = kind;
   dashboardMessage.hidden = !message;
 }
-
-function number(value) {
-  return new Intl.NumberFormat(initialAdminLocale).format(Number(value || 0));
+function setSystemState(state, label) {
+  systemState.dataset.state = state || "unknown";
+  systemStateLabel.textContent = label || t("Aguardando leitura");
 }
-
-function metric(label, value, detail) {
-  return '<article class="signal-metric"><span>' + label + '</span>' +
-    '<strong>' + number(value) + '</strong><small>' + detail + '</small></article>';
+function updateHeader(data) {
+  const status = String(data?.status || "unknown").toLowerCase();
+  const state = status === "normal" ? "normal" : status === "attention" ? "attention" :
+    status === "pressure" ? "pressure" : data?.available === false ? "unavailable" : "unknown";
+  const label = state === "normal" ? t("Normal") : state === "attention" ? t("Atenção") :
+    state === "pressure" ? t("Sob pressão") : state === "unavailable" ? t("Indisponível") : t("Aguardando leitura");
+  setSystemState(state, label);
+  sampleTime.textContent = data?.sampledAt ? t("Amostra") + " " + formatTime(data.sampledAt) : t("Sem amostra");
 }
-
-function chartGrid() {
-  const horizontal = [48, 96, 144, 192].map(y =>
-    '<line class="chart-grid-lines" x1="0" y1="' + y + '" x2="680" y2="' + y + '"></line>'
-  ).join("");
-  const vertical = [136, 272, 408, 544].map(x =>
-    '<line class="chart-grid-lines" x1="' + x + '" y1="0" x2="' + x + '" y2="240"></line>'
-  ).join("");
-  return horizontal + vertical;
+function disclosureState(data) {
+  const level = String(data?.disclosure?.level || data?.access?.disclosure || "").toLowerCase();
+  if (level === "none" || data?.disclosure?.allowed === false) return "blocked";
+  if (level === "partial" || data?.disclosure?.partial === true) return "partial";
+  const required = ["registeredUsers", "onlineUsers", "concurrentSessions", "activeOperations", "queuedOperations"];
+  const present = required.filter(key => safeCount(data?.[key]) !== null).length;
+  return present === required.length ? "full" : present > 0 ? "partial" : "blocked";
 }
-
-function chartPanel(kicker, title, description, history, key) {
-  const values = (Array.isArray(history) ? history : []).map(row => { const value = Number(row?.[key]); return Number.isFinite(value) && value >= 0 ? value : 0; });
-  const max = Math.max(1, ...values);
-  const points = values.map((value, index) => {
-    const x = values.length < 2 ? 340 : index * 680 / (values.length - 1);
-    const y = 220 - (value / max) * 190;
-    return x.toFixed(1) + "," + y.toFixed(1);
-  }).join(" ");
-  const latest = values.length ? number(values[values.length - 1]) : "—";
-  const plot = values.length
-    ? '<svg viewBox="0 0 680 240" preserveAspectRatio="none" role="img" aria-label="' + title + ': ' + latest + '">' +
-        '<g>' + chartGrid() + '</g><polyline class="metrics-line" points="' + points + '"></polyline>' +
-        '<circle class="metrics-point" cx="' + (values.length < 2 ? 340 : 680) + '" cy="' +
-        (220 - (values[values.length - 1] / max) * 190) + '" r="5"></circle></svg>'
-    : '<svg viewBox="0 0 680 240" preserveAspectRatio="none" aria-hidden="true"><g>' + chartGrid() + '</g></svg>';
-  return '<article class="chart-panel"><header class="chart-panel__header"><div class="chart-panel__heading">' +
-    '<p class="chart-kicker">' + kicker + '</p><h2>' + title + '</h2><p class="chart-description">' +
-    description + '</p></div><span class="chart-status">' + (values.length ? 'ATUALIZADO' : 'SEM AMOSTRA') +
-    '</span></header><div class="chart-plot">' + plot +
-    (values.length ? '' : '<div class="chart-empty"><strong>Aguardando a primeira amostra</strong><p>O histórico começa a ser formado a partir desta leitura.</p></div>') +
-    '</div><footer class="chart-panel__footer"><span>' + latest + '</span><span>ÚLTIMAS 24 HORAS</span></footer></article>';
-}
-
-function renderOverview(data) {
-  if (data?.available !== true) {
-    return '<div class="owner-overview"><div class="overview-intro">' +
-      '<p>O Obsidian ainda está preparando a primeira amostra operacional.</p><span class="read-mode">Coleta automática · 60 s</span></div>' +
-      '<p class="dashboard-loading">Os primeiros indicadores aparecerão depois da próxima coleta agendada. Nenhum valor é estimado ou preenchido artificialmente.</p></div>';
+function disclosureNote(data) {
+  const state = disclosureState(data);
+  if (state === "blocked") return '<p class="data-note">' + escapeHtml(t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")) + '</p>';
+  if (state === "partial") {
+    const withheld = Array.isArray(data?.disclosure?.withheldFields) ? data.disclosure.withheldFields : [];
+    const suffix = withheld.length ? " " + t("Campos não disponibilizados") + ": " + withheld.map(escapeHtml).join(", ") + "." : "";
+    return '<p class="data-note">' + escapeHtml(t("A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento.")) + escapeHtml(suffix) + '</p>';
   }
+  return '<p class="data-note">' + escapeHtml(t("Dados agregados. Nenhum identificador individual é necessário nesta visualização.")) + '</p>';
+}
+function chartRows(data, range, key) {
+  const rows = Array.isArray(data?.history) ? data.history : [];
+  if (range === "24h") return rows.map(row => ({ at: row.sampled_at, value: Number(row?.[key]) })).filter(row => Number.isFinite(row.value) && row.value >= 0);
+  const daily = Array.isArray(data?.dailyHistory) ? data.dailyHistory : [];
+  const limit = range === "7d" ? 7 : 30;
+  const dailyKey = key === "online_users" ? "peak_online_users" :
+    key === "concurrent_sessions" ? "peak_concurrent_sessions" :
+    key === "active_operations" ? "peak_active_operations" :
+    key === "queued_operations" ? "peak_queued_operations" :
+    key === "admitted_operations" ? "total_operations" : null;
+  if (!dailyKey) return [];
+  return daily.slice(-limit).map(row => ({ at: row.day, value: Number(row?.[dailyKey]) }))
+    .filter(row => Number.isFinite(row.value) && row.value >= 0);
+}
+function chartMarkup(title, description, data, key, range, wide = false) {
+  const rows = chartRows(data, range, key);
+  const values = rows.length > 90 ? rows.filter((_, index) => index % Math.ceil(rows.length / 90) === 0 || index === rows.length - 1) : rows;
+  const latest = values.length ? formatNumber(values[values.length - 1].value) : "—";
+  const label = range === "24h" ? t("Últimas 24 horas") : range === "7d" ? t("7 dias") : t("30 dias");
+  let plot = '<div class="chart-empty"><strong>' + escapeHtml(t("Sem histórico suficiente")) + '</strong><p>' +
+    escapeHtml(t("O histórico será formado somente com leituras reais do Obsidian.")) + '</p></div>';
+  if (values.length) {
+    const width = 720, height = 142, left = 4, right = 716, top = 10, bottom = 126;
+    const max = Math.max(1, ...values.map(row => row.value));
+    const points = values.map((row, index) => {
+      const x = values.length < 2 ? width / 2 : left + index * (right - left) / (values.length - 1);
+      const y = bottom - (row.value / max) * (bottom - top);
+      return { x, y };
+    });
+    const line = points.map((point, index) => (index ? "L" : "M") + point.x.toFixed(1) + " " + point.y.toFixed(1)).join(" ");
+    const area = line + " L " + right + " " + bottom + " L " + left + " " + bottom + " Z";
+    const grid = [38, 76, 114].map(y => '<line class="chart-gridline" x1="0" y1="' + y + '" x2="720" y2="' + y + '"/>').join("");
+    const last = points[points.length - 1];
+    plot = '<div class="chart-plot"><svg viewBox="0 0 720 142" preserveAspectRatio="none" role="img" aria-label="' +
+      escapeHtml(t(title) + ", " + latest) + '">' + grid +
+      '<path class="chart-area" d="' + area + '"/><path class="chart-line" d="' + line + '"/>' +
+      '<circle class="chart-point" cx="' + last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) + '" r="4.2"/></svg></div>' +
+      '<div class="chart-axis"><span>' + escapeHtml(formatDate(values[0].at, range === "24h" ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "short" })) +
+      '</span><span>' + escapeHtml(formatDate(values[Math.floor(values.length / 2)].at, range === "24h" ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "short" })) +
+      '</span><span>' + escapeHtml(formatDate(values[values.length - 1].at, range === "24h" ? { hour: "2-digit", minute: "2-digit" } : { day: "2-digit", month: "short" })) + '</span></div>';
+  }
+  return '<section class="chart-section' + (wide ? " chart-section--wide" : "") + '">' +
+    '<div class="chart-head"><div class="chart-head-copy"><span class="section-kicker">' + escapeHtml(label) +
+    '</span><h2>' + escapeHtml(t(title)) + '</h2><p>' + escapeHtml(t(description)) + '</p></div>' +
+    '<div><strong class="chart-value">' + escapeHtml(latest) + '</strong><small class="chart-status">' +
+    escapeHtml(values.length ? t("Atualizado") : t("Sem amostra")) + '</small></div></div>' + plot + '</section>';
+}
+function rangeControls() {
+  return '<div class="range-switch" aria-label="Período">' +
+    '<button type="button" data-range="24h" aria-pressed="' + (activeRange === "24h") + '">' + escapeHtml(t("Últimas 24 horas")) + '</button>' +
+    '<button type="button" data-range="7d" aria-pressed="' + (activeRange === "7d") + '">' + escapeHtml(t("7 dias")) + '</button>' +
+    '<button type="button" data-range="30d" aria-pressed="' + (activeRange === "30d") + '">' + escapeHtml(t("30 dias")) + '</button></div>';
+}
+function renderCharts(data, monitoring = false) {
   const history = Array.isArray(data?.history) ? data.history : [];
-  return '<div class="owner-overview"><div class="overview-intro">' +
-    '<p>Indicadores agregados pelo Obsidian e registrados no D1-6 uma vez por minuto.</p><span class="read-mode">Amostra automática · 60 s</span></div>' +
-    '<section class="signal-strip" aria-label="Indicadores principais">' +
-    metric("Contas ativas", data?.registeredUsers, "Contas ativas nos três repertórios de contas") +
-    metric("Usuários online", data?.onlineUsers, "Atividade confirmada nos últimos 5 minutos") +
-    metric("Sessões simultâneas", data?.concurrentSessions, "Sessões ativas nos últimos 5 minutos") +
-    metric("Operações em andamento", data?.activeOperations, "Admissões ativas no Obsidian") +
-    metric("Operações na fila", data?.queuedOperations, "Aguardando capacidade") +
-    metric("Pico de solicitações de dados simultâneas", data?.peakDataOperations, "Maior concorrência observada no último minuto") +
-    '</section><section class="analytics-grid" aria-label="Gráficos operacionais">' +
-    chartPanel("PRESENÇA", "Usuários online", "Pessoas distintas com sessão ativa.", history, "online_users") +
-    chartPanel("CONCORRÊNCIA", "Sessões simultâneas", "Sessões ativas, incluindo múltiplos dispositivos.", history, "concurrent_sessions") +
-    chartPanel("FLUXO", "Operações em andamento", "Trabalho admitido pelo coordenador central.", history, "active_operations") +
-    chartPanel("CAPACIDADE", "Operações na fila", "Solicitações aguardando liberação.", history, "queued_operations") +
-    chartPanel("DADOS", "Pico de requisições simultâneas", "Maior número de operações do serviço de dados executadas ao mesmo tempo durante um minuto.", history, "peak_data_operations") +
-    '</section><p class="overview-footnote">A presença considera uma janela de atividade de cinco minutos. Usuários distintos e sessões simultâneas são contados separadamente. Última leitura: ' +
-    new Date(data?.sampledAt || Date.now()).toLocaleString(initialAdminLocale) + '.</p></div>';
+  const daily = Array.isArray(data?.dailyHistory) ? data.dailyHistory : [];
+  const available = activeRange === "24h" ? history.length > 0 : daily.length > 0;
+  const chartData = available ? data : { ...data, history: [], dailyHistory: [] };
+  const rows = [
+    chartMarkup("Presença online", "Pessoas distintas com sessão ativa.", chartData, "online_users", activeRange),
+    chartMarkup("Concorrência de sessões", "Sessões válidas observadas pelo Obsidian.", chartData, "concurrent_sessions", activeRange),
+    chartMarkup("Operações em andamento", "Operações admitidas e ainda em execução.", chartData, "active_operations", "24h"),
+    chartMarkup("Pressão da fila", "Solicitações aguardando capacidade de execução.", chartData, "queued_operations", "24h"),
+    chartMarkup("Operações admitidas", "Volume de solicitações admitidas pelo coordenador.", chartData, "admitted_operations", activeRange, true)
+  ];
+  return '<div class="section-intro"><span class="section-kicker">' + escapeHtml(t("Indicadores agregados")) + '</span>' +
+    rangeControls() + '</div><div class="chart-grid">' + rows.join("") + '</div>';
 }
-
-let metricsRefreshTimer = null;
-let metricsRefreshInFlight = false;
-
-async function refreshMetrics() {
-  if (metricsRefreshInFlight || dashboardLayout.hidden || document.visibilityState === "hidden") return;
-  metricsRefreshInFlight = true;
-  try {
-    const data = await api("/admin/metrics", { headers: { "Accept": "application/json" }, cache: "no-store" });
-    if (data?.ok !== true || typeof data.available !== "boolean" ||
-        (data.available && (!Number.isFinite(Date.parse(data.sampledAt)) || !Array.isArray(data.history))) ||
-        (!data.available && !Array.isArray(data.history))) {
-      throw new Error("A leitura operacional não foi confirmada ou retornou dados inválidos.");
-    }
-    if (dashboardLayout.hidden) return;
-    dashboardContent.innerHTML = renderOverview(data);
-    setDashboardMessage("");
-    lastUpdated.textContent = data.available
-      ? "AMOSTRA " + new Date(data.sampledAt).toLocaleTimeString(initialAdminLocale)
-      : "AGUARDANDO PRIMEIRA AMOSTRA";
-  } catch (error) {
-    setDashboardMessage(error.message || "Não foi possível carregar as métricas operacionais.", "error");
-    lastUpdated.textContent = "LEITURA INDISPONÍVEL";
-  } finally {
-    metricsRefreshInFlight = false;
+function renderOverview(data) {
+  if (!data || data.available !== true) {
+    return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / TELEMETRIA</span><span class="read-state" data-state="partial">' +
+      escapeHtml(t("Sem amostra")) + '</span></div><div class="status-banner"><div class="status-banner-copy"><strong>' +
+      escapeHtml(t("A primeira amostra ainda não foi registrada.")) + '</strong><p>' +
+      escapeHtml(t("O histórico será formado somente com leituras reais do Obsidian.")) + '</p></div><span class="severity-tag">' +
+      escapeHtml(t("Aguardando leitura")) + '</span></div>';
   }
+  const fields = [
+    ["Contas cadastradas", data.registeredUsers, "Perfis de clientes"],
+    ["Usuários online", data.onlineUsers, "Presença online"],
+    ["Sessões simultâneas", data.concurrentSessions, "Concorrência de sessões"],
+    ["Operações em andamento", data.activeOperations, "Operações admitidas"],
+    ["Operações na fila", data.queuedOperations, "Pressão da fila"],
+    ["Pico de operações de dados", data.peakDataOperations, "Conexões observadas"]
+  ];
+  const signature = fields.map(item => safeCount(item[1]) ?? "x").join("|");
+  const changed = signature !== lastMetricSignature;
+  lastMetricSignature = signature;
+  const metrics = fields.map(item => metricMarkup(item[0], item[1], item[2], item[0])).join("");
+  const partial = disclosureState(data) === "partial";
+  return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / TELEMETRIA</span><span class="read-state" data-state="' +
+    (partial ? "partial" : "full") + '">' + escapeHtml(t(partial ? "Leitura parcial" : "Leitura autorizada")) + '</span></div>' +
+    '<section class="metric-grid" aria-label="Indicadores principais">' + metrics + '</section>' +
+    '<div class="section-intro"><span class="section-kicker">SÉRIES / TEMPORALIDADE</span>' + rangeControls() + '</div>' +
+    '<div class="chart-grid">' +
+    chartMarkup("Presença online", "Pessoas distintas com sessão ativa.", data, "online_users", activeRange) +
+    chartMarkup("Concorrência de sessões", "Sessões válidas observadas pelo Obsidian.", data, "concurrent_sessions", activeRange) +
+    chartMarkup("Operações em andamento", "Operações admitidas e ainda em execução.", data, "active_operations", "24h") +
+    chartMarkup("Pressão da fila", "Solicitações aguardando capacidade de execução.", data, "queued_operations", "24h") +
+    chartMarkup("Operações admitidas", "Volume de solicitações admitidas pelo coordenador.", data, "admitted_operations", activeRange, true) +
+    '</div>' + disclosureNote(data) + (changed ? '<span class="sr-only" aria-live="polite">' + escapeHtml(t("Atualizado")) + '</span>' : "");
 }
-
-async function enterDashboard(user) {
-  accessError.hidden = true;
-  dashboardLayout.hidden = false;
-  dashboardUsername.textContent = user?.username || "southstabr.owner";
-  logoutButton.hidden = false;
-  dashboardContent.innerHTML = '<p class="dashboard-loading">Carregando métricas operacionais do Obsidian…</p>';
-  await refreshMetrics();
-  if (metricsRefreshTimer) clearInterval(metricsRefreshTimer);
-  metricsRefreshTimer = setInterval(() => void refreshMetrics(), 60000);
+function aggregateShard(databases, key) {
+  return Object.values(databases?.accounts || {}).reduce((total, shard) => {
+    const value = safeCount(shard?.[key]);
+    return total + (value ?? 0);
+  }, 0);
 }
-
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") void refreshMetrics();
-});
-window.addEventListener("pagehide", () => {
-  if (metricsRefreshTimer) clearInterval(metricsRefreshTimer);
-});
-
-async function start() {
+function databaseRows(overview, metrics) {
+  const directory = overview?.databases?.directory;
+  const accounts = overview?.databases?.accounts || {};
+  const rows = [
+    { name: "DIRECTORY", state: directory?.state },
+    { name: "ACCOUNTS A", state: accounts?.A?.state },
+    { name: "ACCOUNTS B", state: accounts?.B?.state },
+    { name: "ACCOUNTS C", state: accounts?.C?.state },
+    { name: "D1 / TELEMETRIA", state: metrics?.available === true ? "connected" : "unavailable" }
+  ];
+  return rows;
+}
+function buildAlerts(metrics, overview) {
+  const alerts = [];
+  const state = String(metrics?.status || "").toLowerCase();
+  if (state === "pressure") alerts.push({ severity: "critical", title: t("Pressão operacional"), detail: t("A infraestrutura requer atenção.") });
+  else if (state === "attention") alerts.push({ severity: "warning", title: t("Atenção"), detail: t("A infraestrutura requer atenção.") });
+  for (const db of databaseRows(overview, metrics)) {
+    if (db.state === "unavailable") alerts.push({ severity: "critical", title: t("Falha de conexão") + " · " + db.name, detail: t("A leitura de um componente não foi confirmada.") });
+  }
+  return alerts;
+}
+function renderMonitoring(metrics, overview) {
+  const databases = databaseRows(overview, metrics);
+  const confirmed = databases.filter(item => item.state === "connected").length;
+  const unknown = databases.filter(item => !["connected","unavailable"].includes(item.state)).length;
+  const unavailable = databases.length - confirmed - unknown;
+  const overall = metrics?.status === "pressure" || unavailable > 0 ? "critical" :
+    metrics?.status === "attention" || unknown > 0 ? "warning" : "normal";
+  const severity = overall === "critical" ? "critical" : overall === "warning" ? "warning" : "normal";
+  const stateLabel = overall === "critical" ? t("Sob pressão") : overall === "warning" ? t("Atenção") : t("Normal");
+  const accountCount = safeCount(metrics?.registeredUsers);
+  const activeAccounts = aggregateShard(overview?.databases, "active_users");
+  const subscriptions = aggregateShard(overview?.databases, "active_subscriptions");
+  const contests = aggregateShard(overview?.databases, "pending_contests");
+  const occurrences = aggregateShard(overview?.databases, "occurrences");
+  const charges = aggregateShard(overview?.databases, "open_charges");
+  const dbMarkup = databases.map(item => {
+    const state = item.state === "connected" ? "connected" : item.state === "unavailable" ? "unavailable" : "unknown";
+    const label = state === "connected" ? t("Conexão confirmada") : state === "unavailable" ? t("Conexão indisponível") : t("Estado não informado");
+    return '<div class="database-row" data-state="' + state + '"><div class="database-name"><i class="database-indicator" aria-hidden="true"></i><div><strong>' +
+      escapeHtml(item.name) + '</strong><small>' + escapeHtml(t("Estado geral")) + '</small></div></div><span class="database-state">' +
+      escapeHtml(label) + '</span></div>';
+  }).join("");
+  const aggregates = [
+    ["Contas cadastradas", accountCount, "Contas"],
+    ["Contas ativas", activeAccounts, "Contas"],
+    ["Assinaturas ativas", subscriptions, "Assinaturas"],
+    ["Contestações pendentes", contests, "Contestações"],
+    ["Ocorrências registradas", occurrences, "Ocorrências"],
+    ["Cobranças em aberto", charges, "Cobranças"]
+  ];
+  return '<div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / ESTADO RESUMIDO</span><span class="read-state" data-state="' +
+    (overview ? "full" : "partial") + '">' + escapeHtml(overview ? t("Leitura autorizada") : t("Leitura parcial")) + '</span></div>' +
+    '<div class="status-banner"><div class="status-banner-copy"><strong>' + escapeHtml(stateLabel) +
+    '</strong><p>' + escapeHtml(t("Conexões observadas")) + ": " + confirmed + "/" + databases.length +
+    (unknown ? " · " + unknown + " " + escapeHtml(t("Estado não informado")) : "") + '</p></div><span class="severity-tag" data-severity="' +
+    severity + '">' + escapeHtml(stateLabel) + '</span></div>' +
+    '<div class="database-list">' + dbMarkup + '</div>' +
+    '<div class="section-intro"><span class="section-kicker">CLIENTES / INDICADORES AGREGADOS</span></div>' +
+    '<div class="aggregate-grid">' + aggregates.map(item => '<div class="aggregate"><span>' + escapeHtml(t(item[0])) +
+      '</span><strong>' + escapeHtml(formatNumber(item[1])) + '</strong><small>' + escapeHtml(t(item[2])) + '</small></div>').join("") + '</div>' +
+    '<div class="section-intro"><span class="section-kicker">INCIDENTES / ALERTAS ATUAIS</span></div>' +
+    renderIncidentList(buildAlerts(metrics, overview), metrics, overview) +
+    '<div class="section-intro"><span class="section-kicker">TENDÊNCIAS / SÉRIES DISPONÍVEIS</span>' + rangeControls() + '</div>' +
+    '<div class="chart-grid">' +
+      chartMarkup("Presença online", "Pessoas distintas com sessão ativa.", metrics, "online_users", activeRange) +
+      chartMarkup("Concorrência de sessões", "Sessões válidas observadas pelo Obsidian.", metrics, "concurrent_sessions", activeRange) +
+      chartMarkup("Operações admitidas", "Volume de solicitações admitidas pelo coordenador.", metrics, "admitted_operations", activeRange, true) +
+    '</div><p class="data-note">' + escapeHtml(t("Dados agregados. Nenhum identificador individual é necessário nesta visualização.")) + '</p>';
+}
+function renderIncidentList(alerts, metrics, overview) {
+  if (!metrics && !overview) return '<p class="quiet-note">' + escapeHtml(t("Não há dados suficientes para confirmar o estado dos alertas.")) + '</p>';
+  if (!alerts.length) return '<p class="quiet-note">' + escapeHtml(t("Nenhum alerta ativo nesta leitura.")) + '</p>';
+  return '<div class="incident-list">' + alerts.map(alert => '<div class="incident-row" data-severity="' + alert.severity +
+    '"><i aria-hidden="true"></i><div><strong>' + escapeHtml(alert.title) + '</strong><p>' +
+    escapeHtml(alert.detail) + '</p></div><time>' + escapeHtml(metrics?.sampledAt ? formatTime(metrics.sampledAt) : "—") +
+    '</time></div>').join("") + '</div>';
+}
+function renderSettingsHome() {
+  const tools = [
+    ["contests","Contestações","Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.","▤"],
+    ["audit","Histórico administrativo","Histórico administrativo","Eventos e decisões em ordem cronológica.","≡"],
+    ["plans","Planos e catálogo","Planos e catálogo","Consulta de planos, disponibilidade e condições publicadas.","◫"],
+    ["areas","Áreas e capacidade","Áreas e capacidade","Estado operacional das áreas e políticas de capacidade.","⌘"]
+  ];
+  return '<div class="section-intro"><span class="section-kicker">' + escapeHtml(t("Ferramentas")) + '</span><span class="read-state">' +
+    escapeHtml(t("Leitura autorizada")) + '</span></div><div class="tool-index">' +
+    tools.map(item => '<button class="tool-entry" type="button" data-tool="' + item[0] + '">' +
+      '<span class="tool-icon" aria-hidden="true">' + escapeHtml(item[4]) + '</span><span><strong>' +
+      escapeHtml(t(item[1])) + '</strong><small>' + escapeHtml(t(item[3])) + '</small></span><span class="tool-arrow" aria-hidden="true">›</span></button>').join("") +
+    '</div><p class="data-note">' + escapeHtml(t("A interface não estima, completa ou inventa valores ausentes.")) + '</p>';
+}
+function toolHeader(title, description) {
+  return '<header class="tool-header"><button class="back-button" type="button" data-action="back-tools" aria-label="' +
+    escapeHtml(t("Voltar às ferramentas")) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11H7.83l4.88-4.88L11.3 4.7 4 12l7.3 7.3 1.41-1.42L7.83 13H19v-2Z"/></svg></button>' +
+    '<div><h2>' + escapeHtml(t(title)) + '</h2><p>' + escapeHtml(t(description)) + '</p></div></header>';
+}
+function contestKey(item) { return String(item?.shardId || "") + ":" + String(item?.id || ""); }
+function renderContestQueue(data) {
+  const items = Array.isArray(data?.contests) ? data.contests : [];
+  if (!items.length) return toolHeader("Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.") +
+    '<p class="quiet-note">' + escapeHtml(t("Nenhuma solicitação pendente.")) + '</p>';
+  const rows = items.map(item => {
+    const key = contestKey(item);
+    const checked = selectedContests.has(key);
+    const account = item.account_display_name || item.account_username || t("Conta");
+    const reason = item.reason || t("Sem descrição adicional.");
+    return '<label class="queue-item"><input type="checkbox" class="contest-select" data-contest-key="' + escapeHtml(key) +
+      '" ' + (checked ? "checked" : "") + ' aria-label="' + escapeHtml(t("Selecionar para o carrinho")) + '">' +
+      '<span class="queue-item-main"><span class="queue-item-top"><strong>' + escapeHtml(account) + '</strong><time>' +
+      escapeHtml(formatDate(item.submitted_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) +
+      '</time></span><p>' + escapeHtml(reason) + '</p><span class="queue-meta"><span>' +
+      escapeHtml(t("Solicitação")) + " " + escapeHtml(String(item.id || "").slice(0,8)) + '</span><span>' +
+      escapeHtml(item.shardId || "—") + '</span><span>' + escapeHtml(t("Reavaliação pendente")) + '</span></span></span></label>';
+  }).join("");
+  return toolHeader("Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.") +
+    '<div class="queue-list">' + rows + '</div>' + renderCartDock();
+}
+function renderCartDock() {
+  if (!selectedContests.size) return "";
+  return '<div class="cart-dock"><div><strong>' + selectedContests.size + " " + escapeHtml(t("item(ns) selecionado(s)")) +
+    '</strong><small>' + escapeHtml(t("Revisar carrinho")) + '</small></div><button class="action-button" type="button" data-action="review-cart">' +
+    escapeHtml(t("Revisar carrinho")) + '</button></div>';
+}
+function renderCartReview() {
+  const items = [...selectedContests.values()];
+  return toolHeader("Revisão do carrinho","Solicitações selecionadas") +
+    '<div class="cart-review-list">' + items.map(item => '<div class="cart-review-item"><strong>' +
+      escapeHtml(item.account_display_name || item.account_username || t("Conta")) + '</strong><p>' +
+      escapeHtml(item.reason || t("Sem descrição adicional.")) + '</p><p class="queue-meta">' +
+      escapeHtml(item.shardId || "—") + " · " + escapeHtml(String(item.id || "").slice(0,8)) + '</p></div>').join("") +
+    '</div><div class="safety-notice"><strong>' + escapeHtml(t("Envio protegido ainda não disponível")) + '</strong><br>' +
+    escapeHtml(t("O endpoint atual permite uma decisão final direta. Ele não será utilizado: o fluxo solicitado exige que o Obsidian receba a proposta, faça uma reavaliação independente e registre sua própria decisão.")) +
+    '</div><p class="data-note">' + escapeHtml(t("Nenhum dado pessoal é necessário para esta etapa de preparação.")) + '</p>' +
+    '<div class="section-intro"><button class="secondary-button" type="button" data-action="clear-cart">' + escapeHtml(t("Limpar seleção")) +
+    '</button><button class="action-button" type="button" disabled aria-disabled="true">' + escapeHtml(t("Enviar para reavaliação")) + '</button></div>';
+}
+function renderAudit(data) {
+  const rows = Array.isArray(data?.events) ? data.events : [];
+  return toolHeader("Histórico administrativo","Eventos e decisões em ordem cronológica.") +
+    (!rows.length ? '<p class="quiet-note">' + escapeHtml(t("Sem registros disponíveis.")) + '</p>' :
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>' + escapeHtml(t("Data")) + '</th><th>' +
+      escapeHtml(t("Operação")) + '</th><th>' + escapeHtml(t("Resultado")) + '</th><th>' + escapeHtml(t("Detalhes")) +
+      '</th></tr></thead><tbody>' + rows.map(row => '<tr><td>' +
+      escapeHtml(formatDate(row.created_at,{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"})) +
+      '</td><td>' + escapeHtml(row.operation_type || "—") + '</td><td>' +
+      escapeHtml(row.result || "—") + '</td><td>' + escapeHtml(row.reason || "—") + '</td></tr>').join("") +
+      '</tbody></table></div>');
+}
+function renderPlans(data) {
+  const rows = Array.isArray(data?.plans) ? data.plans : [];
+  return toolHeader("Planos e catálogo","Consulta de planos, disponibilidade e condições publicadas.") +
+    (!rows.length ? '<p class="quiet-note">' + escapeHtml(t("Sem registros disponíveis.")) + '</p>' :
+      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Plano</th><th>' + escapeHtml(t("Preço")) +
+      '</th><th>' + escapeHtml(t("Periodicidade")) + '</th><th>' + escapeHtml(t("Estado")) + '</th></tr></thead><tbody>' +
+      rows.map(row => '<tr><td>' + escapeHtml(row.name || row.code || "—") + '</td><td>' +
+      escapeHtml(row.currency === "BRL" ? "R$ " + (Number(row.price_cents || 0) / 100).toLocaleString(locale,{minimumFractionDigits:2}) : formatNumber(row.price_cents)) +
+      '</td><td>' + escapeHtml(row.billing_interval || row.billing_mode || "—") + '</td><td>' +
+      '<span class="state-text" data-state="' + (row.is_active && row.is_purchasable ? "active" : "inactive") + '">' +
+      escapeHtml(row.is_active && row.is_purchasable ? t("Ativo") : t("Inativo")) + '</span></td></tr>').join("") +
+      '</tbody></table></div>');
+}
+function renderAreas(data) {
+  const areas = Array.isArray(data?.areas) ? data.areas : [];
+  const policies = Array.isArray(data?.capacityPolicies) ? data.capacityPolicies : [];
+  return toolHeader("Áreas e capacidade","Estado operacional das áreas e políticas de capacidade.") +
+    '<div class="table-wrap"><table class="data-table"><thead><tr><th>Área</th><th>' + escapeHtml(t("Estado")) +
+    '</th><th>' + escapeHtml(t("Atualizado")) + '</th></tr></thead><tbody>' +
+    (areas.length ? areas.map(row => '<tr><td>' + escapeHtml(row.display_name || row.system_code || "—") +
+      '</td><td>' + escapeHtml(row.operational_state || row.status_message || "—") + '</td><td>' +
+      escapeHtml(formatDate(row.updated_at,{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})) +
+      '</td></tr>').join("") : '<tr><td colspan="3">' + escapeHtml(t("Sem registros disponíveis.")) + '</td></tr>') +
+    '</tbody></table></div><div class="section-intro"><span class="section-kicker">POLÍTICAS DE CAPACIDADE</span></div>' +
+    '<div class="table-wrap"><table class="data-table"><thead><tr><th>Escopo</th><th>' + escapeHtml(t("Estado")) +
+    '</th><th>Alvo</th></tr></thead><tbody>' +
+    (policies.length ? policies.map(row => '<tr><td>' + escapeHtml(row.scope_key || "—") + '</td><td>' +
+      escapeHtml(row.enabled ? t("Ativo") : t("Inativo")) + '</td><td>' + escapeHtml(row.target_state || "—") +
+      '</td></tr>').join("") : '<tr><td colspan="3">' + escapeHtml(t("Sem registros disponíveis.")) + '</td></tr>') +
+    '</tbody></table></div>';
+}
+function setActiveNav(view) {
+  document.querySelectorAll(".nav-item").forEach(button => {
+    const active = button.dataset.view === view;
+    button.classList.toggle("is-active", active);
+    if (active) button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  });
+}
+function setViewHeader(view) {
+  const meta = VIEW_META[view] || VIEW_META.overview;
+  dashboardTitle.textContent = t(meta.title);
+  dashboardSubtitle.textContent = t(meta.subtitle);
+  contextLabel.textContent = meta.eyebrow;
+  setActiveNav(view);
+}
+function animateRender(markup, direction = 1) {
+  dashboardContent.style.setProperty("--view-direction", (direction >= 0 ? 1 : -1) * 12 + "px");
+  dashboardContent.classList.remove("is-entering");
+  dashboardContent.innerHTML = markup;
+  dashboardContent.setAttribute("aria-busy","false");
+  void dashboardContent.offsetWidth;
+  dashboardContent.classList.add("is-entering");
+}
+async function loadMetrics(force = false) {
+  if (!force && metricsCache && Date.now() - metricsCacheAt < 30000) return metricsCache;
+  if (metricsInFlight) return metricsInFlight;
+  metricsInFlight = api("/admin/metrics", { headers: { "Accept": "application/json" }, cache: "no-store" })
+    .then(data => {
+      if (!data || data.ok !== true || typeof data.available !== "boolean") throw new Error(t("A leitura não está disponível no momento."));
+      if (data.available && !Array.isArray(data.history)) throw new Error(t("A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento."));
+      metricsCache = data;
+      metricsCacheAt = Date.now();
+      updateHeader(data);
+      return data;
+    }).finally(() => { metricsInFlight = null; });
+  return metricsInFlight;
+}
+async function loadOverview(force = false) {
+  if (!force && overviewCache && Date.now() - overviewCacheAt < 60000) return overviewCache;
+  if (overviewInFlight) return overviewInFlight;
+  overviewInFlight = api("/admin/overview", { headers: { "Accept": "application/json" }, cache: "no-store" })
+    .then(data => {
+      if (!data || data.ok !== true || !data.databases) throw new Error(t("A leitura não está disponível no momento."));
+      overviewCache = data;
+      overviewCacheAt = Date.now();
+      return data;
+    }).finally(() => { overviewInFlight = null; });
+  return overviewInFlight;
+}
+async function loadView(view, direction = 1, force = false) {
+  activeView = view;
+  activeTool = "";
+  activeDirection = direction;
+  setViewHeader(view);
+  setDashboardMessage("");
+  dashboardContent.setAttribute("aria-busy","true");
+  animateRender('<div class="section-intro"><span class="section-kicker">OBSIDIAN / LEITURA</span></div><div class="loading-line"></div><div class="loading-line"></div><div class="loading-line"></div>', direction);
   try {
-    const result = await api("/admin/auth/me");
-    if (result?.ok === true && result.user?.role === "admin") {
-      await enterDashboard(result.user);
-      return;
+    if (view === "overview") {
+      const metrics = await loadMetrics(force);
+      if (activeView !== view) return;
+      animateRender(renderOverview(metrics), direction);
+    } else if (view === "monitoring") {
+      const results = await Promise.allSettled([loadMetrics(force), loadOverview(force)]);
+      if (activeView !== view) return;
+      const metrics = results[0].status === "fulfilled" ? results[0].value : null;
+      const overview = results[1].status === "fulfilled" ? results[1].value : null;
+      updateHeader(metrics);
+      if (!metrics && !overview) throw results[0].reason || results[1].reason;
+      animateRender(renderMonitoring(metrics, overview), direction);
+    } else {
+      animateRender(renderSettingsHome(), direction);
     }
-    window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
   } catch (error) {
-    if (error.status === 401 || error.status === 403) {
+    if (activeView !== view) return;
+    const message = error?.status === 401 || error?.status === 403
+      ? t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")
+      : error?.message || t("Não foi possível atualizar os indicadores.");
+    setDashboardMessage(message, "error");
+    animateRender('<p class="quiet-note">' + escapeHtml(message) + '</p>', direction);
+    if (error?.status === 401) {
+      dashboardLayout.hidden = true;
+      bottomNav.hidden = true;
       window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
-      return;
     }
-    dashboardLayout.hidden = true;
-    logoutButton.hidden = true;
-    accessError.textContent = error.message || "Não foi possível validar a sessão administrativa. O painel permanece bloqueado até a autenticação ser confirmada.";
-    accessError.hidden = false;
-  } finally {
-    window.__southstabrReleasePreloader?.();
   }
 }
-
+async function loadTool(tool) {
+  activeView = "settings";
+  activeTool = tool;
+  setViewHeader("settings");
+  setDashboardMessage("");
+  dashboardContent.setAttribute("aria-busy","true");
+  animateRender('<div class="loading-line"></div><div class="loading-line"></div><div class="loading-line"></div>', 1);
+  try {
+    let data;
+    if (tool === "contests") {
+      if (contestCache && Date.now() - contestCacheAt < 30000) data = contestCache;
+      else {
+        data = await api("/admin/contests?status=pending", { headers: { "Accept": "application/json" }, cache: "no-store" });
+        contestCache = data; contestCacheAt = Date.now();
+      }
+      if (activeTool !== tool) return;
+      const items = Array.isArray(data?.contests) ? data.contests : [];
+      selectedContests = new Map([...selectedContests].filter(([key]) => items.some(item => contestKey(item) === key)));
+      animateRender(renderContestQueue(data), 1);
+    } else if (tool === "audit") {
+      data = await api("/admin/audit", { headers: { "Accept": "application/json" }, cache: "no-store" });
+      if (activeTool === tool) animateRender(renderAudit(data), 1);
+    } else if (tool === "plans") {
+      data = await api("/admin/plans", { headers: { "Accept": "application/json" }, cache: "no-store" });
+      if (activeTool === tool) animateRender(renderPlans(data), 1);
+    } else if (tool === "areas") {
+      data = await api("/admin/areas", { headers: { "Accept": "application/json" }, cache: "no-store" });
+      if (activeTool === tool) animateRender(renderAreas(data), 1);
+    }
+  } catch (error) {
+    if (activeTool !== tool) return;
+    const message = error?.status === 401 || error?.status === 403
+      ? t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")
+      : error?.message || t("Não foi possível carregar esta ferramenta.");
+    setDashboardMessage(message, "error");
+    animateRender(toolHeader(tool === "contests" ? "Fila de contestações" : tool === "audit" ? "Histórico administrativo" : tool === "plans" ? "Planos e catálogo" : "Áreas e capacidade", "Sem descrição adicional.") +
+      '<p class="quiet-note">' + escapeHtml(message) + '</p>', 1);
+  }
+}
+function renderAlerts() {
+  const alerts = buildAlerts(metricsCache, overviewCache);
+  if (!metricsCache && !overviewCache) {
+    alertsContent.innerHTML = '<p class="quiet-note">' + escapeHtml(t("Não há dados suficientes para confirmar o estado dos alertas.")) + '</p>';
+    alertDot.hidden = true;
+    return;
+  }
+  alertDot.hidden = alerts.length === 0;
+  alertsContent.innerHTML = alerts.length
+    ? alerts.map(alert => '<div class="alert-row" data-severity="' + alert.severity + '"><i aria-hidden="true"></i><div><strong>' +
+      escapeHtml(alert.title) + '</strong><p>' + escapeHtml(alert.detail) + '</p></div></div>').join("")
+    : '<p class="quiet-note">' + escapeHtml(t("Nenhum alerta ativo nesta leitura.")) + '</p>';
+}
+function openAlerts(open) {
+  alertsPanel.hidden = !open;
+  alertsToggle.setAttribute("aria-expanded",String(open));
+  if (open) renderAlerts();
+}
+function refreshCartDock() {
+  const oldDock = dashboardContent.querySelector(".cart-dock");
+  if (oldDock) oldDock.remove();
+  const list = dashboardContent.querySelector(".queue-list");
+  if (list && selectedContests.size) list.insertAdjacentHTML("afterend",renderCartDock());
+}
+dashboardContent.addEventListener("click", event => {
+  const rangeButton = event.target.closest("[data-range]");
+  if (rangeButton) {
+    activeRange = rangeButton.dataset.range || "24h";
+    if (activeView === "overview" && metricsCache) animateRender(renderOverview(metricsCache),1);
+    else if (activeView === "monitoring") {
+      void Promise.allSettled([loadMetrics(),loadOverview()]).then(results => {
+        if (activeView !== "monitoring") return;
+        animateRender(renderMonitoring(results[0].status === "fulfilled" ? results[0].value : null,
+          results[1].status === "fulfilled" ? results[1].value : null),1);
+      });
+    }
+    return;
+  }
+  const toolButton = event.target.closest("[data-tool]");
+  if (toolButton) { void loadTool(toolButton.dataset.tool); return; }
+  const action = event.target.closest("[data-action]")?.dataset.action;
+  if (action === "back-tools") { activeTool = ""; animateRender(renderSettingsHome(),-1); }
+  if (action === "review-cart") { activeTool = "cart"; animateRender(renderCartReview(),1); }
+  if (action === "clear-cart") { selectedContests.clear(); activeTool = "contests"; void loadTool("contests"); }
+});
+dashboardContent.addEventListener("change", event => {
+  const checkbox = event.target.closest(".contest-select");
+  if (!checkbox) return;
+  const key = checkbox.dataset.contestKey;
+  const item = (contestCache?.contests || []).find(entry => contestKey(entry) === key);
+  if (!item) { checkbox.checked = false; return; }
+  if (checkbox.checked) selectedContests.set(key,item);
+  else selectedContests.delete(key);
+  refreshCartDock();
+});
+document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => {
+    const next = button.dataset.view;
+    if (!next || next === activeView) return;
+    const order = ["overview","monitoring","settings"];
+    void loadView(next,order.indexOf(next) > order.indexOf(activeView) ? 1 : -1);
+  });
+});
+alertsToggle.addEventListener("click",() => openAlerts(alertsPanel.hidden));
+alertsClose.addEventListener("click",() => openAlerts(false));
+document.addEventListener("click",event => {
+  if (!alertsPanel.hidden && !alertsPanel.contains(event.target) && !alertsToggle.contains(event.target)) openAlerts(false);
+});
 logoutButton.addEventListener("click", async () => {
   if (logoutButton.disabled) return;
   logoutButton.disabled = true;
-  logoutButton.setAttribute("aria-busy", "true");
+  logoutButton.setAttribute("aria-busy","true");
   try {
-    const result = await api("/admin/auth/logout", { method: "POST" });
-    if (result?.ok !== true) throw new Error("O servidor não confirmou o encerramento da sessão administrativa.");
+    const result = await api("/admin/auth/logout",{method:"POST"});
+    if (result?.ok !== true) throw new Error("The server did not confirm administrator sign-out.");
     logoutButton.hidden = true;
     dashboardLayout.hidden = true;
+    bottomNav.hidden = true;
     window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
   } catch (error) {
-    setDashboardMessage(
-      error.message || "Não foi possível encerrar a sessão administrativa. Ela continua ativa; tente novamente.",
-      "error"
-    );
+    setDashboardMessage(error.message || "Administrator sign-out could not be confirmed. The session may still be active.", "error");
   } finally {
     logoutButton.disabled = false;
     logoutButton.removeAttribute("aria-busy");
   }
 });
-
+async function refreshActiveView() {
+  if (refreshing || document.visibilityState === "hidden" || dashboardLayout.hidden) return;
+  if (activeView !== "overview" && activeView !== "monitoring") return;
+  refreshing = true;
+  try {
+    metricsCache = null;
+    metricsCacheAt = 0;
+    const metrics = await loadMetrics(true);
+    if (activeView === "overview") animateRender(renderOverview(metrics),1);
+    else {
+      overviewCache = null;
+      overviewCacheAt = 0;
+      const overview = await loadOverview(true);
+      if (activeView === "monitoring") animateRender(renderMonitoring(metrics,overview),1);
+    }
+    renderAlerts();
+    setDashboardMessage("");
+  } catch (error) {
+    setDashboardMessage(error?.message || t("Não foi possível atualizar os indicadores."),"error");
+  } finally {
+    refreshing = false;
+  }
+}
+document.addEventListener("visibilitychange",() => {
+  if (document.visibilityState === "visible") void refreshActiveView();
+});
+window.addEventListener("pagehide",() => { if (refreshTimer) clearInterval(refreshTimer); });
+async function start() {
+  try {
+    const result = await api("/admin/auth/me");
+    if (result?.ok === true && result.user?.role === "admin") {
+      dashboardLayout.hidden = false;
+      bottomNav.hidden = false;
+      logoutButton.hidden = false;
+      dashboardContent.innerHTML = '<p class="quiet-note">' + escapeHtml(t("Carregando leitura autorizada…")) + '</p>';
+      await loadView("overview",1,true);
+      refreshTimer = setInterval(() => void refreshActiveView(),60000);
+      return;
+    }
+    window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
+  } catch (error) {
+    dashboardLayout.hidden = true;
+    bottomNav.hidden = true;
+    logoutButton.hidden = true;
+    accessError.textContent = t("A sessão administrativa não pôde ser confirmada.") + " " + t("O painel permanece bloqueado até a autenticação ser confirmada.");
+    accessError.hidden = false;
+  } finally {
+    window.__southstabrReleasePreloader?.();
+  }
+}
 void start();
