@@ -32,7 +32,7 @@ function isTranslatable(value) {
   return value.length >= 3 && /[A-Za-z]/.test(value) && !ignored.has(value);
 }
 
-const financeSource = await readFile("moneta/src/app/localization.js", "utf8");
+const financeSource = await readFile("engine/Finance/src/app/localization.js", "utf8");
 const englishStrings = new Set();
 const declaration = /const ([A-Z0-9_]+_TRANSLATIONS) = Object\.freeze\(\{/g;
 const pair = /(["'])((?:\\.|(?!\1)[^\\])*)\1\s*:\s*(["'])((?:\\.|(?!\3)[^\\])*)\3/g;
@@ -65,7 +65,7 @@ async function listFiles(directory) {
   }
   return result;
 }
-const dictionaryFiles = (await listFiles("dictionary/src"))
+const dictionaryFiles = (await listFiles("studio/PersonalDictionary/src"))
   .filter(file => file.includes("/src/app/") || file.includes("/src/bootstrap/"))
   .filter(file => !/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(file));
 const dictionaryPt = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["pt-BR"] ?? {};
