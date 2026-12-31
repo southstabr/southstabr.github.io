@@ -133,12 +133,13 @@ function setDashboardMessage(message, kind = "") {
   dashboardMessage.hidden = !message;
 }
 
-function metric(label, detail) {
-  return '<article class="signal-metric">' +
-    '<span>' + label + '</span>' +
-    '<strong aria-label="Sem dados disponíveis">—</strong>' +
-    '<small>' + detail + '</small>' +
-  '</article>';
+function number(value) {
+  return new Intl.NumberFormat(initialAdminLocale).format(Number(value || 0));
+}
+
+function metric(label, value, detail) {
+  return '<article class="signal-metric"><span>' + label + '</span>' +
+    '<strong>' + number(value) + '</strong><small>' + detail + '</small></article>';
 }
 
 function chartGrid() {
@@ -148,52 +149,69 @@ function chartGrid() {
   const vertical = [136, 272, 408, 544].map(x =>
     '<line class="chart-grid-lines" x1="' + x + '" y1="0" x2="' + x + '" y2="240"></line>'
   ).join("");
-  return '<svg viewBox="0 0 680 240" preserveAspectRatio="none" aria-hidden="true">' +
-    '<g>' + horizontal + vertical + '</g>' +
-    '<line class="chart-baseline" x1="0" y1="239" x2="680" y2="239"></line>' +
-  '</svg>';
+  return horizontal + vertical;
 }
 
-function chartPanel(kicker, title, description, footer, wide = false) {
-  return '<article class="chart-panel' + (wide ? ' chart-panel--wide' : '') + '">' +
-    '<header class="chart-panel__header">' +
-      '<div class="chart-panel__heading">' +
-        '<p class="chart-kicker">' + kicker + '</p>' +
-        '<h2>' + title + '</h2>' +
-        '<p class="chart-description">' + description + '</p>' +
-      '</div>' +
-      '<span class="chart-status">SEM AMOSTRA</span>' +
-    '</header>' +
-    '<div class="chart-plot" role="group" aria-label="' + title + ': sem dados disponíveis.">' +
-      chartGrid() +
-      '<div class="chart-empty">' +
-        '<span class="chart-empty-mark" aria-hidden="true">✦</span>' +
-        '<strong>Aguardando dados do Obsidian</strong>' +
-        '<p>O painel ainda não recebe esta série por uma rota administrativa autorizada.</p>' +
-      '</div>' +
-    '</div>' +
-    '<footer class="chart-panel__footer"><span>' + footer + '</span><span>LEITURA SOB DEMANDA</span></footer>' +
-  '</article>';
+function chartPanel(kicker, title, description, history, key) {
+  const values = (history || []).map(row => Number(row[key] || 0));
+  const max = Math.max(1, ...values);
+  const points = values.map((value, index) => {
+    const x = values.length < 2 ? 340 : index * 680 / (values.length - 1);
+    const y = 220 - (value / max) * 190;
+    return x.toFixed(1) + "," + y.toFixed(1);
+  }).join(" ");
+  const latest = values.length ? number(values[values.length - 1]) : "—";
+  const plot = values.length
+    ? '<svg viewBox="0 0 680 240" preserveAspectRatio="none" role="img" aria-label="' + title + ': ' + latest + '">' +
+        '<g>' + chartGrid() + '</g><polyline class="metrics-line" points="' + points + '"></polyline>' +
+        '<circle class="metrics-point" cx="' + (values.length < 2 ? 340 : 680) + '" cy="' +
+        (220 - (values[values.length - 1] / max) * 190) + '" r="5"></circle></svg>'
+    : '<svg viewBox="0 0 680 240" preserveAspectRatio="none" aria-hidden="true"><g>' + chartGrid() + '</g></svg>';
+  return '<article class="chart-panel"><header class="chart-panel__header"><div class="chart-panel__heading">' +
+    '<p class="chart-kicker">' + kicker + '</p><h2>' + title + '</h2><p class="chart-description">' +
+    description + '</p></div><span class="chart-status">' + (values.length ? 'ATUALIZADO' : 'SEM AMOSTRA') +
+    '</span></header><div class="chart-plot">' + plot +
+    (values.length ? '' : '<div class="chart-empty"><strong>Aguardando a primeira amostra</strong><p>O histórico começa a ser formado a partir desta leitura.</p></div>') +
+    '</div><footer class="chart-panel__footer"><span>' + latest + '</span><span>ÚLTIMAS 24 HORAS</span></footer></article>';
 }
 
-function renderOverview() {
-  return '<div class="owner-overview">' +
-    '<div class="overview-intro">' +
-      '<p>Indicadores mantidos pelo Obsidian. Esta área apenas apresenta as leituras autorizadas.</p>' +
-      '<span class="read-mode">Leitura sob demanda</span>' +
-    '</div>' +
+function renderOverview(data) {
+  const history = data?.history || [];
+  return '<div class="owner-overview"><div class="overview-intro">' +
+    '<p>Indicadores operacionais coletados pelo Obsidian e persistidos no D1 dedicado.</p><span class="read-mode">Atualização automática · 30 s</span></div>' +
     '<section class="signal-strip" aria-label="Indicadores principais">' +
-      metric("Usuários cadastrados", "Aguardando leitura autorizada") +
-      metric("Usuários online agora", "Aguardando leitura autorizada") +
-      metric("Intensidade do fluxo", "Volume e pressão das operações") +
-    '</section>' +
-    '<section class="analytics-grid" aria-label="Gráficos da plataforma">' +
-      chartPanel("BASE DE USUÁRIOS", "Crescimento de usuários", "Série histórica da base registrada", "OBSIDIAN · SEM AMOSTRA", true) +
-      chartPanel("PRESENÇA", "Presença online", "Presença confirmada no momento", "OBSIDIAN · SEM AMOSTRA") +
-      chartPanel("FLUXO OPERACIONAL", "Intensidade das operações", "Volume, fila e latência das operações processadas pelo Obsidian", "OBSIDIAN · SEM AMOSTRA") +
-    '</section>' +
-    '<p class="overview-footnote"><span aria-hidden="true">i</span>O painel não consulta bancos de dados para montar estes indicadores. As leituras aparecerão quando o Obsidian as disponibilizar por uma rota administrativa autorizada. A frequência de atualização continuará sob controle do Obsidian.</p>' +
-  '</div>';
+    metric("Usuários cadastrados", data?.registeredUsers, "Contas ativas nos três repertórios de contas") +
+    metric("Usuários online", data?.onlineUsers, "Atividade confirmada nos últimos 5 minutos") +
+    metric("Sessões simultâneas", data?.concurrentSessions, "Sessões ativas nos últimos 5 minutos") +
+    metric("Operações em andamento", data?.activeOperations, "Admissões ativas no Obsidian") +
+    metric("Operações na fila", data?.queuedOperations, "Aguardando capacidade") +
+    '</section><section class="analytics-grid" aria-label="Gráficos operacionais">' +
+    chartPanel("PRESENÇA", "Usuários online", "Pessoas distintas com sessão ativa.", history, "online_users") +
+    chartPanel("CONCORRÊNCIA", "Sessões simultâneas", "Sessões ativas, incluindo múltiplos dispositivos.", history, "concurrent_sessions") +
+    chartPanel("FLUXO", "Operações em andamento", "Trabalho admitido pelo coordenador central.", history, "active_operations") +
+    chartPanel("CAPACIDADE", "Operações na fila", "Solicitações aguardando liberação.", history, "queued_operations") +
+    '</section><p class="overview-footnote">A presença considera uma janela de atividade de cinco minutos. Usuários distintos e sessões simultâneas são contados separadamente. Última leitura: ' +
+    new Date(data?.sampledAt || Date.now()).toLocaleString(initialAdminLocale) + '.</p></div>';
+}
+
+let metricsRefreshTimer = null;
+let metricsRefreshInFlight = false;
+
+async function refreshMetrics() {
+  if (metricsRefreshInFlight || dashboardLayout.hidden || document.visibilityState === "hidden") return;
+  metricsRefreshInFlight = true;
+  try {
+    const data = await api("/admin/metrics");
+    if (data?.ok !== true) throw new Error("A leitura operacional não foi confirmada.");
+    dashboardContent.innerHTML = renderOverview(data);
+    setDashboardMessage("");
+    lastUpdated.textContent = "ATUALIZADO " + new Date(data.sampledAt).toLocaleTimeString(initialAdminLocale);
+  } catch (error) {
+    setDashboardMessage(error.message || "Não foi possível carregar as métricas operacionais.", "error");
+    lastUpdated.textContent = "LEITURA INDISPONÍVEL";
+  } finally {
+    metricsRefreshInFlight = false;
+  }
 }
 
 async function enterDashboard(user) {
@@ -201,12 +219,18 @@ async function enterDashboard(user) {
   dashboardLayout.hidden = false;
   dashboardUsername.textContent = user?.username || "southstabr.owner";
   logoutButton.hidden = false;
-  dashboardContent.innerHTML = renderOverview();
-  setDashboardMessage(
-    "Os gráficos estão preparados. Os valores serão exibidos quando a leitura autorizada do Obsidian estiver conectada a esta interface."
-  );
-  lastUpdated.textContent = "AGUARDANDO TELEMETRIA";
+  dashboardContent.innerHTML = '<p class="dashboard-loading">Carregando métricas operacionais do Obsidian…</p>';
+  await refreshMetrics();
+  if (metricsRefreshTimer) clearInterval(metricsRefreshTimer);
+  metricsRefreshTimer = setInterval(() => void refreshMetrics(), 30000);
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") void refreshMetrics();
+});
+window.addEventListener("pagehide", () => {
+  if (metricsRefreshTimer) clearInterval(metricsRefreshTimer);
+});
 
 async function start() {
   try {
