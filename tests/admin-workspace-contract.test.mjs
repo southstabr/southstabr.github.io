@@ -13,7 +13,7 @@ test("administrator workspace has exactly three icon-only navigation areas", () 
   assert.deepEqual(views, ["overview", "monitoring", "settings"]);
   assert.match(html, /aria-label="Navegação administrativa"/);
   assert.match(html, /class="bottom-nav"/);
-  assert.match(css, /\.bottom-nav\{position:fixed/);
+  assert.match(css, /\.bottom-nav\{\s*position:fixed/);
   assert.match(css, /\.nav-item\.is-active/);
   assert.match(css, /\.nav-item\.is-active svg\{transform:scale/);
   assert.doesNotMatch(html, /<span>(?:Visão geral|Monitoramento|Configurações)<\/span>/);
@@ -29,7 +29,7 @@ test("the workspace preserves the shared header, theme, language and handheld la
   assert.match(html, /id="logout-button"/);
   assert.match(css, /html\[data-theme="light"\]/);
   assert.match(css, /prefers-reduced-motion:reduce/);
-  assert.match(css, /\.topbar\{position:sticky/);
+  assert.match(css, /\.topbar\{\s*position:sticky/);
 });
 
 test("the interface uses Braille-inspired numeric readouts with accessible Arabic numerals", () => {
@@ -84,10 +84,10 @@ test("monitoring exposes only aggregate customer and superficial infrastructure 
 });
 
 test("settings has dedicated tool interfaces and a review cart that cannot execute a final contest decision", () => {
-  assert.match(script, /data-tool="contests"/);
-  assert.match(script, /data-tool="audit"/);
-  assert.match(script, /data-tool="plans"/);
-  assert.match(script, /data-tool="areas"/);
+  assert.match(script, /\["contests","Contestações"/);
+  assert.match(script, /\["audit","Histórico administrativo"/);
+  assert.match(script, /\["plans","Planos e catálogo"/);
+  assert.match(script, /\["areas","Áreas e capacidade"/);
   assert.match(script, /function renderCartReview/);
   assert.match(script, /Enviar para reavaliação/);
   assert.match(script, /disabled aria-disabled="true"/);
