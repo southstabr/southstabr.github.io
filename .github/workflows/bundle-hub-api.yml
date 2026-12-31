@@ -673,6 +673,21 @@ jobs:
       - name: Check live Finance Worker, D1 schema and encryption readiness
         run: |
           node --input-type=module <<'NODE'
+          async function fetchWithRetry(url, options = {}) {
+            let response;
+            for (let attempt = 0; attempt < 5; attempt++) {
+              response = await globalThis.fetch(url, options);
+              if (response.status !== 429 && response.status !== 503) return response;
+              const retryAfter = Number(response.headers.get("retry-after"));
+              const delay = Math.min(60000, Math.max(
+                10000 * (2 ** attempt),
+                Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 0
+              ));
+              console.warn("Live infrastructure endpoint returned " + response.status + "; retrying after " + delay + "ms.");
+              await new Promise(resolve => setTimeout(resolve, delay));
+            }
+            return response;
+          }
           const base = "https://southstabr-finance-ingress.southstabr-api.workers.dev";
           const healthResponse = await fetchWithRetry(base + "/health", { cache: "no-store" });
           const health = await healthResponse.json();
