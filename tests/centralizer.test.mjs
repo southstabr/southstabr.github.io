@@ -303,6 +303,10 @@ test("homepage product directory stays Essential while optional presentations re
   const engine = await readFile(new URL("../assets/js/centralizer/centralizer.mjs", import.meta.url), "utf8");
   assert.ok(catalogue.includes('page.dataset.productShowcase = previewSelected ? "preview" : "directory"'));
   assert.ok(catalogue.includes("if (directory) directory.hidden = false"));
+  assert.ok(catalogue.includes('target: ".preview-spark"'));
+  assert.ok(!catalogue.includes('target: ".preview-tab[data-content-priority='));
+  assert.ok(engine.includes('priority === "supporting" || priority === "decorative"'));
+  assert.ok(engine.includes(".filter(isEssentialInPageScope)"));
   assert.equal(catalogue.includes('target: ".home-products"'), false, "A2 must not own the Essential directory");
   assert.ok(catalogue.includes('target: ".preview-spark"'), "C1 may reveal only decorative preview detail");
   assert.ok(!catalogue.includes('fallbackId: "A2"'));
@@ -318,6 +322,15 @@ test("the four product directory entries remain Essential content", async () => 
   const tiles = [...html.matchAll(/<article class="product-tile[^"]*"[^>]*data-content-priority="essential"/g)];
   assert.equal(tiles.length, 4);
   for (const product of ["Dictionary", "Finance", "Learning", "Games"]) assert.ok(html.includes(product));
+  for (const phrase of [
+    "Make every new word yours.",
+    "See what happened. Plan what comes next.",
+    "Give your ideas somewhere to grow.",
+    "Make room for a little friendly competition.",
+    "Confirmed amounts stay separate from forecasts",
+    "Original card games, shared tables and challenges"
+  ]) assert.ok(html.includes(phrase), `Missing product explanation: ${phrase}`);
+  assert.equal(html.includes("Explore the spaces"), false);
 });
 
 test("all four preview tabs stay available inside the optional desktop preview", async () => {
@@ -345,7 +358,7 @@ test("the product directory uses independent, restrained surfaces rather than on
   const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
   assert.ok(essential.includes("min-height:0"), "The Essential hero must follow its rendered content");
   assert.ok(essential.includes("grid-template-columns:repeat(12,minmax(0,1fr))"));
-  assert.ok(essential.includes("html[data-device-class=\\"handheld\\"] .home-page .home-products"));
+  assert.match(essential, /html\\[data-device-class="handheld"\\] \\.home-page \\.home-products/);
 });
 
 test("the Centralizer exposes diagnostics only in an explicit audit mode", async () => {
