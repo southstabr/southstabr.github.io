@@ -2519,6 +2519,7 @@ try {
     await guestHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unauthenticated");
     assert.equal(await guestHome.locator('[data-home-auth-action="register"]').isVisible(),true);
     assert.equal(await guestHome.locator('[data-home-auth-action="signin"]').isVisible(),true);
+    assert.equal(await guestHome.locator('[data-home-auth-action="dashboard"]').isHidden(),true);
     await guestHome.close();
 
     const expiredHome = await openPage({ identityError:"session_expired" });
@@ -2527,6 +2528,7 @@ try {
     await expiredHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "expired");
     assert.equal(await expiredHome.locator('[data-home-auth-action="register"]').isVisible(),false);
     assert.equal(await expiredHome.locator('[data-home-auth-action="signin"]').isVisible(),true);
+    assert.equal(await expiredHome.locator('[data-home-auth-action="dashboard"]').isHidden(),true);
     await expiredHome.close();
 
     const unavailableHome = await openPage({ identityStatus:503 });
@@ -2535,6 +2537,7 @@ try {
     await unavailableHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unavailable");
     assert.equal(new URL(unavailableHome.url()).pathname,"/","An identity outage does not redirect the public homepage");
     assert.equal(await unavailableHome.locator('[data-home-auth-action="register"],[data-home-auth-action="signin"],[data-home-auth-action="dashboard"]').filter({visible:true}).count(),0);
+    assert.equal(await unavailableHome.locator('[data-home-auth-action="dashboard"]').isHidden(),true);
     await unavailableHome.close();
   }
 
