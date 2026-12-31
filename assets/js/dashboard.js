@@ -1079,6 +1079,7 @@ async function initialiseDashboard(){
   try{
   const profile=await api("/auth/me");
   if(profile.access?.status!=="active"&&profile.user?.accountType!=="family_guest"){
+   window.__southstabrNavigationPending=true;
    window.location.replace("/renewal/");
    return;
   }
@@ -1090,16 +1091,20 @@ async function initialiseDashboard(){
   void loadFriendManagement();
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);void loadCommercial();
+  window.__southstabrReleasePreloader?.();
   window.setInterval(recheckMembership,60000);
   window.addEventListener("focus",recheckMembership);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void recheckMembership();});
  }catch(error){
   if(error.status===401){
+   window.__southstabrNavigationPending=true;
    window.location.replace("/account/");
    return;
   }
   const state=document.querySelector("#account-state");
   if(state)state.textContent="CORE CONNECTION INTERRUPTED · RETRYING";
+  // A recoverable connection error may be shown, but never reveal the dashboard before identity is verified.
+  window.__southstabrReleasePreloader?.();
   window.setTimeout(()=>void initialiseDashboard(),5000);
  }
 }
