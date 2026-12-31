@@ -566,7 +566,9 @@ dashboardContent.addEventListener("click", async event => {
       await loadPanel("commercial");
       let message = "Sinal descartado. Nenhuma advertência ou multa foi gerada.";
       if (decision === "confirmed") {
-        if (result.penalty?.chargeCreated) {
+        if (result.penalty?.chargeCreated && result.penalty?.checkoutError) {
+          message = "Sinal confirmado no estágio " + result.stage + ". A cobrança foi registrada, mas o checkout falhou e precisa de revisão administrativa. Nenhuma restrição de acesso ou revogação de sessão foi aplicada.";
+        } else if (result.penalty?.chargeCreated) {
           message = "Sinal confirmado no estágio " + result.stage + ". A multa foi criada como cobrança pendente. Nenhuma restrição de acesso ou revogação de sessão foi aplicada.";
         } else if (result.stage >= 4) {
           message = "Sinal confirmado no estágio " + result.stage + ", mas a multa não foi criada porque a política aprovada ou o checkout não está disponível. Nenhum bloqueio automático foi aplicado.";
