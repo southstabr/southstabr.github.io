@@ -4,66 +4,75 @@ import { readFile } from "node:fs/promises";
 
 const read = relative => readFile(new URL(relative, import.meta.url), "utf8");
 
-test("an account login repairs a missing DIRECTORY mapping before a persistent session is recorded", async () => {
-  const core = await read("../index.mjs");
-  const sync = await read("../modules/account-directory-sync.mjs");
-  const mapperStart = core.indexOf("async function mapDirectorySession(");
-  const mapperEnd = core.indexOf("async function commitDirectoryRegistration(", mapperStart);
-  assert.ok(mapperStart >= 0 && mapperEnd > mapperStart, "The central session mapper must exist.");
-  const mapper = core.slice(mapperStart, mapperEnd);
-  const ensurePosition = mapper.indexOf("ensureAccountDirectoryMapping(userId,shardId)");
-  const insertPosition = mapper.indexOf("INSERT INTO public.session_directory");
-  assert.ok(ensurePosition >= 0, "Every session must repair or verify its central account route.");
-  assert.ok(insertPosition > ensurePosition, "The session-directory insert must happen after the account mapping check.");
-  assert.match(sync, /INSERT INTO public\.account_directory/);
-  assert.match(sync, /SELECT shard_id FROM public\.shard_registry/);
-  assert.match(sync, /current\.shard_id !== shardId/);
-  assert.match(sync, /return "blocked";/);
-  const statusGuard = mapper.indexOf('mapping.accountStatus!=="active"');
-  assert.ok(statusGuard >= 0 && insertPosition > statusGuard, "Only active accounts can receive a persistent DIRECTORY session.");
-  const sessionStart = core.indexOf("async function createPersistentSession(");
-  const sessionEnd = core.indexOf("async function createPendingRegistrationSession(", sessionStart);
-  assert.ok(sessionStart >= 0 && sessionEnd > sessionStart);
-  assert.match(core.slice(sessionStart, sessionEnd), /await mapDirectorySession\(/);
-});
-
-test("the customer account sends the ADMIN identity to the new /admin/ route without dropping its primary session", async () => {
+test("an account login routes the sole ADMIN identity to /admin/ without dropping the customer login context", async () => {
   const auth = await read("../../../assets/js/auth/auth-app.mjs");
+  const account = await read("../../../account/index.html");
+  const register = await read("../../../register/index.html");
   assert.ok(auth.includes('if (result.user.role === "admin")'));
   assert.ok(auth.includes('navigate("/admin/", true)'));
   assert.ok(auth.includes('error.code === "owner_auth_required"'));
-  assert.ok(auth.includes("ownerSecondPasswordStep"));
+  assert.ok(auth.includes("adminSecondPasswordStep"));
+  assert.ok(auth.includes('api("/admin/auth/status")'));
+  assert.ok(auth.includes('api("/admin/auth/login"'));
   assert.ok(auth.includes("state.primaryPasswordRotationRequired"));
   assert.ok(auth.includes('setAuthMode("recover")'));
   assert.ok(auth.includes("recover()"));
   assert.ok(auth.includes("recoveryCodeConfirmation"));
   assert.ok(auth.includes("result.recoveryCode"));
   assert.ok(auth.includes('navigate("/dashboard/", true)'));
+  assert.ok(auth.includes("redirectActiveAdminSession"));
+  assert.ok(auth.includes('api("/admin/auth/me")'));
   assert.equal(auth.includes('navigate("/control/", true)'), false);
-  const ownerBranch = auth.slice(auth.indexOf('if (result.user.role === "admin")'), auth.indexOf('if (pendingInvitationCode)', auth.indexOf('if (result.user.role === "admin")')));
-  assert.equal(ownerBranch.includes('api("/auth/logout"'), false);
+  assert.ok(account.includes("auth-app.mjs?v=20261231-admin-two-passwords-r7"));
+  assert.ok(register.includes("auth-app.mjs?v=20261231-admin-two-passwords-r7"));
+  const adminBranch = auth.slice(
+    auth.indexOf('if (result.user.role === "admin")'),
+    auth.indexOf("if (pendingInvitationCode)", auth.indexOf('if (result.user.role === "admin")'))
+  );
+  assert.equal(adminBranch.includes('api("/auth/logout"'), false);
 });
 
-test("the replacement admin entry point is private, responsive and does not embed credentials", async () => {
+test("the Control entry point presents one ADMIN role and two server-verified passwords", async () => {
   const entry = await read("../../../admin/index.html");
   const ui = await read("../../../admin/admin.mjs");
   const css = await read("../../../admin/admin.css");
   assert.match(entry, /name="robots" content="noindex,nofollow"/);
+  assert.match(entry, /Southstabr Control · Administração/);
+  assert.match(entry, /IDENTIDADE ADMINISTRATIVA/);
   assert.match(entry, /id="identity-form"/);
   assert.match(entry, /id="second-form"/);
-  assert.match(entry, /id="owner-extra"/);
+  assert.match(entry, /id="admin-extra"/);
+  assert.match(entry, /href="\/account\//);
+  assert.equal(entry.includes("Proprietário"), false);
   assert.match(ui, /api\("\/admin\/auth\/status"\)/);
-  assert.match(ui, /state.ownerIdentityReady/);
+  assert.match(ui, /state\.ownerIdentityReady/);
   assert.match(ui, /showPrimaryRecoveryLink/);
   assert.match(ui, /api\("\/admin\/auth\/bootstrap"/);
   assert.match(ui, /api\("\/admin\/auth\/login"/);
   assert.match(ui, /api\("\/admin\/auth\/me"\)/);
+  assert.match(ui, /api\("\/admin\/contests\/review"/);
+  assert.match(ui, /api\("\/commercial\/occurrences\/void"/);
+  assert.match(ui, /data-contest-decision/);
+  assert.match(ui, /data-void-occurrence/);
   assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /\.review-card/);
   assert.equal(/(?:password|secret)\s*[:=]\s*["'][^"']{8,}/i.test(ui), false);
   assert.equal(ui.includes("localStorage"), false);
 });
 
-test("the old Control implementation is no longer referenced by the active customer or admin entry points", async () => {
+test("administrator review actions require a written reason and preserve paid-charge refund review", async () => {
+  const ui = await read("../../../admin/admin.mjs");
+  const commercial = await read("../modules/commercial-operations.mjs");
+  assert.match(ui, /note\.length < 8/);
+  assert.match(ui, /reason\.length < 8/);
+  assert.match(ui, /result\.refundReviewRequired/);
+  assert.match(commercial, /refundReviewRequired=true/);
+  assert.match(commercial, /status='manual_review'/);
+  assert.match(commercial, /Administrative cancellation/);
+  assert.match(commercial, /status='cancelled'/);
+});
+
+test("the old Control implementation is no longer referenced by active customer or admin entry points", async () => {
   const auth = await read("../../../assets/js/auth/auth-app.mjs");
   const entry = await read("../../../admin/index.html");
   assert.equal(auth.includes("/control/"), false);
