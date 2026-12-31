@@ -10,7 +10,16 @@ const ADMIN_CATALOGS = {
 const initialAdminLocale = resolveInitialLanguage(readSharedPreferences()?.language);
 const initialAdminModule = await import(ADMIN_CATALOGS[initialAdminLocale]);
 const initialAdminCatalog = initialAdminModule.LANGUAGE_CATALOG[initialAdminLocale];
-initialiseLanguage({ hub: { [initialAdminLocale]: initialAdminCatalog.hub } }, "hub");
+const ADMIN_COPY = {
+  "es-AR": {
+    "AMBIENTE PRIVADO":"ENTORNO PRIVADO","Sair da conta":"Cerrar sesión","Central do proprietário":"Centro del propietario","Visão geral":"Resumen general","Contas":"Cuentas","Planos e áreas":"Planes y áreas","Infraestrutura":"Infraestructura","Comercial":"Comercial","Contestações":"Reclamos","Registro de auditoria":"Registro de auditoría","ADMINISTRADOR":"ADMINISTRADOR","Contas mapeadas":"Cuentas asignadas","Contas ativas":"Cuentas activas","Usuários cadastrados":"Usuarios registrados","Usuários ativos":"Usuarios activos","Usuários online agora":"Usuarios en línea ahora","Telemetria de presença não conectada":"Telemetría de presencia no conectada","Assinaturas ativas":"Suscripciones activas","Contestações pendentes":"Reclamos pendientes","Cobranças em aberto":"Cargos pendientes","Eventos de auditoria":"Eventos de auditoría","Distribuição atual de usuários":"Distribución actual de usuarios","Distribuição dos bancos":"Distribución de las bases de datos","Resumo por banco de contas":"Resumen por base de cuentas","Dados recebidos do Obsidian/Core. Valores não disponíveis não são estimados.":"Datos recibidos de Obsidian/Core. Los valores no disponibles no se estiman.","Carregando dados verificados pelo servidor…":"Cargando datos verificados por el servidor…","AGUARDANDO DADOS":"ESPERANDO DATOS","Dados parciais":"Datos parciales","Nenhum registro disponível.":"No hay registros disponibles.","Nenhuma contestação pendente.":"No hay reclamos pendientes.","Estado operacional das áreas":"Estado operativo de las áreas","Políticas de capacidade":"Políticas de capacidad","Usuário":"Usuario","Nome de exibição":"Nombre visible","Papel":"Rol","Estado":"Estado","Tipo":"Tipo","Banco":"Base","Criada em":"Creada el","Plano":"Plan","Código":"Código","Preço":"Precio","Intervalo":"Intervalo","Ativo":"Activo","Disponível para compra":"Disponible para comprar","Vagas família":"Cupos familiares","Áreas":"Áreas"
+  },
+  "en-CA": {
+    "AMBIENTE PRIVADO":"PRIVATE ENVIRONMENT","Sair da conta":"Log out","Central do proprietário":"Owner workspace","Visão geral":"Overview","Contas":"Accounts","Planos e áreas":"Plans and areas","Infraestrutura":"Infrastructure","Comercial":"Commercial","Contestações":"Disputes","Registro de auditoria":"Audit log","ADMINISTRADOR":"ADMINISTRATOR","Contas mapeadas":"Mapped accounts","Contas ativas":"Active accounts","Usuários cadastrados":"Registered users","Usuários ativos":"Active users","Usuários online agora":"Users online now","Telemetria de presença não conectada":"Presence telemetry not connected","Assinaturas ativas":"Active subscriptions","Contestações pendentes":"Pending disputes","Cobranças em aberto":"Open charges","Eventos de auditoria":"Audit events","Distribuição atual de usuários":"Current user distribution","Distribuição dos bancos":"Database distribution","Resumo por banco de contas":"Account database summary","Dados recebidos do Obsidian/Core. Valores não disponíveis não são estimados.":"Data received from Obsidian/Core. Unavailable values are not estimated.","Carregando dados verificados pelo servidor…":"Loading server-verified data…","AGUARDANDO DADOS":"WAITING FOR DATA","Dados parciais":"Partial data","Nenhum registro disponível.":"No records available.","Nenhuma contestação pendente.":"No pending disputes.","Estado operacional das áreas":"Area operating status","Políticas de capacidade":"Capacity policies","Usuário":"User","Nome de exibição":"Display name","Papel":"Role","Estado":"Status","Tipo":"Type","Banco":"Database","Criada em":"Created","Plano":"Plan","Código":"Code","Preço":"Price","Intervalo":"Interval","Ativo":"Active","Disponível para compra":"Available to purchase","Vagas família":"Family seats","Áreas":"Areas"
+  }
+};
+const adminCatalog = (locale, catalog) => ({ ...(catalog.hub || {}), ...(ADMIN_COPY[locale] || {}) });
+initialiseLanguage({ hub: { [initialAdminLocale]: adminCatalog(initialAdminLocale, initialAdminCatalog) } }, "hub");
 const loadedAdminCatalogs = new Map([[initialAdminLocale, initialAdminCatalog]]);
 window.SouthstarLanguage.setCatalogLoader(async locale => {
   if (!loadedAdminCatalogs.has(locale)) {
@@ -18,7 +27,7 @@ window.SouthstarLanguage.setCatalogLoader(async locale => {
     const catalog = module.LANGUAGE_CATALOG[locale];
     if (!catalog) throw new Error("O catálogo de idioma não está disponível.");
     loadedAdminCatalogs.set(locale, catalog);
-    window.SouthstarLanguage.registerCatalog("hub", Object.fromEntries([...loadedAdminCatalogs].map(([key, value]) => [key, value.hub || {}])));
+    window.SouthstarLanguage.registerCatalog("hub", Object.fromEntries([...loadedAdminCatalogs].map(([key, value]) => [key, adminCatalog(key, value)])));
   }
 });
 
