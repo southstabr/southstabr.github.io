@@ -459,28 +459,29 @@ function aggregateShard(databases, key) {
 }
 function mergeDailyTrends(overview) {
   const shards = Object.values(overview?.databases?.accounts || {});
-  if (!shards.length || shards.some(shard => !Array.isArray(shard.dailyTrends))) return [];
-  const merged = new Map();
+  if (!shards.length) return [];
+  const days = new Set();
   for (const shard of shards) {
+    if (!Array.isArray(shard.dailyTrends)) continue;
     for (const row of shard.dailyTrends) {
       const day = String(row?.day || "").slice(0,10);
-      const newProfiles = safeCount(row?.newProfiles);
-      const contests = safeCount(row?.contests);
-      const penalties = safeCount(row?.penalties);
-      const acceptedContests = safeCount(row?.acceptedContests);
-      const rejectedContests = safeCount(row?.rejectedContests);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || newProfiles === null || contests === null || penalties === null ||
-          acceptedContests === null || rejectedContests === null) return [];
-      const current = merged.get(day) || { day, newProfiles: 0, contests: 0, penalties: 0, acceptedContests: 0, rejectedContests: 0 };
-      current.newProfiles += newProfiles;
-      current.contests += contests;
-      current.penalties += penalties;
-      current.acceptedContests += acceptedContests;
-      current.rejectedContests += rejectedContests;
-      merged.set(day,current);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(day)) days.add(day);
     }
   }
-  return [...merged.values()].sort((a,b) => a.day.localeCompare(b.day));
+  const fields = ["newProfiles","contests","penalties","acceptedContests","rejectedContests"];
+  return [...days].sort().map(day => {
+    const rows = shards.map(shard => Array.isArray(shard.dailyTrends)
+      ? shard.dailyTrends.find(row => String(row?.day || "").slice(0,10) === day)
+      : null);
+    const result = { day };
+    for (const field of fields) {
+      const values = rows.map(row => safeCount(row?.[field]));
+      result[field] = values.every(value => value !== null)
+        ? values.reduce((total,value) => total + value,0)
+        : null;
+    }
+    return result;
+  });
 }
 function clientRangeControls() {
   return '<div class="range-switch" aria-label="Período de clientes">' +
