@@ -704,15 +704,15 @@ jobs:
       - name: Check out MONETA source
         uses: actions/checkout@v4
         with:
-          repository: southstabr/moneta
+          repository: southstabr/engine
           ref: main
-          path: moneta
+          path: engine
       - name: Check out Personal Dictionary source
         uses: actions/checkout@v4
         with:
-          repository: southstabr/dictionary
+          repository: southstabr/studio
           ref: main
-          path: dictionary
+          path: studio
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
