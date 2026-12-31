@@ -5,9 +5,9 @@ import "./shared/studio-api.js?v=southstabr-studio-ingress-v1";
 import { guardPublicRoute, guardOwnerRoute, isGuardedPublicRoute, isOwnerRedirectRoute } from "./shared/auth-routing.js?v=southstabr-owner-route-guard-v9";
 
 const LANGUAGE_CATALOG_MODULES = Object.freeze({
-  "pt-BR": "./shared/language-catalog.pt-BR.js?v=southstabr-first-paint-r1",
-  "es-AR": "./shared/language-catalog.es-AR.js?v=southstabr-first-paint-r1",
-  "en-CA": "./shared/language-catalog.en-CA.js?v=southstabr-first-paint-r1"
+  "pt-BR": "./shared/language-catalog.pt-BR.js?v=southstabr-home-copy-r2",
+  "es-AR": "./shared/language-catalog.es-AR.js?v=southstabr-home-copy-r2",
+  "en-CA": "./shared/language-catalog.en-CA.js?v=southstabr-home-copy-r2"
 });
 const storedPreferences = readSharedPreferences();
 const initialLocale = resolveInitialLanguage(storedPreferences?.language || (document.documentElement.dataset.tvMode === "true" ? document.documentElement.lang : null));
