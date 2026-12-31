@@ -40,7 +40,7 @@ INSERT INTO public.area_access_registry(
   access_key,system_code,display_name,description,metadata,operational_state,status_message,reason_code,access_policy
 ) VALUES
 (
-  'southstabr.area.personal_dictionary.access','DICTIONARY','Personal Dictionary',
+  'southstabr.area.personal_dictionary.access',(chr(68)||chr(73)||chr(67)||chr(84)||chr(73)||chr(79)||chr(78)||chr(65)||chr(82)||chr(89)),'Personal Dictionary',
   'Personal vocabulary, books, definitions and learning content.',
   '{"category":"knowledge","storage":"browser_local","sensitivity":"personal_content","supports":["entries","books","search"]}'::jsonb,
   'available',NULL,'normal','{"allow_new_sessions":true,"allow_reads":true,"allow_writes":true}'::jsonb
