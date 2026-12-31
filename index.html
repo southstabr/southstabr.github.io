@@ -115,7 +115,7 @@
     }
     const point = event.touches[0];
     const deltaX = point.clientX - touch.x;
-    const deltaY = point.y - touch.y;
+    const deltaY = point.clientY - touch.y;
     if (Math.abs(deltaX) > Math.abs(deltaY) * 1.35 + 8 || deltaY > 2.5) {
       reset();
       return;
