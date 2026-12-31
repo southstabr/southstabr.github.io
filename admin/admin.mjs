@@ -1,9 +1,6 @@
 import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr-core-api-v7";
 
-const identityForm = document.querySelector("#identity-form");
-const authLayout = document.querySelector("#auth-layout");
 const dashboardLayout = document.querySelector("#dashboard-layout");
-const authStatus = document.querySelector("#auth-status");
 const dashboardMessage = document.querySelector("#dashboard-message");
 const dashboardContent = document.querySelector("#dashboard-content");
 
@@ -36,111 +33,11 @@ const moneyValue = (cents, currency = "BRL") => {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(value / 100);
 };
 
-function setAuthStatus(message, kind = "") {
-  authStatus.replaceChildren(document.createTextNode(message));
-  authStatus.dataset.kind = kind;
-  authStatus.hidden = !message;
-}
-
 function setDashboardMessage(message, kind = "") {
   dashboardMessage.textContent = message;
   dashboardMessage.dataset.kind = kind;
   dashboardMessage.hidden = !message;
 }
-
-function setBusy(form, busy, label) {
-  const button = form.querySelector('button[type="submit"]');
-  if (!button) return;
-  button.disabled = busy;
-  const text = button.querySelector("span");
-  if (text && label) text.textContent = label;
-}
-
-function showAuth() {
-  authLayout.hidden = false;
-  dashboardLayout.hidden = true;
-  identityForm.hidden = false;
-  identityForm.reset();
-}
-
-async function refreshAuthStatus() {
-  try {
-    const state = await api("/admin/auth/status");
-    if (state.ownerIdentityReady !== true) {
-      setAuthStatus("A conta de acesso não está disponível no Obsidian. A autenticação não foi liberada.", "error");
-    } else if (state.ownerConfigured !== true && state.setupAvailable === true) {
-      setAuthStatus("Sua conta ADMIN será vinculada ao Control na primeira entrada. Use a mesma senha da sua conta.");
-    } else {
-      setAuthStatus("Entre com o usuário e a senha da sua conta.");
-    }
-  } catch (error) {
-    setAuthStatus(error.message || "Não foi possível verificar o serviço de autenticação.", "error");
-  }
-}
-
-identityForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  const username = identityForm.elements.username.value.trim().toLowerCase();
-  const password = identityForm.elements.password.value;
-  if (!/^[a-z0-9._-]{3,50}$/.test(username) || password.length < 1 || password.length > 128) {
-    setAuthStatus("Confira o nome de usuário e a senha.", "error");
-    return;
-  }
-  setBusy(identityForm, true, "Entrando…");
-  setAuthStatus("");
-  try {
-    const state = await api("/admin/auth/status");
-    if (state.ownerIdentityReady !== true) {
-      throw new Error("A identidade ADMIN protegida não foi confirmada pelo Obsidian.");
-    }
-    if (state.ownerConfigured !== true) {
-      if (state.primaryPasswordRotationRequired === true) {
-        throw new Error("A senha principal precisa ser atualizada pelo fluxo de recuperação da conta antes da primeira entrada administrativa.");
-      }
-      if (state.setupAvailable !== true) {
-        throw new Error("A configuração inicial está bloqueada. O serviço precisa confirmar uma única conta ADMIN ativa.");
-      }
-      const configured = await api("/admin/auth/bootstrap", {
-        method: "POST",
-        body: JSON.stringify({ username, password })
-      });
-      if (configured.ownerConfigured !== true) {
-        throw new Error("O vínculo da conta ADMIN não foi confirmado pelo servidor.");
-      }
-    }
-    const state = await api("/admin/auth/status");
-    if (state.ownerIdentityReady !== true) {
-      throw new Error("A identidade ADMIN protegida não corresponde à única conta ADMIN ativa.");
-    }
-    if (state.ownerConfigured !== true) {
-      if (state.setupAvailable !== true) {
-        throw new Error("A conta ADMIN ainda não está preparada. O serviço não encontrou uma identidade única e autorizada.");
-      }
-      const configured = await api("/admin/auth/bootstrap", {
-        method: "POST",
-        body: JSON.stringify({ username, password })
-      });
-      if (configured.ownerConfigured !== true) {
-        throw new Error("O Obsidian não confirmou a preparação da conta ADMIN.");
-      }
-    }
-    const result = await api("/admin/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ username, password })
-    });
-    if (result?.user?.role !== "admin" || typeof result.user.username !== "string") {
-      throw new Error("O servidor não confirmou uma sessão válida.");
-    }
-    identityForm.reset();
-    await enterDashboard(result.user);
-  } catch (error) {
-    setAuthStatus(error.message || "Não foi possível entrar. Confira usuário e senha.", "error");
-  } finally {
-    identityForm.elements.password.value = "";
-    setBusy(identityForm, false, "Entrar");
-  }
-});
-
 
 function metric(label, value) {
   return '<article class="metric-card"><span>' + escapeHTML(label) + '</span><strong>' + escapeHTML(displayValue(value)) + '</strong></article>';
@@ -561,7 +458,7 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
     await api("/admin/auth/logout", { method: "POST", body: JSON.stringify({}) });
     dashboardUser = null;
     panelRequestId += 1;
-    showAuth();
+    window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
   } catch (error) {
     setDashboardMessage(error.message || "Não foi possível revogar a sessão administrativa. Ela continua ativa; tente novamente.", "error");
   } finally {
