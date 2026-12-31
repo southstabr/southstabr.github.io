@@ -111,6 +111,8 @@ test("settings has dedicated tool interfaces and a review cart that cannot execu
   assert.match(script, /occurrence_number/);
   assert.match(script, /occurrence_type/);
   assert.match(script, /buildIncidentTimeline/);
+  assert.match(script, /high_consumption/);
+  assert.match(script, /temporarily_limited/);
   assert.match(script, /Enviar para reavaliação/);
   assert.match(script, /disabled aria-disabled="true"/);
   assert.doesNotMatch(script, /api\("\/admin\/contests\/review"/);
