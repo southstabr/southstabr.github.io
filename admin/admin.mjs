@@ -22,7 +22,7 @@ const COPY = {
     "Leitura bloqueada":"Leitura bloqueada","Sem amostra":"Sem amostra","Atualizado":"Atualizado",
     "Contas cadastradas":"Contas cadastradas","Usuários online":"Usuários online","Sessões simultâneas":"Sessões simultâneas",
     "Operações em andamento":"Operações em andamento","Operações na fila":"Operações na fila",
-    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas",
+    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias",
     "Assinaturas ativas":"Assinaturas ativas","Contestações pendentes":"Contestações pendentes",
     "Ocorrências registradas":"Ocorrências registradas","Cobranças em aberto":"Cobranças em aberto",
     "Presença online":"Presença online","Concorrência de sessões":"Concorrência de sessões",
@@ -85,7 +85,7 @@ const COPY = {
     "Leitura bloqueada":"Lectura bloqueada","Sem amostra":"Sin muestra","Atualizado":"Actualizado",
     "Contas cadastradas":"Cuentas registradas","Usuários online":"Usuarios en línea","Sessões simultâneas":"Sesiones simultáneas",
     "Operações em andamento":"Operaciones en curso","Operações na fila":"Operaciones en cola",
-    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas",
+    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días",
     "Assinaturas ativas":"Suscripciones activas","Contestações pendentes":"Reclamos pendientes",
     "Ocorrências registradas":"Incidentes registrados","Cobranças em aberto":"Cargos pendientes",
     "Presença online":"Presencia en línea","Concorrência de sessões":"Concurrencia de sesiones",
@@ -148,7 +148,7 @@ const COPY = {
     "Leitura bloqueada":"Reading blocked","Sem amostra":"No sample","Atualizado":"Updated",
     "Contas cadastradas":"Registered accounts","Usuários online":"Users online","Sessões simultâneas":"Concurrent sessions",
     "Operações em andamento":"Operations in progress","Operações na fila":"Queued operations",
-    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts",
+    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days",
     "Assinaturas ativas":"Active subscriptions","Contestações pendentes":"Pending disputes",
     "Ocorrências registradas":"Recorded incidents","Cobranças em aberto":"Open charges",
     "Presença online":"Online presence","Concorrência de sessões":"Session concurrency",
@@ -335,7 +335,8 @@ function disclosureNote(data) {
 }
 function chartRows(data, range, key) {
   const rows = Array.isArray(data?.history) ? data.history : [];
-  if (range === "24h") return rows.map(row => ({ at: row.sampled_at, value: Number(row?.[key]) })).filter(row => Number.isFinite(row.value) && row.value >= 0);
+  if (range === "24h") return rows.filter(row => row?.[key] !== null && row?.[key] !== undefined)
+    .map(row => ({ at: row.sampled_at, value: Number(row[key]) })).filter(row => Number.isFinite(row.value) && row.value >= 0);
   const daily = Array.isArray(data?.dailyHistory) ? data.dailyHistory : [];
   const limit = range === "7d" ? 7 : 30;
   const dailyKey = key === "online_users" ? "peak_online_users" :
@@ -344,7 +345,8 @@ function chartRows(data, range, key) {
     key === "queued_operations" ? "peak_queued_operations" :
     key === "admitted_operations" ? "total_operations" : null;
   if (!dailyKey) return [];
-  return daily.slice(-limit).map(row => ({ at: row.day, value: Number(row?.[dailyKey]) }))
+  return daily.slice(-limit).filter(row => row?.[dailyKey] !== null && row?.[dailyKey] !== undefined)
+    .map(row => ({ at: row.day, value: Number(row[dailyKey]) }))
     .filter(row => Number.isFinite(row.value) && row.value >= 0);
 }
 function chartMarkup(title, description, data, key, range, wide = false) {
@@ -409,6 +411,12 @@ function renderOverview(data) {
       escapeHtml(t("O histórico será formado somente com leituras reais do Obsidian.")) + '</p></div><span class="severity-tag">' +
       escapeHtml(t("Aguardando leitura")) + '</span></div>';
   }
+  if (disclosureState(data) === "blocked") {
+    return '<div class="status-banner"><div class="status-banner-copy"><strong>' +
+      escapeHtml(t("Dados retidos pelo Obsidian")) + '</strong><p>' +
+      escapeHtml(t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")) +
+      '</p></div><span class="severity-tag" data-severity="critical">' + escapeHtml(t("Leitura bloqueada")) + '</span></div>';
+  }
   const fields = [
     ["Contas cadastradas", data.registeredUsers, "Perfis de clientes"],
     ["Usuários online", data.onlineUsers, "Presença online"],
@@ -448,7 +456,7 @@ function databaseRows(overview, metrics) {
     { name: "ACCOUNTS A", state: accounts?.A?.state },
     { name: "ACCOUNTS B", state: accounts?.B?.state },
     { name: "ACCOUNTS C", state: accounts?.C?.state },
-    { name: "D1 / TELEMETRIA", state: metrics?.available === true ? "connected" : "unavailable" }
+    { name: "D1 / TELEMETRIA", state: metrics?.available === true && disclosureState(metrics) !== "blocked" ? "connected" : "unavailable" }
   ];
   return rows;
 }
@@ -468,15 +476,19 @@ function renderMonitoring(metrics, overview) {
   const unknown = databases.filter(item => !["connected","unavailable"].includes(item.state)).length;
   const unavailable = databases.length - confirmed - unknown;
   const overall = metrics?.status === "pressure" || unavailable > 0 ? "critical" :
-    metrics?.status === "attention" || unknown > 0 ? "warning" : "normal";
+    metrics?.status === "attention" || unknown > 0 || metrics?.status !== "normal" ? "warning" : "normal";
   const severity = overall === "critical" ? "critical" : overall === "warning" ? "warning" : "normal";
   const stateLabel = overall === "critical" ? t("Sob pressão") : overall === "warning" ? t("Atenção") : t("Normal");
   const accountCount = safeCount(metrics?.registeredUsers);
-  const activeAccounts = aggregateShard(overview?.databases, "active_users");
+  const profiles = aggregateShard(overview?.databases, "customer_profiles");
+  const activeAccounts = aggregateShard(overview?.databases, "active_customer_profiles");
   const subscriptions = aggregateShard(overview?.databases, "active_subscriptions");
   const contests = aggregateShard(overview?.databases, "pending_contests");
+  const recentContests = aggregateShard(overview?.databases, "contests_30d");
   const occurrences = aggregateShard(overview?.databases, "occurrences");
   const charges = aggregateShard(overview?.databases, "open_charges");
+  const penalties = aggregateShard(overview?.databases, "penalties_total");
+  const openPenalties = aggregateShard(overview?.databases, "penalties_open");
   const dbMarkup = databases.map(item => {
     const state = item.state === "connected" ? "connected" : item.state === "unavailable" ? "unavailable" : "unknown";
     const label = state === "connected" ? t("Conexão confirmada") : state === "unavailable" ? t("Conexão indisponível") : t("Estado não informado");
@@ -485,12 +497,14 @@ function renderMonitoring(metrics, overview) {
       escapeHtml(label) + '</span></div>';
   }).join("");
   const aggregates = [
-    ["Contas cadastradas", accountCount, "Contas"],
-    ["Contas ativas", activeAccounts, "Contas"],
+    ["Perfis de clientes", profiles, "Contas"],
+    ["Perfis ativos", activeAccounts, "Contas"],
     ["Assinaturas ativas", subscriptions, "Assinaturas"],
     ["Contestações pendentes", contests, "Contestações"],
-    ["Ocorrências registradas", occurrences, "Ocorrências"],
-    ["Cobranças em aberto", charges, "Cobranças"]
+    ["Contestações nos últimos 30 dias", recentContests, "Contestações"],
+    ["Multas registradas", penalties, "Cobranças"],
+    ["Multas em aberto", openPenalties, "Cobranças"],
+    ["Ocorrências registradas", occurrences, "Ocorrências"]
   ];
   return '<div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / ESTADO RESUMIDO</span><span class="read-state" data-state="' +
     (overview ? "full" : "partial") + '">' + escapeHtml(overview ? t("Leitura autorizada") : t("Leitura parcial")) + '</span></div>' +
@@ -596,11 +610,17 @@ function renderPlans(data) {
     (!rows.length ? '<p class="quiet-note">' + escapeHtml(t("Sem registros disponíveis.")) + '</p>' :
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>Plano</th><th>' + escapeHtml(t("Preço")) +
       '</th><th>' + escapeHtml(t("Periodicidade")) + '</th><th>' + escapeHtml(t("Estado")) + '</th></tr></thead><tbody>' +
-      rows.map(row => '<tr><td>' + escapeHtml(row.name || row.code || "—") + '</td><td>' +
-      escapeHtml(row.currency === "BRL" ? "R$ " + (Number(row.price_cents || 0) / 100).toLocaleString(locale,{minimumFractionDigits:2}) : formatNumber(row.price_cents)) +
+      rows.map(row => {
+        const cents = safeCount(row.price_cents);
+        const price = cents === null ? "—" : row.currency === "BRL"
+          ? "R$ " + (cents / 100).toLocaleString(locale,{minimumFractionDigits:2})
+          : formatNumber(cents);
+        return '<tr><td>' + escapeHtml(row.name || row.code || "—") + '</td><td>' +
+      escapeHtml(price) +
       '</td><td>' + escapeHtml(row.billing_interval || row.billing_mode || "—") + '</td><td>' +
       '<span class="state-text" data-state="' + (row.is_active && row.is_purchasable ? "active" : "inactive") + '">' +
-      escapeHtml(row.is_active && row.is_purchasable ? t("Ativo") : t("Inativo")) + '</span></td></tr>').join("") +
+      escapeHtml(row.is_active && row.is_purchasable ? t("Ativo") : t("Inativo")) + '</span></td></tr>';
+      }).join("") +
       '</tbody></table></div>');
 }
 function renderAreas(data) {
