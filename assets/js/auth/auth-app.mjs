@@ -608,12 +608,12 @@ async function register() {
           '<form id="plan-select-form" novalidate>' +
             '<div class="auth-plan-switcher">' +
               '<span class="auth-plan-switcher-label">' + escapeHTML(t("membershipType")) + '</span>' +
-              '<div class="auth-plan-tabs" role="tablist" aria-label="' + escapeHTML(t("membershipType")) + '">' +
-                '<button type="button" role="tab" aria-controls="auth-plan-options" aria-selected="' + (activeGroup === "individual") +
+              '<div class="auth-plan-tabs" role="group" aria-label="' + escapeHTML(t("membershipType")) + '">' +
+                '<button type="button" aria-pressed="' + (activeGroup === "individual") +
                   '" class="auth-plan-tab' + (activeGroup === "individual" ? ' is-active' : '') +
                   '" data-plan-group="individual"><span class="auth-plan-tab-title">' + escapeHTML(t("individual")) +
                   '</span><small>' + escapeHTML(t("individualMode")) + '</small><span class="auth-plan-tab-arrow" aria-hidden="true">↗</span></button>' +
-                '<button type="button" role="tab" aria-controls="auth-plan-options" aria-selected="' + (activeGroup === "family") +
+                '<button type="button" aria-pressed="' + (activeGroup === "family") +
                   '" class="auth-plan-tab' + (activeGroup === "family" ? ' is-active' : '') +
                   '" data-plan-group="family"><span class="auth-plan-tab-title">' + escapeHTML(t("family")) +
                   '</span><small>' + escapeHTML(t("familyMode")) + '</small><span class="auth-plan-tab-arrow" aria-hidden="true">↗</span></button>' +
