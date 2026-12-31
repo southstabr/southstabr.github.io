@@ -1670,7 +1670,24 @@ try {
       await page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
       assert.ok(Date.now()-started>=250,"An upward gesture must show a deliberate transition rather than navigating on its first movement");
       assert.ok(Date.now()-started<4000,"A completed gesture does not wait for an additional pull");
-      await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true");
+      try {
+        await page.waitForFunction(()=>document.documentElement.dataset.pageJourneyArrival==="true");
+      } catch (error) {
+        const diagnostic = await page.evaluate(() => ({
+          path: location.pathname,
+          arrival: document.documentElement.dataset.pageJourneyArrival || null,
+          journeyReady: document.documentElement.dataset.pageJourneyReady || null,
+          moduleReady: window.__southstabrJourneyModuleReady === true,
+          earlyReady: window.__southstabrEarlyJourneyReady === true,
+          handoff: sessionStorage.getItem("southstabr.public-page-journey.v2"),
+          journeyModule: performance.getEntriesByType("resource")
+            .filter(entry => entry.name.includes("public-page-journey.mjs"))
+            .map(entry => ({ name: entry.name, duration: Math.round(entry.duration), transferSize: entry.transferSize })),
+          pageErrors: page.runtimeDiagnostics.filter(entry => entry.type === "pageerror").slice(-8)
+        })).catch(e => ({ diagnosticError: e.message }));
+        console.error("PUBLIC PAGE JOURNEY ARRIVAL DIAGNOSTIC", JSON.stringify(diagnostic));
+        throw error;
+      }
       await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="page-journey-enter");
       // The published entrance animation is 560 ms; wait past its CSS duration
       // before measuring the next page's scroll geometry.
