@@ -951,7 +951,7 @@ export function createCommercialHandlers(deps) {
           if(!current){await membershipClient.query("ROLLBACK");continue;}
           const digest=hash(JSON.stringify(event));
           const inserted=await membershipClient.query(
-            "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
+            "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE (public.payment_events.processing_status='failed' OR (public.payment_events.processing_status='received' AND public.payment_events.received_at < NOW()-INTERVAL '15 minutes')) AND public.payment_events.payload_sha256=EXCLUDED.payload_sha256 RETURNING id",
             [event.id,current.id,event.type,digest]
           );
           if(!inserted.rowCount){await membershipClient.query("COMMIT");return {ok:true,duplicate:true,paymentId:current.id,shard:membershipShardId};}
@@ -1008,7 +1008,7 @@ export function createCommercialHandlers(deps) {
       if(!charge)throw new Error("The refund PaymentIntent does not match an issued Southstabr charge.");
       const digest=hash(JSON.stringify(event));
       const inserted=await client.query(
-        "INSERT INTO public.account_charge_events(provider,provider_event_id,event_type,charge_id,payload_sha256,processing_status) VALUES('stripe',$1,$2,$3,$4,'received') ON CONFLICT(provider,provider_event_id) DO UPDATE SET processing_status='received',payload_sha256=EXCLUDED.payload_sha256,received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE public.account_charge_events.processing_status IN ('received','failed') RETURNING id",
+        "INSERT INTO public.account_charge_events(provider,provider_event_id,event_type,charge_id,payload_sha256,processing_status) VALUES('stripe',$1,$2,$3,$4,'received') ON CONFLICT(provider,provider_event_id) DO UPDATE SET processing_status='received',received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE (public.account_charge_events.processing_status='failed' OR (public.account_charge_events.processing_status='received' AND public.account_charge_events.received_at < NOW()-INTERVAL '15 minutes')) AND public.account_charge_events.payload_sha256=EXCLUDED.payload_sha256 RETURNING id",
         [event.id,event.type,charge.id,digest]
       );
       if(!inserted.rowCount){
@@ -1061,7 +1061,7 @@ export function createCommercialHandlers(deps) {
     const lookup=await pool.query("SELECT id,owner_user_id,charge_type,status,provider_order_id,amount_cents,currency,related_occurrence_id,checkout_session_id,metadata FROM public.account_charges WHERE provider='stripe' AND provider_order_id=$1 LIMIT 1",[order]);
     const charge=lookup.rows[0];if(!charge)return null;
     const raw=JSON.stringify(event),digest=hash(raw);
-    const inserted=await pool.query("INSERT INTO public.account_charge_events(provider,provider_event_id,event_type,charge_id,payload_sha256,processing_status) VALUES('stripe',$1,$2,$3,$4,'received') ON CONFLICT(provider,provider_event_id) DO UPDATE SET processing_status='received',payload_sha256=EXCLUDED.payload_sha256,received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE public.account_charge_events.processing_status IN ('received','failed') RETURNING id",[event.id,event.type,charge.id,digest]);
+    const inserted=await pool.query("INSERT INTO public.account_charge_events(provider,provider_event_id,event_type,charge_id,payload_sha256,processing_status) VALUES('stripe',$1,$2,$3,$4,'received') ON CONFLICT(provider,provider_event_id) DO UPDATE SET processing_status='received',received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE (public.account_charge_events.processing_status='failed' OR (public.account_charge_events.processing_status='received' AND public.account_charge_events.received_at < NOW()-INTERVAL '15 minutes')) AND public.account_charge_events.payload_sha256=EXCLUDED.payload_sha256 RETURNING id",[event.id,event.type,charge.id,digest]);
     if(!inserted.rowCount)return {ok:true,duplicate:true,charge:charge.id};
     const eventId=inserted.rows[0].id;
     const setEvent=(status,result)=>pool.query("UPDATE public.account_charge_events SET processing_status=$2,processed_at=NOW(),result=$3::jsonb WHERE id=$1",[eventId,status,JSON.stringify(result||{})]);
