@@ -211,11 +211,11 @@ function login() {
       }
 
       const continueAfterLogin = async () => {
-        // The platform owner has a separate MFA-protected Control session.
-        // Never send the administrator through the customer dashboard.
+        // The owner uses the same primary account identity, then completes
+        // the separate owner-only verification at /admin/. Keep the primary
+        // session so the owner page can confirm the account server-side.
         if (result.user.role === "admin") {
-          try { await api("/auth/logout", { method: "POST" }); } catch {}
-          navigate("/control/", true);
+          navigate("/admin/", true);
           return;
         }
         if (pendingInvitationCode) {
@@ -1142,7 +1142,7 @@ async function redirectActiveOwnerSession() {
   try {
     const ownerSession = await api("/admin/auth/me");
     if (ownerSession?.ok === true && ownerSession?.user?.role === "admin") {
-      navigate("/control/", true);
+      navigate("/admin/", true);
       return true;
     }
     authUnavailable();
