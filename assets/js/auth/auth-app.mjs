@@ -1021,7 +1021,7 @@ function recoveryCodeConfirmation(recoveryCode) {
     copied: "Recovery code copied. Store it somewhere private and offline.",
     fallback: "Select and copy the recovery code manually.",
     continue: "I saved my recovery code",
-    after: "Your primary password was reset. Sign in with the new password; owner setup will continue with the second password."
+    after: "Your primary password was reset. Sign in with the new password; administrator setup will continue with the second password."
   };
   shell(
     '<section class="auth-card auth-card--login">' +
