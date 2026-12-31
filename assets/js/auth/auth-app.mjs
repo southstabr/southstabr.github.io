@@ -36,6 +36,12 @@ let polling = false;
 let paymentDone = false;
 let pollDelay = 5000;
 let pendingInvitationCode = params.get("code") || "";
+let registrationLanguageListener = null;
+function stopRegistrationLanguageUpdates() {
+  if (!registrationLanguageListener) return;
+  window.removeEventListener("southstar:languagechange", registrationLanguageListener);
+  registrationLanguageListener = null;
+}
 
 const el = selector => root.querySelector(selector);
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -105,6 +111,7 @@ function setAuthMode(mode) {
 }
 
 function shell(content) {
+  if (!String(content).includes("auth-register-layout")) stopRegistrationLanguageUpdates();
   root.innerHTML =
     '<div class="auth-experience">' +
       '<section class="auth-stage">' + content + '</section>' +
@@ -335,13 +342,16 @@ function familyInvitationConfirmation(profile, code) {
 }
 
 async function register() {
+  stopRegistrationLanguageUpdates();
   let cataloguePlans = [];
+  let catalogueLoaded = false;
   let selectedPlan = null;
   let activeGroup = "individual";
+  let registrationView = "plans";
 
-  const locale = ["pt-BR","es-AR","en-CA"].includes(document.documentElement.lang)
+  let locale = ["pt-BR","es-AR","en-CA"].includes(document.documentElement.lang)
     ? document.documentElement.lang : "en-CA";
-  const copy = {
+  const copies = {
     "en-CA": {
       membershipType:"Membership type", checkoutError:"We couldn’t prepare secure checkout. No payment has been started.", title:"Choose your plan.", intro:"Select a membership to continue.",
       individual:"Individual", family:"Family", individualCount:"INDIVIDUAL PLANS",
@@ -423,7 +433,8 @@ async function register() {
       preparing:"Preparando el pago seguro…", planError:"Volvé a elegir un plan disponible para continuar.",
       days:"30 DÍAS", oneTime:"Pago único · renovación manual"
     }
-  }[locale];
+  };
+  let copy = copies[locale] || copies["en-CA"];
   const t = key => copy[key] || key;
   const format = (key, values) => Object.keys(values).reduce(
     (value, name) => value.replace("{" + name + "}", String(values[name])), t(key)
@@ -529,6 +540,7 @@ async function register() {
   }
 
   function showPlanSelection(loading = false, message = "") {
+    registrationView = "plans";
     shell(
       '<div class="auth-register-layout auth-register-layout--plans">' +
         '<section class="auth-register-panel auth-register-panel--plan-picker">' +
@@ -631,7 +643,8 @@ async function register() {
     '</fieldset>';
   }
 
-  function showRegistrationDetails() {
+  function showRegistrationDetails(draft = null) {
+    registrationView = "details";
     shell(
       '<div class="auth-register-layout auth-register-layout--details">' +
         '<section id="auth-plan" class="auth-register-panel auth-register-panel--selected-plan">' +
@@ -664,6 +677,14 @@ async function register() {
     });
 
     const form = el("#register-form");
+    if (draft) {
+      form.elements.username.value = draft.username;
+      form.elements.password.value = draft.password;
+      form.elements.passwordConfirmation.value = draft.passwordConfirmation;
+      form.elements.termsAccepted.checked = draft.termsAccepted;
+      form.elements.privacyAccepted.checked = draft.privacyAccepted;
+      if (draft.submitDisabled) setSubmitting(form, true, t("preparing"));
+    }
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const username = form.elements.username.value.trim();
@@ -706,10 +727,36 @@ async function register() {
         payment();
       } catch (error) {
         setMessage(t("checkoutError"), "error");
-        setSubmitting(form, false, t("payment"));
+        setSubmitting(el("#register-form") || form, false, t("payment"));
       }
     });
   }
+
+  function captureRegistrationDraft() {
+    const form = el("#register-form");
+    if (!form) return null;
+    return {
+      username: form.elements.username.value,
+      password: form.elements.password.value,
+      passwordConfirmation: form.elements.passwordConfirmation.value,
+      termsAccepted: Boolean(form.elements.termsAccepted.checked),
+      privacyAccepted: Boolean(form.elements.privacyAccepted.checked),
+      submitDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled)
+    };
+  }
+
+  registrationLanguageListener = () => {
+    const nextLocale = ["pt-BR","es-AR","en-CA"].includes(document.documentElement.lang)
+      ? document.documentElement.lang : "en-CA";
+    if (!copies[nextLocale] || nextLocale === locale) return;
+    const draft = registrationView === "details" ? captureRegistrationDraft() : null;
+    locale = nextLocale;
+    copy = copies[locale];
+    if (!catalogueLoaded) return;
+    if (registrationView === "details" && plan) showRegistrationDetails(draft);
+    else showPlanSelection();
+  };
+  window.addEventListener("southstar:languagechange", registrationLanguageListener);
 
   showPlanSelection(true);
   api("/plans").then(result => {
@@ -719,9 +766,11 @@ async function register() {
         Number.isSafeInteger(Number(item.price_cents)) && Number(item.price_cents) >= 100 &&
         item.currency === "BRL" && item.billing_interval === "monthly")
       .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+    catalogueLoaded = true;
     showPlanSelection();
   }).catch(error => {
     cataloguePlans = [];
+    catalogueLoaded = true;
     showPlanSelection(false, t("catalogueError"));
   });
 }
