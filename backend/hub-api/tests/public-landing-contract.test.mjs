@@ -12,7 +12,7 @@ test("the public landing page keeps one exclusive product showcase and essential
   assert.ok(page.includes('data-product-showcase="directory"'));
   assert.ok(/<[^>]*\bhidden\b[^>]*data-extension-target="A1"[^>]*>|<[^>]*data-extension-target="A1"[^>]*\bhidden\b[^>]*>/.test(page));
   assert.ok(!page.includes('data-extension-target="A2"'), "The retired second extension target must not return.");
-  assert.match(page, /<h1\\b[^>]*id="home-title"[^>]*>The tools you keep looking for,<br>\\s*<span>all in one place\\.<\\/span><\\/h1>/);
+  assert.match(page, /<h1\b[^>]*id="home-title"[^>]*>The tools you keep looking for,<br>\s*<span>all in one place\.<\/span><\/h1>/);
   assert.ok(page.includes('href="/account/"'));
   assert.ok(page.includes('href="/register/"'));
   assert.ok(page.includes('href="/privacy/"'));
