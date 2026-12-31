@@ -86,6 +86,8 @@ async function refreshAuthStatus() {
     const state = await api("/admin/auth/status");
     if (state.primaryPasswordRotationRequired) {
       showPrimaryRecoveryLink();
+    } else if (state.ownerIdentityReady !== true && state.ownerConfigured !== true) {
+      setAuthStatus("A identidade protegida do proprietário não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado até corrigir a configuração privada no Obsidian.", "error");
     } else if (state.setupAvailable) {
       setAuthStatus("Primeiro acesso: confirme sua conta ADMIN e cadastre uma segunda senha exclusiva, com pelo menos 12 caracteres.");
     } else if (state.ownerConfigured) {
@@ -107,6 +109,9 @@ async function beginSecondPasswordStep(username, password) {
       identityForm.elements.password.value = "";
       showPrimaryRecoveryLink();
       return;
+    }
+    if (state.ownerIdentityReady !== true && state.ownerConfigured !== true) {
+      throw new Error("The protected owner identity does not match the sole active ADMIN account. Access remains blocked until the private Obsidian configuration is corrected.");
     }
     if (!state.ownerConfigured && !state.setupAvailable) {
       throw new Error("A configuração do proprietário não está disponível. O serviço precisa localizar exatamente uma conta ADMIN ativa.");
