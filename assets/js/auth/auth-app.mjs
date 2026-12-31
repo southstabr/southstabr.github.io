@@ -231,7 +231,7 @@ function login() {
       }
       await continueAfterLogin();
     } catch (error) {
-      if (error.code === "owner_auth_required") {
+      if (error.code === "admin_auth_required") {
         form.elements.password.value = "";
         setSubmitting(form, false, "Sign in");
         await adminSecondPasswordStep(username, password);
