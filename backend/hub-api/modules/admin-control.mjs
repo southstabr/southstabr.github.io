@@ -9,7 +9,7 @@ const UUID_PATTERN = /^[0-9a-f-]{36}$/i;
 export function createAdminControlHandlers(deps) {
   const {
     directoryPool, accountPools, bodyOf, json, passwordMatches, passwordHash,
-    ownerSubjectId, clientAddress, stripeCheckoutAvailable = false
+    ownerSubjectId, clientAddress, clearSessionCookie = () => "", stripeCheckoutAvailable = false
   } = deps;
   const administratorSubjectId = String(ownerSubjectId || "").trim().toLowerCase();
   const hash = value => createHash("sha256").update(String(value)).digest("hex");
@@ -251,6 +251,140 @@ export function createAdminControlHandlers(deps) {
 
   function ownerIdentityReadyFor(candidate, candidates) {
     return candidates.length === 1 && candidates[0]?.id === candidate?.id && subjectMatches(candidate);
+  }
+
+  async function recoverPrimaryPassword(req, origin, suppliedBody) {
+    const body = suppliedBody && typeof suppliedBody === "object" ? suppliedBody : {};
+    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+    const recoveryCode = typeof body.recoveryCode === "string" ? body.recoveryCode.trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const confirmation = typeof body.passwordConfirmation === "string" ? body.passwordConfirmation : "";
+    const key = attemptKey(username, req);
+    if (await blocked(key)) {
+      return json({ error: "too_many_attempts", message: "Too many administrator recovery attempts. Try again in 15 minutes." }, 429, origin);
+    }
+    if (!USERNAME_PATTERN.test(username) || !/^[A-Za-z0-9_-]{40,100}$/.test(recoveryCode) ||
+        password.length < 10 || password.length > 128 || password !== confirmation) {
+      await failed(key);
+      return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
+    }
+
+    const [matches, candidates, administrator] = await Promise.all([
+      adminCandidate(username),
+      allAdminCandidates(),
+      readAdmin()
+    ]);
+    const user = matches[0];
+    const eligible = matches.length === 1 && candidates.length === 1 &&
+      candidates[0].id === user?.id && candidates[0].shardId === user?.shardId &&
+      user.role === "admin" && user.status === "active" && subjectMatches(user) &&
+      (!administrator || (
+        administrator.user_id === user.id &&
+        administrator.shard_id === user.shardId &&
+        administrator.status === "active"
+      ));
+    const database = user ? accountPools[user.shardId] : null;
+    if (!eligible || !database) {
+      await failed(key);
+      return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
+    }
+
+    const nextPasswordHash = await passwordHash(password);
+    const replacementRecoveryCode = randomBytes(32).toString("base64url");
+    const replacementRecoveryHash = hash(replacementRecoveryCode);
+    const recoveryHash = hash(recoveryCode);
+    const accountClient = await database.connect();
+    let directoryClient = null;
+    try {
+      await accountClient.query("BEGIN");
+      const lockedUser = await accountClient.query(
+        "SELECT id,role,status FROM public.users WHERE id=$1 FOR UPDATE",
+        [user.id]
+      );
+      if (!lockedUser.rowCount || lockedUser.rows[0].role !== "admin" || lockedUser.rows[0].status !== "active") {
+        await accountClient.query("ROLLBACK");
+        await failed(key);
+        return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
+      }
+      const saved = await accountClient.query(
+        "SELECT id FROM public.account_recovery_codes WHERE user_id=$1 AND code_hash=$2 AND used_at IS NULL AND revoked_at IS NULL LIMIT 1 FOR UPDATE",
+        [user.id, recoveryHash]
+      );
+      if (!saved.rowCount) {
+        await accountClient.query("ROLLBACK");
+        await failed(key);
+        return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
+      }
+
+      directoryClient = await directoryPool.connect();
+      await directoryClient.query("BEGIN");
+      const lockedAdministrator = await directoryClient.query(
+        "SELECT singleton,user_id,shard_id,status FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
+      );
+      const current = lockedAdministrator.rows[0];
+      if (current && (
+        current.user_id !== user.id ||
+        current.shard_id !== user.shardId ||
+        current.status !== "active"
+      )) {
+        await directoryClient.query("ROLLBACK");
+        await accountClient.query("ROLLBACK");
+        await failed(key);
+        return json({ error: "recovery_invalid", message: "The recovery details are invalid or the code has already been used." }, 400, origin);
+      }
+      await directoryClient.query(
+        "UPDATE public.platform_admin_sessions SET revoked_at=NOW() WHERE user_id=$1 AND shard_id=$2 AND revoked_at IS NULL",
+        [user.id, user.shardId]
+      );
+      await directoryClient.query(
+        "UPDATE public.session_directory SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL",
+        [user.id]
+      );
+      await directoryClient.query("COMMIT");
+
+      const sessions = await accountClient.query(
+        "SELECT id FROM public.sessions WHERE user_id=$1 AND revoked_at IS NULL",
+        [user.id]
+      );
+      await accountClient.query(
+        "UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL",
+        [user.id]
+      );
+      await accountClient.query(
+        "UPDATE public.users SET password_hash=$2,password_changed_at=NOW(),updated_at=NOW() WHERE id=$1 AND role='admin' AND status='active'",
+        [user.id, nextPasswordHash]
+      );
+      await accountClient.query(
+        "UPDATE public.account_recovery_codes SET used_at=NOW() WHERE id=$1 AND used_at IS NULL",
+        [saved.rows[0].id]
+      );
+      await accountClient.query(
+        "UPDATE public.account_recovery_codes SET revoked_at=NOW() WHERE user_id=$1 AND used_at IS NULL AND revoked_at IS NULL",
+        [user.id]
+      );
+      await accountClient.query(
+        "INSERT INTO public.account_recovery_codes(user_id,code_hash) VALUES($1,$2)",
+        [user.id, replacementRecoveryHash]
+      );
+      await accountClient.query(
+        "INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'password_recovered','user',$1,$2::jsonb)",
+        [user.id, JSON.stringify({ scope: "admin_primary_password", shardId: user.shardId, activeSessionsRevoked: sessions.rows.length })]
+      );
+      await accountClient.query("COMMIT");
+    } catch (error) {
+      await accountClient.query("ROLLBACK").catch(() => {});
+      if (directoryClient) await directoryClient.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      accountClient.release();
+      directoryClient?.release();
+    }
+    await success(key);
+    return json({
+      ok: true,
+      recoveryCode: replacementRecoveryCode,
+      message: "The ADMIN primary password was reset. Save the replacement recovery code before signing in again."
+    }, 200, origin, { "Set-Cookie": clearSessionCookie() });
   }
 
   async function identity(req) {
@@ -513,5 +647,5 @@ export function createAdminControlHandlers(deps) {
     return json({ ok: true, events: result.rows }, 200, origin);
   }
 
-  return { status, bootstrap, login, me, logout, identity, overview, contests, accounts, plans, areas, commercial, audit };
+  return { status, bootstrap, recoverPrimaryPassword, login, me, logout, identity, overview, contests, accounts, plans, areas, commercial, audit };
 }
