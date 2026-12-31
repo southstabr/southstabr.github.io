@@ -32,6 +32,19 @@ test("an account login routes the sole ADMIN identity to /admin/ without droppin
   assert.equal(adminBranch.includes('api("/auth/logout"'), false);
 });
 
+test("the backend ADMIN identity uses two passwords and has no MFA enrollment or verification routes", async () => {
+  const backend = await read("../modules/admin-control.mjs");
+  const index = await read("../index.mjs");
+  assert.match(backend, /second_password_hash/);
+  assert.match(backend, /passwordHash\(secondPassword\)/);
+  assert.match(backend, /credentials_verified_at/);
+  assert.match(backend, /ownerSubjectId/);
+  assert.doesNotMatch(backend, /function totp|verifyTotp|mfaSetup|activateMfa|mfa_verified_at/);
+  assert.doesNotMatch(index, /admin\/auth\/mfa-setup|admin\/auth\/activate-mfa/);
+  assert.match(index, /github-pages-same-origin-admin-session/);
+  assert.equal(/role\s*[:=]\s*["']owner["']/i.test(backend), false);
+});
+
 test("the Control entry point presents one ADMIN role and two server-verified passwords", async () => {
   const entry = await read("../../../admin/index.html");
   const ui = await read("../../../admin/admin.mjs");
