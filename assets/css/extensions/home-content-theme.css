@@ -121,3 +121,42 @@
 .home-page .playing-card-middle,
 .home-page .playing-card-front { background:var(--preview-bg); }
 
+
+
+/* Centralizer content contract:
+   - essential: never removed from the page-level composition;
+   - supporting: stays visible inside a retained component, but may reflow;
+   - decorative: the only tier that compact layouts may omit.
+   Unclassified copy is not selected for removal by these rules. */
+.home-page [data-content-priority="essential"] {
+  visibility:visible;
+}
+.home-page [data-content-priority="supporting"] {
+  min-width:0;
+  max-width:100%;
+  visibility:visible;
+}
+.home-page [data-content-priority="decorative"] {
+  pointer-events:none;
+}
+.home-page .home-products[data-content-mode="compact"] [data-content-priority="supporting"] {
+  display:initial;
+  visibility:visible;
+}
+.home-page .home-products[data-content-mode="compact"] .tile-details {
+  gap:6px;
+  margin-top:13px;
+}
+.home-page .home-products[data-content-mode="compact"] .tile-details span {
+  min-height:25px;
+  padding:4px 8px;
+  font-size:9px;
+}
+@container southstar-products (max-width:560px) {
+  .product-tile [data-content-priority="supporting"] {
+    visibility:visible;
+  }
+  .product-tile .tile-ornament[data-content-priority="supporting"] {
+    display:grid !important;
+  }
+}
