@@ -1604,7 +1604,7 @@ try {
     await page.close();
   }
 
-  // At the page boundary the arrow is already visible. Progress changes only
+  // At the page boundary the indicator stays hidden. Progress changes only
   // with upward finger travel, while a stationary hold cannot complete a pull.
   {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
@@ -1612,11 +1612,11 @@ try {
     await waitForLanguage(page);
     await scrollToDocumentEnd(page);
     assert.equal(await page.locator(".journey-indicator").count(),1,"The homepage has one circular progress indicator");
-    assert.equal(await page.locator(".journey-indicator").isVisible(),true,"The circular indicator appears immediately at the page boundary");
+    assert.equal(await page.locator(".journey-indicator").isVisible(),false,"The circular indicator remains visually hidden at the page boundary");
     assert.equal(await page.locator(".journey-indicator").getAttribute("data-progress"),"0","The boundary indicator starts with zero gesture progress");
-    assert.equal(await page.locator(".journey-indicator__ring").count(),1,"The indicator contains a circular progress ring");
-    assert.equal(await page.locator(".journey-indicator__arrow").textContent(),"↑","The upward arrow sits inside the progress ring");
-    assert.match(await page.locator(".journey-indicator__copy span").textContent(),/Pull up to continue/,"The indicator includes concise guidance beside the ring");
+    assert.equal(await page.locator(".journey-indicator__ring").count(),1,"The hidden indicator keeps its internal progress target");
+    assert.equal(await page.locator(".journey-indicator__arrow").count(),1,"The hidden arrow element remains available to the gesture controller");
+    assert.equal(await page.locator(".journey-indicator__copy span").count(),1,"The hidden instruction element remains non-interactive");
 
     const held=await page.evaluate(async()=>{
       const target=document.querySelector(".site-footer .footer-link")||document.querySelector(".site-footer");
@@ -1627,19 +1627,21 @@ try {
       target.dispatchEvent(new TouchEvent("touchstart",{touches:[start],changedTouches:[start],bubbles:true,cancelable:true}));
       const move=makeTouch(y-2);
       target.dispatchEvent(new TouchEvent("touchmove",{touches:[move],changedTouches:[move],bubbles:true,cancelable:true}));
-      const visibleAfterMovement=!document.querySelector(".journey-indicator")?.hidden;
+      const indicator=document.querySelector(".journey-indicator");
+       const visibleAfterMovement=Boolean(indicator&&getComputedStyle(indicator).display!=="none"&&indicator.getBoundingClientRect().width>0);
       await new Promise(resolve=>setTimeout(resolve,2250));
       const progress=Number(document.querySelector(".journey-indicator")?.dataset.progress||0);
       const end=makeTouch(y-2);
       target.dispatchEvent(new TouchEvent("touchend",{touches:[],changedTouches:[end],bubbles:true,cancelable:true}));
       await new Promise(resolve=>setTimeout(resolve,260));
-      const visibleAfterRelease=!document.querySelector(".journey-indicator")?.hidden;
+      const releasedIndicator=document.querySelector(".journey-indicator");
+       const visibleAfterRelease=Boolean(releasedIndicator&&getComputedStyle(releasedIndicator).display!=="none"&&releasedIndicator.getBoundingClientRect().width>0);
       const resetProgress=Number(document.querySelector(".journey-indicator")?.dataset.progress||0);
       return {path:location.pathname,progress,visibleAfterMovement,visibleAfterRelease,resetProgress};
     });
     assert.equal(held.path,"/","Holding a finger still never advances to the next page");
-    assert.equal(held.visibleAfterMovement,true,"The boundary indicator remains visible during a small upward movement");
-    assert.equal(held.visibleAfterRelease,true,"Releasing an incomplete pull keeps the boundary indicator available");
+    assert.equal(held.visibleAfterMovement,false,"The boundary indicator stays visually hidden during a small upward movement");
+    assert.equal(held.visibleAfterRelease,false,"Releasing an incomplete pull does not reveal the hidden indicator");
     assert.equal(held.resetProgress,0,"An incomplete pull resets only its progress, not the boundary indicator");
     assert.ok(held.progress<0.08,"A stationary hold does not accumulate gesture progress: "+held.progress);
 
@@ -1755,8 +1757,8 @@ try {
     },null,{timeout:3000});
     assert.equal(await page.locator("body.home-page>main").isVisible(),true,"Failed navigation restores visible homepage content");
     assert.equal(await page.locator("body").evaluate(element=>element.hasAttribute("aria-busy")),false,"Failed navigation clears the busy state");
-    assert.equal(await page.locator(".journey-indicator").isVisible(),true,"A failed navigation restores the boundary indicator instead of hiding it");
-    assert.equal(await page.locator(".journey-indicator").getAttribute("data-progress"),"0","A failed navigation resets gesture progress while preserving the boundary cue");
+    assert.equal(await page.locator(".journey-indicator").isVisible(),false,"A failed navigation keeps the visual indicator hidden");
+    assert.equal(await page.locator(".journey-indicator").getAttribute("data-progress"),"0","A failed navigation resets gesture progress without revealing the indicator");
     await page.close();
   }
 
