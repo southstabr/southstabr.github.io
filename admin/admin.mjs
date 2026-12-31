@@ -163,7 +163,7 @@ function chartGrid() {
 }
 
 function chartPanel(kicker, title, description, history, key) {
-  const values = (history || []).map(row => Number(row[key] || 0));
+  const values = (Array.isArray(history) ? history : []).map(row => { const value = Number(row?.[key]); return Number.isFinite(value) && value >= 0 ? value : 0; });
   const max = Math.max(1, ...values);
   const points = values.map((value, index) => {
     const x = values.length < 2 ? 340 : index * 680 / (values.length - 1);
@@ -211,8 +211,11 @@ async function refreshMetrics() {
   if (metricsRefreshInFlight || dashboardLayout.hidden || document.visibilityState === "hidden") return;
   metricsRefreshInFlight = true;
   try {
-    const data = await api("/admin/metrics");
-    if (data?.ok !== true) throw new Error("A leitura operacional não foi confirmada.");
+    const data = await api("/admin/metrics", { headers: { "Accept": "application/json" }, cache: "no-store" });
+    if (data?.ok !== true || !Number.isFinite(Date.parse(data.sampledAt)) || !Array.isArray(data.history)) {
+      throw new Error("A leitura operacional não foi confirmada ou retornou dados inválidos.");
+    }
+    if (dashboardLayout.hidden) return;
     dashboardContent.innerHTML = renderOverview(data);
     setDashboardMessage("");
     lastUpdated.textContent = "ATUALIZADO " + new Date(data.sampledAt).toLocaleTimeString(initialAdminLocale);
