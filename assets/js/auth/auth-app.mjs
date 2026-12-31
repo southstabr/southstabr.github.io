@@ -550,7 +550,11 @@ async function register() {
     shell(
       '<div class="auth-register-layout auth-register-layout--plans">' +
         '<section class="auth-register-panel auth-register-panel--plan-picker">' +
-          '<h1>' + escapeHTML(t("title")) + '</h1>' +
+          '<div class="auth-plan-intro">' +
+            '<span class="auth-plan-eyebrow">SOUTHSTABR MEMBERSHIP</span>' +
+            '<h1>' + escapeHTML(t("title")) + '</h1>' +
+            '<p>' + escapeHTML(t("intro")) + '</p>' +
+          '</div>' +
           '<form id="plan-select-form" novalidate>' +
             '<div class="auth-plan-tabs" role="tablist" aria-label="' + escapeHTML(t("membershipType")) + '">' +
               '<button type="button" role="tab" aria-selected="' + (activeGroup === "individual") +
