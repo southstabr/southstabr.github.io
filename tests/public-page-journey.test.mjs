@@ -210,7 +210,7 @@ test("the main controller detects the page boundary and uses deliberate page-spe
   assert.ok(journey.includes('document.querySelector(".site-footer")'));
   assert.ok(journey.includes('document.addEventListener("scroll", updateBoundaryIndicator'));
   assert.ok(journey.includes("if (gesture.upwardDistance >= gesture.threshold && isAtDocumentEnd())"));
-  assert.ok(journey.includes("gesture = null;\\n      navigateForward();"));
+  assert.match(journey, /gesture = null;\s+navigateForward\(\);/);
   assert.equal(journey.includes("pullDuration"), false, "Navigation does not wait for a timed hold or touch release");
   assert.equal(journey.includes("percentage"), false, "The gesture has no 0–100% progress state");
   assert.ok(!journey.includes("if (progress >= 1) navigateForward()"));
@@ -271,14 +271,14 @@ test("touchcancel cancels an unfinished pull but does not invoke navigation", as
 });
 
 
-test("the pull controller keeps tracking progress while its visual indicator is hidden", async () => {
+test("the pull controller navigates immediately without a percentage indicator", async () => {
   const journey = await read("assets/js/shared/public-page-journey.mjs");
   const styles = await read("assets/css/essential/public-page-journey.css");
 
-  assert.ok(journey.includes('arrowPath.style.setProperty("--journey-progress", (percentage * 3.6) + "deg")'),
-    "The gesture controller continues calculating progress");
-  assert.ok(journey.includes('arrowPath.style.setProperty("--journey-progress", "0deg")'),
-    "The gesture controller continues resetting progress");
+  assert.equal(journey.includes("percentage"), false, "The gesture has no 0–100% progress state");
+  assert.equal(journey.includes("renderProgress"), false, "No progress animation is required");
+  assert.ok(journey.includes("if (gesture.upwardDistance >= gesture.threshold && isAtDocumentEnd())"),
+    "A deliberate extra pull at the page end triggers navigation");
   assert.ok(journey.includes("function navigateForward()"),
     "The upward pull still owns forward navigation");
   assert.ok(styles.includes(".journey-indicator { display: none !important; }"),
