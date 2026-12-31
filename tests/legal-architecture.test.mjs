@@ -330,6 +330,6 @@ assert.ok(register.includes("/assets/css/essential/public-page-journey.css?v="),
     assert.equal(journey.includes(label), false, "No textual continuation control remains: " + label);
   }
   assert.ok(journey.includes('class="journey-indicator__arrow" aria-hidden="true"'), "The arrow is decorative and contains no instructional text");
-  assert.ok(styles.includes("@keyframes page-journey-enter"), "Incoming pages rise from below");
-  assert.ok(styles.includes("translate3d(0,-105vh,0)"), "Outgoing pages move up and out of view");
+  assert.ok(styles.includes("@keyframes southstabr-folio-arrival"), "Incoming pages rise from below");
+  assert.ok(styles.includes("translate3d(0,-7.5vh,0)"), "Outgoing pages move up and out of view");
 });
