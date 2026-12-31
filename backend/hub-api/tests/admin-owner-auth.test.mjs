@@ -36,6 +36,8 @@ test("the customer account sends the ADMIN identity to the new /admin/ route wit
   assert.ok(auth.includes("state.primaryPasswordRotationRequired"));
   assert.ok(auth.includes('setAuthMode("recover")'));
   assert.ok(auth.includes("recover()"));
+  assert.ok(auth.includes("recoveryCodeConfirmation"));
+  assert.ok(auth.includes("result.recoveryCode"));
   assert.ok(auth.includes('navigate("/dashboard/", true)'));
   assert.equal(auth.includes('navigate("/control/", true)'), false);
   const ownerBranch = auth.slice(auth.indexOf('if (result.user.role === "admin")'), auth.indexOf('if (pendingInvitationCode)', auth.indexOf('if (result.user.role === "admin")')));
