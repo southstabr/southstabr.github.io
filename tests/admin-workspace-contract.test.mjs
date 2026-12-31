@@ -23,7 +23,8 @@ test("ADMIN workspace has no separate sign-in surface", () => {
 test("administrator workspace exposes logout, theme and language controls", () => {
   assert.match(html, /id="logout-button"/);
   assert.match(html, /Área administrativa/);
-  assert.match(html, /Administrador · Obsidian/);
+  assert.match(html, /Administrador <span aria-hidden="true">·<\/span> Obsidian/);
+  assert.match(html, /SOUTHSTABR · ÁREA ADMINISTRATIVA/);
   assert.doesNotMatch(html, /proprietário|Proprietário/);
   assert.doesNotMatch(script, /Owner workspace|Owner dashboard|Sole owner|Central do proprietário|Painel do proprietário|Proprietário único/);
   assert.doesNotMatch(html, /id="theme-toggle"|id="language-select"|<select/);
