@@ -268,42 +268,40 @@ test("touchcancel cancels an unfinished pull but does not invoke navigation", as
 });
 
 
-test("the circular journey progress is applied directly to the ring and cache-busted on every public page", async () => {
+test("the pull controller keeps tracking progress while its visual indicator is hidden", async () => {
   const journey = await read("assets/js/shared/public-page-journey.mjs");
   const styles = await read("assets/css/essential/public-page-journey.css");
 
   assert.ok(journey.includes('arrowPath.style.setProperty("--journey-progress", (percentage * 3.6) + "deg")'),
-    "Percentage changes are written directly to the circular ring");
+    "The gesture controller continues calculating progress");
   assert.ok(journey.includes('arrowPath.style.setProperty("--journey-progress", "0deg")'),
-    "The resting ring state is reset directly on the circular ring");
-  assert.ok(!journey.includes('arrow.style.setProperty("--journey-progress"'),
-    "Progress does not depend on inherited custom properties");
-  assert.match(styles, /@property --journey-progress \\{ syntax: "<angle>"; inherits: false;/,
-    "The registered angle belongs to the ring itself");
-  assert.match(styles, /background: conic-gradient\\(\\s*from -90deg/,
-    "The ring uses a clockwise conic progress arc");
-  assert.match(styles, /--journey-progress 90ms linear/,
-    "The progress arc animates smoothly as the percentage changes");
+    "The gesture controller continues resetting progress");
+  assert.ok(journey.includes("function navigateForward()"),
+    "The upward pull still owns forward navigation");
+  assert.ok(styles.includes(".journey-indicator { display: none !important; }"),
+    "The arrow, ring and instructional copy are visually suppressed");
+  assert.ok(styles.includes("@keyframes southstabr-folio-arrival"),
+    "The destination page entrance animation remains available");
 
   for (const path of publicPages) {
     const html = await read(path);
-    assert.ok(html.includes("public-page-journey.css?v=southstabr-folio-journey-v10"),
-      path + " loads the refreshed ring stylesheet");
+    assert.ok(html.includes("public-page-journey.css?v=southstabr-folio-journey-v12"),
+      path + " loads the hidden-indicator stylesheet");
     assert.ok(html.includes("public-page-journey.mjs?v=southstabr-folio-journey-v6"),
-      path + " loads the controller that writes progress to the ring");
+      path + " retains the gesture controller");
   }
 });
 
-
-test("the journey ring starts at twelve o'clock and the indicator is a translucent rectangle", async () => {
+test("the star loader takes precedence over the destination page entrance", async () => {
+  const boot = await read("assets/js/shared/public-page-motion-boot.js");
   const styles = await read("assets/css/essential/public-page-journey.css");
-  assert.ok(!styles.includes("from -90deg"), "The conic gradient is not rotated away from the top");
-  assert.ok(styles.includes("conic-gradient("), "The ring uses a conic progress arc");
-  assert.ok(styles.includes("border-radius: 12px;"), "The indicator has a rectangular silhouette");
-  assert.ok(styles.includes("80%, transparent"), "The indicator surface is translucent");
-  for (const path of publicPages) {
-    const html = await read(path);
-    assert.ok(html.includes("public-page-journey.css?v=southstabr-folio-journey-v11"),
-      path + " loads the corrected indicator styles");
-  }
+
+  assert.ok(boot.includes('root.dataset.southstabrBooting = "true"'),
+    "The centered star creates a blocking startup state");
+  assert.equal(boot.includes("southstabr.public-page-journey.v2"), false,
+    "A forward page handoff no longer bypasses the star loader");
+  assert.ok(styles.includes('html[data-southstabr-booting="true"][data-page-journey-arrival="true"]'),
+    "Destination animation is gated while the star is active");
+  assert.ok(styles.includes("animation-play-state: paused !important;"),
+    "The page entrance resumes only after the star layer is released");
 });
