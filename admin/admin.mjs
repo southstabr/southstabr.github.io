@@ -461,10 +461,12 @@ function renderOverview(data) {
 }
 function aggregateShard(databases, key) {
   const shards = Object.values(databases?.accounts || {});
-  if (!shards.length) return null;
   const values = shards.map(shard => safeCount(shard?.[key]));
-  if (values.some(value => value === null)) return null;
-  return values.reduce((total, value) => total + value, 0);
+  const known = values.filter(value => value !== null);
+  return {
+    value: known.length ? known.reduce((total,value) => total + value,0) : null,
+    partial: known.length !== shards.length || !shards.length
+  };
 }
 function mergeDailyTrends(overview) {
   const shards = Object.values(overview?.databases?.accounts || {});
@@ -482,12 +484,12 @@ function mergeDailyTrends(overview) {
     const rows = shards.map(shard => Array.isArray(shard.dailyTrends)
       ? shard.dailyTrends.find(row => String(row?.day || "").slice(0,10) === day)
       : null);
-    const result = { day };
+    const result = { day, partialFields: [] };
     for (const field of fields) {
       const values = rows.map(row => safeCount(row?.[field]));
-      result[field] = values.every(value => value !== null)
-        ? values.reduce((total,value) => total + value,0)
-        : null;
+      const known = values.filter(value => value !== null);
+      result[field] = known.length ? known.reduce((total,value) => total + value,0) : null;
+      if (known.length !== shards.length) result.partialFields.push(field);
     }
     return result;
   });
