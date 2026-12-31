@@ -77,6 +77,11 @@ export function createCentralizer({
     const viewportWidth = finite(root.clientWidth, finite(windowRef.innerWidth));
     const desktopExpansion = calculateDesktopExpansion(viewportWidth, deviceClass);
     const geometryKey = [width, height, footerWidth].map(value => Math.round(value * 10) / 10).join(":");
+    const contentInventory = Object.freeze({
+      essential: page.querySelectorAll('[data-content-priority="essential"]').length,
+      supporting: page.querySelectorAll('[data-content-priority="supporting"]').length,
+      decorative: page.querySelectorAll('[data-content-priority="decorative"]').length
+    });
 
     return {
       width,
@@ -92,6 +97,7 @@ export function createCentralizer({
       layoutFlow: root.dataset.layoutFlow || "unknown",
       theme: root.dataset.theme || "light",
       language: root.lang || "en-CA",
+      contentInventory,
       page
     };
   }
@@ -153,6 +159,12 @@ export function createCentralizer({
     return promise;
   }
 
+  function hasEssentialContent(element) {
+    if (!element) return false;
+    return element.matches?.('[data-content-priority="essential"]') === true ||
+      Boolean(element.querySelector?.('[data-content-priority="essential"]'));
+  }
+
   function applySelection(selection, context) {
     const active = new Set(selection.activeIds);
     const changes = [];
@@ -186,9 +198,18 @@ export function createCentralizer({
     }
 
     for (const change of changes) {
-      change.element.hidden = !change.enabled;
-      if (change.enabled) change.element.dataset.extensionActive = change.extension.id;
-      else delete change.element.dataset.extensionActive;
+      // An extension can enhance Essential content, but cannot make that content
+      // disappear merely because another layout won the scoring comparison.
+      const protectedContent = !change.enabled && hasEssentialContent(change.element);
+      change.element.hidden = protectedContent ? false : !change.enabled;
+      if (change.enabled) {
+        change.element.dataset.extensionActive = change.extension.id;
+        delete change.element.dataset.centralizerPreserved;
+      } else {
+        delete change.element.dataset.extensionActive;
+        if (protectedContent) change.element.dataset.centralizerPreserved = "essential";
+        else delete change.element.dataset.centralizerPreserved;
+      }
     }
 
     // Page-specific presentation state belongs to the page catalogue, not the engine.
@@ -276,6 +297,22 @@ export function createCentralizer({
     if (!footerLinks || footerLinks.hidden || !footerLinks.getBoundingClientRect().width) issues.push({ region: "essential-footer", extensionIds: [] });
     if (!heroCopy || heroCopy.hidden || !heroCopy.getBoundingClientRect().width) issues.push({ region: "essential-hero", extensionIds: [] });
     if ((!preview || preview.hidden) && (!directory || directory.hidden)) issues.push({ region: "essential-product-content", extensionIds: [...active] });
+    const hiddenEssential = [...page.querySelectorAll('[data-content-priority="essential"]')].filter(element => {
+      const hiddenAncestor = element.closest("[hidden]");
+      const style = windowRef.getComputedStyle(element);
+      return Boolean(hiddenAncestor) || style.display === "none" || style.visibility === "hidden";
+    });
+    if (hiddenEssential.length) {
+      const implicated = new Set(hiddenEssential.flatMap(element => {
+        const owner = element.closest("[data-extension-active]");
+        return owner?.dataset.extensionActive ? [owner.dataset.extensionActive] : [];
+      }));
+      issues.push({
+        region: "essential-priority-content",
+        extensionIds: [...implicated],
+        elements: hiddenEssential.map(element => element.id || element.className || element.tagName)
+      });
+    }
     if (region && region.scrollWidth > region.clientWidth + 1) {
       issues.push({ region: "main-content-overflow", extensionIds: registry.getExtensions().filter(extension => active.has(extension.id) && extension.cost?.region !== "footer" && extension.measureFrom !== "footer").map(extension => extension.id) });
     }
