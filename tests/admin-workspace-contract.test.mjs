@@ -70,7 +70,7 @@ test("dashboard never exposes itself when the owner session cannot be verified",
 
 test("owner preference controls reuse the homepage switcher and transition runtime", async () => {
   const runtime = await readFile(new URL("../assets/js/shared/language-runtime.js", import.meta.url), "utf8");
-  assert.match(runtime, /LANGUAGE_SWITCHER_ROUTES = new Set\(\[[^\]]*"\/admin"\]/);
+  assert.match(runtime, /const ownerWorkspace = normalisePathname\(window\.location\.pathname\) === "\/admin"/);
   assert.match(runtime, /"\/admin":".topbar-right"/);
   assert.match(runtime, /host\.insertBefore\(switcher, logoutControl\)/);
 });

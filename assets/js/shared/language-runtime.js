@@ -244,7 +244,7 @@ function normalisePathname(value) {
   return path || "/";
 }
 
-const LANGUAGE_SWITCHER_ROUTES = new Set(["/", "/dashboard", "/account", "/register", "/admin"]);
+const LANGUAGE_SWITCHER_ROUTES = new Set(["/", "/dashboard", "/account", "/register"]);
 
 export function isLanguageSwitcherRoute(
   pathname = globalThis.location?.pathname || "/",
@@ -411,8 +411,10 @@ function switcherMarkup(){
 }
 
 function syncSwitcherRoute() {
+  const ownerWorkspace = normalisePathname(window.location.pathname) === "/admin";
   const allowed = product === "hub" && (
     isLanguageSwitcherRoute(window.location.pathname,window.location.search) ||
+    ownerWorkspace ||
     isLegalLanguageRoute(window.location.pathname)
   );
   if (!allowed) {
@@ -429,7 +431,8 @@ function mountSwitcher() {
   if (switcher || !document.body) return;
   const route = normalisePathname(window.location.pathname);
   const legalRoute = isLegalLanguageRoute(route);
-  if (!legalRoute && !isLanguageSwitcherRoute(route,window.location.search)) return;
+  const ownerWorkspace = route === "/admin";
+  if (!legalRoute && !ownerWorkspace && !isLanguageSwitcherRoute(route,window.location.search)) return;
   const hostSelector = legalRoute ? ".legal-page .legal-header-actions" : ({
     "/":".site-header",
     "/dashboard":".dashboard-header .header-account",

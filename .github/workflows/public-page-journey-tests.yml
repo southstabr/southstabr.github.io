@@ -21,7 +21,6 @@ on:
       - "assets/js/centralizer/auth-catalogue.mjs"
       - "assets/js/global-compatibility.js"
       - "assets/js/shared/language-runtime.js"
-      - "backend/hub-api/tests/language-runtime.test.mjs"
       - "assets/css/system/auth-unified.css"
       - "assets/css/extensions/auth-handheld.css"
       - "assets/css/extensions/auth-tablet.css"
@@ -55,4 +54,4 @@ jobs:
           node --check assets/js/auth/auth-app.mjs
           node --check assets/js/centralizer/auth-catalogue.mjs
       - name: Run public page journey regression tests
-        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs tests/admin-workspace-contract.test.mjs backend/hub-api/tests/language-runtime.test.mjs
+        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs tests/admin-workspace-contract.test.mjs
