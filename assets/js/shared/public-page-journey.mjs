@@ -289,7 +289,7 @@ if (nextPath) {
       return;
     }
     const touch = event.touches[0];
-    gesture = { active: true, lastX: touch.clientX, lastY: touch.clientY, upwardDistance: 0, threshold: pullThreshold(), upwardStartedAt: 0 };
+    gesture = { active: true, lastX: touch.clientX, lastY: touch.clientY, upwardDistance: 0, threshold: pullThreshold() };
     showBoundaryIndicator();
   }, { capture: true, passive: true });
 
@@ -309,7 +309,6 @@ if (nextPath) {
       return;
     }
     if (deltaY >= -0.6) return;
-    if (!gesture.upwardStartedAt) gesture.upwardStartedAt = performance.now();
     if (!isAtDocumentEnd()) {
       cancelGesture();
       return;
