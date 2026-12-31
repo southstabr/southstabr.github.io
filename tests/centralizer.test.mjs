@@ -323,13 +323,17 @@ test("the four product directory entries remain Essential content", async () => 
   assert.equal(tiles.length, 4);
   for (const product of ["Dictionary", "Finance", "Learning", "Games"]) assert.ok(html.includes(product));
   for (const phrase of [
-    "Make every new word yours.",
-    "See what happened. Plan what comes next.",
-    "Give your ideas somewhere to grow.",
-    "Make room for a little friendly competition.",
-    "Confirmed amounts stay separate from forecasts",
-    "Original card games, shared tables and challenges"
+    "A place for every word you want to keep.",
+    "Know what you have. See what is coming.",
+    "Turn what you discover into knowledge.",
+    "Bring people together around a game.",
+    "Keep confirmed records separate from plans and forecasts",
+    "private tables and shared challenges",
+    "Personal entries",
+    "Accounts and balances"
   ]) assert.ok(html.includes(phrase), `Missing product explanation: ${phrase}`);
+  assert.equal((html.match(/<p data-content-priority="supporting">/g) || []).length, 4, "Product descriptions are Supporting content inside Essential product tiles");
+  assert.equal((html.match(/class="tile-details" data-content-priority="supporting"/g) || []).length, 4, "Feature chips are Supporting content, not disposable decoration");
   assert.equal(html.includes("Explore the spaces"), false);
 });
 
