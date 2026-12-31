@@ -13,6 +13,7 @@ on:
       - "renewal/index.html"
       - "terms/index.html"
       - "assets/js/shared/public-page-journey.mjs"
+      - "assets/css/essential/public-page-journey.css"
       - "assets/js/auth/auth-app.mjs"
       - "assets/js/centralizer/auth-centralizer.mjs"
       - "assets/js/centralizer/auth-catalogue.mjs"

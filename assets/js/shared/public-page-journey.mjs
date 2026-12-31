@@ -133,7 +133,7 @@ if (nextPath) {
     arrow.dataset.progress = value.toFixed(3);
     arrow.setAttribute("aria-valuenow", String(percentage));
     arrow.setAttribute("aria-label", copy.instruction + ": " + percentage + "%");
-    arrow.style.setProperty("--journey-progress", (percentage * 3.6) + "deg");
+    arrowPath.style.setProperty("--journey-progress", (percentage * 3.6) + "deg");
     arrow.querySelector(".journey-indicator__copy strong").textContent = copy.title;
     arrow.querySelector(".journey-indicator__copy span").textContent = copy.instruction + " · " + percentage + "%";
 
@@ -156,7 +156,7 @@ if (nextPath) {
     arrow.dataset.progress = "0";
     arrow.setAttribute("aria-valuenow", "0");
     arrow.setAttribute("aria-label", copy.instruction + ": pull to continue");
-    arrow.style.setProperty("--journey-progress", "0deg");
+    arrowPath.style.setProperty("--journey-progress", "0deg");
     arrow.querySelector(".journey-indicator__copy strong").textContent = copy.title;
     arrow.querySelector(".journey-indicator__copy span").textContent = copy.instruction;
     window.clearTimeout(arrowHideTimer);

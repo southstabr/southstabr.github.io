@@ -266,3 +266,30 @@ test("touchcancel cancels an unfinished pull but does not invoke navigation", as
   assert.ok(journey.includes("await response.text()"), "The preflight consumes the destination response body");
   assert.ok(journey.includes("destinationMarkup.slice(0, 4096)"), "The preflight rejects non-document 200 responses");
 });
+
+
+test("the circular journey progress is applied directly to the ring and cache-busted on every public page", async () => {
+  const journey = await read("assets/js/shared/public-page-journey.mjs");
+  const styles = await read("assets/css/essential/public-page-journey.css");
+
+  assert.ok(journey.includes('arrowPath.style.setProperty("--journey-progress", (percentage * 3.6) + "deg")'),
+    "Percentage changes are written directly to the circular ring");
+  assert.ok(journey.includes('arrowPath.style.setProperty("--journey-progress", "0deg")'),
+    "The resting ring state is reset directly on the circular ring");
+  assert.ok(!journey.includes('arrow.style.setProperty("--journey-progress"'),
+    "Progress does not depend on inherited custom properties");
+  assert.match(styles, /@property --journey-progress \\{ syntax: "<angle>"; inherits: false;/,
+    "The registered angle belongs to the ring itself");
+  assert.match(styles, /background: conic-gradient\\(\\s*from -90deg/,
+    "The ring uses a clockwise conic progress arc");
+  assert.match(styles, /--journey-progress 90ms linear/,
+    "The progress arc animates smoothly as the percentage changes");
+
+  for (const path of publicPages) {
+    const html = await read(path);
+    assert.ok(html.includes("public-page-journey.css?v=southstabr-folio-journey-v10"),
+      path + " loads the refreshed ring stylesheet");
+    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-folio-journey-v6"),
+      path + " loads the controller that writes progress to the ring");
+  }
+});

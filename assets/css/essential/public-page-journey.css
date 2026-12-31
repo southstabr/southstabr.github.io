@@ -1,4 +1,4 @@
-@property --journey-progress { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --journey-progress { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
 /* Circular progress journey indicator, restored from the original Southstabr interaction. */
 .journey-indicator {
@@ -40,8 +40,17 @@
   place-items: center;
   flex: 0 0 42px;
   border-radius: 50%;
-  background: conic-gradient(var(--home-accent, var(--legal-accent, #426451)) var(--journey-progress, 0deg), var(--home-line, var(--legal-line, #d8ded8)) 0);
-  transition: background 90ms linear, transform 360ms cubic-bezier(.22,1,.36,1);
+  background: conic-gradient(
+    from -90deg,
+    var(--home-accent, var(--legal-accent, #426451)) 0deg,
+    var(--home-accent, var(--legal-accent, #426451)) var(--journey-progress, 0deg),
+    var(--home-line, var(--legal-line, #d8ded8)) var(--journey-progress, 0deg),
+    var(--home-line, var(--legal-line, #d8ded8)) 360deg
+  );
+  transition:
+    --journey-progress 90ms linear,
+    background 90ms linear,
+    transform 360ms cubic-bezier(.22,1,.36,1);
 }
 .journey-indicator__ring::before {
   content: "";
