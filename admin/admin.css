@@ -430,7 +430,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @media(max-width:380px){
   .page-shell{padding:0 12px}
   .brand-copy small{display:none}
-  .toolbar-logout{padding:0 9px}
+  .brand-copy strong{font-size:11px}
+  .topbar-right{gap:5px}
+  .icon-action{min-width:34px;min-height:34px}
+  .toolbar-logout{width:34px;min-width:34px;padding:0;font-size:0}
+  .toolbar-logout span{margin:0;font-size:14px}
   .metric{padding-inline:8px}
   .metric-label{font-size:8px}
   .braille-glyphs{font-size:18px;letter-spacing:0}
