@@ -226,6 +226,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   white-space:nowrap;
 }
 .metric-latin{display:block;color:var(--accent);font:650 12px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em}
+.metric-latin--large{font-size:clamp(19px,4.8vw,25px);color:var(--text);letter-spacing:-.03em}
 .metric-detail{display:block;margin-top:7px;color:var(--quiet);font-size:8px;line-height:1.5}
 .metric-value.is-updated .braille-glyphs,.metric-value.is-updated .metric-latin{animation:value-update .65s ease}
 @keyframes value-update{0%{opacity:.45;transform:translateY(2px)}55%{opacity:1;transform:translateY(-1px)}100%{transform:translateY(0)}}
