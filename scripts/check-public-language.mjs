@@ -8,7 +8,7 @@ const locales = { "pt-BR": pt, "es-AR": es, "en-CA": en };
 for (const [locale, catalog] of Object.entries(locales)) {
   const keys = Object.keys(catalog);
   if (keys.length !== 1 || keys[0] !== locale) failures.push(locale + ": catalogue contains another locale or has an invalid root.");
-  if (!catalog[locale]?.hub || !catalog[locale]?.dictionary || !catalog[locale]?.moneta) failures.push(locale + ": required product namespaces are missing.");
+  if (!catalog[locale]?.hub || !catalog[locale]?.personal_dictionary || !catalog[locale]?.finance) failures.push(locale + ": required product namespaces are missing.");
 }
 const ignored = new Set(["Southstabr","Southstabr Core","Personal Dictionary","Finance","Learning","Games","Stripe","BRL","LGPD","ANPD","Brazil","Essential","Premium","Plus","R$ 15,00","R$ 25,00","R$ 40,00","R$ 55,00","R$ 70,00","© 2026 Southstabr","© 2026 SOUTHSTABR"]);
 const required = [
