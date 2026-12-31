@@ -158,6 +158,33 @@ function navigate(destination, replace = false) {
   else location.assign(destination);
 }
 
+async function establishAdminSession(username, password) {
+  const state = await api("/admin/auth/status");
+  if (state.ownerIdentityReady !== true) {
+    throw new Error("A identidade ADMIN protegida não foi confirmada pelo Obsidian.");
+  }
+  if (state.ownerConfigured !== true) {
+    if (state.setupAvailable !== true) {
+      throw new Error("A configuração ADMIN ainda não está disponível. Nenhuma sessão foi criada.");
+    }
+    const configured = await api("/admin/auth/bootstrap", {
+      method: "POST",
+      body: JSON.stringify({ username, password })
+    });
+    if (configured.ownerConfigured !== true) {
+      throw new Error("O Obsidian não confirmou o vínculo da conta ADMIN.");
+    }
+  }
+  const session = await api("/admin/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password })
+  });
+  if (session?.user?.role !== "admin") {
+    throw new Error("O Obsidian não confirmou uma sessão administrativa válida.");
+  }
+  return session;
+}
+
 function login() {
   shell(
     '<section class="auth-card auth-card--login">' +
@@ -215,6 +242,8 @@ function login() {
         // the separate ADMIN verification at /admin/. Keep the customer session
         // intact so the private admin session can be confirmed server-side.
         if (result.user.role === "admin") {
+          await establishAdminSession(username, password);
+          passwordField.value = "";
           navigate("/admin/", true);
           return;
         }
@@ -232,10 +261,16 @@ function login() {
       await continueAfterLogin();
     } catch (error) {
       if (error.code === "admin_auth_required" || error.code === "owner_auth_required") {
-        form.elements.password.value = "";
-        setSubmitting(form, false, "Sign in");
-        navigate("/admin/", true);
-        return;
+        try {
+          await establishAdminSession(username, password);
+          passwordField.value = "";
+          navigate("/admin/", true);
+          return;
+        } catch (adminError) {
+          passwordField.value = "";
+          setMessage(adminError.message || "A sessão administrativa não pôde ser confirmada.", "error");
+          return;
+        }
       }
       setMessage(error.message || "Your username or password is incorrect.", "error");
     } finally {
