@@ -1,0 +1,141 @@
+/* Southstabr product directory — editorial index, not a grid of cards. */
+.home-page .home-products .product-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.home-page .home-products .product-grid > .product-tile {
+  counter-increment:product-index;
+  position:relative;
+  isolation:isolate;
+  min-width:0;
+  min-height:0;
+  display:grid;
+  grid-template-columns:minmax(54px, .16fr) minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items:start;
+  column-gap:clamp(18px,3vw,48px);
+  row-gap:12px;
+  overflow:visible;
+  padding:clamp(25px,3.1vw,42px) 0;
+  border:0;
+  border-bottom:1px solid var(--home-line);
+  border-radius:0;
+  background:transparent;
+  color:var(--home-ink);
+  box-shadow:none;
+  transition:border-color .2s ease;
+}
+.home-page .home-products .product-grid > .product-tile:first-child {
+  border-top:1px solid var(--home-line);
+}
+.home-page .home-products .product-grid > .product-tile::before {
+  content:"0" counter(product-index);
+  grid-column:1;
+  grid-row:1 / span 3;
+  align-self:start;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  padding-top:5px;
+  color:var(--home-green);
+  font:600 12px/1 var(--mono,"ui-monospace",monospace);
+  letter-spacing:.04em;
+}
+.home-page .home-products .product-grid > .product-tile:hover {
+  transform:none;
+  border-color:color-mix(in srgb,var(--home-green) 48%,var(--home-line));
+  background:transparent;
+  box-shadow:none;
+}
+.home-page .home-products .product-grid > .product-tile h3 {
+  grid-column:2;
+  grid-row:1 / span 2;
+  max-width:18ch;
+  margin:0;
+  font-size:clamp(21px,2.25vw,31px);
+  font-weight:760;
+  line-height:1.12;
+  letter-spacing:-.055em;
+}
+.home-page .home-products .product-grid > .product-tile > p {
+  grid-column:3;
+  grid-row:1;
+  max-width:54ch;
+  margin:1px 0 0;
+  color:var(--home-muted);
+  font-size:clamp(13px,.98vw,14px);
+  line-height:1.78;
+}
+.home-page .home-products .product-grid > .product-tile .tile-link {
+  grid-column:2 / 4;
+  grid-row:3;
+  justify-self:start;
+  margin:4px 0 0;
+  padding:7px 0 2px;
+  font-size:12px;
+}
+.home-page .home-products .product-grid > .product-tile .tile-ornament {
+  display:none;
+}
+.home-page .home-products .product-grid > .product-tile:focus-within {
+  border-color:var(--home-green);
+}
+:root[data-theme="dark"] .home-page .home-products .product-grid > .product-tile,
+:root[data-theme="dark"] .home-page .home-products .product-grid > .product-tile:hover {
+  border-color:#303030;
+  background:transparent;
+  box-shadow:none;
+}
+:root[data-theme="dark"] .home-page .home-products .product-grid > .product-tile:hover {
+  border-color:#64776a;
+}
+:root[data-theme="dark"] .home-page .home-products .product-grid > .product-tile::before {
+  color:#a7d5b8;
+}
+@media(max-width:700px) {
+  .home-page .home-products .product-grid {
+    grid-template-columns:minmax(0,1fr);
+    gap:0;
+  }
+  .home-page .home-products .product-grid > .product-tile {
+    grid-template-columns:36px minmax(0,1fr);
+    column-gap:12px;
+    row-gap:9px;
+    padding:23px 0 24px;
+  }
+  .home-page .home-products .product-grid > .product-tile::before {
+    grid-column:1;
+    grid-row:1 / span 3;
+    padding-top:5px;
+    font-size:10px;
+  }
+  .home-page .home-products .product-grid > .product-tile h3 {
+    grid-column:2;
+    grid-row:1;
+    max-width:25ch;
+    margin:0;
+    font-size:clamp(20px,5.4vw,24px);
+    line-height:1.17;
+  }
+  .home-page .home-products .product-grid > .product-tile > p {
+    grid-column:2;
+    grid-row:2;
+    max-width:62ch;
+    margin:0;
+    font-size:13px;
+    line-height:1.7;
+  }
+  .home-page .home-products .product-grid > .product-tile .tile-link {
+    grid-column:2;
+    grid-row:3;
+    margin-top:2px;
+    padding-top:5px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-page .home-products .product-grid > .product-tile { transition:none; }
+}
