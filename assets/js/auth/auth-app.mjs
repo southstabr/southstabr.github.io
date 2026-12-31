@@ -561,7 +561,7 @@ async function register() {
       if (selectionPrice) selectionPrice.textContent = validSelection
         ? money(selectedPlan.price_cents, selectedPlan.currency) : "";
       if (selectionHint) selectionHint.textContent = validSelection ? t("oneTime") : t("selectionPrompt");
-      if (continueButton) continueButton.disabled = !validSelection;
+      if (continueButton) continueButton.disabled = !purchasable(selectedPlan);
       if (message) {
         message.textContent = selectedPlan && !validSelection ? t("unavailableMessage") : "";
         message.dataset.kind = selectedPlan && !validSelection ? "info" : "";
