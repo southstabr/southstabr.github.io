@@ -291,7 +291,7 @@ jobs:
                 Number(features["areas.family_exclusive_limit"]) !== target.exclusive ||
                 Number(plan.family_seats) !== target.guests ||
                 JSON.parse(String(features["social.friends"] ?? "false")) !== target.friends ||
-                Array.isArray(plan.system_codes) && JSON.stringify(plan.system_codes.slice().sort()) !== JSON.stringify(["DICTIONARY","FINANCE"])) {
+                Array.isArray(plan.system_codes) && JSON.stringify(plan.system_codes.slice().sort()) !== JSON.stringify(["FINANCE","PERSONAL_DICTIONARY"])) {
               throw new Error("Live plan price or area entitlement mismatch: " + plan.code);
             }
             if (target.guests > 0 && Number(features["family.extra_guest_accounts"]) !== target.guests) {
@@ -416,7 +416,7 @@ jobs:
           const response = await fetch(base + "/access/check", {
             method: "POST",
             headers: { "Origin": origin, "Content-Type": "application/json" },
-            body: JSON.stringify({ systemCode: "DICTIONARY" })
+            body: JSON.stringify({ systemCode: "PERSONAL_DICTIONARY" })
           });
           const decision = await response.json();
           if (response.status !== 401 ||
@@ -437,11 +437,9 @@ jobs:
             ["/register/", '<div id="auth-app"'],
             ["/renewal/", "renewal-title"],
             ["/dashboard/", "finance-card"],
-            ["/moneta/", "Finance · Personal finance", "product"],
-            ["/dictionary/", "Personal Dictionary", "product"],
             ["/privacy/", 'data-publication-revision="legal-20261230-r5"'],
             ["/terms/", 'data-publication-revision="legal-20261230-r5"']
-            // DICTIONARY and MONETA are separately deployed product apps, not files in this Core repository.
+            // Finance and Personal Dictionary are separate applications, not routes served by Core.
           ];
           for (const [path, marker, pageType = "site"] of routes) {
             let passed = false;
@@ -701,7 +699,7 @@ jobs:
     steps:
       - name: Check out SOUTHSTAR shared runtime and catalogues
         uses: actions/checkout@v4
-      - name: Check out MONETA source
+      - name: Check out Engine Finance source
         uses: actions/checkout@v4
         with:
           repository: southstabr/engine
