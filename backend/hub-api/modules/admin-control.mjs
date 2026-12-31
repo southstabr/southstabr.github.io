@@ -391,7 +391,7 @@ export function createAdminControlHandlers(deps) {
     const token = cookieToken(req);
     if (!token || token.length < 40) return null;
     const result = await directoryPool.query(
-      "SELECT s.id AS session_id,s.user_id,s.shard_id,a.status AS admin_status,a.second_password_hash FROM public.platform_admin_sessions s JOIN public.platform_administrator a ON a.singleton=TRUE AND a.user_id=s.user_id AND a.shard_id=s.shard_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.idle_expires_at>NOW() AND s.absolute_expires_at>NOW() AND a.status='active' AND a.second_password_hash IS NOT NULL LIMIT 1",
+      "SELECT s.id AS session_id,s.user_id,s.shard_id,a.status AS admin_status FROM public.platform_admin_sessions s JOIN public.platform_administrator a ON a.singleton=TRUE AND a.user_id=s.user_id AND a.shard_id=s.shard_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.idle_expires_at>NOW() AND s.absolute_expires_at>NOW() AND a.status='active' LIMIT 1",
       [hash(token)]
     );
     const session = result.rows[0];
@@ -421,41 +421,25 @@ export function createAdminControlHandlers(deps) {
     const body = await bodyOf(req, 8000);
     const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    const secondPassword = typeof body.secondPassword === "string" ? body.secondPassword : "";
     const key = attemptKey(username, req);
     if (await blocked(key)) {
-      return json({ error: "too_many_attempts", message: "Too many administrator sign-in attempts. Try again in 15 minutes." }, 429, origin);
+      return json({ error: "too_many_attempts", message: "Muitas tentativas de acesso. Tente novamente em 15 minutos." }, 429, origin);
     }
-    if (!USERNAME_PATTERN.test(username) || password.length < 1 || secondPassword.length < 1) {
+    if (!USERNAME_PATTERN.test(username) || password.length < 1 || password.length > 128) {
       await failed(key);
-      return json({ error: "invalid_admin_credentials", message: "The ADMIN credentials could not be verified." }, 401, origin);
+      return json({ error: "invalid_admin_credentials", message: "Usuário ou senha incorretos." }, 401, origin);
     }
-    const [administrator, matches, allAdmins, policy] = await Promise.all([
-      readAdmin(),
-      adminCandidate(username),
-      allAdminCandidates(),
-      readPasswordPolicy()
-    ]);
+    const [matches, allAdmins] = await Promise.all([adminCandidate(username), allAdminCandidates()]);
     const user = matches[0];
     const validIdentity = Boolean(
-      administrator && administrator.status === "active" && administrator.second_password_hash &&
       matches.length === 1 && allAdmins.length === 1 &&
       allAdmins[0].id === user?.id && allAdmins[0].shardId === user?.shardId &&
-      administrator.user_id === user?.id && administrator.shard_id === user?.shardId &&
       user?.role === "admin" && user?.status === "active" && subjectMatches(user)
     );
-    if (user && !rotationSatisfied(user, policy)) {
-      await failed(key);
-      return json({
-        error: "primary_password_rotation_required",
-        message: "Reset the primary account password with its recovery code before administrator sign-in."
-      }, 403, origin);
-    }
     const validPassword = validIdentity && await passwordMatches(password, user.password_hash);
-    const validSecondPassword = validIdentity && await passwordMatches(secondPassword, administrator.second_password_hash);
-    if (!validPassword || !validSecondPassword) {
+    if (!validPassword) {
       await failed(key);
-      return json({ error: "invalid_admin_credentials", message: "The ADMIN credentials could not be verified." }, 401, origin);
+      return json({ error: "invalid_admin_credentials", message: "Usuário ou senha incorretos." }, 401, origin);
     }
 
     const token = randomBytes(32).toString("base64url");
@@ -463,15 +447,27 @@ export function createAdminControlHandlers(deps) {
     const client = await directoryPool.connect();
     try {
       await client.query("BEGIN");
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('southstabr_admin_identity'))");
       const lockedAdmin = await client.query(
-        "SELECT singleton,user_id,shard_id,status,second_password_hash FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
+        "SELECT singleton,user_id,shard_id,status FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
       );
       const locked = lockedAdmin.rows[0];
-      if (!locked || locked.status !== "active" || !locked.second_password_hash ||
-          locked.user_id !== user.id || locked.shard_id !== user.shardId ||
-          !subjectMatches(user)) {
+      if (locked && (
+        locked.user_id !== user.id || locked.shard_id !== user.shardId ||
+        !["active", "pending_mfa"].includes(locked.status)
+      )) {
         await client.query("ROLLBACK");
-        return json({ error: "admin_configuration_changed", message: "The ADMIN configuration changed. Refresh the sign-in page and try again." }, 409, origin);
+        return json({ error: "admin_identity_conflict", message: "A identidade de acesso não corresponde à conta ADMIN existente." }, 409, origin);
+      }
+      if (!locked) {
+        await client.query(
+          "INSERT INTO public.platform_administrator(singleton,user_id,shard_id,status,verified_at) VALUES(TRUE,$1,$2,'active',NOW())",
+          [user.id, user.shardId]
+        );
+      } else if (locked.status !== "active") {
+        await client.query(
+          "UPDATE public.platform_administrator SET status='active',verified_at=COALESCE(verified_at,NOW()) WHERE singleton=TRUE",
+        );
       }
       const activeSession = await client.query(
         "SELECT id FROM public.platform_admin_sessions WHERE user_id=$1 AND shard_id=$2 AND revoked_at IS NULL AND idle_expires_at>NOW() AND absolute_expires_at>NOW() LIMIT 1 FOR UPDATE",
@@ -479,18 +475,15 @@ export function createAdminControlHandlers(deps) {
       );
       if (activeSession.rowCount) {
         await client.query("ROLLBACK");
-        return json({
-          error: "admin_session_in_use",
-          message: "The ADMIN account is already active in another session. Log out from that session before signing in here."
-        }, 409, origin);
+        return json({ error: "admin_session_in_use", message: "Esta conta já possui uma sessão ativa. Encerre a sessão anterior antes de entrar novamente." }, 409, origin);
       }
       await client.query(
         "INSERT INTO public.platform_admin_sessions(token_hash,user_id,shard_id,idle_expires_at,absolute_expires_at,credentials_verified_at,ip_hash,user_agent_hash) VALUES($1,$2,$3,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '12 hours',NOW(),$4,$5)",
         [hash(token), user.id, user.shardId, fingerprints.ip, fingerprints.agent]
       );
       await client.query(
-        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'admin_signed_in','platform_administrator',$1,'ADMIN sign-in with two independent passwords','{}'::jsonb,$2::jsonb,'success',$3)",
-        [user.id, JSON.stringify({ shardId: user.shardId, credentials: "two_passwords_verified" }), origin]
+        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'admin_signed_in','platform_administrator',$1,'Single-password sign-in','{}'::jsonb,$2::jsonb,'success',$3)",
+        [user.id, JSON.stringify({ shardId: user.shardId, credentials: "primary_password_verified" }), origin]
       );
       await client.query("COMMIT");
     } catch (error) {
