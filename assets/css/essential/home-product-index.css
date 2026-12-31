@@ -405,3 +405,47 @@ html[data-device-class="handheld"] .home-page .product-grid > .product-tile {
   .home-page .product-grid > .product-tile,
   .home-page .product-grid > .product-tile .tile-link span { transition:none; }
 }
+
+/* Physical phones keep this composition even when the browser requests a
+   desktop layout viewport. The adaptive profile exposes the real screen width. */
+html[data-device-class="handheld"] .home-page .products-heading {
+  grid-template-columns:minmax(0,1fr) !important;
+  align-items:start !important;
+  gap:9px !important;
+  margin-bottom:19px !important;
+}
+html[data-device-class="handheld"] .home-page .products-heading h2 {
+  max-width:15ch !important;
+  font-size:clamp(30px,calc(var(--adaptive-effective-width,390px) * .085),36px) !important;
+}
+html[data-device-class="handheld"] .home-page .products-intro {
+  max-width:62ch !important;
+  font-size:13px !important;
+  line-height:1.68 !important;
+}
+html[data-device-class="handheld"] .home-page .product-grid > .product-tile {
+  grid-template-columns:minmax(0,1fr) clamp(62px,calc(var(--adaptive-effective-width,390px) * .2),82px) !important;
+  grid-template-rows:auto 1fr auto !important;
+  column-gap:8px !important;
+  row-gap:11px !important;
+  min-height:0 !important;
+  padding:clamp(19px,calc(var(--adaptive-effective-width,390px) * .055),25px) clamp(17px,calc(var(--adaptive-effective-width,390px) * .054),22px) 22px !important;
+  border-radius:24px 24px 24px 8px !important;
+}
+html[data-device-class="handheld"] .home-page .product-grid > .product-tile h3 {
+  max-width:22ch !important;
+  font-size:clamp(20px,calc(var(--adaptive-effective-width,390px) * .056),22px) !important;
+  line-height:1.13 !important;
+}
+html[data-device-class="handheld"] .home-page .product-grid > .product-tile > p {
+  max-width:100% !important;
+  font-size:13px !important;
+  line-height:1.67 !important;
+}
+html[data-device-class="handheld"] .home-page .product-grid > .product-tile .tile-ornament {
+  width:100% !important;
+  max-width:82px !important;
+}
+html[data-device-class="handheld"] .home-page .product-grid > .product-tile .tile-ornament-letters {
+  font-size:clamp(64px,calc(var(--adaptive-effective-width,390px) * .203),79px) !important;
+}
