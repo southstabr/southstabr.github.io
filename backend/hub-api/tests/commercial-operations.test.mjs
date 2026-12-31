@@ -121,12 +121,12 @@ test("progression only accepts distinct reviewed database write conflicts, appro
   assert.match(block, /commercial_enforcement_config/);
   assert.match(block, /stage_\"\+n\+\"_gap_seconds/);
   assert.match(block, /progression_interval_not_elapsed/);
-  assert.match(block, /temporary_24h/);
-  assert.match(block, /NOW\(\)\+INTERVAL '24 hours'/);
-  assert.match(block, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
-  assert.match(block, /DELETE FROM public\.finance_access_tokens WHERE session_id/);
-  assert.match(block, /session_revoked/);
+  assert.doesNotMatch(block, /temporary_24h|NOW\(\)\+INTERVAL '24 hours'/);
+  assert.doesNotMatch(block, /UPDATE public\.sessions SET revoked_at=NOW\(\)|DELETE FROM public\.finance_access_tokens WHERE session_id|session_revoked/);
+  assert.doesNotMatch(block, /INSERT INTO public\.account_access_restrictions/);
   assert.match(block, /penalty_pending/);
+  assert.match(block, /automaticAccessRestrictionApplied:false/);
+  assert.match(block, /automaticSessionRevocation:false/);
   assert.match(block, /recordCommercialAudit/);
 });
 
@@ -197,11 +197,15 @@ test("family ownership remains isolated and staged enforcement follows independe
   assert.match(source, /const accountOwnerId=body\.userId/);
   assert.match(source, /VALUES\(\$1,\$2,\$3,'concurrent_write_detected'/);
   assert.match(commercial, /WHERE o\.owner_user_id=\$1 AND o\.related_user_id=\$2/);
-  assert.match(commercial, /VALUES\(\$1,\$2,\$3,'penalty_created'/);
-  assert.match(commercial, /temporary_24h/);
-  assert.match(commercial, /session_revoked/);
-  assert.match(commercial, /INSERT INTO public\.account_access_restrictions/);
-  assert.match(commercial, /signal\.session_id/);
+  const reviewStart = commercial.indexOf("async function reviewOccurrence");
+  const reviewEnd = commercial.indexOf("async function createPenaltyCheckout", reviewStart);
+  const review = commercial.slice(reviewStart, reviewEnd);
+  assert.match(review, /VALUES\(\$1,\$2,\$3,'penalty_created'/);
+  assert.doesNotMatch(review, /temporary_24h|session_revoked|INSERT INTO public\.account_access_restrictions/);
+  assert.doesNotMatch(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)|DELETE FROM public\.finance_access_tokens/);
+  assert.match(review, /signal\.session_id/);
+  assert.match(review, /automaticAccessRestrictionApplied:false/);
+  assert.match(review, /automaticSessionRevocation:false/);
 });
 
 test("plan-change charge records the full initial payment and exposes its breakdown and next billing date", async () => {
@@ -280,11 +284,15 @@ test("Plan Control reads the existing payment ledger and renders historical plan
   assert.match(dashboard, /Automatic recurring collection is not currently configured/);
 });
 
-test("stage-two and stage-four restrictions are server-owned and lifted by verified payment or accepted contest", async () => {
+test("enforcement progression does not automatically restrict accounts or revoke sessions; admin cancellation lifts legacy restrictions", async () => {
   const commercial = await read("../modules/commercial-operations.mjs");
   const index = await read("../index.mjs");
-  assert.match(commercial, /NOW\(\)\+INTERVAL '24 hours'/);
-  assert.match(commercial, /ON CONFLICT\(source_occurrence_id,restriction_type\) DO NOTHING/);
+  const start = commercial.indexOf("async function reviewOccurrence");
+  const end = commercial.indexOf("async function createPenaltyCheckout", start);
+  const review = commercial.slice(start, end);
+  assert.doesNotMatch(review, /temporary_24h|penalty_pending.*account_access_restrictions/);
+  assert.doesNotMatch(review, /INSERT INTO public\.account_access_restrictions/);
+  assert.doesNotMatch(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
   assert.match(commercial, /SET state='lifted',lifted_at=NOW\(\) WHERE source_occurrence_id=\$1 AND state='active'/);
   assert.match(commercial, /SET state='lifted',lifted_at=NOW\(\) WHERE source_occurrence_id=\$1 AND restriction_type='penalty_pending'/);
   assert.match(index, /getActiveAccountRestriction/);
