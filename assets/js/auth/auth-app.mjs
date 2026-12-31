@@ -232,6 +232,7 @@ function login() {
       await continueAfterLogin();
     } catch (error) {
       if (error.code === "owner_auth_required") {
+        form.elements.password.value = "";
         setSubmitting(form, false, "Sign in");
         await ownerSecondPasswordStep(username, password);
         return;
