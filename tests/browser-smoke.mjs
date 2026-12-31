@@ -1604,18 +1604,15 @@ try {
     await page.close();
   }
 
-  // At the page boundary the indicator stays hidden. Progress changes only
-  // with upward finger travel, while a stationary hold cannot complete a pull.
+  // The page-boundary gesture has no visible affordance or percentage UI.
+  // A small pull or stationary hold never advances the page.
   {
     const page=await openPage({viewport:{width:390,height:844},hasTouch:true,deviceScaleFactor:2});
     await page.goto(origin + "/");
     await waitForLanguage(page);
     await scrollToDocumentEnd(page);
-    assert.equal(await page.locator(".journey-indicator").count(),1,"The homepage has one circular progress indicator");
-    assert.equal(await page.locator(".journey-indicator").isVisible(),false,"The circular indicator remains visually hidden at the page boundary");
-    assert.equal(await page.locator(".journey-indicator").getAttribute("role"),null,"The hidden gesture affordance is not a percentage progress bar");
-    assert.equal(await page.locator(".journey-indicator__ring").count(),1,"The hidden decorative ring remains non-interactive");
-    assert.equal(await page.locator(".journey-indicator__arrow").count(),1,"The hidden decorative arrow remains non-interactive");
+    assert.equal(await page.locator(".journey-indicator:visible").count(),0,"No arrow, ring or gesture hint is visible at the page boundary");
+    assert.equal(await page.locator('[role="progressbar"],[data-progress]').count(),0,"The gesture has no percentage-based progress UI");
 
     const held=await page.evaluate(async()=>{
       const target=document.querySelector(".site-footer .footer-link")||document.querySelector(".site-footer");
@@ -1627,22 +1624,20 @@ try {
       const move=makeTouch(y-2);
       target.dispatchEvent(new TouchEvent("touchmove",{touches:[move],changedTouches:[move],bubbles:true,cancelable:true}));
       const indicator=document.querySelector(".journey-indicator");
-       const visibleAfterMovement=Boolean(indicator&&getComputedStyle(indicator).display!=="none"&&indicator.getBoundingClientRect().width>0);
+      const visibleAfterMovement=Boolean(indicator&&getComputedStyle(indicator).display!=="none"&&indicator.getBoundingClientRect().width>0);
       await new Promise(resolve=>setTimeout(resolve,2250));
-      const progress=Number(document.querySelector(".journey-indicator")?.dataset.progress||0);
+      const hasProgressState=Boolean(indicator?.hasAttribute("data-progress"));
       const end=makeTouch(y-2);
       target.dispatchEvent(new TouchEvent("touchend",{touches:[],changedTouches:[end],bubbles:true,cancelable:true}));
       await new Promise(resolve=>setTimeout(resolve,260));
       const releasedIndicator=document.querySelector(".journey-indicator");
-       const visibleAfterRelease=Boolean(releasedIndicator&&getComputedStyle(releasedIndicator).display!=="none"&&releasedIndicator.getBoundingClientRect().width>0);
-      const resetProgress=Number(document.querySelector(".journey-indicator")?.dataset.progress||0);
-      return {path:location.pathname,progress,visibleAfterMovement,visibleAfterRelease,resetProgress};
+      const visibleAfterRelease=Boolean(releasedIndicator&&getComputedStyle(releasedIndicator).display!=="none"&&releasedIndicator.getBoundingClientRect().width>0);
+      return {path:location.pathname,hasProgressState,visibleAfterMovement,visibleAfterRelease};
     });
     assert.equal(held.path,"/","Holding a finger still never advances to the next page");
     assert.equal(held.visibleAfterMovement,false,"The boundary indicator stays visually hidden during a small upward movement");
     assert.equal(held.visibleAfterRelease,false,"Releasing an incomplete pull does not reveal the hidden indicator");
-    assert.equal(held.resetProgress,0,"A small incomplete pull does not create a progress state");
-    assert.ok(held.progress<0.08,"A stationary hold does not accumulate gesture progress: "+held.progress);
+    assert.equal(held.hasProgressState,false,"A small incomplete pull does not create a progress state");
 
     async function swipeUpToNextPage(expectedPath){
       const navigation=page.waitForURL("**"+expectedPath,{timeout:9000,waitUntil:"commit"});
