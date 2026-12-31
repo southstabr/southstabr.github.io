@@ -96,7 +96,7 @@ jobs:
       - name: Verify live Core health and public plan catalogue before browser tests
         run: |
           node --input-type=module <<'NODE'
-          const base = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+          const base = "https://southstabr-core-ingress.southstabr-api.workers.dev";
           for (const path of ["/health", "/plans", "/areas/status", "/admin/auth/status"]) {
             const headers = { "Cache-Control": "no-store" };
             if (path === "/admin/auth/status") headers.Origin = "https://southstabr.github.io";
@@ -144,7 +144,7 @@ jobs:
           NODE
       - name: Verify owner commercial control routes require the private owner session
         env:
-          CORE_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+          CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.CORE_API_URL;
@@ -187,7 +187,7 @@ jobs:
           ! grep -q 'SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/dashboard.js backend/hub-api/index.mjs
       - name: Smoke-test the live Southstabr Core API
         env:
-          CORE_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+          CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.CORE_API_URL;
@@ -244,7 +244,7 @@ jobs:
             console.warn("Dynamic Checkout remains blocked until STRIPE_SECRET_KEY is securely configured in Neon.");
           }
           console.log("Data boundaries verified: Neon stores identity and membership; Finance uses Cloudflare D1; Personal Dictionary remains browser-local.");
-          const financeBase = "https://finance-api.southstabr-api.workers.dev";
+          const financeBase = "https://southstabr-finance-ingress.southstabr-api.workers.dev";
           const financeHealthResponse = await fetch(financeBase + "/health", { cache:"no-store" });
           if (!financeHealthResponse.ok) throw new Error("Finance Cloudflare Worker health failed: " + financeHealthResponse.status);
           const financeHealth = await financeHealthResponse.json();
@@ -301,7 +301,7 @@ jobs:
           NODE
       - name: Smoke-test authenticated membership boundaries
         env:
-          CORE_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+          CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.CORE_API_URL;
@@ -317,7 +317,7 @@ jobs:
           NODE
       - name: Smoke-test registration, payment and cookie safety boundaries
         env:
-          CORE_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+          CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
           node --input-type=module <<'NODE'
           const base = process.env.CORE_API_URL;
@@ -392,7 +392,7 @@ jobs:
           NODE
       - name: Smoke-test central Core product authorisation
         env:
-          CORE_API_URL: https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech
+          CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
           node --input-type=module <<'NODE'
           const origin = "https://southstabr.github.io";
@@ -573,7 +573,7 @@ jobs:
       - name: Confirm display preferences are no longer database API routes
         shell: bash
         run: |
-          base='https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech'
+          base='https://southstabr-core-ingress.southstabr-api.workers.dev'
           for preference in language theme; do
             for method in GET PUT; do
               status="$(curl --silent --show-error --request "$method" --output "/tmp/$preference-$method-route.json" --write-out '%{http_code}' "$base/preferences/$preference")"
@@ -594,7 +594,7 @@ jobs:
       - name: Check live Neon DIRECTORY and all three account shards
         run: |
           node --input-type=module <<'NODE'
-          const base = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+          const base = "https://southstabr-core-ingress.southstabr-api.workers.dev";
           const response = await fetch(base + "/health", { cache: "no-store" });
           const health = await response.json();
           const db = health.databases || {};
@@ -637,15 +637,14 @@ jobs:
       - name: Check live Finance Worker, D1 schema and encryption readiness
         run: |
           node --input-type=module <<'NODE'
-          const base = "https://finance-api.southstabr-api.workers.dev";
+          const base = "https://southstabr-finance-ingress.southstabr-api.workers.dev";
           const healthResponse = await fetch(base + "/health", { cache: "no-store" });
           const health = await healthResponse.json();
-          if (!healthResponse.ok || health.ok !== true ||
-              health.database !== "connected" ||
-              health.schema !== "ready" ||
-              health.encryption !== "ready" ||
-              health.tokenVerification !== "ready") {
-            throw new Error("Finance D1 is not fully ready: " + JSON.stringify(health));
+          if (!healthResponse.ok || health.service !== "obsidian" || health.status !== "ready" ||
+              health.providers?.neon !== true ||
+              health.providers?.finance !== true ||
+              health.providers?.stripe !== true) {
+            throw new Error("Obsidian provider readiness is incomplete: " + JSON.stringify(health));
           }
           const unauthenticated = await fetch(base + "/v1/finance/profile?currency=BRL", { cache: "no-store" });
           if (unauthenticated.status !== 401) {
@@ -688,7 +687,7 @@ jobs:
             }
           });
           if (denied.status !== 403) throw new Error("Finance Worker accepted an untrusted browser origin.");
-          console.log("Finance Worker verified: D1, schema, encryption, authentication and origin policy are ready.");
+          console.log("Obsidian Finance ingress verified: central readiness, authentication and origin policy are ready.");
           NODE
 
 
