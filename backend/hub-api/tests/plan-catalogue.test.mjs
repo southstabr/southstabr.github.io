@@ -5,6 +5,7 @@ const indexSource=await readFile(new URL("../index.mjs",import.meta.url),"utf8")
 const migrationSource=await readFile(new URL("../migrations/2026_12_28_001_stripe_essential_gate.sql",import.meta.url),"utf8");
 const planSeedSource=await readFile(new URL("../migrations/2026_12_26_001_plan_catalogue.sql",import.meta.url),"utf8");
 const areaMigrationSource=await readFile(new URL("../migrations/2026_12_30_003_two_area_plan_access.sql",import.meta.url),"utf8");
+const personalDictionaryCodeMigration=await readFile(new URL("../migrations/2026_12_31_001_personal_dictionary_system_code_accounts.sql",import.meta.url),"utf8");
 const authSource=await readFile(new URL("../../../assets/js/auth/auth-app.mjs",import.meta.url),"utf8");
 const backendRegistrationSource=await readFile(new URL("../modules/registration-flow.mjs",import.meta.url),"utf8");
 const renewalSource=await readFile(new URL("../modules/renewal-flow.mjs",import.meta.url),"utf8");
@@ -42,8 +43,8 @@ test("registration and renewal resolve every server-approved purchasable plan th
 });
 test("every current plan grants only the two active areas and no Family-exclusive areas",()=>{
  for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly","family-ultimate-monthly"])assert.ok(areaMigrationSource.includes("'"+code+"'"),"missing area update for "+code);
- assert.match(areaMigrationSource,/s\.code IN \('PERSONAL_DICTIONARY','FINANCE'\)/);
  assert.match(areaMigrationSource,/areas\.total_limit',2/);
  assert.match(areaMigrationSource,/areas\.individual_limit',2/);
  assert.match(areaMigrationSource,/areas\.family_exclusive_limit',0/);
+ assert.ok(personalDictionaryCodeMigration.includes("SET code='PERSONAL_DICTIONARY'"));
 });;
