@@ -52,6 +52,10 @@ test("the Control entry point presents one ADMIN role and two server-verified pa
   assert.match(ui, /api\("\/admin\/auth\/me"\)/);
   assert.match(ui, /api\("\/admin\/contests\/review"/);
   assert.match(ui, /api\("\/commercial\/occurrences\/void"/);
+  assert.match(ui, /api\("\/commercial\/occurrences\/review"/);
+  assert.match(ui, /data-signal-decision/);
+  assert.match(ui, /renderSignals\(data\.signals\)/);
+  assert.doesNotMatch(ui, /signal_fingerprint|session_id|requestingSessionId/);
   assert.match(ui, /data-contest-decision/);
   assert.match(ui, /data-void-occurrence/);
   assert.match(css, /@media\(max-width:760px\)/);
