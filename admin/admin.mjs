@@ -488,7 +488,8 @@ function databaseRows(overview, metrics) {
     { name: "ACCOUNTS A", state: accounts?.A?.state },
     { name: "ACCOUNTS B", state: accounts?.B?.state },
     { name: "ACCOUNTS C", state: accounts?.C?.state },
-    { name: "D1 / TELEMETRIA", state: metrics?.available === true && disclosureState(metrics) !== "blocked" ? "connected" : metrics?.available === false ? "no-sample" : "unknown" }
+    { name: "D1 / FINANCE", state: overview?.databases?.financeD1?.state },
+    { name: "D1 / TELEMETRIA", state: overview?.databases?.telemetryD1?.state }
   ];
   return rows;
 }
