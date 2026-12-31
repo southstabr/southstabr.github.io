@@ -2,10 +2,10 @@
    The Centralizer selects content variants, not competing page-wide design systems.
    Both A1 (preview) and A2 (directory) receive this same visual and responsive layer. */
 @import url("./home-preview-frame.css?v=20261228-neutral-black-v2");
-@import url("./home-atmosphere.css?v=20261228-neutral-black-v2");
-@import url("./home-layout.css?v=20261228-neutral-black-v2");
-@import url("./home-adaptive-states.css?v=20261228-neutral-black-v2");
-@import url("./home-content-theme.css?v=20261228-neutral-black-v2");
-@import url("./home-device-composition.css?v=20261228-neutral-black-v2");
+@import url("./home-atmosphere.css?v=20261231-home-polish-r1");
+@import url("./home-layout.css?v=20261231-home-polish-r1");
+@import url("./home-adaptive-states.css?v=20261231-home-polish-r1");
+@import url("./home-content-theme.css?v=20261231-home-polish-r1");
+@import url("./home-device-composition.css?v=20261231-home-polish-r1");
 @import url("./home-desktop-expansion.css?v=20261228-neutral-black-v2");
 @import url("./dark-neutral-surfaces.css?v=20261228-neutral-black-v2");
