@@ -108,6 +108,22 @@ identityForm.addEventListener("submit", async event => {
         throw new Error("O vínculo da conta ADMIN não foi confirmado pelo servidor.");
       }
     }
+    const state = await api("/admin/auth/status");
+    if (state.ownerIdentityReady !== true) {
+      throw new Error("A identidade ADMIN protegida não corresponde à única conta ADMIN ativa.");
+    }
+    if (state.ownerConfigured !== true) {
+      if (state.setupAvailable !== true) {
+        throw new Error("A conta ADMIN ainda não está preparada. O serviço não encontrou uma identidade única e autorizada.");
+      }
+      const configured = await api("/admin/auth/bootstrap", {
+        method: "POST",
+        body: JSON.stringify({ username, password })
+      });
+      if (configured.ownerConfigured !== true) {
+        throw new Error("O Obsidian não confirmou a preparação da conta ADMIN.");
+      }
+    }
     const result = await api("/admin/auth/login", {
       method: "POST",
       body: JSON.stringify({ username, password })
