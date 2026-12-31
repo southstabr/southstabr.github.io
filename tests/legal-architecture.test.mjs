@@ -292,7 +292,7 @@ test("the public page journey uses an immediate boundary cue and one deliberate 
 
   for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
 assert.ok(html.includes("/assets/css/essential/public-page-journey.css?v="), path + " loads the circular journey indicator and transition styles");
-    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-folio-journey-v7"), path + " loads the current gesture controller");
+    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-folio-journey-v8"), path + " loads the current gesture controller");
     assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
     assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
