@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#101114">
-  <title>Southstabr Control · Proprietário</title>
+  <title>Southstabr Control · Administração</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
   <link rel="stylesheet" href="./admin.css?v=admin-owner-two-passwords-r6">
   <script type="module" src="./admin.mjs?v=admin-owner-two-passwords-r6"></script>
@@ -22,43 +22,44 @@
 
     <section class="main-layout" id="auth-layout" aria-labelledby="page-title">
       <div class="intro">
-        <p class="eyebrow"><span></span> CENTRAL DO PROPRIETÁRIO</p>
-        <h1 id="page-title">Controle com<br><em>clareza e cuidado.</em></h1>
-        <p class="intro-copy">Um espaço privado para acompanhar a operação da Southstabr, administrar configurações e analisar a integridade dos serviços.</p>
+        <p class="eyebrow"><span></span> CENTRAL ADMINISTRATIVA</p>
+        <h1 id="page-title">Administração com<br><em>clareza e cuidado.</em></h1>
+        <p class="intro-copy">Uma central privada para atender demandas de clientes, analisar contestações, revisar cobranças e acompanhar a operação da Southstabr.</p>
         <div class="intro-rule"></div>
-        <p class="intro-note"><span class="note-mark">✳</span> Acesso exclusivo à conta do proprietário.</p>
+        <p class="intro-note"><span class="note-mark">✳</span> Acesso exclusivo à função ADMIN.</p>
       </div>
 
       <section class="auth-card" aria-labelledby="auth-title">
         <div class="card-head">
-          <div><p class="card-eyebrow">IDENTIDADE DO PROPRIETÁRIO</p><h2 id="auth-title">Entrar no Control</h2></div>
+          <div><p class="card-eyebrow">IDENTIDADE ADMINISTRATIVA</p><h2 id="auth-title">Entrar no Control</h2></div>
           <span class="lock-mark" aria-hidden="true">⌑</span>
         </div>
-        <p class="card-copy">Confirme suas credenciais para continuar. A verificação é feita pelo serviço privado de autenticação.</p>
+        <p class="card-copy">Entre com sua conta administrativa. As duas senhas são verificadas pelo Obsidian, no servidor.</p>
 
         <form id="identity-form" autocomplete="on">
-          <label for="owner-id">Identificação</label>
+          <label for="admin-id">Nome de usuário</label>
           <input id="owner-id" name="username" type="text" autocomplete="username" placeholder="Nome de usuário" required>
-          <label for="owner-password">Senha principal</label>
+          <label for="admin-password">Senha principal</label>
           <input id="owner-password" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
           <button class="primary-button" type="submit"><span>Continuar</span><span aria-hidden="true">↗</span></button>
         </form>
 
         <form id="second-form" autocomplete="off" hidden>
-          <div class="step-indicator"><span class="step-complete">01</span><span class="step-line"></span><span class="step-current">02</span><span>VERIFICAÇÃO ADICIONAL</span></div>
-          <label for="owner-extra" id="owner-extra-label">Senha adicional</label>
+          <div class="step-indicator"><span class="step-complete">01</span><span class="step-line"></span><span class="step-current">02</span><span>SEGUNDA ETAPA</span></div>
+          <label for="admin-extra" id="admin-extra-label">Senha adicional</label>
           <input id="owner-extra" name="secondPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Digite a segunda senha" required>
-          <p class="field-hint" id="owner-extra-hint">Use uma senha diferente da senha principal, com pelo menos 12 caracteres.</p>
+          <p class="field-hint" id="admin-extra-hint">Use uma senha diferente da senha principal, com pelo menos 12 caracteres.</p>
           <button class="primary-button" type="submit"><span>Verificar acesso</span><span aria-hidden="true">↗</span></button>
           <button class="back-button" id="back-button" type="button">Voltar à identificação</button>
         </form>
+        <p class="auth-route-note">Você também pode iniciar pelo <a href="/account/">login da área de cliente</a>. Quando o servidor reconhecer a função ADMIN, ele encaminhará você para esta central.</p>
 
         <p class="auth-status" id="auth-status" role="status" aria-live="polite" hidden></p>
         <div class="card-foot"><span aria-hidden="true">◈</span><p>As credenciais não são armazenadas nesta página. Acesso administrativo depende de validação no servidor.</p></div>
       </section>
     </section>
 
-    <section class="dashboard-layout" id="dashboard-layout" hidden aria-label="Painel do proprietário">
+    <section class="dashboard-layout" id="dashboard-layout" hidden aria-label="Painel administrativo">
       <aside class="dashboard-sidebar">
         <div class="dashboard-sidebar-heading">PAINEL PRIVADO</div>
         <nav class="dashboard-nav" aria-label="Navegação administrativa">
@@ -75,14 +76,14 @@
       <section class="dashboard-main">
         <header class="dashboard-heading">
           <div><p class="eyebrow">SOUTHSTABR CONTROL</p><h1 id="dashboard-title">Visão geral</h1></div>
-          <div class="dashboard-user"><span id="dashboard-username">Proprietário</span><button id="logout-button" type="button">Sair</button></div>
+          <div class="dashboard-user"><span id="dashboard-username">Administrador</span><button id="logout-button" type="button">Sair</button></div>
         </header>
         <p class="dashboard-message" id="dashboard-message" role="status" aria-live="polite">Carregando dados administrativos…</p>
         <div class="dashboard-content" id="dashboard-content"></div>
       </section>
     </section>
 
-    <footer class="footer"><span>SOUTHSTABR CONTROL</span><span>PROPRIETÁRIO · ACESSO PRIVADO</span><span>© SOUTHSTABR</span></footer>
+    <footer class="footer"><span>SOUTHSTABR CONTROL</span><span>ADMINISTRAÇÃO · ACESSO RESTRITO</span><span>© SOUTHSTABR</span></footer>
   </main>
 </body>
 </html>
