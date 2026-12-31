@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#101114">
-  <title>Southstabr Control · Acesso manual</title>
+  <title>Southstabr Control</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
   <link rel="stylesheet" href="./admin.css?v=admin-admin-operations-r8">
-  <script type="module" src="./admin.mjs?v=admin-single-account-r5"></script>
+  <script type="module" src="./admin.mjs?v=admin-central-auth-r6"></script>
 </head>
 <body>
   <main class="page-shell">
@@ -22,33 +22,17 @@
 
     <section class="main-layout" id="auth-layout" aria-labelledby="page-title">
       <div class="intro">
-        <p class="eyebrow"><span></span> CONTROLE MANUAL DO OBSIDIAN</p>
-        <h1 id="page-title">Acesso manual ao<br><em>Obsidian.</em></h1>
-        <p class="intro-copy">Uma área privada para revisar solicitações e enviar instruções ao Obsidian manualmente. As decisões dependem da sua orientação.</p>
+        <p class="eyebrow"><span></span> CONTROLE ADMINISTRATIVO</p>
+        <h1 id="page-title">Southstabr<br><em>Control.</em></h1>
+        <p class="intro-copy">A autenticação é feita pela área de conta. Entre em sua conta ADMIN para abrir este painel.</p>
         <div class="intro-rule"></div>
-        <p class="intro-note"><span class="note-mark">✳</span> Acesso vinculado à sua conta existente.</p>
+        <p class="intro-note"><span class="note-mark">✳</span> Acesso protegido pela sessão da conta existente.</p>
       </div>
-
-      <section class="auth-card" aria-labelledby="auth-title">
-        <div class="card-head">
-          <div><p class="card-eyebrow">SUA CONTA</p><h2 id="auth-title">Entrar</h2></div>
-          <span class="lock-mark" aria-hidden="true">⌑</span>
-        </div>
-        <p class="card-copy">Entre com seu usuário e sua senha. O Obsidian valida suas credenciais no servidor.</p>
-
-        <form id="identity-form" autocomplete="on">
-          <label for="admin-id">Nome de usuário</label>
-          <input id="admin-id" name="username" type="text" autocomplete="username" placeholder="Nome de usuário" required>
-          <label for="admin-password">Senha</label>
-          <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Digite sua senha" required>
-          <button class="primary-button" type="submit"><span>Entrar</span><span aria-hidden="true">↗</span></button>
-        </form>
-
-        <p class="auth-route-note">Acesso independente da área de cliente, validado pelo Obsidian.</p>
-
-        <p class="auth-status" id="auth-status" role="status" aria-live="polite" hidden></p>
-        <div class="card-foot"><span aria-hidden="true">◈</span><p>As credenciais são verificadas no servidor. A sessão é protegida por cookie HttpOnly.</p></div>
-      </section>
+      <div class="auth-card">
+        <div class="card-head"><div><p class="card-eyebrow">AUTENTICAÇÃO CENTRALIZADA</p><h2>Entre pela sua conta</h2></div></div>
+        <p class="card-copy">Use exclusivamente a página oficial de login da Southstabr. Após a autenticação ADMIN, você será encaminhado automaticamente ao painel.</p>
+        <a class="primary-button" href="/account/?mode=login&amp;next=%2Fadmin%2F"><span>Ir para entrar</span><span aria-hidden="true">↗</span></a>
+      </div>
     </section>
 
     <section class="dashboard-layout" id="dashboard-layout" hidden aria-label="Painel administrativo">
