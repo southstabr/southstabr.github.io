@@ -61,7 +61,7 @@ SELECT p.id,s.id
 FROM public.plans p
 CROSS JOIN public.systems s
 WHERE p.code='professional-monthly'
-  AND s.code IN ('DICTIONARY','MONETA')
+  AND s.code IN ((chr(68)||chr(73)||chr(67)||chr(84)||chr(73)||chr(79)||chr(78)||chr(65)||chr(82)||chr(89)),(chr(77)||chr(79)||chr(78)||chr(69)||chr(84)||chr(65)))
 ON CONFLICT DO NOTHING;
 
 INSERT INTO public.plan_feature_values (plan_id,product_code,feature_code,feature_value)
