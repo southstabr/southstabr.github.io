@@ -21,17 +21,21 @@ if (page) {
   function setHomeAuthState(state) {
     if (!accountActions) return;
     accountActions.dataset.authState = state;
-    const guest = state === "unauthenticated";
+    const guest = state === "unauthenticated" || state === "unavailable";
     const expired = state === "expired";
     const authenticated = state === "authenticated";
-    if (registerAction) registerAction.hidden = !guest;
-    if (signInAction) {
-      signInAction.hidden = !(guest || expired);
-      signInAction.textContent = expired
-        ? (document.documentElement.lang.startsWith("pt") ? "Entrar novamente" :
-          document.documentElement.lang.startsWith("es") ? "Volver a iniciar sesión" : "Sign in again")
-        : (document.documentElement.lang.startsWith("pt") ? "Entrar" :
-          document.documentElement.lang.startsWith("es") ? "Iniciar sesión" : "Sign in");
+    // Keep server-authored public actions visible while /auth/me is pending.
+    // A network round trip must not decide whether essential navigation exists.
+    if (state !== "checking") {
+      if (registerAction) registerAction.hidden = !guest;
+      if (signInAction) {
+        signInAction.hidden = !(guest || expired);
+        signInAction.textContent = expired
+          ? (document.documentElement.lang.startsWith("pt") ? "Entrar novamente" :
+            document.documentElement.lang.startsWith("es") ? "Volver a iniciar sesión" : "Sign in again")
+          : (document.documentElement.lang.startsWith("pt") ? "Entrar" :
+            document.documentElement.lang.startsWith("es") ? "Iniciar sesión" : "Sign in");
+      }
     }
     if (authenticated && !dashboardAction) {
       dashboardAction = document.createElement("a");
