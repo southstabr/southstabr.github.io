@@ -55,7 +55,7 @@ test("health requires all three account shards and the directory to be ready",()
 });
 test("Core API keeps Finance and Personal Dictionary data outside Neon",()=>{
  assert.doesNotMatch(api,/contentPool|CONTENT_DATABASE_URL|content_documents|content_document_revisions/);
- assert.doesNotMatch(api,/\/content\/(?:moneta|dictionary)/);
+ assert.doesNotMatch(api,/\/content\/(?:finance|personal_dictionary)/);
 });
 test("successful sign-in and sign-out notify other tabs to lock account-bound products",()=>{
  assert.match(shared,/function publishSessionChange\(\)/);
