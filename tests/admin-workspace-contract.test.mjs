@@ -8,77 +8,108 @@ const [html, script, css] = await Promise.all([
   readFile(new URL("../admin/admin.css", import.meta.url), "utf8")
 ]);
 
-test("ADMIN workspace has no separate sign-in surface", () => {
-  assert.doesNotMatch(html, /auth-layout|auth-card|Entre pela sua conta|Ir para entrar/);
-  assert.match(html, /name="robots" content="noindex,nofollow"/);
-  assert.ok(html.includes("tv-access-guard.js"));
-  assert.ok(html.includes("public-page-motion-boot.js"));
-  assert.ok(html.includes("adaptive-layout.css"));
-  assert.ok(html.includes("foundation.css"));
-  assert.ok(html.includes('class="workspace-page"'));
+test("administrator workspace has exactly three icon-only navigation areas", () => {
+  const views = [...html.matchAll(/data-view="(overview|monitoring|settings)"/g)].map(match => match[1]);
+  assert.deepEqual(views, ["overview", "monitoring", "settings"]);
+  assert.match(html, /aria-label="Navegação administrativa"/);
+  assert.match(html, /class="bottom-nav"/);
+  assert.match(css, /\.bottom-nav\{position:fixed/);
+  assert.match(css, /\.nav-item\.is-active/);
+  assert.match(css, /\.nav-item\.is-active svg\{transform:scale/);
+  assert.doesNotMatch(html, /<span>(?:Visão geral|Monitoramento|Configurações)<\/span>/);
+});
+
+test("the workspace preserves the shared header, theme, language and handheld layout", () => {
+  assert.match(html, /tv-access-guard\.js/);
+  assert.match(html, /public-page-motion-boot\.js/);
+  assert.match(html, /adaptive-layout\.css/);
+  assert.match(html, /foundation\.css/);
   assert.match(html, /root\.dataset\.deviceClass = "handheld"/);
-  assert.match(script, /window\.location\.replace\("\/account\/\?mode=login&next=%2Fadmin%2F"/);
-});
-
-test("administrator workspace exposes logout, theme and language controls", () => {
+  assert.match(html, /id="alerts-toggle"/);
   assert.match(html, /id="logout-button"/);
-  assert.match(html, /Área administrativa/);
-  assert.match(html, /Administrador <span aria-hidden="true">·<\/span> Obsidian/);
-  assert.match(html, /SOUTHSTABR · ÁREA ADMINISTRATIVA/);
-  assert.doesNotMatch(html, /proprietário|Proprietário/);
-  assert.doesNotMatch(script, /Owner workspace|Owner dashboard|Sole owner|Central do proprietário|Painel do proprietário|Proprietário único/);
-  assert.doesNotMatch(html, /id="theme-toggle"|id="language-select"|<select/);
-  assert.match(script, /api\("\/admin\/auth\/logout", \{ method: "POST" \}\)/);
-  assert.match(script, /result\?\.ok !== true/);
-  assert.match(script, /window\.__southstabrReleasePreloader\?\.\(\)/);
-  assert.match(script, /dashboardUsername\.textContent = user\?\.username \|\| "southstabr\.owner"/);
-});
-
-test("dashboard shows only Obsidian telemetry placeholders and never fabricates metrics", () => {
-  assert.match(script, /Usuários cadastrados/);
-  assert.match(script, /Usuários online agora/);
-  assert.match(script, /Intensidade do fluxo/);
-  assert.match(script, /Aguardando dados do Obsidian/);
-  assert.match(script, /rota administrativa autorizada/);
-  assert.doesNotMatch(script, /total_users|active_users|Math\.random|faker|mockOnline|onlineUsers\s*=\s*\d/);
-  assert.doesNotMatch(script, /api\("\/admin\/overview"/);
-});
-
-test("dashboard is chart-only and has no unfinished management navigation", () => {
-  assert.match(html, /id="dashboard-content"/);
-  assert.doesNotMatch(html, /data-panel=|Contas|Planos e áreas|Infraestrutura|Registro de auditoria/);
-  assert.match(script, /chartPanel\("BASE DE USUÁRIOS"/);
-  assert.match(script, /chartPanel\("PRESENÇA"/);
-  assert.match(script, /chartPanel\("FLUXO OPERACIONAL"/);
-});
-
-test("administrator workspace stays responsive with matching chart hierarchy and both themes", () => {
   assert.match(css, /html\[data-theme="light"\]/);
-  assert.match(css, /@media\(max-width:680px\)/);
-  assert.match(css, /html\[data-device-class="handheld"\]/);
-  assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(css, /\.topbar\{min-height:64px;flex-wrap:nowrap/);
-  assert.match(css, /\.topbar-right \{display:flex;align-items:center;justify-content:flex-end/);
-  assert.match(css, /\.workspace-presence \{display:none\}/);
-  assert.match(css, /language-transition__exchange/);
-  assert.match(css, /southstar-theme-fade-out/);
-  assert.match(css, /@media\(max-width:360px\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
-  assert.match(css, /:focus-visible/);
-  assert.match(css, /\.chart-panel--wide/);
-  assert.match(css, /\.analytics-grid/);
-  assert.match(css, /\.chart-panel,.chart-panel--wide\{grid-column:1\}/);
+  assert.match(css, /\.topbar\{position:sticky/);
 });
 
-test("dashboard never exposes itself when the owner session cannot be verified", () => {
-  assert.match(script, /if \(error\.status === 401 \|\| error\.status === 403\)/);
+test("the interface uses Braille-inspired numeric readouts with accessible Arabic numerals", () => {
+  assert.match(script, /function brailleDigits/);
+  assert.match(script, /"0":"⠚"/);
+  assert.match(script, /"9":"⠊"/);
+  assert.match(script, /class="braille-glyphs"/);
+  assert.match(script, /class="metric-latin"/);
+  assert.match(script, /aria-label="/);
+});
+
+test("all browser data requests use the existing Core ingress client", () => {
+  assert.match(script, /import \{ coreRequest as api \}/);
+  assert.match(script, /api\("\/admin\/metrics"/);
+  assert.match(script, /api\("\/admin\/overview"/);
+  assert.match(script, /api\("\/admin\/contests\?status=pending"/);
+  assert.match(script, /api\("\/admin\/audit"/);
+  assert.match(script, /api\("\/admin\/plans"/);
+  assert.match(script, /api\("\/admin\/areas"/);
+  assert.doesNotMatch(script, /\bfetch\s*\(/);
+  assert.doesNotMatch(script, /DATABASE_URL|postgres:\/\/|d1_query|\.prepare\(/i);
+});
+
+test("dashboard values and charts come only from returned data and missing values remain missing", () => {
+  assert.match(script, /data\.registeredUsers/);
+  assert.match(script, /data\.onlineUsers/);
+  assert.match(script, /data\.concurrentSessions/);
+  assert.match(script, /Array\.isArray\(data\?\.history\)/);
+  assert.match(script, /dailyHistory/);
+  assert.match(script, /safeCount/);
+  assert.match(script, /A interface não estima, completa ou inventa valores ausentes/);
+  assert.doesNotMatch(script, /Math\.random|faker|mockOnline|onlineUsers\s*=\s*\d/);
+});
+
+test("partial or denied Obsidian readings are never silently completed", () => {
+  assert.match(script, /function disclosureState/);
+  assert.match(script, /Dados retidos pelo Obsidian/);
+  assert.match(script, /Campos não disponibilizados/);
+  assert.match(script, /Leitura bloqueada/);
+  assert.match(script, /A resposta contém apenas parte dos campos esperados/);
+});
+
+test("monitoring exposes only aggregate customer and superficial infrastructure indicators", () => {
+  assert.match(script, /function renderMonitoring/);
+  assert.match(script, /function databaseRows/);
+  assert.match(script, /customer_profiles/);
+  assert.match(script, /active_customer_profiles/);
+  assert.match(script, /penalties_total/);
+  assert.match(script, /penalties_open/);
+  assert.match(script, /contests_30d/);
+  assert.doesNotMatch(script, /account_username.*input|search.*account/i);
+});
+
+test("settings has dedicated tool interfaces and a review cart that cannot execute a final contest decision", () => {
+  assert.match(script, /data-tool="contests"/);
+  assert.match(script, /data-tool="audit"/);
+  assert.match(script, /data-tool="plans"/);
+  assert.match(script, /data-tool="areas"/);
+  assert.match(script, /function renderCartReview/);
+  assert.match(script, /Enviar para reavaliação/);
+  assert.match(script, /disabled aria-disabled="true"/);
+  assert.doesNotMatch(script, /api\("\/admin\/contests\/review"/);
+});
+
+test("the visual system is flat, responsive and does not use generic cards", () => {
+  assert.match(css, /--line:/);
+  assert.match(css, /\.metric-grid/);
+  assert.match(css, /\.chart-section/);
+  assert.match(css, /\.database-list/);
+  assert.match(css, /\.tool-index/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /@media\(max-width:380px\)/);
+  assert.doesNotMatch(css, /box-shadow:0 18px 50px/);
+  assert.doesNotMatch(html, /class="card|class="dashboard-card/);
+});
+
+test("the administrator workspace stays fail-closed when the admin session cannot be verified", () => {
+  assert.match(script, /api\("\/admin\/auth\/me"\)/);
+  assert.match(script, /result\.user\?\.role === "admin"/);
+  assert.match(script, /window\.location\.replace\("\/account\/\?mode=login&next=%2Fadmin%2F"\)/);
   assert.match(script, /dashboardLayout\.hidden = true/);
-  assert.match(script, /accessError\.hidden = false/);
-});
-
-test("owner preference controls reuse the homepage switcher and transition runtime", async () => {
-  const runtime = await readFile(new URL("../assets/js/shared/language-runtime.js", import.meta.url), "utf8");
-  assert.match(runtime, /const ownerWorkspace = normalisePathname\(window\.location\.pathname\) === "\/admin"/);
-  assert.match(runtime, /"\/admin":".topbar-right"/);
-  assert.match(runtime, /host\.insertBefore\(switcher, logoutControl\)/);
+  assert.match(script, /bottomNav\.hidden = true/);
 });
