@@ -203,7 +203,7 @@ test("only customer-facing entry routes are guarded for the single owner session
   for (const path of ["/", "/index.html", "/account/", "/account/index.html", "/register/", "/register/index.html", "/dashboard/", "/dashboard/index.html"]) {
     assert.equal(isOwnerRedirectRoute(path), true, path);
   }
-  for (const path of ["/control/", "/control/index.html", "/terms/", "/privacy/", "/dictionary/", "/moneta/"]) {
+  for (const path of ["/control/", "/control/index.html", "/admin/", "/admin/index.html", "/terms/", "/privacy/", "/dictionary/", "/moneta/"]) {
     assert.equal(isOwnerRedirectRoute(path), false, path);
   }
 });
@@ -229,7 +229,7 @@ test("recognises only a verified owner response as an active owner session", asy
   assert.equal(await getOwnerSessionState(async () => ({ ok: true, user: { role: "member" } })), "unavailable");
 });
 
-test("redirects an active administrator from home, login, registration and customer dashboard to Control", async () => {
+test("redirects an active administrator from home, login, registration and customer dashboard to /admin/, async () => {
   for (const path of ["/", "/account/", "/register/", "/dashboard/"]) {
     const destinations = [];
     const root = { dataset: { ownerRoutePending: "true" } };
@@ -243,7 +243,7 @@ test("redirects an active administrator from home, login, registration and custo
       documentElement: root
     });
     assert.equal(result, "redirected", path);
-    assert.deepEqual(destinations, ["/control/"], path);
+    assert.deepEqual(destinations, ["/admin/"], path);
     assert.equal(root.dataset.ownerRouteStatus, "authenticated");
     assert.equal("ownerRoutePending" in root.dataset, false);
   }
