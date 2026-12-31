@@ -8646,7 +8646,7 @@ function createAdminControlHandlers(deps) {
   }
   async function readAdmin() {
     const result = await directoryPool2.query(
-      "SELECT singleton,user_id,shard_id,status,second_password_hash,created_at,verified_at FROM public.platform_administrator WHERE singleton=TRUE LIMIT 1"
+      "SELECT singleton,user_id,shard_id,status,created_at,verified_at FROM public.platform_administrator WHERE singleton=TRUE LIMIT 1"
     );
     return result.rows[0] || null;
   }
@@ -8666,21 +8666,20 @@ function createAdminControlHandlers(deps) {
   }
   async function status(_req, origin) {
     try {
-      const [administrator, candidates, policy] = await Promise.all([
+      const [administrator, candidates] = await Promise.all([
         readAdmin(),
-        allAdminCandidates(),
-        readPasswordPolicy()
+        allAdminCandidates()
       ]);
       const candidate = candidates.length === 1 ? candidates[0] : null;
       const ownerIdentityReady = Boolean(candidate && subjectMatches(candidate));
       const ownerMatches = Boolean(
         administrator && candidate && administrator.user_id === candidate.id && administrator.shard_id === candidate.shardId
       );
-      const ownerNeedsSecondPassword = Boolean(ownerMatches && !administrator.second_password_hash);
+      const ownerNeedsSecondPassword = false;
       const ownerConfigured = Boolean(
-        ownerMatches && administrator.status === "active" && administrator.second_password_hash
+        ownerMatches && administrator.status === "active"
       );
-      const passwordRotationSatisfied = rotationSatisfied(candidate, policy);
+      const passwordRotationSatisfied = true;
       return json2({
         ok: true,
         ownerConfigured,
@@ -8690,7 +8689,7 @@ function createAdminControlHandlers(deps) {
         eligibleAdminAccounts: candidates.length,
         primaryPasswordRotationRequired: Boolean(candidate && !passwordRotationSatisfied),
         setupAvailable: Boolean(
-          candidates.length === 1 && ownerIdentityReady && (!administrator || ownerNeedsSecondPassword) && passwordRotationSatisfied
+          candidates.length === 1 && ownerIdentityReady && !administrator
         ),
         databases: { directory: "connected", accounts: { A: "connected", B: "connected", C: "connected" } }
       }, 200, origin);
@@ -8705,69 +8704,65 @@ function createAdminControlHandlers(deps) {
     const body = await bodyOf2(req, 12e3);
     const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    const secondPassword = typeof body.secondPassword === "string" ? body.secondPassword : "";
     const key = attemptKey(username, req);
     if (await blocked(key)) {
       return json2({ error: "too_many_attempts", message: "Too many administrator setup attempts. Try again in 15 minutes." }, 429, origin);
     }
-    if (!USERNAME_PATTERN.test(username) || password.length < 1 || password.length > 128 || secondPassword.length < 12 || secondPassword.length > 128 || secondPassword === password) {
+    if (!USERNAME_PATTERN.test(username) || password.length < 1 || password.length > 128) {
       await failed(key);
       return json2({
         error: "invalid_admin_credentials",
-        message: "A valid ADMIN username, primary password and separate second password are required."
+        message: "A valid ADMIN username and account password are required."
       }, 400, origin);
     }
-    const [administrator, matches, allAdmins, policy] = await Promise.all([
+    const [administrator, matches, allAdmins] = await Promise.all([
       readAdmin(),
       adminCandidate(username),
-      allAdminCandidates(),
-      readPasswordPolicy()
+      allAdminCandidates()
     ]);
     const candidate = matches[0];
     const sameAdmin = Boolean(
       administrator && candidate && administrator.user_id === candidate.id && administrator.shard_id === candidate.shardId
     );
-    if (administrator && (!sameAdmin || administrator.second_password_hash || !ownerIdentityReadyFor(candidate, allAdmins))) {
+    if (administrator && (!sameAdmin || administrator.status === "active" || !ownerIdentityReadyFor(candidate, allAdmins))) {
       return json2({ error: "admin_already_configured", message: "The single ADMIN identity is already configured or does not match this account." }, 409, origin);
     }
-    const valid = matches.length === 1 && allAdmins.length === 1 && allAdmins[0].id === candidate?.id && allAdmins[0].shardId === candidate?.shardId && candidate.role === "admin" && candidate.status === "active" && subjectMatches(candidate) && rotationSatisfied(candidate, policy) && await passwordMatches2(password, candidate.password_hash);
+    const valid = matches.length === 1 && allAdmins.length === 1 && allAdmins[0].id === candidate?.id && allAdmins[0].shardId === candidate?.shardId && candidate.role === "admin" && candidate.status === "active" && subjectMatches(candidate) && await passwordMatches2(password, candidate.password_hash);
     if (!valid) {
       await failed(key);
-      const primaryRotationRequired = Boolean(candidate && !rotationSatisfied(candidate, policy));
       return json2({
-        error: primaryRotationRequired ? "primary_password_rotation_required" : "admin_account_not_eligible",
-        message: primaryRotationRequired ? "Reset the primary account password with its recovery code before configuring administrator access." : "The credentials do not match the single active ADMIN identity. No new account was created."
+        error: "admin_account_not_eligible",
+        message: "The credentials do not match the single active ADMIN identity. No new account was created."
       }, 403, origin);
     }
-    const secondPasswordDigest = await passwordHash2(secondPassword);
     const client = await directoryPool2.connect();
     try {
       await client.query("BEGIN");
       const locked = await client.query(
-        "SELECT singleton,user_id,shard_id,status,second_password_hash FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
+        "SELECT singleton,user_id,shard_id,status FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
       );
       const current = locked.rows[0];
-      if (current && (current.user_id !== candidate.id || current.shard_id !== candidate.shardId || current.second_password_hash || !["active", "pending_mfa"].includes(current.status))) {
+      if (current && (current.user_id !== candidate.id || current.shard_id !== candidate.shardId || !["active", "pending_mfa"].includes(current.status))) {
         await client.query("ROLLBACK");
         return json2({ error: "admin_already_configured", message: "The single ADMIN identity is already configured." }, 409, origin);
       }
       if (current) {
         await client.query(
-          "UPDATE public.platform_administrator SET status='active',second_password_hash=$3,verified_at=COALESCE(verified_at,NOW()) WHERE singleton=TRUE AND user_id=$1 AND shard_id=$2",
-          [candidate.id, candidate.shardId, secondPasswordDigest]
+          "UPDATE public.platform_administrator SET status='active',verified_at=COALESCE(verified_at,NOW()) WHERE singleton=TRUE AND user_id=$1 AND shard_id=$2",
+          [candidate.id, candidate.shardId]
         );
       } else {
         await client.query(
-          "INSERT INTO public.platform_administrator(singleton,user_id,shard_id,status,second_password_hash,verified_at) VALUES(TRUE,$1,$2,'active',$3,NOW())",
-          [candidate.id, candidate.shardId, secondPasswordDigest]
+          "INSERT INTO public.platform_administrator(singleton,user_id,shard_id,status,verified_at) VALUES(TRUE,$1,$2,'active',NOW())",
+          [candidate.id, candidate.shardId]
         );
       }
       await client.query(
-        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'admin_credentials_configured','platform_administrator',$1,'Configure the separate ADMIN second password',$2::jsonb,$3::jsonb,'success',$4)",
+        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'admin_credentials_configured','platform_administrator',$1,'Register the existing ADMIN account for its dedicated dashboard',$2::jsonb,$3::jsonb,'success',$4)",
         [
           candidate.id,
-          JSON.stringify({ status: current?.status || "unclaimed", secondPasswordConfigured: Boolean(current?.second_password_hash) }),
-          JSON.stringify({ status: "active", secondPasswordConfigured: true, shardId: candidate.shardId }),
+          JSON.stringify({ status: current?.status || "unclaimed" }),
+          JSON.stringify({ status: "active", authentication: "account_password", shardId: candidate.shardId }),
           origin
         ]
       );
@@ -8785,7 +8780,7 @@ function createAdminControlHandlers(deps) {
       ownerConfigured: true,
       ownerIdentityReady: true,
       user: { username: candidate.username, role: "admin" },
-      message: "The separate ADMIN password was configured successfully."
+      message: "The existing ADMIN account is ready for its dedicated dashboard."
     }, 201, origin);
   }
   function ownerIdentityReadyFor(candidate, candidates) {
