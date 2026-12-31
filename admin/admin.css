@@ -756,3 +756,13 @@ html[data-theme-transition="background-and-fade-in"] body {
   #language-transition-layer,#language-result-toast,
   html[data-theme-transition] body > :not(#language-transition-layer) {transition-duration:.01ms!important}
 }
+
+/* Operational telemetry charts */
+.metrics-line { fill:none; stroke:var(--accent-strong,var(--ink)); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.metrics-point { fill:var(--accent-strong,var(--ink)); stroke:var(--surface,var(--paper)); stroke-width:2; vector-effect:non-scaling-stroke; }
+.chart-status { white-space:nowrap; }
+.dashboard-loading { padding:32px 0; color:var(--muted); font-size:13px; }
+@media(max-width:680px) {
+  .signal-strip { grid-template-columns:minmax(0,1fr); }
+  .metrics-line { stroke-width:2.5; }
+}
