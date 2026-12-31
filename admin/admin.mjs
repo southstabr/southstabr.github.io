@@ -22,7 +22,7 @@ const COPY = {
     "Leitura bloqueada":"Leitura bloqueada","Sem amostra":"Sem amostra","Atualizado":"Atualizado",
     "Contas cadastradas":"Contas cadastradas","Usuários online":"Usuários online","Sessões simultâneas":"Sessões simultâneas",
     "Operações em andamento":"Operações em andamento","Operações na fila":"Operações na fila",
-    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia","Ocorrência":"Ocorrência","Tipo":"Tipo","Detectada em":"Detectada em","Atenção operacional":"Atenção operacional","Sistema normalizado":"Sistema normalizado","Contestações aprovadas":"Contestações aprovadas","Contestações rejeitadas":"Contestações rejeitadas","Decisões aprovadas por dia":"Decisões aprovadas por dia","Decisões rejeitadas por dia":"Decisões rejeitadas por dia","Novos perfis de cliente registrados.":"Novos perfis de cliente registrados.","Solicitações de contestação recebidas.":"Solicitações de contestação recebidas.","Multas registradas no período.":"Multas registradas no período.","Decisões de contestações aprovadas.":"Decisões de contestações aprovadas.","Decisões de contestações rejeitadas.":"Decisões de contestações rejeitadas.",
+    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia","Ocorrência":"Ocorrência","Tipo":"Tipo","Detectada em":"Detectada em","Atenção operacional":"Atenção operacional","Sistema normalizado":"Sistema normalizado","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"La interfaz no abre conexiones con bases de datos. Obsidian controla cada lectura y operación.","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.","Contestações aprovadas":"Contestações aprovadas","Contestações rejeitadas":"Contestações rejeitadas","Decisões aprovadas por dia":"Decisões aprovadas por dia","Decisões rejeitadas por dia":"Decisões rejeitadas por dia","Novos perfis de cliente registrados.":"Novos perfis de cliente registrados.","Solicitações de contestação recebidas.":"Solicitações de contestação recebidas.","Multas registradas no período.":"Multas registradas no período.","Decisões de contestações aprovadas.":"Decisões de contestações aprovadas.","Decisões de contestações rejeitadas.":"Decisões de contestações rejeitadas.",
     "Assinaturas ativas":"Assinaturas ativas","Contestações pendentes":"Contestações pendentes",
     "Ocorrências registradas":"Ocorrências registradas","Cobranças em aberto":"Cobranças em aberto",
     "Presença online":"Presença online","Concorrência de sessões":"Concorrência de sessões",
@@ -148,7 +148,7 @@ const COPY = {
     "Leitura bloqueada":"Reading blocked","Sem amostra":"No sample","Atualizado":"Updated",
     "Contas cadastradas":"Registered accounts","Usuários online":"Users online","Sessões simultâneas":"Concurrent sessions",
     "Operações em andamento":"Operations in progress","Operações na fila":"Queued operations",
-    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day","Ocorrência":"Incident","Tipo":"Type","Detectada em":"Detected","Atenção operacional":"Operational attention","Sistema normalizado":"System normalised","Contestações aprovadas":"Approved disputes","Contestações rejeitadas":"Rejected disputes","Decisões aprovadas por dia":"Approvals per day","Decisões rejeitadas por dia":"Rejections per day","Novos perfis de cliente registrados.":"New customer profiles registered.","Solicitações de contestação recebidas.":"Dispute requests received.","Multas registradas no período.":"Fines recorded during the period.","Decisões de contestações aprovadas.":"Approved dispute decisions.","Decisões de contestações rejeitadas.":"Rejected dispute decisions.",
+    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day","Ocorrência":"Incident","Tipo":"Type","Detectada em":"Detected","Atenção operacional":"Operational attention","Sistema normalizado":"System normalised","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"The interface never connects to databases. Obsidian controls every read and operation.","Contestações aprovadas":"Approved disputes","Contestações rejeitadas":"Rejected disputes","Decisões aprovadas por dia":"Approvals per day","Decisões rejeitadas por dia":"Rejections per day","Novos perfis de cliente registrados.":"New customer profiles registered.","Solicitações de contestação recebidas.":"Dispute requests received.","Multas registradas no período.":"Fines recorded during the period.","Decisões de contestações aprovadas.":"Approved dispute decisions.","Decisões de contestações rejeitadas.":"Rejected dispute decisions.",
     "Assinaturas ativas":"Active subscriptions","Contestações pendentes":"Pending disputes",
     "Ocorrências registradas":"Recorded incidents","Cobranças em aberto":"Open charges",
     "Presença online":"Online presence","Concorrência de sessões":"Session concurrency",
@@ -511,6 +511,18 @@ function buildAlerts(metrics, overview) {
   }
   return alerts;
 }
+function renderFlowLine() {
+  return '<section class="flow-line" aria-label="Fluxo lógico de dados">' +
+    '<div class="flow-stage"><span>01 / INTERFACE</span><strong>SOUTHSTABR CONTROL</strong></div>' +
+    '<div class="flow-arrow" aria-hidden="true">↓</div>' +
+    '<div class="flow-stage"><span>02 / TRANSPORTE</span><strong>CORE GATEWAY</strong></div>' +
+    '<div class="flow-arrow" aria-hidden="true">↓</div>' +
+    '<div class="flow-stage flow-stage--authority"><span>03 / AUTORIDADE ÚNICA</span><strong>OBSIDIAN</strong><small>Identidade · autorização · segurança · execução</small></div>' +
+    '<div class="flow-arrow" aria-hidden="true">↓</div>' +
+    '<div class="flow-stage"><span>04 / RECURSOS</span><strong>NEON + CLOUDFLARE D1</strong></div>' +
+    '<p class="flow-note">' + escapeHtml(t("A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.")) + '</p>' +
+    '</section>';
+}
 function renderMonitoring(metrics, overview) {
   if (metrics && disclosureState(metrics) === "blocked") metrics = null;
   if (overview && (overview.disclosure?.level === "none" || overview.disclosure?.allowed === false)) overview = null;
@@ -555,6 +567,7 @@ function renderMonitoring(metrics, overview) {
   ];
   const clientTrends = { dailyHistory: mergeDailyTrends(overview) };
   return '<div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / ESTADO RESUMIDO</span><span class="read-state" data-state="' +
+    renderFlowLine() +
     (overview?.disclosure?.level === "partial" ? "partial" : overview ? "full" : "partial") + '">' + escapeHtml(overview?.disclosure?.level === "partial" ? t("Leitura parcial") : overview ? t("Leitura autorizada") : t("Leitura parcial")) + '</span></div>' +
     '<div class="status-banner"><div class="status-banner-copy"><strong>' + escapeHtml(stateLabel) +
     '</strong><p>' + escapeHtml(t("Conexões observadas")) + ": " + confirmed + "/" + databases.length +
