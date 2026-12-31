@@ -49,10 +49,10 @@ test("ADMIN identities stay out of customer sessions and use a protected recover
   assert.ok(core.includes("SELECT id,username,role FROM public.users WHERE username_normalized="));
   assert.ok(core.includes('if(target.role==="admin")return await adminControl.recoverPrimaryPassword(req,origin,{username,recoveryCode:code,password,passwordConfirmation:confirmation});'));
   const admin = await read("../modules/admin-control.mjs");
-  assert.match(admin, /async function recoverPrimaryPassword\\(req, origin, suppliedBody\\)/);
+  assert.match(admin, /async function recoverPrimaryPassword\(req, origin, suppliedBody\)/);
   assert.match(admin, /candidates.length === 1/);
-  assert.match(admin, /subjectMatches\\(user\\)/);
-  assert.match(admin, /platform_admin_sessions SET revoked_at=NOW\\(\\)/);
+  assert.match(admin, /subjectMatches\(user\)/);
+  assert.match(admin, /platform_admin_sessions SET revoked_at=NOW\(\)/);
   assert.match(admin, /replacementRecoveryCode/);
 });
 
