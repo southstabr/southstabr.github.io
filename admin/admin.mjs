@@ -114,7 +114,7 @@ async function beginSecondPasswordStep(username, password) {
       throw new Error("A identidade administrativa protegida não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado até corrigir a configuração privada no Obsidian.");
     }
     if (!state.ownerConfigured && !state.setupAvailable) {
-      throw new Error("A configuração do proprietário não está disponível. O serviço precisa localizar exatamente uma conta ADMIN ativa.");
+      throw new Error("A configuração administrativa não está disponível. O serviço precisa localizar exatamente uma conta ADMIN ativa.");
     }
     const setup = state.setupAvailable === true && state.ownerConfigured !== true;
     pendingCredentials = { username, password, setup };
@@ -128,8 +128,8 @@ async function beginSecondPasswordStep(username, password) {
       ? "Mínimo de 12 caracteres. Ela será armazenada somente como hash no DIRECTORY, sob controle do Obsidian."
       : "Use a segunda senha cadastrada. Ela deve ser diferente da senha principal.";
     setAuthStatus(setup
-      ? "Etapa 2 de 2: cadastre a senha adicional do proprietário."
-      : "Etapa 2 de 2: confirme a senha adicional do proprietário.");
+      ? "Etapa 2 de 2: cadastre a segunda senha da conta ADMIN."
+      : "Etapa 2 de 2: confirme a segunda senha da conta ADMIN.");
     secondPasswordField.focus();
   } catch (error) {
     pendingCredentials = null;
