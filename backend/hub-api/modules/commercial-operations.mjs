@@ -371,7 +371,7 @@ export function createCommercialHandlers(deps) {
     const decision=["confirmed","dismissed"].includes(body.decision)?body.decision:"";
     const reason=typeof body.reason==="string"?body.reason.trim().slice(0,1000):"";
     if(!UUID.test(eventId)||!decision||reason.length<8)return json({error:"invalid_review",message:"A valid write-conflict event, decision and review note of at least eight characters are required."},400,origin);
-    const client=await targetPool.connect();let charge=null,responseBody=null,revokedSession=null,revokedFinanceTokenHashes=[];
+    const client=await targetPool.connect();let charge=null,responseBody=null;
     try{
       await client.query("BEGIN");
       const r=await client.query("SELECT id,owner_user_id,user_id,session_id,signal_fingerprint,review_status,context,created_at FROM public.account_session_events WHERE id=$1 AND event_type='concurrent_write_detected' FOR UPDATE",[eventId]);
@@ -435,48 +435,19 @@ export function createCommercialHandlers(deps) {
         await client.query("INSERT INTO public.account_warnings(occurrence_id,owner_user_id,warning_level,policy_version,state) VALUES($1,$2,$3,$4,'issued') ON CONFLICT(occurrence_id) DO NOTHING",
           [occurrence.rows[0].id,signal.owner_user_id,n,POLICY_VERSION]);
       }
-      let temporaryRestriction=null;
-      if(n===2){
-        const restricted=await client.query(
-          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'temporary_24h','active',NOW(),NOW()+INTERVAL '24 hours') ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING RETURNING id,applied_at,expires_at",
-          [signal.owner_user_id,occurrence.rows[0].id]);
-        temporaryRestriction=restricted.rows[0]||null;
-      }
-      if(n===3){
-        const candidates=[...new Set([signal.session_id,signal.context?.requestingSessionId,signal.context?.activeSessionId].filter(value=>UUID.test(String(value||""))))];
-        if(candidates.length){
-          const active=await client.query(
-            "SELECT id FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at>NOW() ORDER BY CASE WHEN id=$3::uuid THEN 0 ELSE 1 END,last_seen_at DESC LIMIT 1 FOR UPDATE",
-            [signal.user_id,candidates,signal.session_id||candidates[0]]);
-          if(active.rowCount){
-            const revoked=await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL RETURNING id",[active.rows[0].id,signal.user_id]);
-            if(revoked.rowCount){
-              const tokens=await client.query("DELETE FROM public.finance_access_tokens WHERE session_id=$1 RETURNING token_hash",[active.rows[0].id]);
-              revokedFinanceTokenHashes=tokens.rows.map(row=>row.token_hash);
-              revokedSession={id:active.rows[0].id};
-              await client.query(
-                "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'session_revoked',$4::jsonb,'not_applicable')",
-                [signal.owner_user_id,signal.user_id,active.rows[0].id,JSON.stringify({occurrenceId:occurrence.rows[0].id,reason:"third_confirmed_concurrent_write_occurrence",revokedByUserId:user.id,revokedByShardId:currentShardId()})]);
-            }
-          }
-        }
-      }
       if(n===4&&charge){
-        await client.query(
-          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'penalty_pending','active',NOW(),NULL) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",
-          [signal.owner_user_id,occurrence.rows[0].id]);
         await client.query("INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) VALUES($1,$2,$3,'penalty_created',$4::jsonb,'not_applicable')",
           [signal.owner_user_id,signal.user_id,signal.session_id,JSON.stringify({occurrenceId:occurrence.rows[0].id,chargeId:charge.id,amountCents:Number(charge.amount_cents),policyVersion:penaltyPolicy.version})]);
       }
       await recordCommercialAudit(client,reviewerId,"commercial_occurrence_confirmed","account_occurrence",occurrence.rows[0].id,{
         adminUserId:user.id,adminShardId:currentShardId(),sourceEventId:eventId,stage:n,reason,
-        temporaryRestrictionApplied:Boolean(temporaryRestriction),sessionRevocationRequested:n===3,penaltyChargeCreated:Boolean(charge)
+        automaticAccessRestrictionApplied:false,automaticSessionRevocation:false,penaltyChargeCreated:Boolean(charge)
       });
       responseBody={
         ok:true,decision:"confirmed",occurrence:occurrence.rows[0],stage:n,
         warning:n<=3?{level:n,policyVersion:POLICY_VERSION}:null,
-        restriction:temporaryRestriction?{type:"temporary_24h",expiresAt:temporaryRestriction.expires_at}:n===4&&charge?{type:"penalty_pending"}:null,
-        sessionTermination:n===3?{terminated:Boolean(revokedSession)}:null,
+        automaticAccessRestrictionApplied:false,
+        automaticSessionRevocation:false,
         penalty:n>=4?{pending:Boolean(charge),chargeCreated:Boolean(charge),policyConfigured:Boolean(penaltyPolicy),checkoutConfigured:stripeReady(),amountCents:charge?Number(charge.amount_cents):null}:null
       };
       await client.query("COMMIT");
@@ -484,16 +455,6 @@ export function createCommercialHandlers(deps) {
       await client.query("ROLLBACK").catch(()=>{});console.error("Concurrency review failed",error.message);
       return json({error:"review_failed",message:"The occurrence could not be reviewed safely."},503,origin);
     }finally{client.release();}
-    if(revokedSession){
-      try{
-        await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE session_id=$1 AND revoked_at IS NULL",[revokedSession.id]);
-        for(const tokenHash of revokedFinanceTokenHashes)await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[tokenHash]);
-        responseBody.sessionTermination.directoryPropagated=true;
-      }catch(error){
-        responseBody.sessionTermination.directoryPropagated=false;
-        console.error("Session revocation directory propagation pending",error.message);
-      }
-    }
     if(charge){
       try{
         const session=await createChargeCheckout(charge,{occurrence_id:responseBody.occurrence.id},targetPool,targetShardId);
