@@ -1,10 +1,12 @@
-/* Compact preview: all four product tabs remain available; only secondary
-   labels and decorative illustrations may be omitted. */
+/* Compact is a layout choice, not permission to discard useful information.
+   Essential copy and supporting descriptions remain present; only elements
+   explicitly marked decorative may leave the visual layout. */
 .home-page .preview-window[data-content-mode="compact"] .preview-tabs {
   grid-template-columns:repeat(2,minmax(0,1fr));
 }
-.home-page .preview-window[data-content-mode="compact"] [data-content-priority="secondary"]:not(.preview-tab) {
-  display:none;
+.home-page .preview-window[data-content-mode="compact"] [data-content-priority="decorative"],
+.home-page .home-products[data-content-mode="compact"] [data-content-priority="decorative"] {
+  display:none !important;
 }
 .home-page .preview-window[data-content-mode="compact"] .preview-tab {
   min-height:42px;
@@ -21,81 +23,28 @@
 .home-page .preview-window[data-content-mode="compact"] .dictionary-sample,
 .home-page .preview-window[data-content-mode="compact"] .moneta-sample,
 .home-page .preview-window[data-content-mode="compact"] .learning-sample,
-.home-page .preview-window[data-content-mode="compact"] .games-sample { padding:13px; }
+.home-page .preview-window[data-content-mode="compact"] .games-sample {
+  padding:13px;
+}
+.home-page [data-content-priority="essential"] { visibility:visible; }
+.home-page [data-content-priority="supporting"] { min-width:0; max-width:100%; }
 
-/* Compact directory: all four product entries remain visible. Only optional
-   artwork and secondary labels may be reduced to protect legibility. */
-.home-page .home-products[data-content-mode="compact"] .product-grid {
-  grid-template-columns:minmax(0,1fr);
-  gap:12px;
-  padding:0;
-  overflow:visible;
-  border:0;
-  border-radius:0;
-  background:transparent;
-  box-shadow:none;
-}
-.home-page .home-products[data-content-mode="compact"] .tile-art[data-content-priority="secondary"] { display:none; }
-.home-page .home-products[data-content-mode="compact"] .product-tile[data-content-priority="essential"] {
-  min-height:0;
-  padding:23px 22px 24px;
-  border:1px solid var(--home-line);
-  border-radius:14px;
-  background:var(--home-surface);
-}
-.home-page .home-products[data-content-mode="compact"] .product-tile h3 {
-  margin-top:16px;
-  font-size:clamp(21px,5vw,24px);
-}
-.home-page .home-products[data-content-mode="compact"] .product-tile > p {
-  max-width:none;
-  font-size:14px;
-  line-height:1.72;
-}
-.home-page .home-products[data-content-mode="compact"] .tile-link {
-  margin-top:15px;
-  font-size:12px;
-}
-
-/* Container queries select the visual mode before the observer has completed
-   its first measurement. JavaScript mirrors the decision to hidden and tab
-   state so keyboard and assistive-technology navigation match what is shown. */
+/* Container-based compact mode works before the Centralizer's first measure. */
 @container southstar-preview (max-width:440px) {
   .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  [data-content-priority="secondary"]:not(.preview-tab) { display:none; }
+  [data-content-priority="decorative"] { display:none !important; }
   .preview-tab { min-height:42px; padding-inline:12px; font-size:12px; }
   .preview-intro { margin-top:18px; margin-bottom:16px; }
   .preview-panel-heading { margin-bottom:12px; }
   .dictionary-sample,.moneta-sample,.learning-sample,.games-sample { padding:13px; }
 }
 @container southstar-products (max-width:560px) {
-  .product-grid {
-    grid-template-columns:minmax(0,1fr);
-    gap:12px;
-    padding:0;
-    overflow:visible;
-    border:0;
-    border-radius:0;
-    background:transparent;
-    box-shadow:none;
-  }
-  .tile-art[data-content-priority="secondary"] { display:none; }
-  .product-tile[data-content-priority="essential"] {
-    min-height:0;
-    padding:23px 22px 24px;
-    border:1px solid var(--home-line);
-    border-radius:14px;
-    background:var(--home-surface);
-  }
-  .product-tile h3 { margin-top:16px; font-size:clamp(21px,5vw,24px); }
-  .product-tile > p { max-width:none; font-size:14px; line-height:1.72; }
-  .tile-link { margin-top:15px; font-size:12px; }
+  [data-content-priority="decorative"] { display:none !important; }
 }
 @supports not (container-type:inline-size) {
   @media(max-width:560px) {
-    .home-page .tile-art[data-content-priority="secondary"] { display:none; }
     .home-page .preview-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .home-page .product-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+    .home-page .product-tile [data-content-priority="decorative"] { display:none !important; }
   }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -104,7 +53,6 @@
   .home-page .preview-tabs,
   .home-page .preview-tab { transition:none; }
 }
-
 
 /* Theme-aware preview surfaces: every product sample uses the same live palette. */
 .home-page .dictionary-sample,
