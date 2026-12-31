@@ -698,7 +698,7 @@ async function register() {
     form.addEventListener("submit", async event => {
       event.preventDefault();
       const username = form.elements.username.value.trim();
-      const password = form.elements.password.value;
+      let password = form.elements.password.value;
       const confirmation = form.elements.passwordConfirmation.value;
 
       if (!plan || !cataloguePlans.some(item => item.id === plan.id && purchasable(item))) {
