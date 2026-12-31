@@ -358,7 +358,7 @@ test("the product directory uses independent, restrained surfaces rather than on
   const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
   assert.ok(essential.includes("min-height:0"), "The Essential hero must follow its rendered content");
   assert.ok(essential.includes("grid-template-columns:repeat(12,minmax(0,1fr))"));
-  assert.match(essential, /html\\[data-device-class="handheld"\\] \\.home-page \\.home-products/);
+  assert.ok(essential.includes('html[data-device-class="handheld"] .home-page .home-products'));
 });
 
 test("the Centralizer exposes diagnostics only in an explicit audit mode", async () => {
