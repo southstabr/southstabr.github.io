@@ -60,6 +60,7 @@ test("dashboard values and charts come only from returned data and missing value
   assert.match(script, /Array\.isArray\(data\?\.history\)/);
   assert.match(script, /dailyHistory/);
   assert.match(script, /mergeDailyTrends/);
+  assert.match(script, /data-client-range/);
   assert.match(script, /new_profiles/);
   assert.match(script, /chartMarkup\("Multas por dia"/);
   assert.match(script, /safeCount/);
