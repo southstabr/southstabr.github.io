@@ -28,6 +28,13 @@ function copyJson(value) {
 function isMeSnapshotRequest(path,method) {
   return method === "GET" && String(path).split("?")[0] === "/auth/me";
 }
+function publishRequestSignal(type) {
+  try {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(type));
+    }
+  } catch {}
+}
 
 function publishSessionChange() {
   try { window.localStorage.setItem("southstar.auth-event.v1",JSON.stringify({at:Date.now()})); } catch {}
@@ -53,58 +60,73 @@ export async function coreRequest(path, options = {}) {
     const timer=setTimeout(()=>{
       timedOut=true;
       controller.abort();
-    },12000);
-    let response;
-    try{
-      const headers=new Headers(options.headers||{});
-      // Core JSON endpoints require an explicit media type on POST bodies.
-      if(method==="POST"&&typeof options.body==="string"&&!headers.has("Content-Type")){
-        headers.set("Content-Type","application/json; charset=utf-8");
+    },25000);
+    publishRequestSignal("southstar:request-pending");
+    try {
+      let response;
+      try {
+        const headers=new Headers(options.headers||{});
+        // Core JSON endpoints require an explicit media type on POST bodies.
+        if(method==="POST"&&typeof options.body==="string"&&!headers.has("Content-Type")){
+          headers.set("Content-Type","application/json; charset=utf-8");
+        }
+        if(method==="POST"){
+          const identifier=browserDeviceId();
+          if(identifier)headers.set("X-Device-ID",identifier);
+        }
+        response = await fetch(CORE_API_BASE + path, {
+          credentials: "include",
+          cache: "no-store",
+          ...options,
+          headers,
+          signal:options.signal||controller.signal
+        });
+      } catch(error) {
+        if(timedOut){
+          throw new CoreRequestError(
+            "Southstabr Core did not respond within 25 seconds. Check your connection and retry; the sign-in was not confirmed.",
+            0,
+            "request_timeout"
+          );
+        }
+        if(error?.name==="AbortError"){
+          throw new CoreRequestError("The request was cancelled before Southstabr Core confirmed it. Retry the request.",0,"request_aborted");
+        }
+        if(error instanceof TypeError){
+          throw new CoreRequestError("Southstabr Core could not be reached. Check your internet connection and retry.",0,"network_unavailable");
+        }
+        throw error;
       }
-      if(method==="POST"){
-        const identifier=browserDeviceId();
-        if(identifier)headers.set("X-Device-ID",identifier);
+
+      let data = {};
+      try { data = await response.json(); } catch {}
+      if (!response.ok) {
+        const code=data.error||"hub_request_failed";
+        const genericServerFailure=response.status>=500&&(!data.message||/could not complete this request/i.test(data.message));
+        const message=genericServerFailure
+          ? "Southstabr Core returned a temporary service error (HTTP "+response.status+", "+code+"). Your sign-in was not confirmed; retry after the service recovers."
+          : data.message || "Southstabr Core could not complete the request.";
+        throw new CoreRequestError(message,response.status,code,data);
       }
-      response = await fetch(CORE_API_BASE + path, {
-        credentials: "include",
-        cache: "no-store",
-        ...options,
-        headers,
-        signal:options.signal||controller.signal
-      });
-    }catch(error){
-      if(timedOut){
-        throw new CoreRequestError(
-          "Southstabr Core did not respond within 12 seconds. Check your connection and retry; the sign-in was not confirmed.",
-          0,
-          "request_timeout"
-        );
+      if(snapshotRequest){
+        meSnapshot=copyJson(data);
+        meSnapshotAt=Date.now();
       }
-      if(error?.name==="AbortError"){
-        throw new CoreRequestError("The request was cancelled before Southstabr Core confirmed it. Retry the request.",0,"request_aborted");
+      if(method!=="GET")clearMeSnapshot();
+      if(method==="POST"&&(path==="/auth/login"||path==="/auth/logout"))publishSessionChange();
+
+      const pathname=String(path).split("?")[0];
+      const directAuthenticationEvidence=pathname==="/auth/me"||
+        pathname==="/access/check"||pathname==="/finance/token";
+      const approvedObsidianOperation=response.headers?.get("x-obsidian-decision")==="APPROVED";
+      if(directAuthenticationEvidence||approvedObsidianOperation){
+        publishRequestSignal("southstar:auth-verified");
       }
-      if(error instanceof TypeError){
-        throw new CoreRequestError("Southstabr Core could not be reached. Check your internet connection and retry.",0,"network_unavailable");
-      }
-      throw error;
-    }finally{clearTimeout(timer);}
-    let data = {};
-    try { data = await response.json(); } catch {}
-    if (!response.ok) {
-      const code=data.error||"hub_request_failed";
-      const genericServerFailure=response.status>=500&&(!data.message||/could not complete this request/i.test(data.message));
-      const message=genericServerFailure
-        ? "Southstabr Core returned a temporary service error (HTTP "+response.status+", "+code+"). Your sign-in was not confirmed; retry after the service recovers."
-        : data.message || "Southstabr Core could not complete the request.";
-      throw new CoreRequestError(message,response.status,code,data);
+      return data;
+    } finally {
+      clearTimeout(timer);
+      publishRequestSignal("southstar:request-settled");
     }
-    if(snapshotRequest){
-      meSnapshot=copyJson(data);
-      meSnapshotAt=Date.now();
-    }
-    if(method!=="GET")clearMeSnapshot();
-    if(method==="POST"&&(path==="/auth/login"||path==="/auth/logout"))publishSessionChange();
-    return data;
   };
   if(!snapshotRequest)return execute();
   meSnapshotPromise=execute();
