@@ -1,7 +1,7 @@
 import{createRequire as ___cr}from'node:module';import{fileURLToPath as ___f}from'node:url';import{dirname as ___d}from'node:path';const require=___cr(import.meta.url);const __filename=___f(import.meta.url);const __dirname=___d(import.meta.url);
 
 // index.mjs
-import { createHash as createHash5, createHmac as createHmac3, randomBytes as randomBytes2, randomUUID, scrypt as scryptCallback, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
+import { createHash as createHash5, createHmac as createHmac2, randomBytes as randomBytes2, randomUUID, scrypt as scryptCallback, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { promisify } from "node:util";
 
@@ -8566,14 +8566,26 @@ function createAreaOperationsHandlers({ directoryPool: directoryPool2, accountPo
 }
 
 // modules/admin-control.mjs
-import { createHash as createHash4, createHmac as createHmac2, createCipheriv, createDecipheriv, randomBytes, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+import { createHash as createHash4, randomBytes } from "node:crypto";
 var COOKIE = "__Host-southstabr-control";
 var IDLE_SECONDS = 30 * 60;
 var ABSOLUTE_SECONDS = 12 * 60 * 60;
+var USERNAME_PATTERN = /^[a-z0-9._-]{3,50}$/;
+var UUID_PATTERN = /^[0-9a-f-]{36}$/i;
 function createAdminControlHandlers(deps) {
-  const { directoryPool: directoryPool2, accountPools: accountPools2, bodyOf: bodyOf2, json: json2, passwordMatches: passwordMatches2, AUTH_TOKEN_SECRET: AUTH_TOKEN_SECRET2, clientAddress: clientAddress2, stripeCheckoutAvailable = false } = deps;
+  const {
+    directoryPool: directoryPool2,
+    accountPools: accountPools2,
+    bodyOf: bodyOf2,
+    json: json2,
+    passwordMatches: passwordMatches2,
+    passwordHash: passwordHash2,
+    ownerSubjectId,
+    clientAddress: clientAddress2,
+    stripeCheckoutAvailable = false
+  } = deps;
+  const administratorSubjectId = String(ownerSubjectId || "").trim().toLowerCase();
   const hash2 = (value) => createHash4("sha256").update(String(value)).digest("hex");
-  const encryptionKey = createHash4("sha256").update(String(AUTH_TOKEN_SECRET2 || "")).update(":southstabr-control-mfa:v1").digest();
   function cookieToken(req) {
     const source = String(req.headers.get("cookie") || "");
     const part = source.split(";").map((value) => value.trim()).find((value) => value.startsWith(COOKIE + "="));
@@ -8582,79 +8594,23 @@ function createAdminControlHandlers(deps) {
   function cookie(token, maxAge) {
     return COOKIE + "=" + (token || "") + "; Path=/; Max-Age=" + maxAge + "; Secure; HttpOnly; SameSite=None; Partitioned";
   }
-  function encryptSecret(secret) {
-    const iv = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv);
-    const encrypted = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
-    return { secret_ciphertext: encrypted.toString("base64url"), secret_iv: iv.toString("base64url"), secret_tag: cipher.getAuthTag().toString("base64url") };
-  }
-  function decryptSecret(row) {
-    const decipher = createDecipheriv("aes-256-gcm", encryptionKey, Buffer.from(String(row.secret_iv).trim(), "base64url"));
-    decipher.setAuthTag(Buffer.from(String(row.secret_tag).trim(), "base64url"));
-    return Buffer.concat([decipher.update(Buffer.from(row.secret_ciphertext, "base64url")), decipher.final()]).toString("utf8");
-  }
-  function base32Encode(buffer) {
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-    let bits = 0, value = 0, output = "";
-    for (const byte of buffer) {
-      value = value << 8 | byte;
-      bits += 8;
-      while (bits >= 5) {
-        output += alphabet[value >>> bits - 5 & 31];
-        bits -= 5;
-        value &= (1 << bits) - 1;
-      }
-    }
-    if (bits) output += alphabet[value << 5 - bits & 31];
-    return output;
-  }
-  function base32Decode(input) {
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-    let bits = 0, value = 0;
-    const bytes = [];
-    for (const char of String(input).toUpperCase().replace(/=+$/g, "").replace(/\s/g, "")) {
-      const digit = alphabet.indexOf(char);
-      if (digit < 0) throw new Error("Invalid MFA secret.");
-      value = value << 5 | digit;
-      bits += 5;
-      if (bits >= 8) {
-        bits -= 8;
-        bytes.push(value >>> bits & 255);
-        value &= (1 << bits) - 1;
-      }
-    }
-    return Buffer.from(bytes);
-  }
-  function totp(secret, timestamp = Date.now()) {
-    const counter = BigInt(Math.floor(timestamp / 3e4));
-    const message = Buffer.alloc(8);
-    message.writeBigUInt64BE(counter);
-    const digest2 = createHmac2("sha1", base32Decode(secret)).update(message).digest();
-    const offset = digest2[digest2.length - 1] & 15;
-    const binary = (digest2[offset] & 127) << 24 | (digest2[offset + 1] & 255) << 16 | (digest2[offset + 2] & 255) << 8 | digest2[offset + 3] & 255;
-    return String(binary % 1e6).padStart(6, "0");
-  }
-  function verifyTotp(secret, value) {
-    const code = String(value || "").replace(/\s/g, "");
-    if (!/^\d{6}$/.test(code)) return false;
-    const expected = Buffer.from(code);
-    for (const offset of [-3e4, 0, 3e4]) {
-      const actual = Buffer.from(totp(secret, Date.now() + offset));
-      if (actual.length === expected.length && timingSafeEqual2(actual, expected)) return true;
-    }
-    return false;
-  }
   function requestFingerprints(req) {
     const address = String(clientAddress2?.(req) || "unknown");
     const agent = String(req.headers.get("user-agent") || "unknown").slice(0, 512);
-    return { ip: hash2(address), agent: hash2(agent) };
+    return {
+      ip: hash2(address),
+      agent: hash2(agent)
+    };
   }
   function attemptKey(username, req) {
     const fingerprints = requestFingerprints(req);
-    return hash2("owner-auth:" + String(username || "").toLowerCase().trim() + ":" + fingerprints.ip);
+    return hash2("admin-auth:" + String(username || "").toLowerCase().trim() + ":" + fingerprints.ip);
   }
   async function blocked(key) {
-    const result = await directoryPool2.query("SELECT blocked_until FROM public.platform_admin_auth_attempts WHERE attempt_key=$1", [key]);
+    const result = await directoryPool2.query(
+      "SELECT blocked_until FROM public.platform_admin_auth_attempts WHERE attempt_key=$1",
+      [key]
+    );
     return Boolean(result.rows[0]?.blocked_until && new Date(result.rows[0].blocked_until).getTime() > Date.now());
   }
   async function failed(key) {
@@ -8666,10 +8622,13 @@ function createAdminControlHandlers(deps) {
   async function success(key) {
     await directoryPool2.query("DELETE FROM public.platform_admin_auth_attempts WHERE attempt_key=$1", [key]);
   }
-  async function ownerCandidate(username) {
+  async function adminCandidate(username) {
     const candidates = [];
     for (const [shardId, database] of Object.entries(accountPools2)) {
-      const result = await database.query("SELECT id,username,username_normalized,password_hash,role,status FROM public.users WHERE username_normalized=$1 LIMIT 2", [username.toLowerCase()]);
+      const result = await database.query(
+        "SELECT id,username,username_normalized,password_hash,role,status,password_changed_at FROM public.users WHERE username_normalized=$1 LIMIT 2",
+        [username.toLowerCase()]
+      );
       for (const row of result.rows) candidates.push({ ...row, shardId });
     }
     return candidates;
@@ -8677,65 +8636,139 @@ function createAdminControlHandlers(deps) {
   async function allAdminCandidates() {
     const candidates = [];
     for (const [shardId, database] of Object.entries(accountPools2)) {
-      const result = await database.query("SELECT id,username,username_normalized,password_hash,role,status FROM public.users WHERE role='admin' AND status='active' LIMIT 2");
+      const result = await database.query(
+        "SELECT id,username,username_normalized,password_hash,role,status,password_changed_at FROM public.users WHERE role='admin' AND status='active' LIMIT 2"
+      );
       for (const row of result.rows) candidates.push({ ...row, shardId });
     }
     return candidates;
   }
-  async function readOwner() {
-    const result = await directoryPool2.query("SELECT singleton,user_id,shard_id,status,created_at,verified_at FROM public.platform_administrator WHERE singleton=TRUE LIMIT 1");
+  async function readAdmin() {
+    const result = await directoryPool2.query(
+      "SELECT singleton,user_id,shard_id,status,second_password_hash,created_at,verified_at FROM public.platform_administrator WHERE singleton=TRUE LIMIT 1"
+    );
     return result.rows[0] || null;
+  }
+  async function readPasswordPolicy() {
+    const result = await directoryPool2.query(
+      "SELECT primary_password_rotation_after FROM public.platform_admin_auth_policy WHERE singleton=TRUE LIMIT 1"
+    );
+    return result.rows[0] || null;
+  }
+  function rotationSatisfied(user, policy) {
+    const changedAt = user?.password_changed_at ? new Date(user.password_changed_at).getTime() : 0;
+    const requiredAfter = policy?.primary_password_rotation_after ? new Date(policy.primary_password_rotation_after).getTime() : 0;
+    return Number.isFinite(changedAt) && Number.isFinite(requiredAfter) && changedAt > requiredAfter;
+  }
+  function subjectMatches(user) {
+    return UUID_PATTERN.test(administratorSubjectId) && String(user?.id || "").toLowerCase() === administratorSubjectId;
   }
   async function status(_req, origin) {
     try {
-      const [owner, candidates] = await Promise.all([readOwner(), allAdminCandidates()]);
+      const [administrator, candidates, policy] = await Promise.all([
+        readAdmin(),
+        allAdminCandidates(),
+        readPasswordPolicy()
+      ]);
+      const candidate = candidates.length === 1 ? candidates[0] : null;
+      const ownerIdentityReady = Boolean(candidate && subjectMatches(candidate));
+      const ownerMatches = Boolean(
+        administrator && candidate && administrator.user_id === candidate.id && administrator.shard_id === candidate.shardId
+      );
+      const ownerNeedsSecondPassword = Boolean(ownerMatches && !administrator.second_password_hash);
+      const ownerConfigured = Boolean(
+        ownerMatches && administrator.status === "active" && administrator.second_password_hash
+      );
+      const passwordRotationSatisfied = rotationSatisfied(candidate, policy);
       return json2({
         ok: true,
-        ownerConfigured: Boolean(owner && owner.status === "active"),
-        ownerPendingMfa: Boolean(owner && owner.status === "pending_mfa"),
-        ownerStatus: owner?.status || "unclaimed",
+        ownerConfigured,
+        ownerNeedsSecondPassword,
+        ownerIdentityReady,
+        ownerStatus: administrator?.status || "unclaimed",
         eligibleAdminAccounts: candidates.length,
-        setupAvailable: !owner && candidates.length === 1,
+        primaryPasswordRotationRequired: Boolean(candidate && !passwordRotationSatisfied),
+        setupAvailable: Boolean(
+          candidates.length === 1 && ownerIdentityReady && (!administrator || ownerNeedsSecondPassword) && passwordRotationSatisfied
+        ),
         databases: { directory: "connected", accounts: { A: "connected", B: "connected", C: "connected" } }
       }, 200, origin);
     } catch {
-      return json2({ error: "admin_status_unavailable", message: "Owner setup status could not be verified." }, 503, origin);
+      return json2({
+        error: "admin_status_unavailable",
+        message: "Administrator setup status could not be verified."
+      }, 503, origin);
     }
   }
   async function bootstrap(req, origin) {
     const body = await bodyOf2(req, 12e3);
     const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
+    const secondPassword = typeof body.secondPassword === "string" ? body.secondPassword : "";
     const key = attemptKey(username, req);
-    if (await blocked(key)) return json2({ error: "too_many_attempts", message: "Too many owner setup attempts. Try again in 15 minutes." }, 429, origin);
-    if (!/^[a-z0-9._-]{3,50}$/.test(username) || password.length < 1 || password.length > 128) {
-      await failed(key);
-      return json2({ error: "invalid_owner_credentials", message: "The administrator account could not be verified." }, 400, origin);
+    if (await blocked(key)) {
+      return json2({ error: "too_many_attempts", message: "Too many administrator setup attempts. Try again in 15 minutes." }, 429, origin);
     }
-    const existingOwner = await readOwner();
-    if (existingOwner) return json2({ error: "owner_already_claimed", message: "The single administrator slot has already been claimed." }, 409, origin);
-    const [matches, allAdmins] = await Promise.all([ownerCandidate(username), allAdminCandidates()]);
+    if (!USERNAME_PATTERN.test(username) || password.length < 1 || password.length > 128 || secondPassword.length < 12 || secondPassword.length > 128 || secondPassword === password) {
+      await failed(key);
+      return json2({
+        error: "invalid_admin_credentials",
+        message: "A valid ADMIN username, primary password and separate second password are required."
+      }, 400, origin);
+    }
+    const [administrator, matches, allAdmins, policy] = await Promise.all([
+      readAdmin(),
+      adminCandidate(username),
+      allAdminCandidates(),
+      readPasswordPolicy()
+    ]);
     const candidate = matches[0];
-    const valid = matches.length === 1 && allAdmins.length === 1 && allAdmins[0].id === candidate?.id && allAdmins[0].shardId === candidate?.shardId && candidate.role === "admin" && candidate.status === "active" && await passwordMatches2(password, candidate.password_hash);
+    const sameAdmin = Boolean(
+      administrator && candidate && administrator.user_id === candidate.id && administrator.shard_id === candidate.shardId
+    );
+    if (administrator && (!sameAdmin || administrator.second_password_hash || !ownerIdentityReadyFor(candidate, allAdmins))) {
+      return json2({ error: "admin_already_configured", message: "The single ADMIN identity is already configured or does not match this account." }, 409, origin);
+    }
+    const valid = matches.length === 1 && allAdmins.length === 1 && allAdmins[0].id === candidate?.id && allAdmins[0].shardId === candidate?.shardId && candidate.role === "admin" && candidate.status === "active" && subjectMatches(candidate) && rotationSatisfied(candidate, policy) && await passwordMatches2(password, candidate.password_hash);
     if (!valid) {
       await failed(key);
-      return json2({ error: "owner_account_not_eligible", message: "An active administrator account with these credentials was not found as the only admin account across the three connected account databases. No new account was created." }, 403, origin);
+      const primaryRotationRequired = Boolean(candidate && !rotationSatisfied(candidate, policy));
+      return json2({
+        error: primaryRotationRequired ? "primary_password_rotation_required" : "admin_account_not_eligible",
+        message: primaryRotationRequired ? "Reset the primary account password with its recovery code before configuring administrator access." : "The credentials do not match the single active ADMIN identity. No new account was created."
+      }, 403, origin);
     }
-    const secret = base32Encode(randomBytes(20));
-    const encrypted = encryptSecret(secret);
+    const secondPasswordDigest = await passwordHash2(secondPassword);
     const client = await directoryPool2.connect();
     try {
       await client.query("BEGIN");
-      const locked = await client.query("SELECT singleton FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE");
-      if (locked.rowCount) {
+      const locked = await client.query(
+        "SELECT singleton,user_id,shard_id,status,second_password_hash FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
+      );
+      const current = locked.rows[0];
+      if (current && (current.user_id !== candidate.id || current.shard_id !== candidate.shardId || current.second_password_hash || !["active", "pending_mfa"].includes(current.status))) {
         await client.query("ROLLBACK");
-        return json2({ error: "owner_already_claimed", message: "The single administrator slot has already been claimed." }, 409, origin);
+        return json2({ error: "admin_already_configured", message: "The single ADMIN identity is already configured." }, 409, origin);
       }
-      await client.query("INSERT INTO public.platform_administrator(singleton,user_id,shard_id,status) VALUES(TRUE,$1,$2,'pending_mfa')", [candidate.id, candidate.shardId]);
-      await client.query("INSERT INTO public.platform_admin_mfa(user_id,shard_id,secret_ciphertext,secret_iv,secret_tag) VALUES($1,$2,$3,$4,$5)", [candidate.id, candidate.shardId, encrypted.secret_ciphertext, encrypted.secret_iv, encrypted.secret_tag]);
+      if (current) {
+        await client.query(
+          "UPDATE public.platform_administrator SET status='active',second_password_hash=$3,verified_at=COALESCE(verified_at,NOW()) WHERE singleton=TRUE AND user_id=$1 AND shard_id=$2",
+          [candidate.id, candidate.shardId, secondPasswordDigest]
+        );
+      } else {
+        await client.query(
+          "INSERT INTO public.platform_administrator(singleton,user_id,shard_id,status,second_password_hash,verified_at) VALUES(TRUE,$1,$2,'active',$3,NOW())",
+          [candidate.id, candidate.shardId, secondPasswordDigest]
+        );
+      }
       await client.query(
-        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'owner_mfa_enrolment_started','platform_administrator',$1,'Initial single-owner binding', '{}'::jsonb, $2::jsonb, 'success', $3)",
-        [candidate.id, JSON.stringify({ status: "pending_mfa", shardId: candidate.shardId }), origin]
+        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'admin_credentials_configured','platform_administrator',$1,'Configure the separate ADMIN second password',$2::jsonb,$3::jsonb,'success',$4)",
+        [
+          candidate.id,
+          JSON.stringify({ status: current?.status || "unclaimed", secondPasswordConfigured: Boolean(current?.second_password_hash) }),
+          JSON.stringify({ status: "active", secondPasswordConfigured: true, shardId: candidate.shardId }),
+          origin
+        ]
       );
       await client.query("COMMIT");
     } catch (error) {
@@ -8746,163 +8779,113 @@ function createAdminControlHandlers(deps) {
       client.release();
     }
     await success(key);
-    const label = encodeURIComponent("Southstabr Control:" + candidate.username);
-    const uri = "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Southstabr%20Control&algorithm=SHA1&digits=6&period=30";
-    return json2({ ok: true, mfaSetupRequired: true, secret, otpauthUri: uri, message: "Save this authenticator secret. It is shown only during initial owner enrolment." }, 201, origin);
+    return json2({
+      ok: true,
+      ownerConfigured: true,
+      ownerIdentityReady: true,
+      user: { username: candidate.username, role: "admin" },
+      message: "The separate ADMIN password was configured successfully."
+    }, 201, origin);
   }
-  async function mfaSetup(req, origin) {
-    const body = await bodyOf2(req, 8e3);
-    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
-    const password = typeof body.password === "string" ? body.password : "";
-    const key = attemptKey(username, req);
-    if (await blocked(key)) return json2({ error: "too_many_attempts", message: "Too many MFA setup attempts. Try again in 15 minutes." }, 429, origin);
-    const owner = await readOwner();
-    if (!owner || owner.status !== "pending_mfa") {
-      return json2({ error: "owner_setup_unavailable", message: "No pending owner MFA enrolment is available." }, 409, origin);
-    }
-    const database = accountPools2[owner.shard_id];
-    const result = await database.query("SELECT id,username,password_hash,role,status FROM public.users WHERE id=$1 AND username_normalized=$2 LIMIT 1", [owner.user_id, username]);
-    const user = result.rows[0];
-    const mfa = await directoryPool2.query("SELECT secret_ciphertext,secret_iv,secret_tag FROM public.platform_admin_mfa WHERE user_id=$1 AND shard_id=$2 LIMIT 1", [owner.user_id, owner.shard_id]);
-    if (!user || user.role !== "admin" || user.status !== "active" || !await passwordMatches2(password, user.password_hash) || !mfa.rowCount) {
-      await failed(key);
-      return json2({ error: "owner_setup_invalid", message: "The administrator credentials are invalid." }, 403, origin);
-    }
-    try {
-      const secret = decryptSecret(mfa.rows[0]);
-      const label = encodeURIComponent("Southstabr Control:" + user.username);
-      const otpauthUri = "otpauth://totp/" + label + "?secret=" + secret + "&issuer=Southstabr%20Control&algorithm=SHA1&digits=6&period=30";
-      await success(key);
-      return json2({ ok: true, secret, otpauthUri }, 200, origin);
-    } catch {
-      return json2({ error: "mfa_secret_unavailable" }, 503, origin);
-    }
-  }
-  async function activateMfa(req, origin) {
-    const body = await bodyOf2(req, 8e3);
-    const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
-    const password = typeof body.password === "string" ? body.password : "";
-    const key = attemptKey(username, req);
-    if (await blocked(key)) return json2({ error: "too_many_attempts", message: "Too many MFA verification attempts. Try again in 15 minutes." }, 429, origin);
-    const owner = await readOwner();
-    if (!owner || owner.status !== "pending_mfa" || !/^[a-z0-9._-]{3,50}$/.test(username)) {
-      await failed(key);
-      return json2({ error: "owner_setup_unavailable", message: "No pending owner MFA enrolment is available." }, 409, origin);
-    }
-    const database = accountPools2[owner.shard_id];
-    const result = await database.query("SELECT id,username,password_hash,role,status FROM public.users WHERE id=$1 AND username_normalized=$2 LIMIT 1", [owner.user_id, username]);
-    const user = result.rows[0];
-    const mfa = await directoryPool2.query("SELECT secret_ciphertext,secret_iv,secret_tag FROM public.platform_admin_mfa WHERE user_id=$1 AND shard_id=$2 LIMIT 1", [owner.user_id, owner.shard_id]);
-    if (!user || user.role !== "admin" || user.status !== "active" || !await passwordMatches2(password, user.password_hash) || !mfa.rowCount) {
-      await failed(key);
-      return json2({ error: "owner_setup_invalid", message: "The administrator credentials or MFA setup are invalid." }, 403, origin);
-    }
-    let secret = "";
-    try {
-      secret = decryptSecret(mfa.rows[0]);
-    } catch {
-      return json2({ error: "mfa_secret_unavailable" }, 503, origin);
-    }
-    if (!verifyTotp(secret, body.code)) {
-      await failed(key);
-      return json2({ error: "invalid_mfa_code", message: "The authenticator code is invalid or expired." }, 401, origin);
-    }
-    const client = await directoryPool2.connect();
-    try {
-      await client.query("BEGIN");
-      await client.query("UPDATE public.platform_admin_mfa SET enabled_at=NOW(),updated_at=NOW() WHERE user_id=$1 AND shard_id=$2 AND enabled_at IS NULL", [owner.user_id, owner.shard_id]);
-      await client.query("UPDATE public.platform_administrator SET status='active',verified_at=NOW() WHERE singleton=TRUE AND user_id=$1 AND shard_id=$2 AND status='pending_mfa'", [owner.user_id, owner.shard_id]);
-      await client.query(
-        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'owner_mfa_activated','platform_administrator',$1,'Initial owner MFA verification', $2::jsonb, $3::jsonb, 'success', $4)",
-        [owner.user_id, JSON.stringify({ status: "pending_mfa" }), JSON.stringify({ status: "active", mfa: "enabled" }), origin]
-      );
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK").catch(() => {
-      });
-      throw error;
-    } finally {
-      client.release();
-    }
-    await success(key);
-    return json2({ ok: true, ownerActivated: true, message: "Owner identity and MFA are active. Sign in with your password and authenticator code." }, 200, origin);
+  function ownerIdentityReadyFor(candidate, candidates) {
+    return candidates.length === 1 && candidates[0]?.id === candidate?.id && subjectMatches(candidate);
   }
   async function identity2(req) {
     const token = cookieToken(req);
     if (!token || token.length < 40) return null;
     const result = await directoryPool2.query(
-      "SELECT s.id AS session_id,s.user_id,s.shard_id,a.status AS owner_status FROM public.platform_admin_sessions s JOIN public.platform_administrator a ON a.singleton=TRUE AND a.user_id=s.user_id AND a.shard_id=s.shard_id JOIN public.platform_admin_mfa m ON m.user_id=s.user_id AND m.shard_id=s.shard_id AND m.enabled_at IS NOT NULL WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.idle_expires_at>NOW() AND s.absolute_expires_at>NOW() AND a.status='active' LIMIT 1",
+      "SELECT s.id AS session_id,s.user_id,s.shard_id,a.status AS admin_status,a.second_password_hash FROM public.platform_admin_sessions s JOIN public.platform_administrator a ON a.singleton=TRUE AND a.user_id=s.user_id AND a.shard_id=s.shard_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.idle_expires_at>NOW() AND s.absolute_expires_at>NOW() AND a.status='active' AND a.second_password_hash IS NOT NULL LIMIT 1",
       [hash2(token)]
     );
     const session = result.rows[0];
     if (!session) return null;
     const database = accountPools2[session.shard_id];
     if (!database) return null;
-    const account = await database.query("SELECT id,username,role,status FROM public.users WHERE id=$1 LIMIT 1", [session.user_id]);
+    const account = await database.query(
+      "SELECT id,username,role,status FROM public.users WHERE id=$1 LIMIT 1",
+      [session.user_id]
+    );
     const user = account.rows[0];
-    if (!user || user.role !== "admin" || user.status !== "active") return null;
-    await directoryPool2.query("UPDATE public.platform_admin_sessions SET last_seen_at=NOW(),idle_expires_at=LEAST(NOW()+INTERVAL '30 minutes',absolute_expires_at) WHERE id=$1 AND revoked_at IS NULL", [session.session_id]);
-    return { id: user.id, username: user.username, role: "admin", shardId: session.shard_id, adminSessionId: session.session_id };
+    if (!user || user.role !== "admin" || user.status !== "active" || !subjectMatches(user)) return null;
+    await directoryPool2.query(
+      "UPDATE public.platform_admin_sessions SET last_seen_at=NOW(),idle_expires_at=LEAST(NOW()+INTERVAL '30 minutes',absolute_expires_at) WHERE id=$1 AND revoked_at IS NULL",
+      [session.session_id]
+    );
+    return {
+      id: user.id,
+      username: user.username,
+      role: "admin",
+      shardId: session.shard_id,
+      adminSessionId: session.session_id
+    };
   }
   async function login2(req, origin) {
     const body = await bodyOf2(req, 8e3);
     const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password : "";
+    const secondPassword = typeof body.secondPassword === "string" ? body.secondPassword : "";
     const key = attemptKey(username, req);
-    if (await blocked(key)) return json2({ error: "too_many_attempts", message: "Too many administrator sign-in attempts. Try again in 15 minutes." }, 429, origin);
-    const owner = await readOwner();
-    if (!owner || owner.status !== "active" || !/^[a-z0-9._-]{3,50}$/.test(username)) {
-      await failed(key);
-      return json2({ error: "invalid_owner_credentials", message: "Administrator credentials or authenticator code are invalid." }, 401, origin);
+    if (await blocked(key)) {
+      return json2({ error: "too_many_attempts", message: "Too many administrator sign-in attempts. Try again in 15 minutes." }, 429, origin);
     }
-    const database = accountPools2[owner.shard_id];
-    const result = await database.query("SELECT id,username,password_hash,role,status FROM public.users WHERE id=$1 AND username_normalized=$2 LIMIT 1", [owner.user_id, username]);
-    const user = result.rows[0];
-    const mfa = await directoryPool2.query("SELECT secret_ciphertext,secret_iv,secret_tag,enabled_at FROM public.platform_admin_mfa WHERE user_id=$1 AND shard_id=$2 LIMIT 1", [owner.user_id, owner.shard_id]);
-    const validPassword = Boolean(user && user.role === "admin" && user.status === "active") && await passwordMatches2(password, user?.password_hash || "");
-    let validCode = false;
-    if (validPassword && mfa.rows[0]?.enabled_at) {
-      try {
-        validCode = verifyTotp(decryptSecret(mfa.rows[0]), body.code);
-      } catch {
-        validCode = false;
-      }
-    }
-    if (!validPassword || !validCode) {
+    if (!USERNAME_PATTERN.test(username) || password.length < 1 || secondPassword.length < 1) {
       await failed(key);
-      return json2({ error: "invalid_owner_credentials", message: "Administrator credentials or authenticator code are invalid." }, 401, origin);
+      return json2({ error: "invalid_admin_credentials", message: "The ADMIN credentials could not be verified." }, 401, origin);
+    }
+    const [administrator, matches, allAdmins, policy] = await Promise.all([
+      readAdmin(),
+      adminCandidate(username),
+      allAdminCandidates(),
+      readPasswordPolicy()
+    ]);
+    const user = matches[0];
+    const validIdentity = Boolean(
+      administrator && administrator.status === "active" && administrator.second_password_hash && matches.length === 1 && allAdmins.length === 1 && allAdmins[0].id === user?.id && allAdmins[0].shardId === user?.shardId && administrator.user_id === user?.id && administrator.shard_id === user?.shardId && user?.role === "admin" && user?.status === "active" && subjectMatches(user)
+    );
+    if (user && !rotationSatisfied(user, policy)) {
+      await failed(key);
+      return json2({
+        error: "primary_password_rotation_required",
+        message: "Reset the primary account password with its recovery code before administrator sign-in."
+      }, 403, origin);
+    }
+    const validPassword = validIdentity && await passwordMatches2(password, user.password_hash);
+    const validSecondPassword = validIdentity && await passwordMatches2(secondPassword, administrator.second_password_hash);
+    if (!validPassword || !validSecondPassword) {
+      await failed(key);
+      return json2({ error: "invalid_admin_credentials", message: "The ADMIN credentials could not be verified." }, 401, origin);
     }
     const token = randomBytes(32).toString("base64url");
     const fingerprints = requestFingerprints(req);
     const client = await directoryPool2.connect();
     try {
       await client.query("BEGIN");
-      const ownerLock = await client.query(
-        "SELECT singleton,user_id,shard_id,status FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
+      const lockedAdmin = await client.query(
+        "SELECT singleton,user_id,shard_id,status,second_password_hash FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"
       );
-      const lockedOwner = ownerLock.rows[0];
-      if (!lockedOwner || lockedOwner.status !== "active" || lockedOwner.user_id !== user.id || lockedOwner.shard_id !== owner.shard_id) {
+      const locked = lockedAdmin.rows[0];
+      if (!locked || locked.status !== "active" || !locked.second_password_hash || locked.user_id !== user.id || locked.shard_id !== user.shardId || !subjectMatches(user)) {
         await client.query("ROLLBACK");
-        return json2({ error: "owner_configuration_changed", message: "The owner configuration changed. Refresh the sign-in page and try again." }, 409, origin);
+        return json2({ error: "admin_configuration_changed", message: "The ADMIN configuration changed. Refresh the sign-in page and try again." }, 409, origin);
       }
       const activeSession = await client.query(
         "SELECT id FROM public.platform_admin_sessions WHERE user_id=$1 AND shard_id=$2 AND revoked_at IS NULL AND idle_expires_at>NOW() AND absolute_expires_at>NOW() LIMIT 1 FOR UPDATE",
-        [user.id, owner.shard_id]
+        [user.id, user.shardId]
       );
       if (activeSession.rowCount) {
         await client.query("ROLLBACK");
         return json2({
-          error: "owner_session_in_use",
-          message: "The administrator account is already active on another session. Use LOG OUT on the active session before signing in here."
+          error: "admin_session_in_use",
+          message: "The ADMIN account is already active in another session. Log out from that session before signing in here."
         }, 409, origin);
       }
       await client.query(
-        "INSERT INTO public.platform_admin_sessions(token_hash,user_id,shard_id,idle_expires_at,absolute_expires_at,mfa_verified_at,ip_hash,user_agent_hash) VALUES($1,$2,$3,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '12 hours',NOW(),$4,$5)",
-        [hash2(token), user.id, owner.shard_id, fingerprints.ip, fingerprints.agent]
+        "INSERT INTO public.platform_admin_sessions(token_hash,user_id,shard_id,idle_expires_at,absolute_expires_at,credentials_verified_at,ip_hash,user_agent_hash) VALUES($1,$2,$3,NOW()+INTERVAL '30 minutes',NOW()+INTERVAL '12 hours',NOW(),$4,$5)",
+        [hash2(token), user.id, user.shardId, fingerprints.ip, fingerprints.agent]
       );
       await client.query(
-        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'owner_signed_in','platform_administrator',$1,'Owner sign-in with MFA', '{}'::jsonb, $2::jsonb, 'success', $3)",
-        [user.id, JSON.stringify({ shardId: owner.shard_id, mfa: "verified" }), origin]
+        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,'admin_signed_in','platform_administrator',$1,'ADMIN sign-in with two independent passwords','{}'::jsonb,$2::jsonb,'success',$3)",
+        [user.id, JSON.stringify({ shardId: user.shardId, credentials: "two_passwords_verified" }), origin]
       );
       await client.query("COMMIT");
     } catch (error) {
@@ -8913,7 +8896,11 @@ function createAdminControlHandlers(deps) {
       client.release();
     }
     await success(key);
-    return json2({ ok: true, user: { username: user.username, role: "admin" }, expiresIn: ABSOLUTE_SECONDS }, 200, origin, { "Set-Cookie": cookie(token, ABSOLUTE_SECONDS) });
+    return json2({
+      ok: true,
+      user: { username: user.username, role: "admin" },
+      expiresIn: ABSOLUTE_SECONDS
+    }, 200, origin, { "Set-Cookie": cookie(token, ABSOLUTE_SECONDS) });
   }
   async function me2(req, origin) {
     const user = await identity2(req);
@@ -8922,15 +8909,22 @@ function createAdminControlHandlers(deps) {
   }
   async function logout2(req, origin) {
     const token = cookieToken(req);
-    if (token) await directoryPool2.query("UPDATE public.platform_admin_sessions SET revoked_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL", [hash2(token)]);
+    if (token) {
+      await directoryPool2.query(
+        "UPDATE public.platform_admin_sessions SET revoked_at=NOW() WHERE token_hash=$1 AND revoked_at IS NULL",
+        [hash2(token)]
+      );
+    }
     return json2({ ok: true }, 200, origin, { "Set-Cookie": cookie("", 0) });
   }
-  async function requireOwner(req, origin) {
+  async function requireAdmin(req, origin) {
     const user = await identity2(req);
-    return user || { response: json2({ error: "admin_unauthorized", message: "An active owner session with verified MFA is required." }, 401, origin) };
+    return user || {
+      response: json2({ error: "admin_unauthorized", message: "An active ADMIN session is required." }, 401, origin)
+    };
   }
   async function overview(req, origin) {
-    const auth = await requireOwner(req, origin);
+    const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const safe = async (task) => {
       try {
@@ -8958,7 +8952,7 @@ function createAdminControlHandlers(deps) {
     return json2({ ok: true, owner: { username: auth.username, shardId: auth.shardId }, databases: { directory: directory || { state: "unavailable" }, accounts: Object.fromEntries(shardResults) } }, 200, origin);
   }
   async function contests(req, origin) {
-    const auth = await requireOwner(req, origin);
+    const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const statusParam = new URL(req.url).searchParams.get("status") || "pending";
     const statuses = ["pending", "accepted", "rejected", "withdrawn"];
@@ -8974,7 +8968,7 @@ function createAdminControlHandlers(deps) {
     return json2({ ok: true, status: status2, total: items.length, contests: items }, 200, origin);
   }
   async function accounts(req, origin) {
-    const auth = await requireOwner(req, origin);
+    const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const url = new URL(req.url);
     const query = String(url.searchParams.get("q") || "").trim().slice(0, 80);
@@ -8990,7 +8984,7 @@ function createAdminControlHandlers(deps) {
     return json2({ ok: true, total: rows.length, accounts: rows }, 200, origin);
   }
   async function plans2(req, origin) {
-    const auth = await requireOwner(req, origin);
+    const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const database = accountPools2.A;
     const result = await database.query(
@@ -8999,7 +8993,7 @@ function createAdminControlHandlers(deps) {
     return json2({ ok: true, plans: result.rows, sourceShard: "A" }, 200, origin);
   }
   async function areas(req, origin) {
-    const auth = await requireOwner(req, origin);
+    const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const [registry, capacity] = await Promise.all([
       directoryPool2.query("SELECT access_key,system_code,display_name,description,operational_state,status_message,reason_code,retry_after,access_policy,updated_at,state_changed_at FROM public.area_access_registry ORDER BY display_name"),
@@ -9012,7 +9006,7 @@ function createAdminControlHandlers(deps) {
     return json2({ ok: true, areas: registry.rows, capacityPolicies: capacity.rows, shardSystems: Object.fromEntries(shardSystems) }, 200, origin);
   }
   async function commercial(req, origin) {
-    const auth = await requireOwner(req, origin);
+    const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const shards = await Promise.all(Object.entries(accountPools2).map(async ([shardId, database]) => {
       const [subscriptions, changes, charges, payments, signals, occurrences, restrictions, policies, enforcement, sessions] = await Promise.all([
@@ -9033,7 +9027,7 @@ function createAdminControlHandlers(deps) {
     const sortDate = (key) => (a2, b2) => new Date(b2[key] || 0) - new Date(a2[key] || 0);
     return json2({
       ok: true,
-      owner: { username: auth.username, shardId: auth.shardId },
+      administrator: { username: auth.username, shardId: auth.shardId },
       subscriptions: all("subscriptions").sort(sortDate("current_period_start")),
       planChanges: all("planChanges").sort(sortDate("created_at")),
       charges: all("charges").sort(sortDate("created_at")),
@@ -9048,12 +9042,12 @@ function createAdminControlHandlers(deps) {
     }, 200, origin);
   }
   async function audit(req, origin) {
-    const auth = await requireOwner(req, origin);
+    const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const result = await directoryPool2.query("SELECT id,actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin,batch_id,created_at FROM public.platform_admin_audit ORDER BY created_at DESC LIMIT 200");
     return json2({ ok: true, events: result.rows }, 200, origin);
   }
-  return { status, bootstrap, mfaSetup, activateMfa, login: login2, me: me2, logout: logout2, identity: identity2, overview, contests, accounts, plans: plans2, areas, commercial, audit };
+  return { status, bootstrap, login: login2, me: me2, logout: logout2, identity: identity2, overview, contests, accounts, plans: plans2, areas, commercial, audit };
 }
 
 // modules/account-directory-sync.mjs
@@ -9205,6 +9199,7 @@ var STRIPE_PAYMENT_LINKS_CONFIGURED = hasCompleteStripePaymentLinks(
 var STRIPE_LEGACY_LINK_VALID = typeof STRIPE_PAYMENT_LINK === "string" && /^https:\/\/buy\.stripe\.com\/[A-Za-z0-9]+(?:\?.*)?$/.test(STRIPE_PAYMENT_LINK) && /^plink_[A-Za-z0-9]+$/.test(STRIPE_PAYMENT_LINK_ID || "");
 var STRIPE_STATIC_CHECKOUT_READY = STRIPE_LEGACY_LINK_VALID || Object.keys(STRIPE_PAYMENT_LINKS).length > 0;
 var AUTH_TOKEN_SECRET = process.env.AUTH_TOKEN_SECRET || "";
+var OBSIDIAN_OWNER_SUBJECT_ID = process.env.OBSIDIAN_OWNER_SUBJECT_ID || "";
 var FINANCE_TOKEN_LIFETIME_SECONDS = 120;
 function json(body, status = 200, origin = null, extraHeaders = {}) {
   const headers = {
@@ -9262,7 +9257,7 @@ async function passwordMatches(password, stored) {
       p: Number(p),
       maxmem: 64 * 1024 * 1024
     }));
-    return actual.length === expected.length && timingSafeEqual3(actual, expected);
+    return actual.length === expected.length && timingSafeEqual2(actual, expected);
   } catch {
     return false;
   }
@@ -9828,7 +9823,7 @@ async function createFinanceToken(req, origin) {
     jti: randomUUID()
   });
   const signingInput = header + "." + payload;
-  const signature = createHmac3("sha256", AUTH_TOKEN_SECRET).update(signingInput).digest("base64url");
+  const signature = createHmac2("sha256", AUTH_TOKEN_SECRET).update(signingInput).digest("base64url");
   const token = signingInput + "." + signature;
   return json({ token, tokenType: "Bearer", expiresAt: expiresAt.toISOString(), userId: user.id, scope: "finance:readwrite", accessKey: requestedKey }, 200, origin, sessionHeaders);
 }
@@ -9846,9 +9841,9 @@ async function recordFinanceWriteConflict(req, origin) {
   if (!/^\d{13}$/.test(timestamp) || !/^[a-f0-9]{64}$/i.test(signature) || Math.abs(Date.now() - Number(timestamp)) > 5 * 60 * 1e3)
     return json({ error: "invalid_service_signature" }, 401, origin);
   const raw = await req.text();
-  const expected = createHmac3("sha256", AUTH_TOKEN_SECRET).update(timestamp + "." + raw).digest();
+  const expected = createHmac2("sha256", AUTH_TOKEN_SECRET).update(timestamp + "." + raw).digest();
   const supplied = Buffer.from(signature, "hex");
-  if (expected.length !== supplied.length || !timingSafeEqual3(expected, supplied))
+  if (expected.length !== supplied.length || !timingSafeEqual2(expected, supplied))
     return json({ error: "invalid_service_signature" }, 401, origin);
   let body;
   try {
@@ -9902,7 +9897,7 @@ async function verifyFinanceToken(req, origin) {
     } catch {
       return json({ authenticated: false, error: "unauthorized" }, 401, origin);
     }
-    const expected = createHmac3("sha256", AUTH_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
+    const expected = createHmac2("sha256", AUTH_TOKEN_SECRET).update(parts[0] + "." + parts[1]).digest();
     let supplied;
     try {
       supplied = Buffer.from(parts[2], "base64url");
@@ -9911,7 +9906,7 @@ async function verifyFinanceToken(req, origin) {
     }
     const now = Math.floor(Date.now() / 1e3);
     const tokenAreaKey = claims.area_access_key || "southstabr.area.finance.access";
-    if (header.alg !== "HS256" || header.typ !== "JWT" || expected.length !== supplied.length || !timingSafeEqual3(expected, supplied) || claims.iss !== "southstabr-hub" || claims.aud !== "southstabr-finance" || claims.scope !== "finance:readwrite" || tokenAreaKey !== "southstabr.area.finance.access" || !/^[0-9a-f-]{36}$/i.test(claims.sub || "") || !/^[0-9a-f-]{36}$/i.test(claims.sid || "") || !Number.isInteger(claims.exp) || claims.exp <= now || claims.exp - now > 120)
+    if (header.alg !== "HS256" || header.typ !== "JWT" || expected.length !== supplied.length || !timingSafeEqual2(expected, supplied) || claims.iss !== "southstabr-hub" || claims.aud !== "southstabr-finance" || claims.scope !== "finance:readwrite" || tokenAreaKey !== "southstabr.area.finance.access" || !/^[0-9a-f-]{36}$/i.test(claims.sub || "") || !/^[0-9a-f-]{36}$/i.test(claims.sid || "") || !Number.isInteger(claims.exp) || claims.exp <= now || claims.exp - now > 120)
       return json({ authenticated: false, error: "unauthorized" }, 401, origin);
     const session = await pool.query("SELECT u.id AS user_id,s.id AS session_id,s.expires_at FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1", [claims.sid, claims.sub, SESSION_ABSOLUTE_DAYS]);
     if (!session.rowCount) return json({ authenticated: false, error: "unauthorized" }, 401, origin);
@@ -10427,7 +10422,8 @@ var adminControl = createAdminControlHandlers({
   bodyOf,
   json,
   passwordMatches,
-  AUTH_TOKEN_SECRET,
+  passwordHash,
+  ownerSubjectId: OBSIDIAN_OWNER_SUBJECT_ID,
   clientAddress,
   stripeCheckoutAvailable: STRIPE_API_CONFIGURED
 });
@@ -10579,7 +10575,7 @@ async function resetPasswordWithRecoveryCode(req, origin) {
     const sessions = await client.query("SELECT id FROM public.sessions WHERE user_id=$1 AND revoked_at IS NULL", [target.id]);
     sessionIds = sessions.rows.map((row) => row.id);
     await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", [target.id]);
-    await client.query("UPDATE public.users SET password_hash=$2,updated_at=NOW() WHERE id=$1", [target.id, passwordDigest]);
+    await client.query("UPDATE public.users SET password_hash=$2,password_changed_at=NOW(),updated_at=NOW() WHERE id=$1", [target.id, passwordDigest]);
     await client.query("UPDATE public.account_recovery_codes SET used_at=NOW() WHERE id=$1", [saved.rows[0].id]);
     await client.query("INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'password_recovered','user',$1,'{}'::jsonb)", [target.id]);
     await client.query("COMMIT");
@@ -10841,14 +10837,12 @@ var index_default = {
               stripeApiConfigured,
               stripePaymentLinksConfigured,
               stripeStaticCheckoutReady: STRIPE_STATIC_CHECKOUT_READY,
-              adminAccessMode: "github-pages-same-origin-owner-session",
-              adminOwnerRegistryEnabled: true
+              adminAccessMode: "github-pages-same-origin-admin-session",
+              adminRegistryEnabled: true
             }, ok ? 200 : 503, origin);
           }
           if (req.method === "GET" && path === "/admin/auth/status") return await adminControl.status(req, origin);
           if (req.method === "POST" && path === "/admin/auth/bootstrap") return await adminControl.bootstrap(req, origin);
-          if (req.method === "POST" && path === "/admin/auth/mfa-setup") return await adminControl.mfaSetup(req, origin);
-          if (req.method === "POST" && path === "/admin/auth/activate-mfa") return await adminControl.activateMfa(req, origin);
           if (req.method === "POST" && path === "/admin/auth/login") return await adminControl.login(req, origin);
           if (req.method === "GET" && path === "/admin/auth/me") return await adminControl.me(req, origin);
           if (req.method === "POST" && path === "/admin/auth/logout") return await adminControl.logout(req, origin);
