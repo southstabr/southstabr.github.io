@@ -310,7 +310,7 @@ async function waitForLanguage(page) {
     return !home || home.dataset.centralizerReady === "true";
   });
   // UI assertions must run after the shared startup star has released the page.
-  await page.waitForFunction(() => document.documentElement.dataset.southstabrBooting !== "true");
+  await page.waitForFunction(() => document.documentElement.dataset.southstabrBooting !== "true" && document.documentElement.dataset.southstabrRevealing !== "true");
 }
 
 async function scrollToDocumentEnd(page) {
