@@ -7,9 +7,9 @@ const dashboardLayout = document.querySelector("#dashboard-layout");
 const authStatus = document.querySelector("#auth-status");
 const dashboardMessage = document.querySelector("#dashboard-message");
 const dashboardContent = document.querySelector("#dashboard-content");
-const secondPasswordField = document.querySelector("#owner-extra");
-const secondPasswordLabel = document.querySelector("#owner-extra-label");
-const secondPasswordHint = document.querySelector("#owner-extra-hint");
+const secondPasswordField = document.querySelector("#admin-extra");
+const secondPasswordLabel = document.querySelector("#admin-extra-label");
+const secondPasswordHint = document.querySelector("#admin-extra-hint");
 
 let pendingCredentials = null;
 let dashboardUser = null;
@@ -48,7 +48,7 @@ function setAuthStatus(message, kind = "") {
 }
 
 function showPrimaryRecoveryLink() {
-  setAuthStatus("Por segurança, redefina a senha principal da conta usando o código de recuperação antes de configurar o acesso do proprietário.", "error");
+  setAuthStatus("Por segurança, redefina a senha principal da conta administrativa usando o código de recuperação antes de configurar a segunda senha.", "error");
   const link = document.createElement("a");
   link.href = "/account/?mode=recover";
   link.textContent = "Redefinir senha principal";
@@ -87,11 +87,11 @@ async function refreshAuthStatus() {
     if (state.primaryPasswordRotationRequired) {
       showPrimaryRecoveryLink();
     } else if (state.ownerIdentityReady !== true) {
-      setAuthStatus("A identidade protegida do proprietário não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado até corrigir a configuração privada no Obsidian.", "error");
+      setAuthStatus("A identidade administrativa protegida não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado até corrigir a configuração privada no Obsidian.", "error");
     } else if (state.setupAvailable) {
       setAuthStatus("Primeiro acesso: confirme sua conta ADMIN e cadastre uma segunda senha exclusiva, com pelo menos 12 caracteres.");
     } else if (state.ownerConfigured) {
-      setAuthStatus("A identidade do proprietário está configurada. Entre com a conta ADMIN e as duas senhas.");
+      setAuthStatus("A autenticação administrativa está configurada. Entre com o usuário ADMIN e as duas senhas.");
     } else {
       setAuthStatus("O acesso ainda não pode ser habilitado: é necessário existir exatamente uma conta ADMIN ativa entre ACCOUNTS A, B e C.");
     }
@@ -110,8 +110,8 @@ async function beginSecondPasswordStep(username, password) {
       showPrimaryRecoveryLink();
       return;
     }
-    if (state.ownerIdentityReady !== true && state.ownerConfigured !== true) {
-      throw new Error("The protected owner identity does not match the sole active ADMIN account. Access remains blocked until the private Obsidian configuration is corrected.");
+    if (state.ownerIdentityReady !== true) {
+      throw new Error("A identidade administrativa protegida não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado até corrigir a configuração privada no Obsidian.");
     }
     if (!state.ownerConfigured && !state.setupAvailable) {
       throw new Error("A configuração do proprietário não está disponível. O serviço precisa localizar exatamente uma conta ADMIN ativa.");
@@ -178,7 +178,7 @@ secondForm.addEventListener("submit", async event => {
           secondPassword
         })
       });
-      if (setup.ownerConfigured !== true) throw new Error("O cadastro da segunda senha não foi confirmado pelo servidor.");
+      if (setup.ownerConfigured !== true) throw new Error("O cadastro da segunda senha administrativa não foi confirmado pelo servidor.");
     }
 
     const result = await api("/admin/auth/login", {
@@ -202,7 +202,7 @@ secondForm.addEventListener("submit", async event => {
     secondForm.reset();
     identityForm.hidden = false;
     secondForm.hidden = true;
-    setAuthStatus(error.message || "Não foi possível autenticar o proprietário.", "error");
+    setAuthStatus(error.message || "Não foi possível autenticar a conta ADMIN.", "error");
     identityForm.elements.username.focus();
   } finally {
     setBusy(secondForm, false, "Verificar acesso");
@@ -242,8 +242,11 @@ function panel(title, content) {
 
 function renderOverview(data) {
   const shards = data.databases?.accounts || {};
-  const shardValues = Object.values(shards).filter(value => value && value.state === "connected");
-  const total = key => shardValues.reduce((sum, shard) => sum + Number(shard[key] || 0), 0);
+  const shardValues = Object.values(shards);
+  const complete = ["A", "B", "C"].every(id => shards[id]?.state === "connected");
+  const total = key => complete
+    ? shardValues.reduce((sum, shard) => sum + Number(shard[key] || 0), 0)
+    : "Dados parciais";
   const directory = data.databases?.directory || {};
   const metrics = directory.metrics || {};
   return '<div class="data-grid">' +
@@ -266,6 +269,7 @@ function renderOverview(data) {
   ])) +
   panel("Resumo por banco de contas", table(Object.entries(shards).map(([shardId, value]) => ({ shardId, ...value })), [
     { key: "shardId", label: "Banco" },
+    { key: "state", label: "Conexão" },
     { key: "total_users", label: "Usuários" },
     { key: "active_users", label: "Ativos" },
     { key: "admin_users", label: "Administradores" },
@@ -332,6 +336,36 @@ function renderInfrastructure(data, health) {
   ]));
 }
 
+function renderOccurrences(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return '<div class="data-empty">Nenhuma ocorrência registrada.</div>';
+  }
+  return '<div class="review-list">' + rows.map(row => {
+    const isClosed = row.status === "void";
+    const paid = row.charge_status === "paid";
+    const amount = row.charge_amount_cents == null
+      ? "Sem cobrança vinculada"
+      : moneyValue(row.charge_amount_cents, row.charge_currency);
+    const action = isClosed
+      ? '<span class="state-chip" data-state="closed">Ocorrência encerrada</span>'
+      : '<label class="review-note-label">Motivo administrativo<textarea data-occurrence-reason minlength="8" maxlength="1000" rows="2" placeholder="Explique por que esta ocorrência e suas consequências devem ser canceladas."></textarea></label>' +
+        '<button class="review-action review-action--danger" type="button" data-void-occurrence>Cancelar ocorrência e multa</button>';
+    return '<article class="review-card" data-occurrence-card data-occurrence-id="' + escapeHTML(row.id) +
+      '" data-shard-id="' + escapeHTML(row.shardId) + '">' +
+      '<div class="review-card-head"><div><strong>' + escapeHTML(row.username || "Conta") +
+      '</strong><span>Ocorrência ' + escapeHTML(row.occurrence_number) + ' · ' +
+      escapeHTML(row.occurrence_type || "uso simultâneo") + '</span></div><span class="state-chip" data-state="' +
+      escapeHTML(row.status || "unknown") + '">' + escapeHTML(row.status || "Estado indisponível") + '</span></div>' +
+      '<div class="review-meta"><span>Detectada em ' + escapeHTML(dateValue(row.detected_at)) +
+      '</span><span>Banco ' + escapeHTML(row.shardId) + '</span></div>' +
+      '<p class="review-charge">Multa: <strong>' + escapeHTML(amount) + '</strong> · Estado: ' +
+      escapeHTML(row.charge_status || "não emitida") + '</p>' +
+      (paid ? '<p class="review-warning">Esta multa já foi paga. O cancelamento encaminha o caso para análise manual de reembolso; nenhum estorno automático será feito.</p>' : '') +
+      (row.review_note ? '<p class="review-reason">' + escapeHTML(row.review_note) + '</p>' : '') +
+      action + '</article>';
+  }).join("") + '</div>';
+}
+
 function renderCommercial(data) {
   return '<div class="data-grid">' +
     metric("Assinaturas", data.subscriptions?.length || 0) +
@@ -358,6 +392,7 @@ function renderCommercial(data) {
     { key: "created_at", label: "Criada em", value: row => dateValue(row.created_at) },
     { key: "shardId", label: "Banco" }
   ])) +
+  panel("Ocorrências e multas", renderOccurrences(data.occurrences)) +
   panel("Pagamentos recentes", table(data.payments?.slice(0, 20), [
     { key: "username", label: "Conta" },
     { key: "status", label: "Estado" },
@@ -369,15 +404,23 @@ function renderCommercial(data) {
 }
 
 function renderContests(data) {
-  return panel("Contestações pendentes", table(data.contests, [
-    { key: "account_display_name", label: "Conta" },
-    { key: "account_username", label: "Usuário" },
-    { key: "occurrence_number", label: "Ocorrência" },
-    { key: "reason", label: "Motivo" },
-    { key: "status", label: "Estado" },
-    { key: "submitted_at", label: "Enviada em", value: row => dateValue(row.submitted_at) },
-    { key: "shardId", label: "Banco" }
-  ]));
+  const contests = Array.isArray(data.contests) ? data.contests : [];
+  if (!contests.length) return panel("Contestações pendentes", '<div class="data-empty">Nenhuma contestação pendente.</div>');
+  const cards = contests.map(row =>
+    '<article class="review-card" data-contest-card data-contest-id="' + escapeHTML(row.id) +
+    '" data-shard-id="' + escapeHTML(row.shardId) + '">' +
+    '<div class="review-card-head"><div><strong>' + escapeHTML(row.account_display_name || row.account_username || "Conta") +
+    '</strong><span>@' + escapeHTML(row.account_username || "—") + ' · Ocorrência ' +
+    escapeHTML(row.occurrence_number) + '</span></div><span class="state-chip" data-state="pending">Pendente</span></div>' +
+    '<p class="review-reason">' + escapeHTML(row.reason || "A conta não informou um motivo.") + '</p>' +
+    '<div class="review-meta"><span>Enviada em ' + escapeHTML(dateValue(row.submitted_at)) +
+    '</span><span>Banco ' + escapeHTML(row.shardId) + '</span></div>' +
+    '<label class="review-note-label">Nota da análise<textarea data-review-note minlength="8" maxlength="1000" rows="2" placeholder="Registre a justificativa da decisão."></textarea></label>' +
+    '<div class="review-actions"><button class="review-action review-action--primary" type="button" data-contest-decision="accepted">Aceitar contestação</button>' +
+    '<button class="review-action" type="button" data-contest-decision="rejected">Rejeitar contestação</button></div>' +
+    '</article>'
+  ).join("");
+  return panel("Contestações pendentes", '<p class="panel-intro">Aceitar uma contestação anula a ocorrência, retira avisos, libera restrições e cancela multas ainda não pagas. Multas já pagas seguem para análise manual, sem estorno automático.</p><div class="review-list">' + cards + '</div>');
 }
 
 function renderAudit(data) {
@@ -431,11 +474,85 @@ async function loadPanel(name) {
   }
 }
 
+dashboardContent.addEventListener("click", async event => {
+  const contestButton = event.target.closest("[data-contest-decision]");
+  if (contestButton) {
+    const card = contestButton.closest("[data-contest-card]");
+    const note = card?.querySelector("[data-review-note]")?.value.trim() || "";
+    const decision = contestButton.dataset.contestDecision;
+    if (!card || note.length < 8) {
+      setDashboardMessage("Escreva uma justificativa de pelo menos oito caracteres antes de decidir.", "error");
+      card?.querySelector("[data-review-note]")?.focus();
+      return;
+    }
+    const actionLabel = decision === "accepted" ? "aceitar" : "rejeitar";
+    if (!window.confirm("Confirmar a decisão de " + actionLabel + " esta contestação? A decisão será registrada na auditoria.")) return;
+    contestButton.disabled = true;
+    setDashboardMessage("Registrando a decisão administrativa…");
+    try {
+      const result = await api("/admin/contests/review", {
+        method: "POST",
+        body: JSON.stringify({
+          contestId: card.dataset.contestId,
+          shardId: card.dataset.shardId,
+          decision,
+          note
+        })
+      });
+      await loadPanel("contests");
+      setDashboardMessage(
+        result.accessRestored
+          ? "Contestação aceita. A ocorrência foi anulada, as restrições foram retiradas e a multa não paga foi cancelada."
+          : "Contestação rejeitada. A decisão foi registrada e a ocorrência permanece válida.",
+        "success"
+      );
+    } catch (error) {
+      contestButton.disabled = false;
+      setDashboardMessage(error.message || "A contestação não foi alterada.", "error");
+    }
+    return;
+  }
+
+  const voidButton = event.target.closest("[data-void-occurrence]");
+  if (voidButton) {
+    const card = voidButton.closest("[data-occurrence-card]");
+    const reason = card?.querySelector("[data-occurrence-reason]")?.value.trim() || "";
+    if (!card || reason.length < 8) {
+      setDashboardMessage("Escreva um motivo administrativo de pelo menos oito caracteres.", "error");
+      card?.querySelector("[data-occurrence-reason]")?.focus();
+      return;
+    }
+    if (!window.confirm("Cancelar esta ocorrência e as consequências associadas? A ação será registrada na auditoria.")) return;
+    voidButton.disabled = true;
+    setDashboardMessage("Validando e cancelando a ocorrência…");
+    try {
+      const result = await api("/commercial/occurrences/void", {
+        method: "POST",
+        body: JSON.stringify({
+          occurrenceId: card.dataset.occurrenceId,
+          shardId: card.dataset.shardId,
+          reason
+        })
+      });
+      await loadPanel("commercial");
+      setDashboardMessage(
+        result.refundReviewRequired
+          ? "Ocorrência cancelada e acesso restaurado. A multa paga foi encaminhada para análise manual de reembolso; nenhum estorno foi iniciado."
+          : "Ocorrência cancelada. Multa não paga e restrições associadas foram encerradas.",
+        "success"
+      );
+    } catch (error) {
+      voidButton.disabled = false;
+      setDashboardMessage(error.message || "A ocorrência e a multa não foram alteradas.", "error");
+    }
+  }
+});
+
 async function enterDashboard(user) {
   dashboardUser = user;
   authLayout.hidden = true;
   dashboardLayout.hidden = false;
-  document.querySelector("#dashboard-username").textContent = user.username || "Proprietário";
+  document.querySelector("#dashboard-username").textContent = user.username || "Administrador";
   await loadPanel("overview");
 }
 
