@@ -4,9 +4,9 @@
 
 ## Target Obsidian boundary
 
-Target request path: Core browser → Core ingress Worker → signed Service Binding → Obsidian → Core provider → four private Hyperdrive connections. Checkout initiation remains a Core customer-facing operation, but Obsidian must own the protected Stripe API/webhook boundary and authoritative payment confirmation. Stripe's signed webhook is verified and processed server-side; only then may account/subscription state be activated. A browser return or success URL is never proof of payment.
+Target request path: Core browser → Core ingress Worker → signed Service Binding → Obsidian → Core provider → four dedicated Neon PostgreSQL connections managed with `@neondatabase/serverless` (no Hyperdrive). Checkout initiation remains a Core customer-facing operation, but Obsidian must own the protected Stripe API/webhook boundary and authoritative payment confirmation. Stripe's signed webhook is verified and processed server-side; only then may account/subscription state be activated. A browser return or success URL is never proof of payment.
 
-The provider implementation has been copied into `southstabr/obsidian`, and a 67-route ingress map exists there. Neither the Obsidian Worker nor Core ingress is deployed. The current browser client still points to the Neon Function URL below. Therefore the current live path remains direct and this migration is incomplete.
+The provider implementation has been copied into `southstabr/obsidian`, and a 67-route ingress map exists there. Obsidian owns the four Neon connection secrets, one restricted role per project, and connects without Hyperdrive. Neither the Obsidian Worker nor Core ingress is deployed. The current browser client still points to the Neon Function URL below. Therefore the current live path remains direct and this migration is incomplete.
 
 ## Runtime and data boundaries (current legacy behavior)
 
