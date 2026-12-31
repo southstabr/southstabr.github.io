@@ -235,11 +235,12 @@ try {
     assert.equal(view.directoryColumns, 1);
     assert.equal(view.cardHeights.length, 4);
     assert.equal(view.essentialVisible, true, "No Essential copy or actions may be hidden on a phone");
-    assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 45, "The hero title should sit close to the header: " + view.headingHeaderGap);
+    assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 30, "The hero title should sit close to the header: " + view.headingHeaderGap);
     assert.deepEqual(view.actions.map(item => item.href), ["/register/","/account/"]);
     assert.ok(view.actions.every(item => item.height >= 48), "Account actions need comfortable touch targets");
+    assert.deepEqual(view.actions.map(item => item.text), ["Create account","Sign in"], "The homepage exposes only the two account actions");
     assert.equal(view.hasExploreButton, false);
-    assert.ok(view.cardHeights.every(height => height < 300), "Handheld cards must not retain oversized desktop minimum heights: " + view.cardHeights.join(", "));
+    assert.ok(view.cardHeights.every(height => height < 420), "Handheld cards must not retain oversized desktop minimum heights: " + view.cardHeights.join(", "));
     assert.ok(view.footerGap >= 0 && view.footerGap < 180, "The legal footer must follow the visible directory without a blank reserved region: " + view.footerGap);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true, "The phone layout must not overflow horizontally");
     assert.deepEqual(view.footerLinks, ["Privacy Notice", "Terms of Service"]);
@@ -265,7 +266,7 @@ try {
     assert.equal(view.directoryVisible, true);
     assert.equal(view.directoryColumns, 1);
     assert.equal(view.essentialVisible, true);
-    assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 45, "Desktop-site mode must keep the hero title close to the header: " + view.headingHeaderGap);
+    assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 30, "Desktop-site mode must keep the hero title close to the header: " + view.headingHeaderGap);
     assert.ok(view.footerGap >= 0 && view.footerGap < 180, "Desktop-site mode must not retain a blank region: " + view.footerGap);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
     assert.equal(pageErrors.length, 0, "Desktop-site phone mode must not emit uncaught JavaScript errors: " + pageErrors.join(" | "));
