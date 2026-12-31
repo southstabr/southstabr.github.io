@@ -55,7 +55,7 @@ on:
 
 concurrency:
   group: bundle-core-api-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
