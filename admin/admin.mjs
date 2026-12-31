@@ -464,7 +464,7 @@ function mergeDailyTrends(overview) {
       const newProfiles = safeCount(row?.newProfiles);
       const contests = safeCount(row?.contests);
       const penalties = safeCount(row?.penalties);
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || newProfiles === null || contests === null || penalties === null) return [];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || newProfiles === null || contests === null || penalties === null) return [];
       const current = merged.get(day) || { day, newProfiles: 0, contests: 0, penalties: 0 };
       current.newProfiles += newProfiles;
       current.contests += contests;
