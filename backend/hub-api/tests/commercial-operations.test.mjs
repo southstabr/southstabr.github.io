@@ -100,7 +100,7 @@ test("plan-change webhook validates the full amount and records separate charge 
   assert.match(source, /stripe_event_timestamp_invalid/);
 });
 
-test("penalties are calculated from the current monthly subscription, never a fixed policy amount", async () => {
+test("penalties use the current monthly subscription and do not automatically restrict access", async () => {
   const source = await read("../modules/commercial-operations.mjs");
   const start = source.indexOf("async function createPenaltyCheckout");
   const end = source.indexOf("async function acknowledgeWarning", start);
@@ -108,7 +108,7 @@ test("penalties are calculated from the current monthly subscription, never a fi
   assert.match(block, /SELECT s\.id,s\.plan_id,s\.price_cents,s\.currency/);
   assert.match(block, /activePlan\.price_cents/);
   assert.doesNotMatch(block, /policy\.amount_cents/);
-  assert.match(block, /account_access_restrictions/);
+  assert.doesNotMatch(block, /INSERT INTO public\\.account_access_restrictions/);
   assert.match(block, /recordCommercialAudit/);
 });
 
