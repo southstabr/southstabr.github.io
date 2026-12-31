@@ -379,3 +379,83 @@ html[data-device-class="handheld"] .auth-register-panel--form .auth-primary {
   margin-top:8px;
   border-radius:12px;
 }
+
+/* Membership selector v2: preserve its own editorial grid on physical handsets. */
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-tabs {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0;
+  margin:0;
+  padding:0;
+  border-radius:2px;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-tab {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 18px;
+  grid-template-rows:auto auto;
+  min-height:70px;
+  padding:9px 10px;
+  border-radius:0;
+  font-size:inherit;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-tab-title { font-size:13px; }
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-tab small { font-size:8px; }
+html[data-device-class="handheld"] .auth-unified-page .auth-plan-list-heading {
+  margin-inline:13px;
+  font-size:7px;
+  letter-spacing:.08em;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-plan-options { margin:0 13px; }
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-choice {
+  display:grid;
+  grid-template-columns:22px minmax(0,1fr) max-content 15px;
+  align-items:center;
+  gap:7px;
+  min-height:84px;
+  padding:12px 3px;
+  border:0;
+  border-bottom:1px solid var(--ss-line);
+  border-radius:0;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-choice:hover,
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-choice:has(input:checked) {
+  padding-inline:8px;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-plan-number { font-size:9px; }
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-choice-copy {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:5px;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-choice-topline strong { font-size:14px; }
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-description {
+  font-size:9px;
+  line-height:1.35;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-price {
+  display:flex;
+  align-items:flex-end;
+  gap:3px;
+  font-size:18px;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-price small { font-size:8px; }
+html[data-device-class="handheld"] .auth-unified-page .auth-plan-check { width:19px;height:19px;font-size:12px; }
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-plan-actions {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  margin:16px 13px 0;
+  padding:14px 0 16px;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-plan-selection { grid-template-columns:minmax(0,1fr) max-content; }
+html[data-device-class="handheld"] .auth-unified-page .auth-plan-selection small { grid-column:1; }
+html[data-device-class="handheld"] .auth-unified-page .auth-plan-selection-price { grid-column:2;grid-row:2/4;font-size:19px; }
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-billing-note {
+  font-size:9px;
+  line-height:1.4;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-primary {
+  min-height:48px;
+  padding:0 15px;
+  font-size:11px;
+}
+html[data-device-class="handheld"] .auth-unified-page .auth-register-panel--plan-picker .auth-message { margin-inline:13px; }
