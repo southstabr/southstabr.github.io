@@ -1284,7 +1284,7 @@ const createLegacyRenewalCheckout = createRenewalHandler({
   STRIPE_PAYMENT_LINK_ID,STRIPE_PAYMENT_LINKS,AUDIT_SQL,commitDirectoryPayment
 });
 const adminControl = createAdminControlHandlers({
-  directoryPool,accountPools,bodyOf,json,passwordMatches,passwordHash,
+  directoryPool,accountPools,bodyOf,json,passwordMatches,passwordHash,clearSessionCookie,
   ownerSubjectId:OBSIDIAN_OWNER_SUBJECT_ID,clientAddress,
   stripeCheckoutAvailable:STRIPE_API_CONFIGURED
 });
@@ -1395,9 +1395,11 @@ async function resetPasswordWithRecoveryCode(req,origin) {
     return json({error:"too_many_attempts",message:"Too many recovery attempts. Please wait 15 minutes before trying again."},429,origin);
   const userResult=await pool.query("SELECT id,username,role FROM public.users WHERE username_normalized=$1 LIMIT 1",[username.toLowerCase()]);
   const target=userResult.rows[0];
-  if(!target||target.role==="admin"){await recordLoginFailure(attemptKey);return json({error:"recovery_invalid",message:"The recovery details are invalid or the code has already been used."},400,origin);}
+  if(!target){await recordLoginFailure(attemptKey);return json({error:"recovery_invalid",message:"The recovery details are invalid or the code has already been used."},400,origin);}
+  if(target.role==="admin")return await adminControl.recoverPrimaryPassword(req,origin,{username,recoveryCode:code,password,passwordConfirmation:confirmation});
   const client=await pool.connect();
   let sessionIds=[];
+  const replacementRecoveryCode=randomBytes(32).toString("base64url");
   try{
     await client.query("BEGIN");
     const saved=await client.query("SELECT id FROM public.account_recovery_codes WHERE user_id=$1 AND code_hash=$2 AND used_at IS NULL AND revoked_at IS NULL FOR UPDATE",[target.id,digest(code)]);
@@ -1412,6 +1414,8 @@ async function resetPasswordWithRecoveryCode(req,origin) {
     await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL",[target.id]);
     await client.query("UPDATE public.users SET password_hash=$2,password_changed_at=NOW(),updated_at=NOW() WHERE id=$1",[target.id,passwordDigest]);
     await client.query("UPDATE public.account_recovery_codes SET used_at=NOW() WHERE id=$1",[saved.rows[0].id]);
+    await client.query("UPDATE public.account_recovery_codes SET revoked_at=NOW() WHERE user_id=$1 AND used_at IS NULL AND revoked_at IS NULL",[target.id]);
+    await client.query("INSERT INTO public.account_recovery_codes(user_id,code_hash) VALUES($1,$2)",[target.id,digest(replacementRecoveryCode)]);
     await client.query("INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'password_recovered','user',$1,'{}'::jsonb)",[target.id]);
     await client.query("COMMIT");
   }catch(error){
@@ -1424,7 +1428,7 @@ async function resetPasswordWithRecoveryCode(req,origin) {
     for(const item of removed.rows)await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=$1",[item.token_hash]);
   }
   await clearLoginFailures(attemptKey);
-  return json({ok:true,message:"Your password has been reset. Sign in again with your new password."},200,origin,{"Set-Cookie":clearSessionCookie()});
+  return json({ok:true,recoveryCode:replacementRecoveryCode,message:"Your password has been reset. Save the replacement recovery code before signing in again."},200,origin,{"Set-Cookie":clearSessionCookie()});
 }
 
 async function me(req, origin) {
