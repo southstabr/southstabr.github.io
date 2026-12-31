@@ -14,6 +14,7 @@ const secondPasswordHint = document.querySelector("#owner-extra-hint");
 let pendingCredentials = null;
 let dashboardUser = null;
 let activePanel = "overview";
+let panelRequestId = 0;
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -382,6 +383,7 @@ async function loadPanel(name) {
   const config = panels[name];
   if (!config) return;
   activePanel = name;
+  const requestId = ++panelRequestId;
   document.querySelectorAll("[data-panel]").forEach(button => {
     button.classList.toggle("is-active", button.dataset.panel === name);
     button.setAttribute("aria-current", button.dataset.panel === name ? "page" : "false");
@@ -392,13 +394,16 @@ async function loadPanel(name) {
   try {
     if (name === "infrastructure") {
       const [data, health] = await Promise.all([api(config.path), api("/health")]);
+      if (requestId !== panelRequestId) return;
       dashboardContent.innerHTML = config.render(data, health);
     } else {
       const data = await api(config.path);
+      if (requestId !== panelRequestId) return;
       dashboardContent.innerHTML = config.render(data);
     }
     setDashboardMessage("Dados recebidos do Obsidian/Core. Valores não disponíveis não são estimados.");
   } catch (error) {
+    if (requestId !== panelRequestId) return;
     setDashboardMessage(error.message || "Não foi possível carregar esta seção.", "error");
     dashboardContent.innerHTML = '<div class="data-empty">Nenhuma alteração foi executada. Atualize a seção após a recuperação do serviço.</div>';
   }
@@ -421,9 +426,12 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   button.disabled = true;
   try {
     await api("/admin/auth/logout", { method: "POST", body: JSON.stringify({}) });
-  } finally {
     dashboardUser = null;
+    panelRequestId += 1;
     showAuth();
+  } catch (error) {
+    setDashboardMessage(error.message || "Não foi possível revogar a sessão administrativa. Ela continua ativa; tente novamente.", "error");
+  } finally {
     button.disabled = false;
   }
 });
