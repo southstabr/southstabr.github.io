@@ -566,12 +566,31 @@ function renderMonitoring(metrics, overview) {
       chartMarkup("Operações admitidas", "Volume de solicitações admitidas pelo coordenador.", metrics, "admitted_operations", activeRange, true) +
     '</div><p class="data-note">' + escapeHtml(t("Dados agregados. Nenhum identificador individual é necessário nesta visualização.")) + '</p>';
 }
+function buildIncidentTimeline(metrics) {
+  const history = Array.isArray(metrics?.history) ? metrics.history : [];
+  const events = [];
+  let previous = null;
+  for (const row of history) {
+    const state = String(row?.status || "").toLowerCase();
+    if (!["normal","attention","pressure"].includes(state) || state === previous) continue;
+    if (state === "pressure") events.push({ severity:"critical", title:t("Pressão operacional"), detail:t("A infraestrutura requer atenção."), at:row.sampled_at });
+    else if (state === "attention") events.push({ severity:"warning", title:t("Atenção operacional"), detail:t("A infraestrutura requer atenção."), at:row.sampled_at });
+    else if (previous && previous !== "normal") events.push({ severity:"info", title:t("Sistema normalizado"), detail:t("Nenhum alerta ativo nesta leitura."), at:row.sampled_at });
+    previous = state;
+  }
+  return events.slice(-30).reverse();
+}
 function renderIncidentList(alerts, metrics, overview) {
   if (!metrics && !overview) return '<p class="quiet-note">' + escapeHtml(t("Não há dados suficientes para confirmar o estado dos alertas.")) + '</p>';
-  if (!alerts.length) return '<p class="quiet-note">' + escapeHtml(t("Nenhum alerta ativo nesta leitura.")) + '</p>';
-  return '<div class="incident-list">' + alerts.map(alert => '<div class="incident-row" data-severity="' + alert.severity +
+  const timeline = buildIncidentTimeline(metrics);
+  const current = alerts.map(alert => ({ ...alert, at:metrics?.sampledAt || null }));
+  const combined = [...current, ...timeline].filter((event,index,array) =>
+    array.findIndex(candidate => candidate.title === event.title && candidate.at === event.at) === index
+  ).sort((a,b) => new Date(b.at || 0).getTime() - new Date(a.at || 0).getTime()).slice(0,30);
+  if (!combined.length) return '<p class="quiet-note">' + escapeHtml(t("Nenhum alerta ativo nesta leitura.")) + '</p>';
+  return '<div class="incident-list">' + combined.map(alert => '<div class="incident-row" data-severity="' + alert.severity +
     '"><i aria-hidden="true"></i><div><strong>' + escapeHtml(alert.title) + '</strong><p>' +
-    escapeHtml(alert.detail) + '</p></div><time>' + escapeHtml(metrics?.sampledAt ? formatTime(metrics.sampledAt) : "—") +
+    escapeHtml(alert.detail) + '</p></div><time>' + escapeHtml(alert.at ? formatTime(alert.at) : "—") +
     '</time></div>').join("") + '</div>';
 }
 function renderSettingsHome() {
