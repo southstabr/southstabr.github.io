@@ -458,7 +458,7 @@ test("homepage product cards keep useful supporting details while only decoratio
   for (const card of productCards) {
     assert.match(card[1], /<p data-content-priority="supporting">/);
     assert.match(card[1], /class="tile-details" data-content-priority="supporting"/);
-    assert.doesNotMatch(card[1], /data-content-priority="decorative"/);
+    assert.match(card[1], /class="tile-ornament[^"]*"[^>]*data-content-priority="decorative"/, "Only the card ornament is marked as discardable");
   }
   assert.ok(compact.includes('data-content-priority="essential"'));
   assert.ok(compact.includes('data-content-priority="supporting"'));
