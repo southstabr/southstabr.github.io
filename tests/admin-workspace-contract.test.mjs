@@ -37,7 +37,7 @@ test("the overview consumes only the server-approved Obsidian projection", () =>
   const end = script.indexOf("function buildAlerts", start);
   assert.ok(start >= 0 && end > start);
   const view = script.slice(start, end);
-  assert.match(view, /data\.ok === true/);
+  assert.match(view, /data\.ok !== true/);
   assert.match(view, /data\.available/);
   assert.match(view, /data\.status/);
   assert.match(view, /data\.administratorActionRequired/);
