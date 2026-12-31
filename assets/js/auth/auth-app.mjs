@@ -991,16 +991,45 @@ function guest() {
 
 function recoveryCodeConfirmation(recoveryCode) {
   let oneTimeCode = recoveryCode;
+  const locale = document.documentElement.lang || "en-CA";
+  const copy = locale === "pt-BR" ? {
+    title: "Salve seu novo código de recuperação.",
+    intro: "Este código substitui o que você acabou de usar. Ele será exibido apenas uma vez. Guarde-o em um local privado e offline; não será salvo neste navegador.",
+    label: "Novo código de recuperação",
+    copy: "Copiar código",
+    copied: "Código copiado. Guarde-o em um local privado e offline.",
+    fallback: "Selecione e copie o código manualmente.",
+    continue: "Salvei meu código",
+    after: "Sua senha principal foi redefinida. Entre com a nova senha; a configuração do proprietário continuará com a segunda senha."
+  } : locale === "es-AR" ? {
+    title: "Guardá tu nuevo código de recuperación.",
+    intro: "Este código reemplaza al que acabás de usar. Se mostrará una sola vez. Guardalo en un lugar privado y sin conexión; no se almacenará en este navegador.",
+    label: "Nuevo código de recuperación",
+    copy: "Copiar código",
+    copied: "Código copiado. Guardalo en un lugar privado y sin conexión.",
+    fallback: "Seleccioná y copiá el código manualmente.",
+    continue: "Guardé mi código",
+    after: "Tu contraseña principal fue restablecida. Ingresá con la nueva contraseña; la configuración del propietario continuará con la segunda contraseña."
+  } : {
+    title: "Save your new recovery code.",
+    intro: "This code replaces the one you just used. It is shown only once. Keep it somewhere private and offline; it is not stored in this browser.",
+    label: "New recovery code",
+    copy: "Copy recovery code",
+    copied: "Recovery code copied. Store it somewhere private and offline.",
+    fallback: "Select and copy the recovery code manually.",
+    continue: "I saved my recovery code",
+    after: "Your primary password was reset. Sign in with the new password; owner setup will continue with the second password."
+  };
   shell(
     '<section class="auth-card auth-card--login">' +
       '<div class="auth-kicker">ACCOUNT RECOVERY / ONE-TIME CODE</div>' +
-      '<h1>Save your new recovery code.</h1>' +
-      '<p class="auth-intro">This code replaces the one you just used. It is shown only once. Keep it somewhere private and offline; it is not stored in this browser.</p>' +
-      '<label for="replacement-recovery-code">New recovery code</label>' +
+      '<h1>' + escapeHTML(copy.title) + '</h1>' +
+      '<p class="auth-intro">' + escapeHTML(copy.intro) + '</p>' +
+      '<label for="replacement-recovery-code">' + escapeHTML(copy.label) + '</label>' +
       '<input id="replacement-recovery-code" type="text" readonly spellcheck="false" autocomplete="off" value="' + escapeHTML(oneTimeCode) + '">' +
-      '<button class="auth-primary" id="copy-recovery-code" type="button"><span>Copy recovery code</span><span aria-hidden="true">↗</span></button>' +
+      '<button class="auth-primary" id="copy-recovery-code" type="button"><span>' + escapeHTML(copy.copy) + '</span><span aria-hidden="true">↗</span></button>' +
       '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
-      '<button class="auth-text-button" id="continue-after-recovery" type="button">I saved my recovery code</button>' +
+      '<button class="auth-text-button" id="continue-after-recovery" type="button">' + escapeHTML(copy.continue) + '</button>' +
     '</section>'
   );
   const field = el("#replacement-recovery-code");
@@ -1012,10 +1041,10 @@ function recoveryCodeConfirmation(recoveryCode) {
         field.select();
         document.execCommand("copy");
       }
-      setMessage("Recovery code copied. Store it somewhere private and offline.", "success");
+      setMessage(copy.copied, "success");
     } catch {
       field.select();
-      setMessage("Select and copy the recovery code manually.", "error");
+      setMessage(copy.fallback, "error");
     }
   });
   el("#continue-after-recovery").addEventListener("click", () => {
@@ -1023,7 +1052,7 @@ function recoveryCodeConfirmation(recoveryCode) {
     field.value = "";
     setAuthMode("login");
     login();
-    setMessage("Your primary password was reset. Sign in with the new password; owner setup will continue with the second password.", "success");
+    setMessage(copy.after, "success");
   });
 }
 
