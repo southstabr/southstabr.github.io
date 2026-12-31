@@ -231,10 +231,122 @@ function login() {
       }
       await continueAfterLogin();
     } catch (error) {
+      if (error.code === "owner_auth_required") {
+        setSubmitting(form, false, "Sign in");
+        await ownerSecondPasswordStep(username, password);
+        return;
+      }
       setMessage(error.message || "Your username or password is incorrect.", "error");
     } finally {
       setSubmitting(form, false, "Sign in");
     }
+  });
+}
+
+async function ownerSecondPasswordStep(username, primaryPassword) {
+  let primary = primaryPassword;
+  let setup = false;
+  try {
+    const state = await api("/admin/auth/status");
+    if (state.setupAvailable === true && state.ownerConfigured !== true) setup = true;
+    else if (state.ownerConfigured !== true) {
+      throw new Error("The owner account is not configured. The service must find exactly one active ADMIN account.");
+    }
+  } catch (error) {
+    primary = "";
+    setMessage(error.message || "The private owner authentication service is unavailable.", "error");
+    return;
+  }
+
+  const locale = document.documentElement.lang || "en-CA";
+  const copy = locale === "pt-BR" ? {
+    title: "Confirme o acesso do proprietário.",
+    intro: "Sua senha principal foi validada. Agora informe a senha adicional da conta administrativa.",
+    setupIntro: "Sua senha principal foi validada. Cadastre agora uma segunda senha exclusiva para o proprietário.",
+    label: setup ? "Criar segunda senha" : "Segunda senha",
+    placeholder: setup ? "Crie uma senha exclusiva" : "Digite a segunda senha",
+    button: setup ? "Cadastrar e entrar" : "Entrar no Control",
+    cancel: "Voltar ao login",
+    hint: "Pelo menos 12 caracteres e diferente da senha principal."
+  } : locale === "es-AR" ? {
+    title: "Confirmá el acceso del propietario.",
+    intro: "Tu contraseña principal fue validada. Ahora ingresá la contraseña adicional de administración.",
+    setupIntro: "Tu contraseña principal fue validada. Creá una segunda contraseña exclusiva para el propietario.",
+    label: setup ? "Crear segunda contraseña" : "Segunda contraseña",
+    placeholder: setup ? "Creá una contraseña exclusiva" : "Ingresá la segunda contraseña",
+    button: setup ? "Guardar e ingresar" : "Entrar al Control",
+    cancel: "Volver al inicio de sesión",
+    hint: "Al menos 12 caracteres y distinta de la contraseña principal."
+  } : {
+    title: "Confirm owner access.",
+    intro: "Your primary password was verified. Enter the separate owner password to continue.",
+    setupIntro: "Your primary password was verified. Create a separate second password for the owner account.",
+    label: setup ? "Create second password" : "Second password",
+    placeholder: setup ? "Create a unique password" : "Enter the second password",
+    button: setup ? "Save and continue" : "Enter Control",
+    cancel: "Back to sign in",
+    hint: "At least 12 characters and different from your primary password."
+  };
+
+  shell(
+    '<section class="auth-card auth-card--login">' +
+      '<div class="auth-kicker">SOUTHSTABR CONTROL / OWNER ACCESS</div>' +
+      '<h1>' + escapeHTML(copy.title) + '</h1>' +
+      '<p class="auth-intro">' + escapeHTML(setup ? copy.setupIntro : copy.intro) + '</p>' +
+      '<form id="owner-second-form" novalidate>' +
+        '<label for="owner-second-password">' + escapeHTML(copy.label) + '</label>' +
+        '<input id="owner-second-password" name="secondPassword" type="password" autocomplete="' + (setup ? "new-password" : "current-password") + '" minlength="12" maxlength="128" required placeholder="' + escapeHTML(copy.placeholder) + '">' +
+        '<p class="auth-message">' + escapeHTML(copy.hint) + '</p>' +
+        '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(copy.button) + '</span><span aria-hidden="true">→</span></button>' +
+        '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+        '<button class="auth-text-button" id="owner-cancel" type="button">' + escapeHTML(copy.cancel) + '</button>' +
+      '</form>' +
+    '</section>'
+  );
+
+  const form = el("#owner-second-form");
+  const secondField = form.elements.secondPassword;
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const secondPassword = secondField.value;
+    if (secondPassword.length < 12 || secondPassword.length > 128 || secondPassword === primary) {
+      setMessage(copy.hint, "error");
+      secondField.focus();
+      return;
+    }
+    setMessage("");
+    setSubmitting(form, true, copy.button);
+    try {
+      if (setup) {
+        const configured = await api("/admin/auth/bootstrap", {
+          method: "POST",
+          body: JSON.stringify({ username, password: primary, secondPassword })
+        });
+        if (configured.ownerConfigured !== true) throw new Error("The owner password setup was not confirmed by the server.");
+      }
+      const result = await api("/admin/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username, password: primary, secondPassword })
+      });
+      if (result?.user?.role !== "admin") throw new Error("Southstabr did not confirm an owner session.");
+      primary = "";
+      secondField.value = "";
+      navigate("/admin/", true);
+    } catch (error) {
+      primary = "";
+      secondField.value = "";
+      setMessage(error.message || "Owner authentication failed. Sign in again to retry.", "error");
+      setTimeout(() => {
+        if (form.isConnected) login();
+      }, 1200);
+    } finally {
+      setSubmitting(form, false, copy.button);
+    }
+  });
+  el("#owner-cancel").addEventListener("click", () => {
+    primary = "";
+    secondField.value = "";
+    login();
   });
 }
 
