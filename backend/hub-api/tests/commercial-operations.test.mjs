@@ -306,3 +306,11 @@ test("signed write-conflict requests accept real millisecond timestamps and reje
   assert.ok(index.includes("!/[\\u0000-\\u001f]/.test(value)"));
   assert.ok(!index.includes("if(!/^\\\\d{13}$/.test(timestamp)"));
 });
+
+
+test("commercial Stripe event claims reject concurrent duplicates and reclaim only stale or failed deliveries", async () => {
+  const source = await read("../modules/commercial-operations.mjs");
+  assert.ok(source.includes("public.account_charge_events.processing_status='failed' OR (public.account_charge_events.processing_status='received' AND public.account_charge_events.received_at < NOW()-INTERVAL '15 minutes')"));
+  assert.ok(source.includes("public.account_charge_events.payload_sha256=EXCLUDED.payload_sha256"));
+  assert.equal(source.includes("public.account_charge_events.processing_status IN ('received','failed')"), false);
+});
