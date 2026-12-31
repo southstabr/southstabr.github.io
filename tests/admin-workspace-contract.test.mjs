@@ -20,8 +20,12 @@ test("ADMIN workspace has no separate sign-in surface", () => {
   assert.match(script, /window\.location\.replace\("\/account\/\?mode=login&next=%2Fadmin%2F"/);
 });
 
-test("owner workspace exposes logout, theme and language controls", () => {
+test("administrator workspace exposes logout, theme and language controls", () => {
   assert.match(html, /id="logout-button"/);
+  assert.match(html, /Área administrativa/);
+  assert.match(html, /Administrador · Obsidian/);
+  assert.doesNotMatch(html, /proprietário|Proprietário/);
+  assert.doesNotMatch(script, /Owner workspace|Owner dashboard|Sole owner|Central do proprietário|Painel do proprietário|Proprietário único/);
   assert.doesNotMatch(html, /id="theme-toggle"|id="language-select"|<select/);
   assert.match(script, /api\("\/admin\/auth\/logout", \{ method: "POST" \}\)/);
   assert.match(script, /result\?\.ok !== true/);
@@ -47,7 +51,7 @@ test("dashboard is chart-only and has no unfinished management navigation", () =
   assert.match(script, /chartPanel\("FLUXO OPERACIONAL"/);
 });
 
-test("owner workspace stays responsive with matching chart hierarchy and both themes", () => {
+test("administrator workspace stays responsive with matching chart hierarchy and both themes", () => {
   assert.match(css, /html\[data-theme="light"\]/);
   assert.match(css, /@media\(max-width:680px\)/);
   assert.match(css, /html\[data-device-class="handheld"\]/);
