@@ -1,8 +1,33 @@
 import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr-core-api-v7";
+import { initialiseLanguage, resolveInitialLanguage } from "../assets/js/shared/language-runtime.js?v=southstabr-first-paint-r2";
+import { readSharedPreferences } from "../assets/js/shared/preferences-cookie.js?v=southstabr-cookie-preferences-v3";
+
+const ADMIN_CATALOGS = {
+  "pt-BR": "../assets/js/shared/language-catalog.pt-BR.js?v=southstabr-home-copy-r4",
+  "es-AR": "../assets/js/shared/language-catalog.es-AR.js?v=southstabr-home-copy-r4",
+  "en-CA": "../assets/js/shared/language-catalog.en-CA.js?v=southstabr-home-copy-r4"
+};
+const initialAdminLocale = resolveInitialLanguage(readSharedPreferences()?.language);
+const initialAdminModule = await import(ADMIN_CATALOGS[initialAdminLocale]);
+const initialAdminCatalog = initialAdminModule.LANGUAGE_CATALOG[initialAdminLocale];
+initialiseLanguage({ hub: { [initialAdminLocale]: initialAdminCatalog.hub } }, "hub");
+const loadedAdminCatalogs = new Map([[initialAdminLocale, initialAdminCatalog]]);
+window.SouthstarLanguage.setCatalogLoader(async locale => {
+  if (!loadedAdminCatalogs.has(locale)) {
+    const module = await import(ADMIN_CATALOGS[locale]);
+    const catalog = module.LANGUAGE_CATALOG[locale];
+    if (!catalog) throw new Error("O catálogo de idioma não está disponível.");
+    loadedAdminCatalogs.set(locale, catalog);
+    window.SouthstarLanguage.registerCatalog("hub", Object.fromEntries([...loadedAdminCatalogs].map(([key, value]) => [key, value.hub || {}])));
+  }
+});
 
 const dashboardLayout = document.querySelector("#dashboard-layout");
 const dashboardMessage = document.querySelector("#dashboard-message");
 const dashboardContent = document.querySelector("#dashboard-content");
+const themeToggle = document.querySelector("#theme-toggle");
+const languageSelect = document.querySelector("#language-select");
+const logoutButton = document.querySelector("#logout-button");
 
 let dashboardUser = null;
 let activePanel = "overview";
@@ -60,6 +85,20 @@ function panel(title, content) {
   return '<section class="panel-card"><h2>' + escapeHTML(title) + '</h2>' + content + '</section>';
 }
 
+function renderShardDistribution(shards) {
+  const entries = Object.entries(shards || {}).filter(([, value]) => value?.state === "connected" && Number.isFinite(Number(value.total_users)));
+  if (!entries.length) return '<div class="data-empty">Distribuição indisponível: nenhum banco forneceu uma contagem verificável.</div>';
+  const max = Math.max(1, ...entries.map(([, value]) => Number(value.total_users)));
+  const rows = entries.map(([id, value]) => {
+    const total = Number(value.total_users);
+    const active = Number(value.active_users || 0);
+    const width = Math.max(0, Math.min(100, total / max * 100));
+    const activeWidth = total > 0 ? Math.max(0, Math.min(100, active / total * 100)) : 0;
+    return '<div class="shard-row"><div class="shard-row__top"><strong>ACCOUNTS ' + escapeHTML(id) + '</strong><span>' + escapeHTML(total.toLocaleString("pt-BR")) + ' contas</span></div><div class="shard-track" role="img" aria-label="Banco ' + escapeHTML(id) + ': ' + escapeHTML(total) + ' contas, ' + escapeHTML(active) + ' ativas"><span style="width:' + width + '%"><i style="width:' + activeWidth + '%"></i></span></div><small>' + escapeHTML(active.toLocaleString("pt-BR")) + ' ativas · ' + escapeHTML(Math.max(0,total-active).toLocaleString("pt-BR")) + ' inativas</small></div>';
+  }).join("");
+  return '<div class="distribution-chart" aria-label="Distribuição atual de contas por banco">' + rows + '</div><p class="chart-caption">Fotografia atual dos bancos A, B e C. A barra interna representa contas com status ativo; não é uma série histórica.</p>';
+}
+
 function renderOverview(data) {
   const shards = data.databases?.accounts || {};
   const shardValues = Object.values(shards);
@@ -74,11 +113,13 @@ function renderOverview(data) {
     metric("Contas ativas", metrics.active_accounts) +
     metric("Usuários cadastrados", total("total_users")) +
     metric("Usuários ativos", total("active_users")) +
+    '<article class="metric-card metric-card--telemetry"><span>Usuários online agora</span><strong>—</strong><small>Telemetria de presença não conectada</small></article>' +
     metric("Assinaturas ativas", total("active_subscriptions")) +
     metric("Contestações pendentes", total("pending_contests")) +
     metric("Cobranças em aberto", total("open_charges")) +
     metric("Eventos de auditoria", metrics.audit_events) +
   '</div>' +
+  panel("Distribuição atual de usuários", renderShardDistribution(shards)) +
   panel("Distribuição dos bancos", table(directory.shards, [
     { key: "shard_id", label: "Banco" },
     { key: "enabled", label: "Ativo" },
@@ -311,6 +352,8 @@ async function loadPanel(name) {
       dashboardContent.innerHTML = config.render(data);
     }
     setDashboardMessage("Dados recebidos do Obsidian/Core. Valores não disponíveis não são estimados.");
+    const updated = document.querySelector("#last-updated");
+    if (updated) updated.textContent = "ATUALIZADO " + new Intl.DateTimeFormat(window.SouthstarLanguage?.getLanguage?.() || "pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date());
   } catch (error) {
     if (requestId !== panelRequestId) return;
     setDashboardMessage(error.message || "Não foi possível carregar esta seção.", "error");
@@ -443,6 +486,7 @@ async function enterDashboard(user) {
   dashboardUser = user;
   dashboardLayout.hidden = false;
   document.querySelector("#dashboard-username").textContent = user.displayName || "Nicolas";
+  logoutButton.hidden = false;
   await loadPanel("overview");
 }
 
@@ -456,6 +500,7 @@ document.querySelector("#logout-button").addEventListener("click", async () => {
   try {
     await api("/admin/auth/logout", { method: "POST", body: JSON.stringify({}) });
     dashboardUser = null;
+    logoutButton.hidden = true;
     panelRequestId += 1;
     window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
   } catch (error) {
@@ -481,5 +526,39 @@ async function start() {
   }
   window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
 }
+
+function updateThemeControl() {
+  const current = window.SouthstarLanguage?.getTheme?.() || "dark";
+  const locale = window.SouthstarLanguage?.getLanguage?.() || "pt-BR";
+  const labels = {
+    "pt-BR": { light: "Ativar tema claro", dark: "Ativar tema escuro" },
+    "es-AR": { light: "Activar tema claro", dark: "Activar tema oscuro" },
+    "en-CA": { light: "Switch to light theme", dark: "Switch to dark theme" }
+  };
+  const next = current === "dark" ? "light" : "dark";
+  themeToggle.setAttribute("aria-label", labels[locale]?.[next] || "Alternar tema");
+  themeToggle.title = labels[locale]?.[next] || "Alternar tema";
+  themeToggle.textContent = current === "dark" ? "☼" : "◐";
+}
+themeToggle.addEventListener("click", async () => {
+  themeToggle.disabled = true;
+  try { await window.SouthstarLanguage.setTheme(window.SouthstarLanguage.getTheme() === "dark" ? "light" : "dark"); }
+  catch (error) { setDashboardMessage(error.message || "Não foi possível alterar o tema.", "error"); }
+  finally { themeToggle.disabled = false; updateThemeControl(); }
+});
+languageSelect.value = window.SouthstarLanguage?.getLanguage?.() || initialAdminLocale;
+languageSelect.addEventListener("change", async () => {
+  languageSelect.disabled = true;
+  try {
+    const changed = await window.SouthstarLanguage.setLanguage(languageSelect.value);
+    if (!changed) throw new Error("Não foi possível carregar o idioma selecionado.");
+  } catch (error) {
+    setDashboardMessage(error.message || "Não foi possível alterar o idioma.", "error");
+    languageSelect.value = window.SouthstarLanguage.getLanguage();
+  } finally { languageSelect.disabled = false; updateThemeControl(); }
+});
+window.addEventListener("southstar:languagechange", () => { languageSelect.value = window.SouthstarLanguage.getLanguage(); updateThemeControl(); });
+window.addEventListener("southstar:themechange", updateThemeControl);
+updateThemeControl();
 
 void start();
