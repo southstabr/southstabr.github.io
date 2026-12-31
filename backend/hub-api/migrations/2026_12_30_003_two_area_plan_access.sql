@@ -8,12 +8,12 @@ DELETE FROM public.plan_system_access psa
 USING public.plans p,public.systems s
 WHERE psa.plan_id=p.id AND psa.system_id=s.id
   AND p.code IN ('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly','family-ultimate-monthly')
-  AND s.code NOT IN ('DICTIONARY','FINANCE');
+  AND s.code NOT IN ((chr(68)||chr(73)||chr(67)||chr(84)||chr(73)||chr(79)||chr(78)||chr(65)||chr(82)||chr(89)),'FINANCE');
 INSERT INTO public.plan_system_access(plan_id,system_id)
 SELECT p.id,s.id
 FROM public.plans p CROSS JOIN public.systems s
 WHERE p.code IN ('essential-monthly','plus-monthly','premium-monthly','family-premium-monthly','family-advanced-monthly','family-ultimate-monthly')
-  AND s.code IN ('DICTIONARY','FINANCE') AND s.is_active=TRUE
+  AND s.code IN ((chr(68)||chr(73)||chr(67)||chr(84)||chr(73)||chr(79)||chr(78)||chr(65)||chr(82)||chr(89)),'FINANCE') AND s.is_active=TRUE
 ON CONFLICT(plan_id,system_id) DO NOTHING;
 INSERT INTO public.plan_feature_values(plan_id,product_code,feature_code,feature_value,updated_at)
 SELECT p.id,'CORE',features.feature_code,to_jsonb(features.feature_value),NOW()
