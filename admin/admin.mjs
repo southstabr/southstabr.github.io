@@ -265,6 +265,7 @@ function escapeHtml(value) {
   })[char]);
 }
 function safeCount(value) {
+  if (value === null || value === undefined || value === "") return null;
   const number = Number(value);
   return Number.isSafeInteger(number) && number >= 0 ? number : null;
 }
@@ -443,10 +444,11 @@ function renderOverview(data) {
     '</div>' + disclosureNote(data) + (changed ? '<span class="sr-only" aria-live="polite">' + escapeHtml(t("Atualizado")) + '</span>' : "");
 }
 function aggregateShard(databases, key) {
-  return Object.values(databases?.accounts || {}).reduce((total, shard) => {
-    const value = safeCount(shard?.[key]);
-    return total + (value ?? 0);
-  }, 0);
+  const shards = Object.values(databases?.accounts || {});
+  if (!shards.length) return null;
+  const values = shards.map(shard => safeCount(shard?.[key]));
+  if (values.some(value => value === null)) return null;
+  return values.reduce((total, value) => total + value, 0);
 }
 function databaseRows(overview, metrics) {
   const directory = overview?.databases?.directory;
@@ -456,7 +458,7 @@ function databaseRows(overview, metrics) {
     { name: "ACCOUNTS A", state: accounts?.A?.state },
     { name: "ACCOUNTS B", state: accounts?.B?.state },
     { name: "ACCOUNTS C", state: accounts?.C?.state },
-    { name: "D1 / TELEMETRIA", state: metrics?.available === true && disclosureState(metrics) !== "blocked" ? "connected" : "unavailable" }
+    { name: "D1 / TELEMETRIA", state: metrics?.available === true && disclosureState(metrics) !== "blocked" ? "connected" : metrics?.available === false ? "no-sample" : "unknown" }
   ];
   return rows;
 }
@@ -471,6 +473,7 @@ function buildAlerts(metrics, overview) {
   return alerts;
 }
 function renderMonitoring(metrics, overview) {
+  if (metrics && disclosureState(metrics) === "blocked") metrics = null;
   const databases = databaseRows(overview, metrics);
   const confirmed = databases.filter(item => item.state === "connected").length;
   const unknown = databases.filter(item => !["connected","unavailable"].includes(item.state)).length;
@@ -491,7 +494,7 @@ function renderMonitoring(metrics, overview) {
   const openPenalties = aggregateShard(overview?.databases, "penalties_open");
   const dbMarkup = databases.map(item => {
     const state = item.state === "connected" ? "connected" : item.state === "unavailable" ? "unavailable" : "unknown";
-    const label = state === "connected" ? t("Conexão confirmada") : state === "unavailable" ? t("Conexão indisponível") : t("Estado não informado");
+    const label = state === "connected" ? t("Conexão confirmada") : state === "unavailable" ? t("Conexão indisponível") : state === "no-sample" ? t("Sem amostra") : t("Estado não informado");
     return '<div class="database-row" data-state="' + state + '"><div class="database-name"><i class="database-indicator" aria-hidden="true"></i><div><strong>' +
       escapeHtml(item.name) + '</strong><small>' + escapeHtml(t("Estado geral")) + '</small></div></div><span class="database-state">' +
       escapeHtml(label) + '</span></div>';
@@ -535,15 +538,15 @@ function renderIncidentList(alerts, metrics, overview) {
 }
 function renderSettingsHome() {
   const tools = [
-    ["contests","Contestações","Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.","▤"],
-    ["audit","Histórico administrativo","Histórico administrativo","Eventos e decisões em ordem cronológica.","≡"],
-    ["plans","Planos e catálogo","Planos e catálogo","Consulta de planos, disponibilidade e condições publicadas.","◫"],
-    ["areas","Áreas e capacidade","Áreas e capacidade","Estado operacional das áreas e políticas de capacidade.","⌘"]
+    ["contests","Contestações","Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.",'<path d="M5 3h10l4 4v14H5V3Zm9 1.8V8h3.2L14 4.8ZM8 12h8v1.6H8V12Zm0 3.5h8v1.6H8v-1.6Z"/>'],
+    ["audit","Histórico administrativo","Histórico administrativo","Eventos e decisões em ordem cronológica.",'<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 4v5.4l3.6 2.1-.9 1.5-4.5-2.7V6H13Z"/>'],
+    ["plans","Planos e catálogo","Planos e catálogo","Consulta de planos, disponibilidade e condições publicadas.",'<path d="m12 2 9 5-9 5-9-5 9-5Zm-7.5 8.1L12 14.3l7.5-4.2L21 11l-9 5-9-5 1.5-.9Zm0 4L12 18.3l7.5-4.2L21 15l-9 5-9-5 1.5-.9Z"/>'],
+    ["areas","Áreas e capacidade","Áreas e capacidade","Estado operacional das áreas e políticas de capacidade.",'<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 3a7 7 0 0 1 6.9 6H5.1A7 7 0 0 1 12 5Zm0 14a7 7 0 0 1-6.9-6h13.8a7 7 0 0 1-6.9 6Zm0-7 3.8-3.8 1.4 1.4-5.2 5.2-2.7-2.7 1.4-1.4L12 12Z"/>']
   ];
   return '<div class="section-intro"><span class="section-kicker">' + escapeHtml(t("Ferramentas")) + '</span><span class="read-state">' +
     escapeHtml(t("Leitura autorizada")) + '</span></div><div class="tool-index">' +
     tools.map(item => '<button class="tool-entry" type="button" data-tool="' + item[0] + '">' +
-      '<span class="tool-icon" aria-hidden="true">' + escapeHtml(item[4]) + '</span><span><strong>' +
+      '<span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + item[4] + '</svg></span><span><strong>' +
       escapeHtml(t(item[1])) + '</strong><small>' + escapeHtml(t(item[3])) + '</small></span><span class="tool-arrow" aria-hidden="true">›</span></button>').join("") +
     '</div><p class="data-note">' + escapeHtml(t("A interface não estima, completa ou inventa valores ausentes.")) + '</p>';
 }
