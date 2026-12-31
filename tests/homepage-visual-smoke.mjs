@@ -118,8 +118,31 @@ async function snapshot(page) {
     const directory = document.querySelector(".home-products");
     const grid = directory?.querySelector(".product-grid");
     const footer = document.querySelector(".site-footer");
+    const hero = document.querySelector(".home-hero");
+    const header = document.querySelector(".site-header");
+    const h1 = document.querySelector("#home-title");
+    const actions = [...(document.querySelectorAll(".hero-actions a") || [])];
     const directoryBounds = bounds(".home-products");
     const footerBounds = bounds(".site-footer");
+    const optionalScope = element => {
+      let ancestor = element.parentElement;
+      while (ancestor && ancestor !== document.querySelector(".home-page")) {
+        if (["supporting","decorative"].includes(ancestor.dataset.contentPriority)) return true;
+        ancestor = ancestor.parentElement;
+      }
+      return false;
+    };
+    const essential = [...document.querySelectorAll('[data-content-priority="essential"]')]
+      .filter(element => !optionalScope(element));
+    const essentialVisible = essential.every(element => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return !element.closest("[hidden]") && style.display !== "none" &&
+        style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+    });
+    const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+    const heroTop = hero?.getBoundingClientRect().top ?? 0;
+    const h1Top = h1?.getBoundingClientRect().top ?? 0;
     return {
       device: document.documentElement.dataset.deviceClass || "unclassified",
       layoutFlow: document.documentElement.dataset.layoutFlow || "unclassified",
@@ -129,13 +152,24 @@ async function snapshot(page) {
       directoryVisible: visible(".home-products"),
       directoryColumns: grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 0,
       cardHeights: [...(directory?.querySelectorAll(".product-tile") || [])].map(item => item.getBoundingClientRect().height),
+      essentialCount: essential.length,
+      essentialVisible,
+      heroHeaderGap: heroTop - headerBottom,
+      headingHeaderGap: h1Top - headerBottom,
+      actions: actions.map(link => ({
+        text: link.textContent.trim().replace(/\s+/g," "),
+        href: link.getAttribute("href"),
+        height: link.getBoundingClientRect().height,
+        width: link.getBoundingClientRect().width
+      })),
       directoryBounds,
       footerBounds,
       footerGap: directoryBounds && footerBounds ? footerBounds.top - directoryBounds.bottom : null,
       footerLinks: [...(footer?.querySelectorAll("a.footer-link") || [])].map(link => link.textContent.trim()),
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
-      documentHeight: document.documentElement.scrollHeight
+      documentHeight: document.documentElement.scrollHeight,
+      hasExploreButton: [...document.querySelectorAll(".hero-actions a")].some(link => link.textContent.includes("Explore the spaces"))
     };
   });
 }
@@ -149,7 +183,12 @@ try {
     assert.equal(view.device, "computer");
     assert.equal(view.activeExtensions.includes("A1"), true, "A1 should be selected on a spacious desktop");
     assert.equal(view.previewVisible, true);
-    assert.equal(view.directoryVisible, false);
+    assert.equal(view.directoryVisible, true, "The product directory remains visible alongside the optional preview");
+    assert.equal(view.cardHeights.length, 4);
+    assert.equal(view.essentialVisible, true, "Every page-level Essential content region remains visible");
+    assert.equal(view.actions.length, 2);
+    assert.deepEqual(view.actions.map(item => item.href), ["/register/","/account/"]);
+    assert.equal(view.hasExploreButton, false);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true, "Desktop layout must not overflow horizontally");
     assert.deepEqual(view.footerLinks, ["Privacy Notice", "Terms of Service"]);
     assert.equal(pageErrors.length, 0, "The desktop homepage must not emit uncaught JavaScript errors: " + pageErrors.join(" | "));
@@ -189,12 +228,17 @@ try {
     assert.equal(view.device, "handheld");
     assert.equal(view.layoutFlow, "vertical");
     assert.equal(view.presentation, "directory");
-    assert.equal(view.activeExtensions.includes("A2"), true);
+    assert.equal(view.activeExtensions.includes("A2"), false, "Handhelds use the Essential page styles without an optional desktop stylesheet");
     assert.equal(view.activeExtensions.includes("A1"), false);
     assert.equal(view.previewVisible, false);
     assert.equal(view.directoryVisible, true);
     assert.equal(view.directoryColumns, 1);
     assert.equal(view.cardHeights.length, 4);
+    assert.equal(view.essentialVisible, true, "No Essential copy or actions may be hidden on a phone");
+    assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 45, "The hero title should sit close to the header: " + view.headingHeaderGap);
+    assert.deepEqual(view.actions.map(item => item.href), ["/register/","/account/"]);
+    assert.ok(view.actions.every(item => item.height >= 48), "Account actions need comfortable touch targets");
+    assert.equal(view.hasExploreButton, false);
     assert.ok(view.cardHeights.every(height => height < 300), "Handheld cards must not retain oversized desktop minimum heights: " + view.cardHeights.join(", "));
     assert.ok(view.footerGap >= 0 && view.footerGap < 180, "The legal footer must follow the visible directory without a blank reserved region: " + view.footerGap);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true, "The phone layout must not overflow horizontally");
@@ -215,11 +259,13 @@ try {
     assert.equal(view.device, "handheld");
     assert.equal(view.layoutFlow, "vertical");
     assert.equal(view.presentation, "directory");
-    assert.equal(view.activeExtensions.includes("A2"), true);
+    assert.equal(view.activeExtensions.includes("A2"), false);
     assert.equal(view.activeExtensions.includes("A1"), false);
     assert.equal(view.previewVisible, false);
     assert.equal(view.directoryVisible, true);
     assert.equal(view.directoryColumns, 1);
+    assert.equal(view.essentialVisible, true);
+    assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 45, "Desktop-site mode must keep the hero title close to the header: " + view.headingHeaderGap);
     assert.ok(view.footerGap >= 0 && view.footerGap < 180, "Desktop-site mode must not retain a blank region: " + view.footerGap);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
     assert.equal(pageErrors.length, 0, "Desktop-site phone mode must not emit uncaught JavaScript errors: " + pageErrors.join(" | "));
@@ -244,15 +290,15 @@ try {
     await page.close();
   }
 
-  // A failed directory stylesheet must not remove its content; an explicit retry can recover.
+  // A failed optional directory enhancement must not remove Essential copy; an explicit retry can recover.
   {
     const { page, pageErrors, unblockAsset } = await openHome({
-      viewport: { width: 390, height: 844 },
-      phone: true,
+      viewport: { width: 1100, height: 820 },
       audit: true,
       blockedAsset: /home-directory\.css/
     });
     await waitForCentralizer(page);
+    await page.evaluate(() => window.__SOUTHSTABR_CENTRALIZER__?.setExtensionEnabled("A1", false));
     await page.waitForFunction(() =>
       window.__SOUTHSTABR_CENTRALIZER__?.getState().failedStylesheets.some(path => path.includes("home-directory.css"))
     , null, { timeout: 8000 });
@@ -287,8 +333,10 @@ try {
     assert.equal(view.cardHeights.length, 4);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
     assert.deepEqual(view.footerLinks, ["Privacy Notice", "Terms of Service"]);
-    await page.locator(".hero-actions .button-primary").click();
-    assert.equal(new URL(page.url()).hash, "#product-directory", "The native Explore anchor must still work when page JavaScript is unavailable");
+    assert.equal(await page.locator(".hero-actions .button-primary").getAttribute("href"), "/register/");
+    assert.equal(await page.locator(".hero-actions .button-text").getAttribute("href"), "/account/");
+    assert.equal(view.essentialVisible, true);
+    assert.equal(view.hasExploreButton, false);
     assert.equal(pageErrors.length, 0);
     await page.close();
   }
