@@ -48,5 +48,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check authentication module syntax
+        run: |
+          node --check assets/js/auth/auth-app.mjs
+          node --check assets/js/centralizer/auth-catalogue.mjs
       - name: Run public page journey regression tests
         run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs tests/admin-workspace-contract.test.mjs
