@@ -332,8 +332,10 @@ function disclosureState(data) {
   if (level === "partial" || data?.disclosure?.partial === true) return "partial";
   const required = ["registeredUsers", "onlineUsers", "concurrentSessions", "activeOperations", "queuedOperations"];
   const present = required.filter(key => safeCount(data?.[key]) !== null).length;
-  const historyPresent = Array.isArray(data?.history);
-  return present === required.length && historyPresent ? "full" : present > 0 ? "partial" : "blocked";
+  const historyPresent = Array.isArray(data?.history) && data.history.length > 0;
+  const dailyPresent = Array.isArray(data?.dailyHistory) && data.dailyHistory.length > 0;
+  return present === required.length && Array.isArray(data?.history) ? "full" :
+    present > 0 || historyPresent || dailyPresent ? "partial" : "blocked";
 }
 function disclosureNote(data) {
   const state = disclosureState(data);
@@ -431,7 +433,9 @@ function renderOverview(data) {
       escapeHtml(t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")) +
       '</p></div><span class="severity-tag" data-severity="critical">' + escapeHtml(t("Leitura bloqueada")) + '</span></div>';
   }
-  if (!data || data.available !== true) {
+  const hasHistoricalData = (Array.isArray(data?.history) && data.history.length > 0) ||
+    (Array.isArray(data?.dailyHistory) && data.dailyHistory.length > 0);
+  if (!data || (data.available !== true && !hasHistoricalData)) {
     return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / TELEMETRIA</span><span class="read-state" data-state="partial">' +
       escapeHtml(t("Sem amostra")) + '</span></div><div class="status-banner"><div class="status-banner-copy"><strong>' +
       escapeHtml(t("A primeira amostra ainda não foi registrada.")) + '</strong><p>' +
