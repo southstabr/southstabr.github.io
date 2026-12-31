@@ -62,7 +62,7 @@ export function registerHomePresentation(centralizer) {
   centralizer.registerExtension({
     id: "C1",
     group: "C",
-    target: ".preview-tab[data-content-priority='secondary']",
+    target: ".preview-spark",
     priority: 52,
     informationValue: 64,
     legibility: 90,
