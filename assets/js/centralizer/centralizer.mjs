@@ -36,6 +36,21 @@ export function createCentralizer({
   const validationAttempts = new Map();
   let lastValidationResult = null;
 
+  // An optional component may contain copy that is Essential within that
+  // component. A supporting/decorative ancestor defines the scope: hiding that
+  // component is allowed, but hiding an Essential page-level region is not.
+  function isEssentialInPageScope(element) {
+    if (!element || element.dataset?.contentPriority !== "essential") return false;
+    let ancestor = element.parentElement;
+    while (ancestor && ancestor !== page) {
+      const priority = ancestor.dataset?.contentPriority;
+      if (priority === "supporting" || priority === "decorative") return false;
+      ancestor = ancestor.parentElement;
+    }
+    return true;
+  }
+
+
   const observer = createPresentationObserver({
     region,
     footer: page.querySelector(".site-footer"),
@@ -78,7 +93,7 @@ export function createCentralizer({
     const desktopExpansion = calculateDesktopExpansion(viewportWidth, deviceClass);
     const geometryKey = [width, height, footerWidth].map(value => Math.round(value * 10) / 10).join(":");
     const contentInventory = Object.freeze({
-      essential: page.querySelectorAll('[data-content-priority="essential"]').length,
+      essential: [...page.querySelectorAll('[data-content-priority="essential"]')].filter(isEssentialInPageScope).length,
       supporting: page.querySelectorAll('[data-content-priority="supporting"]').length,
       decorative: page.querySelectorAll('[data-content-priority="decorative"]').length
     });
@@ -161,8 +176,9 @@ export function createCentralizer({
 
   function hasEssentialContent(element) {
     if (!element) return false;
-    return element.matches?.('[data-content-priority="essential"]') === true ||
-      Boolean(element.querySelector?.('[data-content-priority="essential"]'));
+    if (isEssentialInPageScope(element)) return true;
+    return [...(element.querySelectorAll?.('[data-content-priority="essential"]') || [])]
+      .some(isEssentialInPageScope);
   }
 
   function applySelection(selection, context) {
@@ -297,11 +313,13 @@ export function createCentralizer({
     if (!footerLinks || footerLinks.hidden || !footerLinks.getBoundingClientRect().width) issues.push({ region: "essential-footer", extensionIds: [] });
     if (!heroCopy || heroCopy.hidden || !heroCopy.getBoundingClientRect().width) issues.push({ region: "essential-hero", extensionIds: [] });
     if ((!preview || preview.hidden) && (!directory || directory.hidden)) issues.push({ region: "essential-product-content", extensionIds: [...active] });
-    const hiddenEssential = [...page.querySelectorAll('[data-content-priority="essential"]')].filter(element => {
-      const hiddenAncestor = element.closest("[hidden]");
-      const style = windowRef.getComputedStyle(element);
-      return Boolean(hiddenAncestor) || style.display === "none" || style.visibility === "hidden";
-    });
+    const hiddenEssential = [...page.querySelectorAll('[data-content-priority="essential"]')]
+      .filter(isEssentialInPageScope)
+      .filter(element => {
+        const hiddenAncestor = element.closest("[hidden]");
+        const style = windowRef.getComputedStyle(element);
+        return Boolean(hiddenAncestor) || style.display === "none" || style.visibility === "hidden";
+      });
     if (hiddenEssential.length) {
       const implicated = new Set(hiddenEssential.flatMap(element => {
         const owner = element.closest("[data-extension-active]");
