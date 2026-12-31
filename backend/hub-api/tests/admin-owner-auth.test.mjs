@@ -30,19 +30,23 @@ test("ADMIN bootstrap and sign-in verify the existing account password and one p
   assert.equal(/role\s*[:=]\s*["']owner["']/i.test(backend), false);
 });
 
-test("Control first entry binds the account once, then opens a private ADMIN session", async () => {
+test("the existing account login establishes a private ADMIN session before opening Control", async () => {
   const entry = await read("../../../admin/index.html");
   const ui = await read("../../../admin/admin.mjs");
+  const auth = await read("../../../assets/js/auth/auth-app.mjs");
   const css = await read("../../../admin/admin.css");
   assert.match(entry, /name="robots" content="noindex,nofollow"/);
-  assert.match(entry, /id="identity-form"/);
+  assert.match(entry, /id="dashboard-layout"/);
+  assert.equal(entry.includes('id="identity-form"'), false);
   assert.equal(entry.includes('id="second-form"'), false);
-  assert.match(ui, /api\("\/admin\/auth\/status"\)/);
-  assert.match(ui, /state\.setupAvailable/);
-  assert.match(ui, /api\("\/admin\/auth\/bootstrap"/);
-  assert.match(ui, /api\("\/admin\/auth\/login"/);
+  assert.match(auth, /async function establishAdminSession/);
+  assert.match(auth, /api\("\/admin\/auth\/status"\)/);
+  assert.match(auth, /api\("\/admin\/auth\/bootstrap"/);
+  assert.match(auth, /api\("\/admin\/auth\/login"/);
+  assert.match(auth, /await establishAdminSession\(username, password\)/);
   assert.match(ui, /api\("\/admin\/auth\/me"\)/);
-  assert.doesNotMatch(ui, /secondPassword|second-password/);
+  assert.match(ui, /\/account\/\?mode=login&next=%2Fadmin%2F/);
+  assert.doesNotMatch(auth + ui, /secondPassword|second-password|mfaSetup|verifyTotp/);
   assert.match(ui, /api\("\/admin\/contests\/review"/);
   assert.match(ui, /api\("\/commercial\/occurrences\/void"/);
   assert.match(css, /@media\(max-width:760px\)/);
