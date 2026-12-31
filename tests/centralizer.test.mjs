@@ -328,7 +328,6 @@ test("the four product directory entries remain Essential content", async () => 
     "Turn what you discover into knowledge.",
     "Bring people together around a game.",
     "Keep confirmed records separate from plans and forecasts",
-    "private tables, teams and shared challenges",
     "Personal entries",
     "Accounts and balances"
   ]) assert.ok(html.includes(phrase), `Missing product explanation: ${phrase}`);
@@ -457,7 +456,7 @@ test("homepage product cards keep useful supporting details while only decoratio
   assert.equal(productCards.length, 4);
   for (const card of productCards) {
     assert.match(card[1], /<p data-content-priority="supporting">/);
-    assert.match(card[1], /class="tile-details" data-content-priority="supporting"/);
+    assert.doesNotMatch(card[1], /class="tile-details"/, "Retired feature-chip wrappers stay removed; the concise supporting paragraph is the only supporting copy");
     assert.match(card[1], /class="tile-ornament[^"]*"[^>]*data-content-priority="(?:decorative|supporting)"/, "Card ornaments are decorative or supporting, never essential copy");
   }
   assert.ok(compact.includes('data-content-priority="essential"'));
