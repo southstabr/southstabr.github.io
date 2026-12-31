@@ -47,5 +47,5 @@
   }
 
   window.__southstabrReleasePreloader = releasePreloader;
-  window.setTimeout(releasePreloader, 15000);
+  window.setTimeout(releasePreloader, 32000);
 })();
