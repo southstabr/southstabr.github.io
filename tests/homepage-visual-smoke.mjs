@@ -121,7 +121,7 @@ async function snapshot(page) {
     const hero = document.querySelector(".home-hero");
     const header = document.querySelector(".site-header");
     const h1 = document.querySelector("#home-title");
-    const actions = [...(document.querySelectorAll(".hero-actions a") || [])];
+    const actions = [...(document.querySelectorAll(".hero-actions a") || [])].filter(link => !link.hidden && getComputedStyle(link).display !== "none" && getComputedStyle(link).visibility !== "hidden");
     const directoryBounds = bounds(".home-products");
     const footerBounds = bounds(".site-footer");
     const optionalScope = element => {
