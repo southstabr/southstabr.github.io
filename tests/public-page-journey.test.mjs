@@ -200,17 +200,21 @@ test("tiny movement and form-control interaction do not become page navigation",
 
 test("the main controller detects the page boundary and uses deliberate page-specific pull distances", async () => {
   const journey = await read("assets/js/shared/public-page-journey.mjs");
-  assert.match(journey, /const main = typeof document\.querySelector === "function" \? document\.querySelector\("main"\) : null/);
-  assert.match(journey, /main\.scrollHeight - \(main\.scrollTop \+ main\.clientHeight\)/);
-  assert.match(journey, /function showBoundaryIndicator\(\)/);
-  assert.match(journey, /function updateBoundaryIndicator\(\)/);
-  assert.match(journey, /window\.requestAnimationFrame\(updateBoundaryIndicator\)/);
-  assert.match(journey, /HOME_PULL_MIN_DISTANCE_PX = 72/);\n  assert.match(journey, /LEGAL_PULL_MIN_DISTANCE_PX = 118/);\n  assert.match(journey, /document\\.querySelector\\("\\.site-footer"\\)/);\n  assert.match(journey, /document\\.addEventListener\\("scroll", updateBoundaryIndicator/);\n  assert.match(journey, /const shouldNavigate = gesture\\.upwardDistance >= gesture\\.threshold && isAtDocumentEnd\\(\\)/);\n  assert.doesNotMatch(journey, /if \\(progress >= 1\\) navigateForward\\(\\)/);
+  assert.match(journey, /const main = document\\.querySelector\\("main"\\)/);
+  assert.match(journey, /element\\.scrollHeight - \\(element\\.scrollTop \\+ element\\.clientHeight\\)/);
+  assert.match(journey, /function showBoundaryIndicator\\(\\)/);
+  assert.match(journey, /function updateBoundaryIndicator\\(\\)/);
+  assert.match(journey, /window\\.requestAnimationFrame\\(\\(\\) =>/);
+  assert.match(journey, /HOME_PULL_MIN_DISTANCE_PX = 72/);
+  assert.match(journey, /LEGAL_PULL_MIN_DISTANCE_PX = 118/);
+  assert.match(journey, /document\\.querySelector\\("\\.site-footer"\\)/);
+  assert.match(journey, /document\\.addEventListener\\("scroll", updateBoundaryIndicator/);
+  assert.match(journey, /const shouldNavigate = gesture\\.upwardDistance >= gesture\\.threshold && isAtDocumentEnd\\(\\)/);
+  assert.doesNotMatch(journey, /if \\(progress >= 1\\) navigateForward\\(\\)/);
   assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_MIN|inertiaCandidate|rapidAttempts/);
   assert.doesNotMatch(journey, /MIN_GESTURE_DURATION_MS|MIN_NORMALISED_VELOCITY|MAX_MOVEMENT_GAP_MS/);
   assert.equal(journey.includes("expiresAt"), false, "Early gesture handoff has no time-based expiry");
 });
-
 
 test("the homepage remains easier to advance than the legal documents", async () => {
   const html = await read("index.html");
