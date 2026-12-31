@@ -305,3 +305,77 @@ html[data-device-class="handheld"] .auth-register-panel--selected-plan .auth-reg
 html[data-device-class="handheld"] .auth-selected-plan-heading {
   gap:12px;
 }
+
+
+/* Registration finish: keep the handheld controls polished while preserving
+   the established two-column account/family links at the bottom. */
+html[data-device-class="handheld"]:not([data-theme="dark"]) .auth-register-panel--selected-plan {
+  background:#e8ede7 !important;
+  border-color:#d7e0d7 !important;
+  color:#172019 !important;
+  box-shadow:0 10px 26px rgba(23,32,25,.065);
+}
+html[data-device-class="handheld"]:not([data-theme="dark"]) .auth-register-panel--selected-plan .auth-register-heading,
+html[data-device-class="handheld"]:not([data-theme="dark"]) .auth-register-panel--selected-plan .auth-plan-summary-name,
+html[data-device-class="handheld"]:not([data-theme="dark"]) .auth-register-panel--selected-plan .auth-plan-summary-price,
+html[data-device-class="handheld"]:not([data-theme="dark"]) .auth-register-panel--selected-plan .auth-plan-change {
+  color:#172019 !important;
+}
+html[data-device-class="handheld"]:not([data-theme="dark"]) .auth-register-panel--selected-plan .auth-selected-plan-label,
+html[data-device-class="handheld"]:not([data-theme="dark"]) .auth-register-panel--selected-plan .auth-selected-plan-copy small {
+  color:#647168 !important;
+}
+html[data-device-class="handheld"][data-theme="dark"] .auth-register-panel--selected-plan {
+  background:#101511 !important;
+  border-color:#303a32 !important;
+  color:#f0f4f0 !important;
+  box-shadow:0 12px 30px rgba(0,0,0,.3);
+}
+html[data-device-class="handheld"][data-theme="dark"] .auth-register-panel--selected-plan .auth-register-heading,
+html[data-device-class="handheld"][data-theme="dark"] .auth-register-panel--selected-plan .auth-plan-summary-name,
+html[data-device-class="handheld"][data-theme="dark"] .auth-register-panel--selected-plan .auth-plan-summary-price,
+html[data-device-class="handheld"][data-theme="dark"] .auth-register-panel--selected-plan .auth-plan-change {
+  color:#f0f4f0 !important;
+}
+html[data-device-class="handheld"][data-theme="dark"] .auth-register-panel--selected-plan .auth-selected-plan-label,
+html[data-device-class="handheld"][data-theme="dark"] .auth-register-panel--selected-plan .auth-selected-plan-copy small {
+  color:#aeb9b0 !important;
+}
+html[data-device-class="handheld"] .auth-register-panel--form {
+  padding:22px 17px 19px;
+  border-radius:15px;
+  box-shadow:0 12px 32px rgba(18,27,20,.055);
+}
+html[data-device-class="handheld"]:not([data-theme="dark"]) .auth-register-panel--form {
+  border-color:#dce3dc;
+  background:#fff;
+}
+html[data-device-class="handheld"][data-theme="dark"] .auth-register-panel--form {
+  border-color:#303830;
+  background:#0e120f;
+  box-shadow:0 14px 36px rgba(0,0,0,.34);
+}
+html[data-device-class="handheld"] .auth-register-panel--form .auth-field input {
+  min-height:51px;
+  padding-inline:14px;
+  border-radius:11px;
+  font-size:13px;
+}
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consents--registration {
+  margin:11px 0 8px;
+  padding:10px 11px 9px;
+  border-radius:12px;
+}
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-row {
+  min-height:40px;
+  padding:8px 4px;
+}
+html[data-device-class="handheld"] .auth-register-panel--form .auth-consent-copy {
+  font-size:11px;
+  line-height:1.48;
+}
+html[data-device-class="handheld"] .auth-register-panel--form .auth-primary {
+  min-height:51px;
+  margin-top:8px;
+  border-radius:12px;
+}
