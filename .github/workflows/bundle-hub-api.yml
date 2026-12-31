@@ -105,9 +105,9 @@ jobs:
               if (response.status !== 429 && response.status < 500) return response;
               if (attempt === 3) return response;
               const retryAfter = Number(response.headers.get("retry-after"));
-              const delay = Number.isFinite(retryAfter) && retryAfter > 0
+              const delay = Math.max(10000 * (2 ** attempt), Number.isFinite(retryAfter) && retryAfter > 0
                 ? Math.min(retryAfter * 1000, 60000)
-                : 10000 * (2 ** attempt);
+                : 0);
               console.warn(label + " returned HTTP " + response.status + "; retrying after " + delay + "ms.");
               await new Promise(resolve => setTimeout(resolve, delay));
             }
