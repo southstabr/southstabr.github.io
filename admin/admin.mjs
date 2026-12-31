@@ -348,7 +348,8 @@ function disclosureNote(data) {
 function chartRows(data, range, key) {
   const rows = Array.isArray(data?.history) ? data.history : [];
   if (range === "24h") return rows.filter(row => row?.[key] !== null && row?.[key] !== undefined)
-    .map(row => ({ at: row.sampled_at, value: Number(row[key]) })).filter(row => Number.isFinite(row.value) && row.value >= 0);
+    .map(row => ({ at: row.sampled_at, value: Number(row[key]), partial: Boolean(row?.partialFields?.includes(key)) }))
+    .filter(row => Number.isFinite(row.value) && row.value >= 0);
   const daily = Array.isArray(data?.dailyHistory) ? data.dailyHistory : [];
   const limit = range === "7d" ? 7 : 30;
   const dailyKey = key === "online_users" ? "peak_online_users" :
@@ -363,7 +364,7 @@ function chartRows(data, range, key) {
     key === "rejected_contests" ? "rejectedContests" : null;
   if (!dailyKey) return [];
   return daily.slice(-limit).filter(row => row?.[dailyKey] !== null && row?.[dailyKey] !== undefined)
-    .map(row => ({ at: row.day, value: Number(row[dailyKey]) }))
+    .map(row => ({ at: row.day, value: Number(row[dailyKey]), partial: Array.isArray(row?.partialFields) && row.partialFields.includes(dailyKey) }))
     .filter(row => Number.isFinite(row.value) && row.value >= 0);
 }
 function chartMarkup(title, description, data, key, range, wide = false) {
