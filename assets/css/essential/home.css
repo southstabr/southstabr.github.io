@@ -607,8 +607,8 @@ html[data-device-class="handheld"] .home-page .product-tile {
   .home-page .tile-ornament-letters { top:20px; right:17px; font-size:54px; }
   .home-page .tile-meta { gap:6px; }
   .home-page .tile-number { width:24px; height:24px; flex-basis:24px; }
-  .home-page .tile-category { font-size:8px; }
-  .home-page .tile-status { padding:4px 6px; font-size:7px; }
+  .home-page .tile-category { font-size:9px; }
+  .home-page .tile-status { padding:4px 6px; font-size:8px; }
 }
 @media(max-width:360px) {
   .home-page .hero-actions { grid-template-columns:minmax(0,1fr); }
@@ -679,8 +679,8 @@ html[data-device-class="handheld"] .home-page .tile-ornament { top:22px; right:1
 html[data-device-class="handheld"] .home-page .tile-ornament-letters { top:20px; right:17px; font-size:54px; }
 html[data-device-class="handheld"] .home-page .tile-meta { gap:6px; }
 html[data-device-class="handheld"] .home-page .tile-number { width:24px; height:24px; flex-basis:24px; }
-html[data-device-class="handheld"] .home-page .tile-category { font-size:8px; }
-html[data-device-class="handheld"] .home-page .tile-status { padding:4px 6px; font-size:7px; }
+html[data-device-class="handheld"] .home-page .tile-category { font-size:9px; }
+html[data-device-class="handheld"] .home-page .tile-status { padding:4px 6px; font-size:8px; }
 html[data-device-class="handheld"] .home-page .tile-ornament[data-content-priority="decorative"] { display:none !important; }
 
 /* Only explicitly decorative elements may be dropped when the layout is compact. */
