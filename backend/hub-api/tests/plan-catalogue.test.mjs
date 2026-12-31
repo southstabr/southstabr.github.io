@@ -42,7 +42,7 @@ test("registration and renewal resolve every server-approved purchasable plan th
 });
 test("every current plan grants only the two active areas and no Family-exclusive areas",()=>{
  for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly","family-ultimate-monthly"])assert.ok(areaMigrationSource.includes("'"+code+"'"),"missing area update for "+code);
- assert.match(areaMigrationSource,/s\.code IN \('DICTIONARY','FINANCE'\)/);
+ assert.match(areaMigrationSource,/s\.code IN \('PERSONAL_DICTIONARY','FINANCE'\)/);
  assert.match(areaMigrationSource,/areas\.total_limit',2/);
  assert.match(areaMigrationSource,/areas\.individual_limit',2/);
  assert.match(areaMigrationSource,/areas\.family_exclusive_limit',0/);
