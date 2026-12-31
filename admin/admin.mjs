@@ -323,7 +323,8 @@ function disclosureState(data) {
   if (level === "partial" || data?.disclosure?.partial === true) return "partial";
   const required = ["registeredUsers", "onlineUsers", "concurrentSessions", "activeOperations", "queuedOperations"];
   const present = required.filter(key => safeCount(data?.[key]) !== null).length;
-  return present === required.length ? "full" : present > 0 ? "partial" : "blocked";
+  const historyPresent = Array.isArray(data?.history);
+  return present === required.length && historyPresent ? "full" : present > 0 ? "partial" : "blocked";
 }
 function disclosureNote(data) {
   const state = disclosureState(data);
@@ -331,7 +332,7 @@ function disclosureNote(data) {
   if (state === "partial") {
     const withheld = Array.isArray(data?.disclosure?.withheldFields) ? data.disclosure.withheldFields : [];
     const suffix = withheld.length ? " " + t("Campos não disponibilizados") + ": " + withheld.map(escapeHtml).join(", ") + "." : "";
-    return '<p class="data-note">' + escapeHtml(t("A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento.")) + escapeHtml(suffix) + '</p>';
+    return '<p class="data-note">' + escapeHtml(t("A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento.")) + suffix + '</p>';
   }
   return '<p class="data-note">' + escapeHtml(t("Dados agregados. Nenhum identificador individual é necessário nesta visualização.")) + '</p>';
 }
@@ -503,6 +504,7 @@ function buildAlerts(metrics, overview) {
 }
 function renderMonitoring(metrics, overview) {
   if (metrics && disclosureState(metrics) === "blocked") metrics = null;
+  if (overview && (overview.disclosure?.level === "none" || overview.disclosure?.allowed === false)) overview = null;
   const databases = databaseRows(overview, metrics);
   const confirmed = databases.filter(item => item.state === "connected").length;
   const unknown = databases.filter(item => !["connected","unavailable"].includes(item.state)).length;
@@ -540,7 +542,7 @@ function renderMonitoring(metrics, overview) {
   ];
   const clientTrends = { dailyHistory: mergeDailyTrends(overview) };
   return '<div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / ESTADO RESUMIDO</span><span class="read-state" data-state="' +
-    (overview ? "full" : "partial") + '">' + escapeHtml(overview ? t("Leitura autorizada") : t("Leitura parcial")) + '</span></div>' +
+    (overview?.disclosure?.level === "partial" ? "partial" : overview ? "full" : "partial") + '">' + escapeHtml(overview?.disclosure?.level === "partial" ? t("Leitura parcial") : overview ? t("Leitura autorizada") : t("Leitura parcial")) + '</span></div>' +
     '<div class="status-banner"><div class="status-banner-copy"><strong>' + escapeHtml(stateLabel) +
     '</strong><p>' + escapeHtml(t("Conexões observadas")) + ": " + confirmed + "/" + databases.length +
     (unknown ? " · " + unknown + " " + escapeHtml(t("Estado não informado")) : "") + '</p></div><span class="severity-tag" data-severity="' +
@@ -708,7 +710,7 @@ async function loadMetrics(force = false) {
   metricsInFlight = api("/admin/metrics", { headers: { "Accept": "application/json" }, cache: "no-store" })
     .then(data => {
       if (!data || data.ok !== true || typeof data.available !== "boolean") throw new Error(t("A leitura não está disponível no momento."));
-      if (data.available && !Array.isArray(data.history)) throw new Error(t("A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento."));
+      if (data.available && data.history !== undefined && !Array.isArray(data.history)) throw new Error(t("A resposta contém apenas parte dos campos esperados. Os campos ausentes permanecerão sem preenchimento."));
       metricsCache = data;
       metricsCacheAt = Date.now();
       updateHeader(data);
@@ -721,7 +723,7 @@ async function loadOverview(force = false) {
   if (overviewInFlight) return overviewInFlight;
   overviewInFlight = api("/admin/overview", { headers: { "Accept": "application/json" }, cache: "no-store" })
     .then(data => {
-      if (!data || data.ok !== true || !data.databases) throw new Error(t("A leitura não está disponível no momento."));
+      if (!data || data.ok !== true || (!data.databases && !data.disclosure)) throw new Error(t("A leitura não está disponível no momento."));
       overviewCache = data;
       overviewCacheAt = Date.now();
       return data;
