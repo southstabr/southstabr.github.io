@@ -80,6 +80,8 @@ test("partial or denied Obsidian readings are never silently completed", () => {
   assert.match(script, /Dados retidos pelo Obsidian/);
   assert.match(script, /Campos não disponibilizados/);
   assert.match(script, /partialFields/);
+  assert.match(script, /dailyPresent/);
+  assert.match(script, /hasHistoricalData/);
   assert.match(script, /metric-partial/);
   assert.match(script, /chart-partial/);
   assert.match(script, /Leitura bloqueada/);
