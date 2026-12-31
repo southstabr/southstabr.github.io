@@ -549,7 +549,6 @@ function renderMonitoring(metrics, overview) {
     metrics?.status === "attention" || unknown > 0 || metrics?.status !== "normal" ? "warning" : "normal";
   const severity = overall === "critical" ? "critical" : overall === "warning" ? "warning" : "normal";
   const stateLabel = overall === "critical" ? t("Sob pressão") : overall === "warning" ? t("Atenção") : t("Normal");
-  const accountCount = safeCount(metrics?.registeredUsers);
   const profiles = aggregateShard(overview?.databases, "customer_profiles");
   const activeAccounts = aggregateShard(overview?.databases, "active_customer_profiles");
   const subscriptions = aggregateShard(overview?.databases, "active_subscriptions");
@@ -558,7 +557,6 @@ function renderMonitoring(metrics, overview) {
   const rejectedContests = aggregateShard(overview?.databases, "rejected_contests");
   const recentContests = aggregateShard(overview?.databases, "contests_30d");
   const occurrences = aggregateShard(overview?.databases, "occurrences");
-  const charges = aggregateShard(overview?.databases, "open_charges");
   const penalties = aggregateShard(overview?.databases, "penalties_total");
   const openPenalties = aggregateShard(overview?.databases, "penalties_open");
   const dbMarkup = databases.map(item => {
@@ -581,17 +579,21 @@ function renderMonitoring(metrics, overview) {
     ["Ocorrências registradas", occurrences, "Ocorrências"]
   ];
   const clientTrends = { dailyHistory: mergeDailyTrends(overview) };
-  return '<div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / ESTADO RESUMIDO</span><span class="read-state" data-state="' +
-    renderFlowLine() +
-    (overview?.disclosure?.level === "partial" ? "partial" : overview ? "full" : "partial") + '">' + escapeHtml(overview?.disclosure?.level === "partial" ? t("Leitura parcial") : overview ? t("Leitura autorizada") : t("Leitura parcial")) + '</span></div>' +
+  const partialAggregates = aggregates.some(item => item[1].partial);
+  const overviewPartial = !overview || overview?.disclosure?.level === "partial" || unknown > 0 || partialAggregates;
+  const aggregateMarkup = aggregates.map(item => '<div class="aggregate"><span>' + escapeHtml(t(item[0])) +
+    (item[1].partial ? '<em class="metric-partial">' + escapeHtml(t("Parcial")) + '</em>' : '') +
+    '</span><strong>' + escapeHtml(formatNumber(item[1].value)) + '</strong><small>' + escapeHtml(t(item[2])) + '</small></div>').join("");
+  return renderFlowLine() + '<div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / ESTADO RESUMIDO</span><span class="read-state" data-state="' +
+    (overviewPartial ? "partial" : "full") + '">' + escapeHtml(overviewPartial ? t("Leitura parcial") : t("Leitura autorizada")) + '</span></div>' +
     '<div class="status-banner"><div class="status-banner-copy"><strong>' + escapeHtml(stateLabel) +
     '</strong><p>' + escapeHtml(t("Conexões observadas")) + ": " + confirmed + "/" + databases.length +
     (unknown ? " · " + unknown + " " + escapeHtml(t("Estado não informado")) : "") + '</p></div><span class="severity-tag" data-severity="' +
     severity + '">' + escapeHtml(stateLabel) + '</span></div>' +
     '<div class="database-list">' + dbMarkup + '</div>' +
     '<div class="section-intro"><span class="section-kicker">CLIENTES / INDICADORES AGREGADOS</span></div>' +
-    '<div class="aggregate-grid">' + aggregates.map(item => '<div class="aggregate"><span>' + escapeHtml(t(item[0])) +
-      '</span><strong>' + escapeHtml(formatNumber(item[1])) + '</strong><small>' + escapeHtml(t(item[2])) + '</small></div>').join("") + '</div>' +
+    '<div class="aggregate-grid">' + aggregateMarkup + '</div>' +
+    (partialAggregates ? '<p class="data-note">' + escapeHtml(t("Os totais parciais incluem somente os dados liberados pelo Obsidian.")) + '</p>' : '') +
     '<div class="section-intro"><span class="section-kicker">INCIDENTES / ALERTAS ATUAIS</span></div>' +
     renderIncidentList(buildAlerts(metrics, overview), metrics, overview) +
     '<div class="section-intro"><span class="section-kicker">CLIENTES / TENDÊNCIAS DIÁRIAS</span>' + clientRangeControls() + '</div>' +
