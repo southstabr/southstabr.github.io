@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "admin/**"
+      - "tests/admin-workspace-contract.test.mjs"
       - "index.html"
       - "404.html"
       - "account/index.html"
@@ -47,4 +49,4 @@ jobs:
         with:
           node-version: 22
       - name: Run public page journey regression tests
-        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs
+        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs tests/admin-workspace-contract.test.mjs
