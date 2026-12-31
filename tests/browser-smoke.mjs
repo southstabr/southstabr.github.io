@@ -540,13 +540,13 @@ try {
       assert.ok(Array.isArray(dimensions.groupSelections.A), `The audit API reports Group A at ${width}px`);
       assert.ok(dimensions.diagnostics.A?.candidates?.some(candidate => candidate.id === "A1"), `A1 is evaluated at ${width}px`);
       assert.ok(dimensions.diagnostics.A?.candidates?.some(candidate => candidate.id === "A2"), `A2 is evaluated at ${width}px`);
-      if (width === 320) assert.equal(dimensions.groupSelections.A.length, 0, "Essential mobile layout needs no optional extension at 320px");
+      if (width === 320) assert.deepEqual(dimensions.groupSelections.A, ["A2"], "The compact directory styling may enhance the Essential cards at 320px");
       if (width === 1280) assert.deepEqual(dimensions.groupSelections.A, ["A1"], "The interactive preview wins at 1280px when its score is better; environment=" + JSON.stringify(dimensions.diagnostics.environment) + "; validation=" + JSON.stringify(dimensions.diagnostics.validation) + "; runtime=" + JSON.stringify(dimensions.diagnostics.runtime) + "; groups=" + JSON.stringify(dimensions.diagnostics));
       assert.equal(dimensions.previewVisible, dimensions.presentation === "preview", `The preview target matches the selected showcase at ${width}px`);
       if (dimensions.presentation === "preview") {
         assert.equal(await page.locator(".preview-tab:visible").count(), 4, `All four product tabs remain available at ${width}px; active=${JSON.stringify(dimensions.activeExtensions)}; groups=${JSON.stringify(dimensions.groupSelections)}; preview=${dimensions.previewDisplay}/${dimensions.previewVisibility}; tabs=${JSON.stringify(dimensions.previewTabs)}; validation=${JSON.stringify(dimensions.diagnostics.validation)}`);
       }
-      assert.equal(dimensions.productsVisible, dimensions.presentation === "directory", `The product cards match the selected showcase at ${width}px`);
+      assert.equal(dimensions.productsVisible, true, `The product directory remains available alongside the optional preview at ${width}px`);
       const footerState = await page.evaluate(() => {
         const footerBox=document.querySelector(".site-footer").getBoundingClientRect();
         const linksBox=document.querySelector(".footer-links").getBoundingClientRect();
