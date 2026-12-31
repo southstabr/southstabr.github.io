@@ -1,5 +1,5 @@
-import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261231-essential-content-r1";
-import { registerHomePresentation } from "./home-presentation.mjs?v=20261231-essential-directory-r1";
+import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261231-essential-content-r2";
+import { registerHomePresentation } from "./home-presentation.mjs?v=20261231-essential-directory-r2";
 import { coreRequest, clearCoreIdentitySnapshot } from "../shared/core-api.js?v=southstabr-session-routing-v7";
 import { hasAuthenticatedProfile } from "../shared/auth-routing.js?v=southstabr-session-routing-v7";
 
