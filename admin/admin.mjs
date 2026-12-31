@@ -288,12 +288,12 @@ function brailleDigits(value) {
   const digits = String(safeCount(value) ?? "").replace(/\D/g, "");
   return digits ? "⠼" + [...digits].map(digit => patterns[digit] || "").join("") : "—";
 }
-function metricMarkup(label, value, detail, key, updated = false) {
+function metricMarkup(label, value, detail, key, updated = false, partial = false) {
   const numeric = safeCount(value);
   const display = numeric === null ? "—" : formatNumber(numeric);
   const braille = numeric === null ? "—" : brailleDigits(numeric);
   return '<div class="metric" data-metric="' + escapeHtml(key || label) + '">' +
-    '<span class="metric-label">' + escapeHtml(t(label)) + '</span>' +
+    '<span class="metric-label">' + escapeHtml(t(label)) + (partial ? '<em class="metric-partial">' + escapeHtml(t("Parcial")) + '</em>' : '') + '</span>' +
     '<strong class="metric-value' + (updated ? " is-updated" : "") + '" aria-label="' + escapeHtml(t(label) + ": " + display) + '">' +
       '<span class="braille-glyphs" aria-hidden="true">' + escapeHtml(braille) + '</span>' +
       '<span class="metric-latin" aria-hidden="true">' + escapeHtml(display) + '</span>' +
@@ -445,8 +445,8 @@ function renderOverview(data) {
   const signature = fields.map(item => safeCount(item[1]) ?? "x").join("|");
   const changed = signature !== lastMetricSignature;
   lastMetricSignature = signature;
-  const metrics = fields.map(item => metricMarkup(item[0], item[1], item[2], item[0], changed)).join("");
   const partial = disclosureState(data) === "partial";
+  const metrics = fields.map(item => metricMarkup(item[0], item[1], item[2], item[0], changed, partial)).join("");
   return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / TELEMETRIA</span><span class="read-state" data-state="' +
     (partial ? "partial" : "full") + '">' + escapeHtml(t(partial ? "Leitura parcial" : "Leitura autorizada")) + '</span></div>' +
     '<section class="metric-grid" aria-label="Indicadores principais">' + metrics + '</section>' +
