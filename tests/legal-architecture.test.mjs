@@ -309,7 +309,7 @@ assert.ok(register.includes("/assets/css/essential/public-page-journey.css?v="),
   assert.ok(journey.includes("function updateBoundaryIndicator()"), "Boundary state is recalculated as the page scrolls");
   assert.ok(journey.includes("window.requestAnimationFrame(() =>") && journey.includes("document.fonts?.ready"), "The initial boundary state is checked after layout settles");
   assert.ok(journey.includes("window.addEventListener(\"scroll\", updateBoundaryIndicator"), "The indicator reacts immediately to scrolling");
-  assert.ok(journey.includes("const shouldNavigate = gesture.upwardDistance >= gesture.threshold && isAtDocumentEnd()"), "A completed pull navigates only after the finger is released");
+  assert.ok(journey.includes("const shouldNavigate = gesture.upwardDistance >= gesture.threshold && pullDuration >= 400 && isAtDocumentEnd()"), "A completed pull navigates only after the finger is released");
   assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_INTENT|rapidAttempts|inertiaCandidate/, "No repeated-attempt or inertia quarantine remains");
   assert.ok(journey.includes("arrivedFromJourney"), "The destination consumes the forward-navigation handoff");
   assert.ok(journey.includes("sessionStorage.removeItem(STORAGE_KEY)"), "The destination consumes the handoff only once");
