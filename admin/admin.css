@@ -379,7 +379,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .nav-item svg{width:21px;height:21px;fill:currentColor;transition:transform .2s ease}
 .nav-item:hover{color:var(--text);background:var(--surface-2)}
 .nav-item.is-active{
-  border-color:var(--accent-line);border-radius:12px 18px 12px 18px;
+  border-color:var(--accent-line);border-radius:9px 13px 9px 13px;
   background:var(--accent-soft);color:var(--accent);
 }
 .nav-item.is-active svg{transform:scale(1.12)}
