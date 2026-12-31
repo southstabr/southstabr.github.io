@@ -17,7 +17,7 @@ const catalogue = await readFile(new URL("../assets/js/centralizer/auth-catalogu
 const globalCompatibility = await readFile(new URL("../assets/js/global-compatibility.js", import.meta.url), "utf8");
 
 test("homepage account actions survive pending, unavailable, network errors and timeouts", () => {
-  const visibilityFunction = homeExperience.match(/function applyHomeAuthState\\(state\\) \\{[\\s\\S]*?\\n  \\}/)?.[0];
+  const visibilityFunction = homeExperience.match(/function applyHomeAuthState\(state\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(visibilityFunction, "the homepage exposes a testable auth visibility controller");
 
   const ui = vm.runInNewContext(`(() => {
@@ -66,9 +66,9 @@ test("homepage account actions survive pending, unavailable, network errors and 
   ui.apply("expired");
   assertVisible({ register: false, signin: true, dashboard: false });
 
-  assert.match(homeExperience, /if \\(refreshIdentity\\) clearCoreIdentitySnapshot\\(\\);/);
-  assert.match(homeExperience, /addEventListener\\("focus", \\(\\) => requestHomeAuthRefresh\\(\\)\\)/);
-  assert.match(homeExperience, /addEventListener\\("southstar:auth-change", \\(\\) => requestHomeAuthRefresh\\(true\\)\\)/);
+  assert.match(homeExperience, /if \(refreshIdentity\) clearCoreIdentitySnapshot\(\);/);
+  assert.match(homeExperience, /addEventListener\("focus", \(\) => requestHomeAuthRefresh\(\)\)/);
+  assert.match(homeExperience, /addEventListener\("southstar:auth-change", \(\) => requestHomeAuthRefresh\(true\)\)/);
 });
 
 test("all authentication views are rendered in place on the account page", () => {
