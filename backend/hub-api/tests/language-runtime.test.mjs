@@ -48,8 +48,8 @@ test("the initial locale is resolved synchronously from browser and regional sig
 });
 
 test("the language switcher is restricted to the intended Southstabr pages", () => {
-  for(const route of ["/","/dashboard/","/account/","/register/","/account/index.html","/admin/","/admin/index.html"])assert.equal(isLanguageSwitcherRoute(route),true,route);
-  for(const route of ["/renewal/","/privacy/","/terms/"])assert.equal(isLanguageSwitcherRoute(route),false,route);
+  for(const route of ["/","/dashboard/","/account/","/register/","/account/index.html"])assert.equal(isLanguageSwitcherRoute(route),true,route);
+  for(const route of ["/renewal/","/privacy/","/terms/","/admin/","/admin/index.html"])assert.equal(isLanguageSwitcherRoute(route),false,route);
 });
 
 test("the preference runtime has no account database or localStorage persistence path",async()=>{
