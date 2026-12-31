@@ -140,7 +140,6 @@
   pointer-events:none;
 }
 .home-page .home-products[data-content-mode="compact"] [data-content-priority="supporting"] {
-  display:initial;
   visibility:visible;
 }
 .home-page .home-products[data-content-mode="compact"] .tile-details {
