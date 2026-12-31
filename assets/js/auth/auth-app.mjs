@@ -891,7 +891,7 @@ function recoveryCodeConfirmation(recoveryCode) {
     copied: "Código copiado. Guarde-o em um local privado e offline.",
     fallback: "Selecione e copie o código manualmente.",
     continue: "Salvei meu código",
-    after: "Sua senha principal foi redefinida. Entre com a nova senha; a configuração administrativa continuará com a segunda senha."
+    after: "Sua senha principal foi redefinida. Entre com a nova senha; o acesso administrativo usará essa mesma senha."
   } : locale === "es-AR" ? {
     title: "Guardá tu nuevo código de recuperación.",
     intro: "Este código reemplaza al que acabás de usar. Se mostrará una sola vez. Guardalo en un lugar privado y sin conexión; no se almacenará en este navegador.",
@@ -900,7 +900,7 @@ function recoveryCodeConfirmation(recoveryCode) {
     copied: "Código copiado. Guardalo en un lugar privado y sin conexión.",
     fallback: "Seleccioná y copiá el código manualmente.",
     continue: "Guardé mi código",
-    after: "Tu contraseña principal fue restablecida. Ingresá con la nueva contraseña; la configuración del propietario continuará con la segunda contraseña."
+    after: "Tu contraseña principal fue restablecida. Ingresá con la nueva contraseña; el acceso administrativo usará esa misma contraseña."
   } : {
     title: "Save your new recovery code.",
     intro: "This code replaces the one you just used. It is shown only once. Keep it somewhere private and offline; it is not stored in this browser.",
@@ -909,7 +909,7 @@ function recoveryCodeConfirmation(recoveryCode) {
     copied: "Recovery code copied. Store it somewhere private and offline.",
     fallback: "Select and copy the recovery code manually.",
     continue: "I saved my recovery code",
-    after: "Your primary password was reset. Sign in with the new password; administrator setup will continue with the second password."
+    after: "Your primary password was reset. Sign in with the new password; ADMIN access will use that same account password."
   };
   shell(
     '<section class="auth-card auth-card--login">' +
