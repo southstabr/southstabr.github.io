@@ -42,6 +42,8 @@ const ADMIN_COPY = {
     "Sessões simultâneas":"Sesiones simultáneas",
     "Operações em andamento":"Operaciones en curso",
     "Operações na fila":"Operaciones en cola",
+    "Pico de solicitações de dados simultâneas":"Pico de solicitudes de datos simultáneas",
+    "Pico de requisições simultâneas":"Máximo de solicitudes simultáneas",
     "Intensidade do fluxo":"Intensidad del flujo",
     "Crescimento de usuários":"Crecimiento de usuarios",
     "Série histórica da base registrada":"Serie histórica de la base registrada",
@@ -91,6 +93,8 @@ const ADMIN_COPY = {
     "Sessões simultâneas":"Concurrent sessions",
     "Operações em andamento":"Operations in progress",
     "Operações na fila":"Queued operations",
+    "Pico de solicitações de dados simultâneas":"Peak simultaneous data requests",
+    "Pico de requisições simultâneas":"Peak concurrent requests",
     "Intensidade do fluxo":"Traffic intensity",
     "Crescimento de usuários":"User growth",
     "Série histórica da base registrada":"Historical view of the registered user base",
@@ -186,20 +190,27 @@ function chartPanel(kicker, title, description, history, key) {
 }
 
 function renderOverview(data) {
-  const history = data?.history || [];
+  if (data?.available !== true) {
+    return '<div class="owner-overview"><div class="overview-intro">' +
+      '<p>O Obsidian ainda está preparando a primeira amostra operacional.</p><span class="read-mode">Coleta automática · 60 s</span></div>' +
+      '<p class="dashboard-loading">Os primeiros indicadores aparecerão depois da próxima coleta agendada. Nenhum valor é estimado ou preenchido artificialmente.</p></div>';
+  }
+  const history = Array.isArray(data?.history) ? data.history : [];
   return '<div class="owner-overview"><div class="overview-intro">' +
-    '<p>Indicadores operacionais coletados pelo Obsidian e persistidos no D1 dedicado.</p><span class="read-mode">Atualização automática · 30 s</span></div>' +
+    '<p>Indicadores agregados pelo Obsidian e registrados no D1-6 uma vez por minuto.</p><span class="read-mode">Amostra automática · 60 s</span></div>' +
     '<section class="signal-strip" aria-label="Indicadores principais">' +
     metric("Contas ativas", data?.registeredUsers, "Contas ativas nos três repertórios de contas") +
     metric("Usuários online", data?.onlineUsers, "Atividade confirmada nos últimos 5 minutos") +
     metric("Sessões simultâneas", data?.concurrentSessions, "Sessões ativas nos últimos 5 minutos") +
     metric("Operações em andamento", data?.activeOperations, "Admissões ativas no Obsidian") +
     metric("Operações na fila", data?.queuedOperations, "Aguardando capacidade") +
+    metric("Pico de solicitações de dados simultâneas", data?.peakDataOperations, "Maior concorrência observada no último minuto") +
     '</section><section class="analytics-grid" aria-label="Gráficos operacionais">' +
     chartPanel("PRESENÇA", "Usuários online", "Pessoas distintas com sessão ativa.", history, "online_users") +
     chartPanel("CONCORRÊNCIA", "Sessões simultâneas", "Sessões ativas, incluindo múltiplos dispositivos.", history, "concurrent_sessions") +
     chartPanel("FLUXO", "Operações em andamento", "Trabalho admitido pelo coordenador central.", history, "active_operations") +
     chartPanel("CAPACIDADE", "Operações na fila", "Solicitações aguardando liberação.", history, "queued_operations") +
+    chartPanel("DADOS", "Pico de requisições simultâneas", "Maior número de operações do serviço de dados executadas ao mesmo tempo durante um minuto.", history, "peak_data_operations") +
     '</section><p class="overview-footnote">A presença considera uma janela de atividade de cinco minutos. Usuários distintos e sessões simultâneas são contados separadamente. Última leitura: ' +
     new Date(data?.sampledAt || Date.now()).toLocaleString(initialAdminLocale) + '.</p></div>';
 }
@@ -212,13 +223,17 @@ async function refreshMetrics() {
   metricsRefreshInFlight = true;
   try {
     const data = await api("/admin/metrics", { headers: { "Accept": "application/json" }, cache: "no-store" });
-    if (data?.ok !== true || !Number.isFinite(Date.parse(data.sampledAt)) || !Array.isArray(data.history)) {
+    if (data?.ok !== true || typeof data.available !== "boolean" ||
+        (data.available && (!Number.isFinite(Date.parse(data.sampledAt)) || !Array.isArray(data.history))) ||
+        (!data.available && !Array.isArray(data.history))) {
       throw new Error("A leitura operacional não foi confirmada ou retornou dados inválidos.");
     }
     if (dashboardLayout.hidden) return;
     dashboardContent.innerHTML = renderOverview(data);
     setDashboardMessage("");
-    lastUpdated.textContent = "ATUALIZADO " + new Date(data.sampledAt).toLocaleTimeString(initialAdminLocale);
+    lastUpdated.textContent = data.available
+      ? "AMOSTRA " + new Date(data.sampledAt).toLocaleTimeString(initialAdminLocale)
+      : "AGUARDANDO PRIMEIRA AMOSTRA";
   } catch (error) {
     setDashboardMessage(error.message || "Não foi possível carregar as métricas operacionais.", "error");
     lastUpdated.textContent = "LEITURA INDISPONÍVEL";
@@ -235,7 +250,7 @@ async function enterDashboard(user) {
   dashboardContent.innerHTML = '<p class="dashboard-loading">Carregando métricas operacionais do Obsidian…</p>';
   await refreshMetrics();
   if (metricsRefreshTimer) clearInterval(metricsRefreshTimer);
-  metricsRefreshTimer = setInterval(() => void refreshMetrics(), 30000);
+  metricsRefreshTimer = setInterval(() => void refreshMetrics(), 60000);
 }
 
 document.addEventListener("visibilitychange", () => {
