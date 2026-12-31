@@ -39,7 +39,7 @@ test("administrator commercial control does not create payments or trust browser
 });
 
 
-test("administrator identities are excluded from customer sessions and all customer password recovery paths", async () => {
+test("ADMIN identities stay out of customer sessions and use a protected recovery-code path", async () => {
   const core = await read("../index.mjs");
   assert.ok(core.includes('if(authenticatedUser?.role==="admin")return null'));
   assert.ok(core.includes("u.role<>'admin'"));
@@ -47,7 +47,13 @@ test("administrator identities are excluded from customer sessions and all custo
   assert.ok(core.includes('error:"admin_auth_required"'));
   assert.ok(core.includes('if(!user||user.role==="admin")return json({error:"unauthorized"},401,origin);'));
   assert.ok(core.includes("SELECT id,username,role FROM public.users WHERE username_normalized="));
-  assert.ok(core.includes('if(!target||target.role==="admin")'));
+  assert.ok(core.includes('if(target.role==="admin")return await adminControl.recoverPrimaryPassword(req,origin,{username,recoveryCode:code,password,passwordConfirmation:confirmation});'));
+  const admin = await read("../modules/admin-control.mjs");
+  assert.match(admin, /async function recoverPrimaryPassword\\(req, origin, suppliedBody\\)/);
+  assert.match(admin, /candidates.length === 1/);
+  assert.match(admin, /subjectMatches\\(user\\)/);
+  assert.match(admin, /platform_admin_sessions SET revoked_at=NOW\\(\\)/);
+  assert.match(admin, /replacementRecoveryCode/);
 });
 
 
