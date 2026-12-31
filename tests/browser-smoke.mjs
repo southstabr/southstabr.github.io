@@ -952,7 +952,7 @@ try {
     await createAccountLink.click();
     await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="register");
     await page.locator(".auth-register-layout--plans").waitFor();
-    await page.locator('input[name="planChoice"]:enabled').first().check({force:true});
+    await page.locator('label.auth-plan-choice:has(input[name="planChoice"]:enabled)').first().click();
     await page.locator('#plan-select-form button[type="submit"]').click();
     await page.locator("#register-form").waitFor();
     assert.equal(await page.locator(".auth-experience").count(),1,"Registration details render in the unified authentication shell after plan selection");
@@ -990,7 +990,7 @@ try {
     await page.locator("#plan-select-form").waitFor();
     await page.locator('input[name="planChoice"]').first().waitFor();
     assert.equal(await page.locator('input[name="planChoice"]').count(),3,"The individual plan catalogue renders all three active choices");
-    await page.locator('input[name="planChoice"][value="browser-smoke-essential"]').check();
+    await page.locator('label.auth-plan-choice:has(input[name="planChoice"][value="browser-smoke-essential"])').click();
     await page.locator('#plan-select-form button[type="submit"]').click();
     await page.locator("#register-form").waitFor();
     await page.waitForFunction(()=>/(?:30 days|30 dias|30 días)/i.test(document.querySelector("#auth-plan small")?.textContent || ""));
@@ -1220,7 +1220,7 @@ try {
     await handset.close();
 
     assert.deepEqual(registerPage.preferenceCalls,[],"Registration does not call retired account preference endpoints");
-    await registerPage.locator('input[name="planChoice"][value="browser-smoke-essential"]').check();
+    await registerPage.locator('label.auth-plan-choice:has(input[name="planChoice"][value="browser-smoke-essential"])').click();
     await registerPage.locator('#plan-select-form button[type="submit"]').click();
     await registerPage.locator("#register-form").waitFor();
     await registerPage.waitForFunction(()=>document.querySelector("#auth-plan")?.textContent.toUpperCase().includes("30 DAYS"));
