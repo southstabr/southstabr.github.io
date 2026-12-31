@@ -421,7 +421,10 @@ try {
       Object.defineProperty(screen,"height",{configurable:true,get:()=>390});
       window.dispatchEvent(new Event("orientationchange"));
     });
-    await phone.waitForFunction(() => document.documentElement.dataset.handheldLandscape === "true");
+    await phone.waitForFunction(() => {
+      const root = document.documentElement;
+      return root.dataset.handheldLandscape === "true" && root.dataset.southstabrBooting !== "true";
+    });
     assert.equal(await phone.locator("#southstar-orientation-gate").isVisible(),true);
     assert.equal(await phone.locator("#southstar-orientation-title").textContent(),"Keep your screen upright");
     assert.equal(await phone.locator("main").first().evaluate(element=>element.inert),true);
