@@ -62,7 +62,6 @@ permissions:
 
 jobs:
   bundle:
-    needs: [live-data-infrastructure]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -150,7 +149,8 @@ jobs:
             }
             if (path === "/admin/auth/status") {
               if (data.ok !== true || typeof data.ownerConfigured !== "boolean" ||
-                  !Number.isInteger(data.eligibleAdminAccounts) ||
+                  typeof data.setupAvailable !== "boolean" ||
+                  typeof data.primaryPasswordRotationRequired !== "boolean" ||
                   data.databases?.directory !== "connected" ||
                   ["A", "B", "C"].some(shard => data.databases?.accounts?.[shard] !== "connected")) {
                 throw new Error("Live Control owner status or one of its four database connections is unavailable.");
