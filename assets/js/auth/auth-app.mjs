@@ -245,119 +245,45 @@ function login() {
 }
 
 async function adminSecondPasswordStep(username, primaryPassword) {
-  let primary = primaryPassword;
-  let setup = false;
+  let password = String(primaryPassword || "");
   try {
     const state = await api("/admin/auth/status");
-    if (state.primaryPasswordRotationRequired) {
-      primary = "";
-      setAuthMode("recover");
-      recover();
-      return;
-    }
     if (state.ownerIdentityReady !== true) {
-      throw new Error("The protected ADMIN identity does not match the sole active ADMIN account. Access remains blocked until the private Obsidian configuration is corrected.");
+      throw new Error("A identidade ADMIN protegida não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado.");
     }
-    if (state.setupAvailable === true && state.ownerConfigured !== true) setup = true;
-    else if (state.ownerConfigured !== true) {
-      throw new Error("The ADMIN access is not configured. The service must find exactly one active ADMIN account.");
-    }
-  } catch (error) {
-    primary = "";
-    setMessage(error.message || "The private administrator authentication service is unavailable.", "error");
-    return;
-  }
-
-  const locale = document.documentElement.lang || "en-CA";
-  const copy = locale === "pt-BR" ? {
-    title: "Confirme o acesso administrativo.",
-    intro: "Sua senha principal foi validada. Agora informe a segunda senha da conta ADMIN.",
-    setupIntro: "Sua senha principal foi validada. Cadastre agora uma segunda senha exclusiva para a conta ADMIN.",
-    label: setup ? "Criar segunda senha" : "Segunda senha",
-    placeholder: setup ? "Crie uma senha exclusiva" : "Digite a segunda senha",
-    button: setup ? "Cadastrar e entrar" : "Entrar no Control",
-    cancel: "Voltar ao login",
-    hint: "Pelo menos 12 caracteres e diferente da senha principal."
-  } : locale === "es-AR" ? {
-    title: "Confirmá el acceso administrativo.",
-    intro: "Tu contraseña principal fue validada. Ahora ingresá la segunda contraseña de la cuenta ADMIN.",
-    setupIntro: "Tu contraseña principal fue validada. Creá una segunda contraseña exclusiva para la cuenta ADMIN.",
-    label: setup ? "Crear segunda contraseña" : "Segunda contraseña",
-    placeholder: setup ? "Creá una contraseña exclusiva" : "Ingresá la segunda contraseña",
-    button: setup ? "Guardar e ingresar" : "Entrar al Control",
-    cancel: "Volver al inicio de sesión",
-    hint: "Al menos 12 caracteres y distinta de la contraseña principal."
-  } : {
-    title: "Confirm administrative access.",
-    intro: "Your primary password was verified. Enter the second password for the ADMIN account.",
-    setupIntro: "Your primary password was verified. Create a separate second password for the ADMIN account.",
-    label: setup ? "Create second password" : "Second password",
-    placeholder: setup ? "Create a unique password" : "Enter the second password",
-    button: setup ? "Save and continue" : "Enter Control",
-    cancel: "Back to sign in",
-    hint: "At least 12 characters and different from your primary password."
-  };
-
-  shell(
-    '<section class="auth-card auth-card--login">' +
-      '<div class="auth-kicker">SOUTHSTABR CONTROL / ADMIN ACCESS</div>' +
-      '<h1>' + escapeHTML(copy.title) + '</h1>' +
-      '<p class="auth-intro">' + escapeHTML(setup ? copy.setupIntro : copy.intro) + '</p>' +
-      '<form id="admin-second-form" novalidate>' +
-        '<label for="admin-second-password">' + escapeHTML(copy.label) + '</label>' +
-        '<input id="admin-second-password" name="secondPassword" type="password" autocomplete="' + (setup ? "new-password" : "current-password") + '" minlength="12" maxlength="128" required placeholder="' + escapeHTML(copy.placeholder) + '">' +
-        '<p class="auth-message">' + escapeHTML(copy.hint) + '</p>' +
-        '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(copy.button) + '</span><span aria-hidden="true">→</span></button>' +
-        '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
-        '<button class="auth-text-button" id="admin-cancel" type="button">' + escapeHTML(copy.cancel) + '</button>' +
-      '</form>' +
-    '</section>'
-  );
-
-  const form = el("#admin-second-form");
-  const secondField = form.elements.secondPassword;
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    const secondPassword = secondField.value;
-    if (secondPassword.length < 12 || secondPassword.length > 128 || secondPassword === primary) {
-      setMessage(copy.hint, "error");
-      secondField.focus();
-      return;
-    }
-    setMessage("");
-    setSubmitting(form, true, copy.button);
-    try {
-      if (setup) {
-        const configured = await api("/admin/auth/bootstrap", {
-          method: "POST",
-          body: JSON.stringify({ username, password: primary, secondPassword })
-        });
-        if (configured.ownerConfigured !== true) throw new Error("The administrator password setup was not confirmed by the server.");
+    if (state.ownerConfigured !== true) {
+      if (state.setupAvailable !== true) {
+        throw new Error("A conta ADMIN ainda não está preparada. O serviço não encontrou uma identidade única e autorizada.");
       }
-      const result = await api("/admin/auth/login", {
+      const configured = await api("/admin/auth/bootstrap", {
         method: "POST",
-        body: JSON.stringify({ username, password: primary, secondPassword })
+        body: JSON.stringify({ username, password })
       });
-      if (result?.user?.role !== "admin") throw new Error("Southstabr did not confirm an administrator session.");
-      primary = "";
-      secondField.value = "";
-      navigate("/admin/", true);
-    } catch (error) {
-      primary = "";
-      secondField.value = "";
-      setMessage(error.message || "Administrator authentication failed. Sign in again to retry.", "error");
-      setTimeout(() => {
-        if (form.isConnected) login();
-      }, 1200);
-    } finally {
-      setSubmitting(form, false, copy.button);
+      if (configured.ownerConfigured !== true) {
+        throw new Error("O Obsidian não confirmou a preparação da conta ADMIN.");
+      }
     }
-  });
-  el("#admin-cancel").addEventListener("click", () => {
-    primary = "";
-    secondField.value = "";
-    login();
-  });
+    const result = await api("/admin/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password })
+    });
+    if (result?.user?.role !== "admin" || result.user.username !== username) {
+      throw new Error("O servidor não confirmou a sessão da conta ADMIN.");
+    }
+    navigate("/admin/", true);
+  } catch (error) {
+    shell(
+      '<section class="auth-card auth-card--login">' +
+        '<div class="auth-kicker">SOUTHSTABR CONTROL / ADMIN ACCESS</div>' +
+        '<h1>Não foi possível entrar.</h1>' +
+        '<p class="auth-intro">' + escapeHTML(error.message || "A autenticação administrativa não foi concluída.") + '</p>' +
+        '<button class="auth-primary" id="admin-return-login" type="button"><span>Voltar ao login</span><span aria-hidden="true">→</span></button>' +
+      '</section>'
+    );
+    el("#admin-return-login").addEventListener("click", () => login());
+  } finally {
+    password = "";
+  }
 }
 
 function familyInvitationConfirmation(profile, code) {
