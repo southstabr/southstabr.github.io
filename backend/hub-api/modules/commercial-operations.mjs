@@ -545,10 +545,6 @@ export function createCommercialHandlers(deps) {
         "UPDATE public.account_occurrences SET review_note=left(concat_ws(E'\\n',NULLIF(review_note,''),'Penalty checkout authorised: '||$2),2000) WHERE id=$1",
         [occurrenceId,reason]
       );
-      await client.query(
-        "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) VALUES($1,$2,'penalty_pending','active',NOW(),NULL) ON CONFLICT(source_occurrence_id,restriction_type) DO UPDATE SET state='active',applied_at=NOW(),expires_at=NULL,lifted_at=NULL",
-        [occurrence.owner_user_id,occurrenceId]
-      );
       await recordCommercialAudit(client,targetShardId===currentShardId()?user.id:null,"commercial_penalty_checkout_issued","account_occurrence",occurrenceId,{
         adminUserId:user.id,adminShardId:currentShardId(),chargeId:charge.id,amountCents:Number(charge.amount_cents),currency:charge.currency,reason
       });
