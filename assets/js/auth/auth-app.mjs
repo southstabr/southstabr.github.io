@@ -211,9 +211,9 @@ function login() {
       }
 
       const continueAfterLogin = async () => {
-        // The owner uses the same primary account identity, then completes
-        // the separate owner-only verification at /admin/. Keep the primary
-        // session so the owner page can confirm the account server-side.
+        // The administrator uses the same primary account identity, then completes
+        // the separate ADMIN verification at /admin/. Keep the customer session
+        // intact so the private admin session can be confirmed server-side.
         if (result.user.role === "admin") {
           navigate("/admin/", true);
           return;
@@ -234,7 +234,7 @@ function login() {
       if (error.code === "owner_auth_required") {
         form.elements.password.value = "";
         setSubmitting(form, false, "Sign in");
-        await ownerSecondPasswordStep(username, password);
+        await adminSecondPasswordStep(username, password);
         return;
       }
       setMessage(error.message || "Your username or password is incorrect.", "error");
@@ -256,41 +256,41 @@ async function ownerSecondPasswordStep(username, primaryPassword) {
       return;
     }
     if (state.ownerIdentityReady !== true) {
-      throw new Error("The protected owner identity does not match the sole active ADMIN account. Access remains blocked until the private Obsidian configuration is corrected.");
+      throw new Error("The protected ADMIN identity does not match the sole active ADMIN account. Access remains blocked until the private Obsidian configuration is corrected.");
     }
     if (state.setupAvailable === true && state.ownerConfigured !== true) setup = true;
     else if (state.ownerConfigured !== true) {
-      throw new Error("The owner account is not configured. The service must find exactly one active ADMIN account.");
+      throw new Error("The ADMIN access is not configured. The service must find exactly one active ADMIN account.");
     }
   } catch (error) {
     primary = "";
-    setMessage(error.message || "The private owner authentication service is unavailable.", "error");
+    setMessage(error.message || "The private administrator authentication service is unavailable.", "error");
     return;
   }
 
   const locale = document.documentElement.lang || "en-CA";
   const copy = locale === "pt-BR" ? {
-    title: "Confirme o acesso do proprietário.",
-    intro: "Sua senha principal foi validada. Agora informe a senha adicional da conta administrativa.",
-    setupIntro: "Sua senha principal foi validada. Cadastre agora uma segunda senha exclusiva para o proprietário.",
+    title: "Confirme o acesso administrativo.",
+    intro: "Sua senha principal foi validada. Agora informe a segunda senha da conta ADMIN.",
+    setupIntro: "Sua senha principal foi validada. Cadastre agora uma segunda senha exclusiva para a conta ADMIN.",
     label: setup ? "Criar segunda senha" : "Segunda senha",
     placeholder: setup ? "Crie uma senha exclusiva" : "Digite a segunda senha",
     button: setup ? "Cadastrar e entrar" : "Entrar no Control",
     cancel: "Voltar ao login",
     hint: "Pelo menos 12 caracteres e diferente da senha principal."
   } : locale === "es-AR" ? {
-    title: "Confirmá el acceso del propietario.",
-    intro: "Tu contraseña principal fue validada. Ahora ingresá la contraseña adicional de administración.",
-    setupIntro: "Tu contraseña principal fue validada. Creá una segunda contraseña exclusiva para el propietario.",
+    title: "Confirmá el acceso administrativo.",
+    intro: "Tu contraseña principal fue validada. Ahora ingresá la segunda contraseña de la cuenta ADMIN.",
+    setupIntro: "Tu contraseña principal fue validada. Creá una segunda contraseña exclusiva para la cuenta ADMIN.",
     label: setup ? "Crear segunda contraseña" : "Segunda contraseña",
     placeholder: setup ? "Creá una contraseña exclusiva" : "Ingresá la segunda contraseña",
     button: setup ? "Guardar e ingresar" : "Entrar al Control",
     cancel: "Volver al inicio de sesión",
     hint: "Al menos 12 caracteres y distinta de la contraseña principal."
   } : {
-    title: "Confirm owner access.",
-    intro: "Your primary password was verified. Enter the separate owner password to continue.",
-    setupIntro: "Your primary password was verified. Create a separate second password for the owner account.",
+    title: "Confirm administrative access.",
+    intro: "Your primary password was verified. Enter the second password for the ADMIN account.",
+    setupIntro: "Your primary password was verified. Create a separate second password for the ADMIN account.",
     label: setup ? "Create second password" : "Second password",
     placeholder: setup ? "Create a unique password" : "Enter the second password",
     button: setup ? "Save and continue" : "Enter Control",
@@ -300,16 +300,16 @@ async function ownerSecondPasswordStep(username, primaryPassword) {
 
   shell(
     '<section class="auth-card auth-card--login">' +
-      '<div class="auth-kicker">SOUTHSTABR CONTROL / OWNER ACCESS</div>' +
+      '<div class="auth-kicker">SOUTHSTABR CONTROL / ADMIN ACCESS</div>' +
       '<h1>' + escapeHTML(copy.title) + '</h1>' +
       '<p class="auth-intro">' + escapeHTML(setup ? copy.setupIntro : copy.intro) + '</p>' +
-      '<form id="owner-second-form" novalidate>' +
-        '<label for="owner-second-password">' + escapeHTML(copy.label) + '</label>' +
+      '<form id="admin-second-form" novalidate>' +
+        '<label for="admin-second-password">' + escapeHTML(copy.label) + '</label>' +
         '<input id="owner-second-password" name="secondPassword" type="password" autocomplete="' + (setup ? "new-password" : "current-password") + '" minlength="12" maxlength="128" required placeholder="' + escapeHTML(copy.placeholder) + '">' +
         '<p class="auth-message">' + escapeHTML(copy.hint) + '</p>' +
         '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(copy.button) + '</span><span aria-hidden="true">→</span></button>' +
         '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
-        '<button class="auth-text-button" id="owner-cancel" type="button">' + escapeHTML(copy.cancel) + '</button>' +
+        '<button class="auth-text-button" id="admin-cancel" type="button">' + escapeHTML(copy.cancel) + '</button>' +
       '</form>' +
     '</section>'
   );
@@ -332,20 +332,20 @@ async function ownerSecondPasswordStep(username, primaryPassword) {
           method: "POST",
           body: JSON.stringify({ username, password: primary, secondPassword })
         });
-        if (configured.ownerConfigured !== true) throw new Error("The owner password setup was not confirmed by the server.");
+        if (configured.ownerConfigured !== true) throw new Error("The administrator password setup was not confirmed by the server.");
       }
       const result = await api("/admin/auth/login", {
         method: "POST",
         body: JSON.stringify({ username, password: primary, secondPassword })
       });
-      if (result?.user?.role !== "admin") throw new Error("Southstabr did not confirm an owner session.");
+      if (result?.user?.role !== "admin") throw new Error("Southstabr did not confirm an administrator session.");
       primary = "";
       secondField.value = "";
       navigate("/admin/", true);
     } catch (error) {
       primary = "";
       secondField.value = "";
-      setMessage(error.message || "Owner authentication failed. Sign in again to retry.", "error");
+      setMessage(error.message || "Administrator authentication failed. Sign in again to retry.", "error");
       setTimeout(() => {
         if (form.isConnected) login();
       }, 1200);
@@ -1329,10 +1329,10 @@ function forwardLegacyRoutes() {
   return true;
 }
 
-async function redirectActiveOwnerSession() {
+async function redirectActiveAdminSession() {
   try {
-    const ownerSession = await api("/admin/auth/me");
-    if (ownerSession?.ok === true && ownerSession?.user?.role === "admin") {
+    const adminSession = await api("/admin/auth/me");
+    if (adminSession?.ok === true && adminSession?.user?.role === "admin") {
       navigate("/admin/", true);
       return true;
     }
@@ -1353,9 +1353,9 @@ async function boot() {
     navigate("/", true);
     return;
   }
-  // The owner cookie is separate from customer authentication. Check it first
+  // The ADMIN cookie is separate from customer authentication. Check it first
   // so an administrator can never be left on a customer login/register screen.
-  if (await redirectActiveOwnerSession()) return;
+  if (await redirectActiveAdminSession()) return;
   if (forwardLegacyRoutes()) return;
 
   if (["pending", "return"].includes(params.get("payment"))) {
