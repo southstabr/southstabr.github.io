@@ -49,8 +49,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check authentication module syntax
+      - name: Check page and authentication module syntax
         run: |
+          node --check admin/admin.mjs
+          node --check assets/js/shared/language-runtime.js
           node --check assets/js/auth/auth-app.mjs
           node --check assets/js/centralizer/auth-catalogue.mjs
       - name: Run public page journey regression tests
