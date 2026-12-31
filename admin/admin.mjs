@@ -441,7 +441,6 @@ dashboardContent.addEventListener("click", async event => {
 
 async function enterDashboard(user) {
   dashboardUser = user;
-  authLayout.hidden = true;
   dashboardLayout.hidden = false;
   document.querySelector("#dashboard-username").textContent = user.displayName || "Nicolas";
   await loadPanel("overview");
@@ -475,13 +474,12 @@ async function start() {
     }
   } catch (error) {
     if (error.status !== 401) {
-      authLayout.hidden = false;
       dashboardLayout.hidden = true;
-      setAuthStatus(error.message || "O serviço privado está indisponível.", "error");
+      document.querySelector(".page-shell").textContent = error.message || "O serviço privado está indisponível.";
       return;
     }
   }
-  showAuth();
+  window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
 }
 
 void start();
