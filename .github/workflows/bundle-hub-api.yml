@@ -368,12 +368,12 @@ jobs:
 
           const malformedWebhook = await fetch(base + "/webhooks/stripe", {
             method: "POST",
-            headers,
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({})
           });
           const malformedWebhookBody = await malformedWebhook.json();
-          if (malformedWebhook.status !== 400 || malformedWebhookBody.error !== "invalid_signature") {
-            throw new Error("Unsigned Stripe webhook payload was not rejected.");
+          if (malformedWebhook.status !== 400 || malformedWebhookBody.error !== "stripe_signature_required") {
+            throw new Error("Unsigned Stripe webhook payload was not rejected at the Core ingress boundary.");
           }
 
           const logout = await fetch(base + "/auth/logout", {
