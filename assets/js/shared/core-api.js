@@ -113,7 +113,7 @@ export async function coreRequest(path, options = {}) {
         meSnapshotAt=Date.now();
       }
       if(method!=="GET")clearMeSnapshot();
-      if(method==="POST"&&(path==="/auth/login"||path==="/auth/logout"))publishSessionChange();
+      if(method==="POST"&&["/auth/login","/auth/logout","/admin/auth/login","/admin/auth/logout"].includes(path))publishSessionChange();
 
       const pathname=String(path).split("?")[0];
       const directAuthenticationEvidence=pathname==="/auth/me"||
