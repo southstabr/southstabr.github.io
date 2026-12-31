@@ -320,7 +320,7 @@ async function openPage({ authenticated = false, identityStatus = null, identity
       if (payload.recoveryCode === "A".repeat(43) && payload.password === payload.passwordConfirmation) {
         session = false;
         sessionUserId = null;
-        body = { ok:true,message:"Your password has been reset." };
+        body = { ok:true,recoveryCode:"B".repeat(43),message:"Your password has been reset." };
       } else {
         status = 400;
         body = { error:"recovery_invalid",message:"The recovery details are invalid." };
@@ -1408,11 +1408,15 @@ try {
     assert.equal(recoveryPage.recoveryResetCalls.length,0,"A malformed recovery code never reaches the API");
     await recoveryPage.locator("#recovery-code").fill("A".repeat(43));
     await recoveryPage.locator('#recovery-form button[type="submit"]').click();
-    await recoveryPage.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="login");
-    await recoveryPage.locator("#login-form").waitFor();
+    await recoveryPage.locator("#replacement-recovery-code").waitFor();
+    assert.equal(await recoveryPage.locator("#replacement-recovery-code").inputValue(),"B".repeat(43),
+      "A successful recovery must display the newly issued one-time replacement code");
     assert.equal(recoveryPage.recoveryResetCalls.length,1);
     assert.equal(recoveryPage.recoveryResetCalls[0].recoveryCode,"A".repeat(43));
-    assert.match(await recoveryPage.locator("[data-message]").innerText(),/Password reset/);
+    await recoveryPage.locator("#continue-after-recovery").click();
+    await recoveryPage.locator("#login-form").waitFor();
+    assert.equal(new URL(recoveryPage.url()).searchParams.get("mode"),"login");
+    assert.match(await recoveryPage.locator("[data-message]").innerText(),/primary password was reset/i);
     await recoveryPage.close();
   }
 
