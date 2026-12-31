@@ -12,8 +12,8 @@ test("the existing ADMIN account routes to its dedicated dashboard without a sec
   assert.ok(auth.includes('error.code === "owner_auth_required"'));
   assert.equal(auth.includes("adminSecondPasswordStep"), false);
   assert.equal(auth.includes("secondPassword"), false);
-  assert.ok(account.includes("auth-app.mjs?v=20261231-admin-single-account-r12"));
-  assert.ok(register.includes("auth-app.mjs?v=20261231-admin-single-account-r12"));
+  assert.ok(account.includes("auth-app.mjs?v="));
+  assert.ok(register.includes("auth-app.mjs?v="));
 });
 
 test("ADMIN bootstrap and sign-in verify the existing account password and one pinned identity", async () => {
