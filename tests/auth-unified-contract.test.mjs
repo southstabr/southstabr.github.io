@@ -21,7 +21,7 @@ test("all authentication views are rendered in place on the account page", () =>
   for (const page of [account, register]) {
     assert.ok(page.includes('id="auth-app"'));
     assert.ok(page.includes("/assets/js/auth/auth-app.mjs"));
-    assert.ok(page.includes("auth-app.mjs?v=20261230-owner-auth-r8"));
+    assert.ok(page.includes("auth-app.mjs?v=20261231-register-live-language-r1"));
     assert.ok(page.includes("/assets/js/centralizer/auth-centralizer.mjs"));
     assert.ok(page.includes("/assets/css/system/auth-unified.css"));
     assert.ok(page.includes("/assets/brand/star.svg"));
@@ -32,6 +32,8 @@ test("all authentication views are rendered in place on the account page", () =>
   assert.ok(css.includes(".access-controls-placeholder__language"));
   assert.ok(account.includes("<title>Sign in | Southstabr Core</title>"));
   assert.ok(register.includes("<title>Create an account | Southstabr Core</title>"));
+  assert.ok(register.includes("icon-192.png?v=20261231-favicon-r1"));
+  assert.ok(account.includes("icon-192.png?v=20261231-favicon-r1"));
   assert.ok(app.includes('data-mode="register"'));
   assert.ok(app.includes("core-api.js?v=southstabr-core-api-v6"));
   assert.ok(app.includes("function credentialFields(confirmPassword, familyGuest = false)"));
@@ -41,6 +43,12 @@ test("all authentication views are rendered in place on the account page", () =>
   assert.ok(app.includes('data-mode="login"'));
   assert.ok(app.includes('data-mode="guest"'));
   assert.ok(app.includes('data-mode="recover"'));
+  assert.ok(app.includes('window.addEventListener("southstar:languagechange", registrationLanguageListener)'));
+  assert.ok(app.includes("locale = nextLocale;"));
+  assert.ok(app.includes("copy = copies[locale];"));
+  assert.ok(app.includes("function captureRegistrationDraft()"));
+  assert.ok(app.includes("termsAccepted: Boolean(form.elements.termsAccepted.checked)"));
+  assert.ok(app.includes("privacyAccepted: Boolean(form.elements.privacyAccepted.checked)"));
   assert.doesNotMatch(app, /Administrator\?/);
   assert.doesNotMatch(app, /Open Southstabr Control/);
   assert.ok(app.includes('api("/admin/auth/me")'));
@@ -208,7 +216,7 @@ test("desktop-site handset sizing uses the physical viewport height without a bl
   assert.ok(handheld.includes('.auth-register-panel--form'));
   assert.ok(handheld.includes('.auth-register-panel--plan-picker .auth-plan-grid'));
   assert.ok(centralizer.includes("Math.min(layoutWidth, physicalWidth)"));
-  assert.ok(catalogue.includes("auth-handheld.css?v=20261230-auth-centralizer-r9"));
+  assert.ok(catalogue.includes("auth-handheld.css?v=20261231-registration-polish-r1"));
 });
 
 test("Family invitation acceptance verifies the invitation and records explicit legal consent", () => {
