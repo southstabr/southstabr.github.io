@@ -290,8 +290,7 @@ jobs:
                 Number(features["areas.individual_limit"]) !== target.individual ||
                 Number(features["areas.family_exclusive_limit"]) !== target.exclusive ||
                 Number(plan.family_seats) !== target.guests ||
-                JSON.parse(String(features["social.friends"] ?? "false")) !== target.friends ||
-                Array.isArray(plan.system_codes) && JSON.stringify(plan.system_codes.slice().sort()) !== JSON.stringify(["FINANCE","PERSONAL_DICTIONARY"])) {
+                JSON.parse(String(features["social.friends"] ?? "false")) !== target.friends) {
               throw new Error("Live plan price or area entitlement mismatch: " + plan.code);
             }
             if (target.guests > 0 && Number(features["family.extra_guest_accounts"]) !== target.guests) {
@@ -416,7 +415,7 @@ jobs:
           const response = await fetch(base + "/access/check", {
             method: "POST",
             headers: { "Origin": origin, "Content-Type": "application/json" },
-            body: JSON.stringify({ systemCode: "PERSONAL_DICTIONARY" })
+            body: JSON.stringify({ accessKey: "southstabr.area.personal_dictionary.access" })
           });
           const decision = await response.json();
           if (response.status !== 401 ||
