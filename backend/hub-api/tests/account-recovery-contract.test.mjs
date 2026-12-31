@@ -21,6 +21,8 @@ test("password recovery revokes all active account sessions and Finance access t
  assert.match(block,/DELETE FROM public\.finance_access_tokens/);
  assert.match(block,/password_hash=\$2/);
  assert.match(block,/used_at=NOW\(\)/);
+ assert.match(block,/replacementRecoveryCode/);
+ assert.match(block,/recoveryCode:replacementRecoveryCode/);
 });
 test("signed-in users can rotate their recovery code without exposing the previous one",()=>{
  assert.match(api,/path==="\/auth\/recovery\/create"/);
