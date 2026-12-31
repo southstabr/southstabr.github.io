@@ -13,7 +13,7 @@ const index=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
 
 test("all plans grant only Personal Dictionary and Finance until the administrator selects more areas",()=>{
  for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly","family-ultimate-monthly"])assert.ok(migration.includes(code));
- assert.match(migration,/s\.code IN \('DICTIONARY','FINANCE'\)/);
+ assert.match(migration,/s\.code IN \('PERSONAL_DICTIONARY','FINANCE'\)/);
  assert.match(migration,/areas\.total_limit',2/);
  assert.match(migration,/areas\.individual_limit',2/);
  assert.match(migration,/areas\.family_exclusive_limit',0/);
