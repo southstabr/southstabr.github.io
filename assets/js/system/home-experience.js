@@ -97,58 +97,74 @@ if (page) {
   const dashboardAction = authActions?.querySelector('[data-home-auth-action="dashboard"]');
   let identityRequest = null;
   let identityRefreshQueued = false;
+  let identityRefreshNeedsFresh = false;
 
   function applyHomeAuthState(state) {
     if (!authActions) return;
+    const authenticated = state === "authenticated";
+    const expired = state === "expired";
+
     authActions.dataset.authState = state;
     if (state === "pending") authActions.setAttribute("aria-busy", "true");
     else authActions.removeAttribute("aria-busy");
 
-    if (registerAction) registerAction.hidden = !["pending", "unauthenticated"].includes(state);
-    if (signInAction) signInAction.hidden = !["pending", "unauthenticated", "expired"].includes(state);
-    if (dashboardAction) dashboardAction.hidden = state !== "authenticated";
+    // Public access is the safe, stable fallback. A network error, timeout,
+    // malformed response or unavailable Core must never hide both entry points.
+    // Only a confirmed authenticated session replaces them with the dashboard.
+    if (registerAction) registerAction.hidden = authenticated || expired;
+    if (signInAction) signInAction.hidden = authenticated;
+    if (dashboardAction) dashboardAction.hidden = !authenticated;
   }
 
-  async function refreshHomeAuthState() {
+  function requestHomeAuthRefresh(forceFresh = false) {
     if (!authActions) return;
+    if (forceFresh) identityRefreshNeedsFresh = true;
+
     if (identityRequest) {
       identityRefreshQueued = true;
-      return identityRequest;
+      return;
     }
 
     identityRequest = (async () => {
-      do {
-        identityRefreshQueued = false;
-        applyHomeAuthState("pending");
-        clearCoreIdentitySnapshot();
-        let state = "unavailable";
-        try {
-          state = await getSessionState(coreRequest);
-        } catch {
-          state = "unavailable";
-        }
-        if (!identityRefreshQueued) applyHomeAuthState(state);
-      } while (identityRefreshQueued);
-    })();
+      try {
+        do {
+          identityRefreshQueued = false;
+          const refreshIdentity = identityRefreshNeedsFresh;
+          identityRefreshNeedsFresh = false;
+          if (refreshIdentity) clearCoreIdentitySnapshot();
 
-    try {
-      await identityRequest;
-    } finally {
-      identityRequest = null;
-    }
+          // Keep the last stable presentation during refresh. On first load the
+          // register/sign-in links are already visible in the static HTML.
+          applyHomeAuthState("pending");
+          let state = "unavailable";
+          try {
+            state = await getSessionState(coreRequest);
+          } catch {
+            state = "unavailable";
+          }
+
+          if (!identityRefreshQueued) applyHomeAuthState(state);
+        } while (identityRefreshQueued);
+      } finally {
+        identityRequest = null;
+        if (identityRefreshQueued) requestHomeAuthRefresh();
+      }
+    })();
   }
 
-  const requestHomeAuthRefresh = () => { void refreshHomeAuthState(); };
-  window.addEventListener("southstar:auth-change", requestHomeAuthRefresh);
+  // Only actual session changes invalidate the shared identity snapshot.
+  // Focus/visibility checks may reuse Core's short-lived cache instead of
+  // repeatedly generating network requests that can stall for 25 seconds.
+  window.addEventListener("southstar:auth-change", () => requestHomeAuthRefresh(true));
   window.addEventListener("pageshow", event => {
-    if (event.persisted) requestHomeAuthRefresh();
+    if (event.persisted) requestHomeAuthRefresh(true);
   });
-  window.addEventListener("focus", requestHomeAuthRefresh);
+  window.addEventListener("focus", () => requestHomeAuthRefresh());
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") requestHomeAuthRefresh();
   });
   window.addEventListener("storage", event => {
-    if (event.key === "southstar.auth-event.v1") requestHomeAuthRefresh();
+    if (event.key === "southstar.auth-event.v1") requestHomeAuthRefresh(true);
   });
 
   let authChannel = null;
@@ -156,7 +172,7 @@ if (page) {
     if (typeof BroadcastChannel === "function") {
       authChannel = new BroadcastChannel("southstar-auth");
       authChannel.addEventListener("message", event => {
-        if (event.data?.type === "session-changed") requestHomeAuthRefresh();
+        if (event.data?.type === "session-changed") requestHomeAuthRefresh(true);
       });
     }
   } catch {
