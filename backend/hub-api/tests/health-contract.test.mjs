@@ -61,7 +61,7 @@ test("successful sign-in and sign-out notify other tabs to lock account-bound pr
  assert.match(shared,/function publishSessionChange\(\)/);
  assert.match(shared,/southstar\.auth-event\.v1/);
  assert.match(shared,/new BroadcastChannel\("southstar-auth"\)/);
- assert.match(shared,/path==="\/auth\/login"\|\|path==="\/auth\/logout"/);
+ assert.ok(shared.includes('["/auth/login","/auth/logout","/admin/auth/login","/admin/auth/logout"].includes(path)'));
 });
 
 test("Core OPTIONS preflight allows device identity headers only for the SOUTHSTABR origin",()=>{
