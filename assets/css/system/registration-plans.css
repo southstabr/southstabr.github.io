@@ -46,3 +46,9 @@
 .auth-unified-page .auth-register-panel--alternatives .auth-access-item+.auth-access-item{border-left:0;border-top:1px solid rgba(255,255,255,.16)}
 }
 @media(prefers-reduced-motion:reduce){.auth-unified-page .auth-register-panel--plan-picker .auth-plan-choice,.auth-unified-page .auth-register-panel--plan-picker .auth-plan-tab{transition:none}}
+
+.auth-plan-intro{margin:0 0 26px}
+.auth-plan-eyebrow{display:block;margin:0 0 13px;color:var(--ss-muted);font:500 9px/1.4 var(--mono);letter-spacing:.2em}
+.auth-unified-page .auth-register-panel--plan-picker .auth-plan-intro h1{margin:0}
+.auth-plan-intro p{max-width:440px;margin:12px 0 0;color:var(--ss-muted);font-size:13px;line-height:1.65}
+@media(max-width:760px){.auth-plan-intro{margin-bottom:21px}}
