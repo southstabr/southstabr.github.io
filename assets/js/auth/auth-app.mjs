@@ -305,7 +305,7 @@ async function adminSecondPasswordStep(username, primaryPassword) {
       '<p class="auth-intro">' + escapeHTML(setup ? copy.setupIntro : copy.intro) + '</p>' +
       '<form id="admin-second-form" novalidate>' +
         '<label for="admin-second-password">' + escapeHTML(copy.label) + '</label>' +
-        '<input id="owner-second-password" name="secondPassword" type="password" autocomplete="' + (setup ? "new-password" : "current-password") + '" minlength="12" maxlength="128" required placeholder="' + escapeHTML(copy.placeholder) + '">' +
+        '<input id="admin-second-password" name="secondPassword" type="password" autocomplete="' + (setup ? "new-password" : "current-password") + '" minlength="12" maxlength="128" required placeholder="' + escapeHTML(copy.placeholder) + '">' +
         '<p class="auth-message">' + escapeHTML(copy.hint) + '</p>' +
         '<button class="auth-primary" type="submit"><span data-button-label>' + escapeHTML(copy.button) + '</span><span aria-hidden="true">→</span></button>' +
         '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
@@ -314,7 +314,7 @@ async function adminSecondPasswordStep(username, primaryPassword) {
     '</section>'
   );
 
-  const form = el("#owner-second-form");
+  const form = el("#admin-second-form");
   const secondField = form.elements.secondPassword;
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -353,7 +353,7 @@ async function adminSecondPasswordStep(username, primaryPassword) {
       setSubmitting(form, false, copy.button);
     }
   });
-  el("#owner-cancel").addEventListener("click", () => {
+  el("#admin-cancel").addEventListener("click", () => {
     primary = "";
     secondField.value = "";
     login();
