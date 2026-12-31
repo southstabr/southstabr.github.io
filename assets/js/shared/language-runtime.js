@@ -244,7 +244,7 @@ function normalisePathname(value) {
   return path || "/";
 }
 
-const LANGUAGE_SWITCHER_ROUTES = new Set(["/", "/dashboard", "/account", "/register"]);
+const LANGUAGE_SWITCHER_ROUTES = new Set(["/", "/dashboard", "/account", "/register", "/admin"]);
 
 export function isLanguageSwitcherRoute(
   pathname = globalThis.location?.pathname || "/",
@@ -434,7 +434,8 @@ function mountSwitcher() {
     "/":".site-header",
     "/dashboard":".dashboard-header .header-account",
     "/account":".access-header",
-    "/register":".access-header"
+    "/register":".access-header",
+    "/admin":".topbar-right"
   }[route]);
   const host = hostSelector ? document.querySelector(hostSelector) : null;
   if (!host) return;
@@ -462,7 +463,9 @@ function mountSwitcher() {
     }
   });
   host.querySelector("[data-first-paint-controls]")?.remove();
-  host.append(switcher);
+  const logoutControl = route === "/admin" ? host.querySelector("#logout-button") : null;
+  if (logoutControl) host.insertBefore(switcher, logoutControl);
+  else host.append(switcher);
   updateSwitcher();
 }
 

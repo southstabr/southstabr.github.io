@@ -8,10 +8,52 @@
   <title>Southstabr · Central do proprietário</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
   <script src="/assets/js/shared/tv-access-guard.js?v=southstabr-tv-guard-r1"></script>
-  <link rel="stylesheet" href="./admin.css?v=owner-graphs-20261231-r3">
-  <script type="module" src="./admin.mjs?v=owner-graphs-20261231-r3"></script>
+  <script src="/assets/js/shared/public-page-motion-boot.js?v=southstabr-motion-v6"></script>
+  <script>
+  // Use the same physical-device profile as the public Southstabr homepage.
+  // This runs before layout CSS so Android desktop-site mode cannot select a desktop composition.
+  (() => {
+    try {
+      const root = document.documentElement;
+      const screen = window.screen;
+      const width = Math.max(1, Number(screen?.width) || window.innerWidth || root.clientWidth || 1);
+      const height = Math.max(1, Number(screen?.height) || window.innerHeight || root.clientHeight || 1);
+      const shortEdge = Math.min(width, height);
+      const longEdge = Math.max(width, height);
+      const ratio = longEdge / shortEdge;
+      const touchPoints = Number(navigator.maxTouchPoints || 0);
+      const touch = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches || touchPoints > 0);
+      const ua = String(navigator.userAgent || "");
+      const phoneUA = /iPhone|iPod|Android.*Mobile|Mobile/i.test(ua) && !/iPad/i.test(ua);
+      const pixelRatio = Math.max(1, Number(window.devicePixelRatio) || 1);
+      const handheld = phoneUA || (touch && shortEdge < 600) ||
+        (touch && ratio >= 1.75 && (shortEdge <= 900 || shortEdge / pixelRatio <= 600));
+      if (!handheld) return;
+      const availableWidth = Math.max(1, Math.min(width, Number(screen?.availWidth) || width));
+      const layoutWidth = Math.max(1, Number(root.clientWidth) || window.innerWidth || availableWidth);
+      const desktopRequested = layoutWidth > availableWidth * 1.25;
+      const uiScale = desktopRequested ? Math.min(3.25, Math.max(1, layoutWidth / availableWidth)) : 1;
+      root.dataset.deviceClass = "handheld";
+      root.dataset.viewportProfile = "compact";
+      root.dataset.mobileBrowserMode = "handheld-stable";
+      root.dataset.desktopLayoutRequested = String(desktopRequested);
+      root.dataset.layoutFlow = "vertical";
+      root.style.setProperty("--adaptive-layout-flow", "column");
+      root.style.setProperty("--adaptive-effective-width", availableWidth + "px");
+      root.style.setProperty("--adaptive-screen-width", availableWidth + "px");
+      root.style.setProperty("--adaptive-screen-height", Math.max(1, Number(screen?.availHeight) || height) + "px");
+      root.style.setProperty("--adaptive-ui-scale", String(uiScale));
+      root.style.setProperty("--adaptive-handheld-title-size", Math.min(59, Math.max(42, availableWidth * 0.111)).toFixed(2) + "px");
+      root.style.setProperty("--adaptive-handheld-preview-title-size", Math.min(20, Math.max(18, availableWidth * 0.0513)).toFixed(2) + "px");
+    } catch {}
+  })();
+  </script>
+  <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
+  <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
+  <link rel="stylesheet" href="./admin.css?v=owner-graphs-handheld-preferences-r4">
+  <script type="module" src="./admin.mjs?v=owner-graphs-handheld-preferences-r4"></script>
 </head>
-<body>
+<body class="workspace-page">
   <main class="page-shell">
     <header class="topbar">
       <a class="brand" href="/" aria-label="Southstabr, página inicial">
@@ -20,15 +62,6 @@
       </a>
       <div class="topbar-right">
         <span class="workspace-presence">southstabr.owner</span>
-        <button class="toolbar-button" id="theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema">◐</button>
-        <label class="language-control">
-          <span class="sr-only">Idioma</span>
-          <select id="language-select" aria-label="Idioma">
-            <option value="pt-BR">Português (Brasil)</option>
-            <option value="es-AR">Español (Argentina)</option>
-            <option value="en-CA">English (Canada)</option>
-          </select>
-        </label>
         <button class="toolbar-logout" id="logout-button" type="button" hidden>Sair da conta <span aria-hidden="true">↗</span></button>
       </div>
     </header>

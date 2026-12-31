@@ -12,16 +12,20 @@ test("ADMIN workspace has no separate sign-in surface", () => {
   assert.doesNotMatch(html, /auth-layout|auth-card|Entre pela sua conta|Ir para entrar/);
   assert.match(html, /name="robots" content="noindex,nofollow"/);
   assert.ok(html.includes("tv-access-guard.js"));
+  assert.ok(html.includes("public-page-motion-boot.js"));
+  assert.ok(html.includes("adaptive-layout.css"));
+  assert.ok(html.includes("foundation.css"));
+  assert.ok(html.includes('class="workspace-page"'));
+  assert.match(html, /root\.dataset\.deviceClass = "handheld"/);
   assert.match(script, /window\.location\.replace\("\/account\/\?mode=login&next=%2Fadmin%2F"/);
 });
 
 test("owner workspace exposes logout, theme and language controls", () => {
   assert.match(html, /id="logout-button"/);
-  assert.match(html, /id="theme-toggle"/);
-  assert.match(html, /id="language-select"/);
-  assert.match(script, /\/admin\/auth\/logout/);
-  assert.match(script, /SouthstarLanguage\.setTheme/);
-  assert.match(script, /SouthstarLanguage\.setLanguage/);
+  assert.doesNotMatch(html, /id="theme-toggle"|id="language-select"|<select/);
+  assert.match(script, /api\("\/admin\/auth\/logout", \{ method: "POST" \}\)/);
+  assert.match(script, /result\?\.ok !== true/);
+  assert.match(script, /window\.__southstabrReleasePreloader\?\.\(\)/);
   assert.match(script, /dashboardUsername\.textContent = user\?\.username \|\| "southstabr\.owner"/);
 });
 
@@ -46,6 +50,10 @@ test("dashboard is chart-only and has no unfinished management navigation", () =
 test("owner workspace stays responsive with matching chart hierarchy and both themes", () => {
   assert.match(css, /html\[data-theme="light"\]/);
   assert.match(css, /@media\(max-width:680px\)/);
+  assert.match(css, /html\[data-device-class="handheld"\]/);
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /language-transition__exchange/);
+  assert.match(css, /southstar-theme-fade-out/);
   assert.match(css, /@media\(max-width:360px\)/);
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /:focus-visible/);
@@ -58,4 +66,11 @@ test("dashboard never exposes itself when the owner session cannot be verified",
   assert.match(script, /if \(error\.status === 401 \|\| error\.status === 403\)/);
   assert.match(script, /dashboardLayout\.hidden = true/);
   assert.match(script, /accessError\.hidden = false/);
+});
+
+test("owner preference controls reuse the homepage switcher and transition runtime", async () => {
+  const runtime = await readFile(new URL("../assets/js/shared/language-runtime.js", import.meta.url), "utf8");
+  assert.match(runtime, /LANGUAGE_SWITCHER_ROUTES = new Set\(\[[^\]]*"\/admin"\]/);
+  assert.match(runtime, /"\/admin":".topbar-right"/);
+  assert.match(runtime, /host\.insertBefore\(switcher, logoutControl\)/);
 });

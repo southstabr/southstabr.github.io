@@ -124,8 +124,6 @@ const dashboardMessage = document.querySelector("#dashboard-message");
 const dashboardContent = document.querySelector("#dashboard-content");
 const dashboardUsername = document.querySelector("#dashboard-username");
 const accessError = document.querySelector("#access-error");
-const themeToggle = document.querySelector("#theme-toggle");
-const languageSelect = document.querySelector("#language-select");
 const logoutButton = document.querySelector("#logout-button");
 const lastUpdated = document.querySelector("#last-updated");
 
@@ -227,6 +225,8 @@ async function start() {
     logoutButton.hidden = true;
     accessError.textContent = error.message || "Não foi possível validar a sessão administrativa. O painel permanece bloqueado até a autenticação ser confirmada.";
     accessError.hidden = false;
+  } finally {
+    window.__southstabrReleasePreloader?.();
   }
 }
 
@@ -235,7 +235,8 @@ logoutButton.addEventListener("click", async () => {
   logoutButton.disabled = true;
   logoutButton.setAttribute("aria-busy", "true");
   try {
-    await api("/admin/auth/logout", { method: "POST", body: JSON.stringify({}) });
+    const result = await api("/admin/auth/logout", { method: "POST" });
+    if (result?.ok !== true) throw new Error("O servidor não confirmou o encerramento da sessão administrativa.");
     logoutButton.hidden = true;
     dashboardLayout.hidden = true;
     window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
@@ -249,55 +250,5 @@ logoutButton.addEventListener("click", async () => {
     logoutButton.removeAttribute("aria-busy");
   }
 });
-
-function updateThemeControl() {
-  const current = window.SouthstarLanguage?.getTheme?.() || "dark";
-  const locale = window.SouthstarLanguage?.getLanguage?.() || "pt-BR";
-  const labels = {
-    "pt-BR": { light: "Ativar tema claro", dark: "Ativar tema escuro" },
-    "es-AR": { light: "Activar tema claro", dark: "Activar tema oscuro" },
-    "en-CA": { light: "Switch to light theme", dark: "Switch to dark theme" }
-  };
-  const next = current === "dark" ? "light" : "dark";
-  themeToggle.setAttribute("aria-label", labels[locale]?.[next] || "Alternar tema");
-  themeToggle.title = labels[locale]?.[next] || "Alternar tema";
-  themeToggle.textContent = current === "dark" ? "☼" : "◐";
-}
-
-themeToggle.addEventListener("click", async () => {
-  themeToggle.disabled = true;
-  try {
-    await window.SouthstarLanguage.setTheme(
-      window.SouthstarLanguage.getTheme() === "dark" ? "light" : "dark"
-    );
-  } catch (error) {
-    setDashboardMessage(error.message || "Não foi possível alterar o tema.", "error");
-  } finally {
-    themeToggle.disabled = false;
-    updateThemeControl();
-  }
-});
-
-languageSelect.value = window.SouthstarLanguage?.getLanguage?.() || initialAdminLocale;
-languageSelect.addEventListener("change", async () => {
-  languageSelect.disabled = true;
-  try {
-    const changed = await window.SouthstarLanguage.setLanguage(languageSelect.value);
-    if (!changed) throw new Error("Não foi possível carregar o idioma selecionado.");
-  } catch (error) {
-    setDashboardMessage(error.message || "Não foi possível alterar o idioma.", "error");
-    languageSelect.value = window.SouthstarLanguage.getLanguage();
-  } finally {
-    languageSelect.disabled = false;
-    updateThemeControl();
-  }
-});
-
-window.addEventListener("southstar:languagechange", () => {
-  languageSelect.value = window.SouthstarLanguage.getLanguage();
-  updateThemeControl();
-});
-window.addEventListener("southstar:themechange", updateThemeControl);
-updateThemeControl();
 
 void start();

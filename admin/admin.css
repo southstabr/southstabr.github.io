@@ -396,3 +396,360 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+
+/* Shared Southstabr Language Shift and theme transition, reused unchanged. */
+/* Language Shift: a quiet typographic transition, with the page and veil
+   entering and leaving focus as one continuous composition. */
+body > :not(#language-transition-layer) {
+  transition:
+    filter .9s cubic-bezier(.22,.72,.18,1),
+    opacity .9s cubic-bezier(.22,.72,.18,1),
+    transform .9s cubic-bezier(.22,.72,.18,1);
+}
+html[data-language-transition="active"] body > :not(#language-transition-layer) {
+  filter:saturate(.9);
+  opacity:.32;
+  transform:scale(.996);
+  pointer-events:none !important;
+}
+#language-transition-layer {
+  position:fixed;
+  z-index:2147483647;
+  inset:0;
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-height:100%;
+  padding:24px;
+  overflow:hidden;
+  color:#303832;
+  background:rgba(246,248,244,0);
+  -webkit-backdrop-filter:saturate(1);
+  backdrop-filter:saturate(1);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:
+    opacity .9s cubic-bezier(.22,.72,.18,1),
+    -webkit-backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
+    backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
+    background-color .9s cubic-bezier(.22,.72,.18,1),
+    visibility 0s linear 1s;
+  isolation:isolate;
+}
+:root[data-theme="dark"] #language-transition-layer {
+  color:#edf0eb;
+  background:rgba(5,9,7,0);
+}
+#language-transition-layer[data-state="covering"],
+#language-transition-layer[data-state="transferring"],
+#language-transition-layer[data-state="complete"],
+#language-transition-layer[data-state="failed"] {
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  background:rgba(246,248,244,.24);
+  -webkit-backdrop-filter:saturate(.88);
+  backdrop-filter:saturate(.88);
+  transition:
+    opacity .9s cubic-bezier(.22,.72,.18,1),
+    -webkit-backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
+    backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
+    background-color .9s cubic-bezier(.22,.72,.18,1),
+    visibility 0s;
+}
+:root[data-theme="dark"] #language-transition-layer[data-state="covering"],
+:root[data-theme="dark"] #language-transition-layer[data-state="transferring"],
+:root[data-theme="dark"] #language-transition-layer[data-state="complete"],
+:root[data-theme="dark"] #language-transition-layer[data-state="failed"] {
+  background:rgba(5,9,7,.3);
+}
+#language-transition-layer[data-state="revealing"] {
+  opacity:0;
+  pointer-events:auto;
+  background:rgba(246,248,244,0);
+  -webkit-backdrop-filter:saturate(1);
+  backdrop-filter:saturate(1);
+  transition:
+    opacity .9s cubic-bezier(.22,.72,.18,1),
+    -webkit-backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
+    backdrop-filter .9s cubic-bezier(.22,.72,.18,1),
+    background-color .9s cubic-bezier(.22,.72,.18,1),
+    visibility 0s;
+}
+:root[data-theme="dark"] #language-transition-layer[data-state="revealing"] {
+  background:rgba(5,9,7,0);
+}
+.language-transition__panel {
+  width:min(100%,580px);
+  padding:24px 20px 18px;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  opacity:0;
+  transform:translateY(9px);
+  transition:
+    opacity .9s cubic-bezier(.22,.72,.18,1),
+    transform .9s cubic-bezier(.22,.72,.18,1);
+}
+#language-transition-layer[data-state="covering"] .language-transition__panel,
+#language-transition-layer[data-state="transferring"] .language-transition__panel,
+#language-transition-layer[data-state="complete"] .language-transition__panel,
+#language-transition-layer[data-state="failed"] .language-transition__panel {
+  opacity:1;
+  transform:translateY(0);
+}
+#language-transition-layer[data-state="revealing"] .language-transition__panel {
+  opacity:0;
+  transform:translateY(-5px);
+  transition:
+    opacity .9s cubic-bezier(.22,.72,.18,1),
+    transform .9s cubic-bezier(.22,.72,.18,1);
+}
+.language-transition__exchange {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);
+  align-items:center;
+  gap:18px;
+  width:100%;
+}
+.language-transition__language {
+  display:block;
+  min-width:0;
+  padding:8px 0;
+  overflow-wrap:anywhere;
+  color:inherit;
+  font:500 clamp(15px,2.4vw,19px)/1.3 system-ui,sans-serif;
+  letter-spacing:-.035em;
+  opacity:.68;
+  transition:
+    opacity .6s cubic-bezier(.22,.72,.18,1),
+    transform .6s cubic-bezier(.22,.72,.18,1);
+}
+.language-transition__language--from {text-align:right}
+.language-transition__language--target {
+  text-align:left;
+  opacity:.78;
+  font-weight:500;
+}
+#language-transition-layer[data-state="complete"] .language-transition__language--from {opacity:.34}
+#language-transition-layer[data-state="complete"] .language-transition__language--target {
+  opacity:1;
+  font-weight:650;
+  transform:translateY(-2px);
+}
+.language-transition__route {
+  position:relative;
+  display:block;
+  width:100%;
+  height:1px;
+  background:rgba(90,105,94,.24);
+}
+:root[data-theme="dark"] .language-transition__route {background:rgba(215,226,216,.2)}
+.language-transition__route::after {
+  position:absolute;
+  top:50%;
+  right:0;
+  width:5px;
+  height:5px;
+  border-top:1px solid rgba(90,105,94,.55);
+  border-right:1px solid rgba(90,105,94,.55);
+  content:"";
+  transform:translate(0,-50%) rotate(45deg);
+}
+:root[data-theme="dark"] .language-transition__route::after {
+  border-color:rgba(215,226,216,.65);
+}
+.language-transition__route span {
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:1px;
+  background:#6e7b70;
+  transform:scaleX(0);
+  transform-origin:left center;
+  transition:transform 2.2s cubic-bezier(.18,.68,.18,1);
+}
+:root[data-theme="dark"] .language-transition__route span {background:#aab9ac}
+#language-transition-layer[data-state="transferring"] .language-transition__route span,
+#language-transition-layer[data-state="complete"] .language-transition__route span {
+  transform:scaleX(1);
+}
+#language-transition-layer[data-state="failed"] .language-transition__route span {
+  background:#a08b7e;
+  transform:scaleX(.72);
+}
+.language-transition__message {
+  margin:19px 0 0;
+  color:#788078;
+  font:450 11px/1.45 system-ui,sans-serif;
+  letter-spacing:.015em;
+  text-align:center;
+}
+:root[data-theme="dark"] .language-transition__message {color:#aeb9af}
+#language-transition-layer[data-state="failed"] .language-transition__message {color:#987d6c}
+:root[data-theme="dark"] #language-transition-layer[data-state="failed"] .language-transition__message {color:#c6a38f}
+@media(max-width:520px) {
+  #language-transition-layer {padding:18px}
+  .language-transition__panel {padding:20px 4px 16px}
+  .language-transition__exchange {grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:10px}
+  .language-transition__language {font-size:14px;letter-spacing:-.03em}
+  .language-transition__message {margin-top:16px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce) {
+  body > :not(#language-transition-layer) {transition-duration:.01ms}
+  #language-transition-layer,
+  #language-transition-layer[data-state="covering"],
+  #language-transition-layer[data-state="transferring"],
+  #language-transition-layer[data-state="complete"],
+  #language-transition-layer[data-state="failed"],
+  #language-transition-layer[data-state="revealing"],
+  .language-transition__panel,
+  .language-transition__language,
+  .language-transition__route span {transition-duration:.01ms}
+}
+
+/* Language result is announced only after the blurred transition has fully left. */
+#language-result-toast {
+  position:fixed;
+  z-index:2147483647;
+  top:max(18px,env(safe-area-inset-top));
+  left:max(18px,env(safe-area-inset-left));
+  width:max-content;
+  max-width:min(360px,calc(100vw - 36px));
+  padding:12px 16px;
+  border:1px solid rgba(100,116,103,.24);
+  background:rgba(250,251,248,.97);
+  color:#303832;
+  box-shadow:0 8px 28px rgba(20,30,23,.12);
+  font:500 13px/1.4 system-ui,sans-serif;
+  letter-spacing:-.01em;
+  opacity:0;
+  transform:translate3d(0,-12px,0);
+  pointer-events:none;
+  transition:
+    opacity .32s cubic-bezier(.22,.72,.18,1),
+    transform .42s cubic-bezier(.22,.72,.18,1);
+}
+:root[data-theme="dark"] #language-result-toast {
+  border-color:rgba(210,225,211,.16);
+  background:rgba(23,31,26,.97);
+  color:#edf0eb;
+  box-shadow:0 8px 28px rgba(0,0,0,.28);
+}
+#language-result-toast[data-state="visible"] {
+  opacity:1;
+  transform:translate3d(0,0,0);
+}
+#language-result-toast[data-state="leaving"] {
+  opacity:0;
+  transform:translate3d(0,-9px,0);
+}
+#language-result-toast[data-result="failed"] {
+  border-color:rgba(160,112,88,.35);
+}
+@media(prefers-reduced-motion:reduce) {
+  #language-result-toast {transition-duration:.01ms}
+}
+
+/* Theme transitions fade the page out, then change the canvas and reveal
+   the page together. Keyframes keep opacity interpolation explicit. */
+@keyframes southstar-theme-fade-out {
+  from { opacity:var(--theme-transition-rest-opacity,1); }
+  to { opacity:0; }
+}
+@keyframes southstar-theme-fade-in {
+  from { opacity:0; }
+  to { opacity:var(--theme-transition-rest-opacity,1); }
+}
+html[data-theme-transition] body {
+  pointer-events:none !important;
+  cursor:wait !important;
+  user-select:none !important;
+}
+html[data-theme-transition] body :is(button,a,input,select,textarea,[role="button"],[tabindex]) {
+  pointer-events:none !important;
+}
+/* Phase 1: fade the complete page composition gradually to zero. */
+html[data-theme-transition="fade-out"] body > :not(#language-transition-layer) {
+  animation:southstar-theme-fade-out .8s cubic-bezier(.22,.72,.18,1) both !important;
+}
+/* Phase 2: change the canvas and reveal the complete page simultaneously. */
+html[data-theme-transition="background-and-fade-in"] body > :not(#language-transition-layer) {
+  animation:southstar-theme-fade-in .9s cubic-bezier(.22,.72,.18,1) both !important;
+}
+html[data-theme-transition="background-and-fade-in"],
+html[data-theme-transition="background-and-fade-in"] body {
+  transition:background-color .5s cubic-bezier(.22,.72,.18,1),background-image .5s cubic-bezier(.22,.72,.18,1) !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  #language-transition-layer,
+  #language-transition-layer[data-state="covering"],
+  #language-transition-layer[data-state="complete"],
+  #language-transition-layer[data-state="revealing"] {transition-duration:.01ms}
+  .language-transition__route span {animation:none!important;opacity:0!important}
+  html[data-theme-transition="fade-out"] body > :not(#language-transition-layer),
+  html[data-theme-transition="background-and-fade-in"] body > :not(#language-transition-layer) {animation-duration:.01ms!important}
+  html[data-theme-transition="background-and-fade-in"],
+  html[data-theme-transition="background-and-fade-in"] body {transition-duration:.01ms!important}
+}
+
+/* Handhelds keep the same phone composition even when desktop-site mode is requested. */
+@media (min-width:700px) {
+  html[data-device-class="handheld"] .page-shell {
+    width:100%;max-width:760px;min-height:100svh;margin-inline:auto;
+    padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));
+  }
+  html[data-device-class="handheld"] .topbar {min-height:0;flex-wrap:wrap;gap:12px;padding-block:12px}
+  html[data-device-class="handheld"] .topbar-right {
+    width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;
+  }
+  html[data-device-class="handheld"] .workspace-presence {grid-column:1 / -1;margin:0;font-size:9px}
+  html[data-device-class="handheld"] .topbar-right .language-switcher-host {grid-column:2}
+  html[data-device-class="handheld"] .toolbar-logout {grid-column:3}
+  html[data-device-class="handheld"] .dashboard-layout {padding:35px 0 42px}
+  html[data-device-class="handheld"] .dashboard-heading {
+    align-items:flex-start;flex-direction:column;gap:18px;padding-bottom:22px;
+  }
+  html[data-device-class="handheld"] .dashboard-heading h1 {font-size:42px}
+  html[data-device-class="handheld"] .dashboard-subtitle {font-size:12px}
+  html[data-device-class="handheld"] .dashboard-user {align-self:flex-start}
+  html[data-device-class="handheld"] .owner-overview {gap:26px;padding-top:22px}
+  html[data-device-class="handheld"] .overview-intro {align-items:flex-start;flex-direction:column;gap:9px}
+  html[data-device-class="handheld"] .signal-strip {grid-template-columns:minmax(0,1fr)}
+  html[data-device-class="handheld"] .signal-metric {
+    padding:15px 0 16px;border-right:0;border-bottom:1px solid var(--line);
+  }
+  html[data-device-class="handheld"] .signal-metric:first-child {padding-left:0}
+  html[data-device-class="handheld"] .signal-metric:last-child {padding-right:0;border-bottom:0}
+  html[data-device-class="handheld"] .signal-metric strong {font-size:34px}
+  html[data-device-class="handheld"] .analytics-grid {grid-template-columns:minmax(0,1fr);gap:11px}
+  html[data-device-class="handheld"] .chart-panel,
+  html[data-device-class="handheld"] .chart-panel--wide {grid-column:1}
+  html[data-device-class="handheld"] .chart-panel__header {padding:17px 16px 0}
+  html[data-device-class="handheld"] .chart-plot,
+  html[data-device-class="handheld"] .chart-panel--wide .chart-plot {min-height:205px;margin:10px 10px 0}
+  html[data-device-class="handheld"] .chart-panel__footer {padding:11px 16px 14px}
+  html[data-device-class="handheld"] .footer {
+    min-height:0;align-items:flex-start;flex-direction:column;gap:7px;
+    padding:13px 0 max(13px,env(safe-area-inset-bottom));font-size:7px;
+  }
+}
+@media (max-width:680px) {
+  .signal-strip {grid-template-columns:minmax(0,1fr)}
+  .signal-metric {padding:15px 0 16px;border-right:0;border-bottom:1px solid var(--line)}
+  .signal-metric:first-child {padding-left:0}
+  .signal-metric:last-child {padding-right:0;border-bottom:0}
+  .signal-metric strong {font-size:34px}
+  .topbar-right {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}
+  .workspace-presence {grid-column:1 / -1;margin:0}
+  .topbar-right .language-switcher-host {grid-column:2}
+  .toolbar-logout {grid-column:3}
+}
+@media (prefers-reduced-motion:reduce) {
+  #language-transition-layer,#language-result-toast,
+  html[data-theme-transition] body > :not(#language-transition-layer) {transition-duration:.01ms!important}
+}
