@@ -274,6 +274,45 @@
   <link rel="apple-touch-icon" href="/assets/brand/icon-180.png">
   <link rel="manifest" href="/site.webmanifest">
   
+  <script>
+  // First-paint device profile: classify physical handhelds before any layout CSS
+  // is parsed, so desktop-site mode cannot paint a provisional desktop layout.
+  (() => {
+    try {
+      const root = document.documentElement;
+      const screen = window.screen;
+      const width = Math.max(1, Number(screen?.width) || window.innerWidth || root.clientWidth || 1);
+      const height = Math.max(1, Number(screen?.height) || window.innerHeight || root.clientHeight || 1);
+      const shortEdge = Math.min(width, height);
+      const longEdge = Math.max(width, height);
+      const ratio = longEdge / shortEdge;
+      const touchPoints = Number(navigator.maxTouchPoints || 0);
+      const touch = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches || touchPoints > 0);
+      const ua = String(navigator.userAgent || "");
+      const phoneUA = /iPhone|iPod|Android.*Mobile|Mobile/i.test(ua) && !/iPad/i.test(ua);
+      const pixelRatio = Math.max(1, Number(window.devicePixelRatio) || 1);
+      const handheld = phoneUA || (touch && shortEdge < 600) ||
+        (touch && ratio >= 1.75 && (shortEdge <= 900 || shortEdge / pixelRatio <= 600));
+      if (!handheld) return;
+      const availableWidth = Math.max(1, Math.min(width, Number(screen?.availWidth) || width));
+      const layoutWidth = Math.max(1, Number(root.clientWidth) || window.innerWidth || availableWidth);
+      const desktopRequested = layoutWidth > availableWidth * 1.25;
+      const uiScale = desktopRequested ? Math.min(3.25, Math.max(1, layoutWidth / availableWidth)) : 1;
+      root.dataset.deviceClass = "handheld";
+      root.dataset.viewportProfile = "compact";
+      root.dataset.mobileBrowserMode = "handheld-stable";
+      root.dataset.desktopLayoutRequested = String(desktopRequested);
+      root.dataset.layoutFlow = "vertical";
+      root.style.setProperty("--adaptive-layout-flow", "column");
+      root.style.setProperty("--adaptive-effective-width", availableWidth + "px");
+      root.style.setProperty("--adaptive-screen-width", availableWidth + "px");
+      root.style.setProperty("--adaptive-screen-height", Math.max(1, Number(screen?.availHeight) || height) + "px");
+      root.style.setProperty("--adaptive-ui-scale", String(uiScale));
+      root.style.setProperty("--adaptive-handheld-title-size", Math.min(59, Math.max(42, availableWidth * 0.111)).toFixed(2) + "px");
+      root.style.setProperty("--adaptive-handheld-preview-title-size", Math.min(20, Math.max(18, availableWidth * 0.0513)).toFixed(2) + "px");
+    } catch {}
+  })();
+  </script>
   <link rel="stylesheet" href="/assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <script>
