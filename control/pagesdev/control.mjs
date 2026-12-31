@@ -132,6 +132,9 @@ async function refreshGate() {
     gate.innerHTML = `<div class="gate-content"><div class="eyebrow">CONNECTION CHECK FAILED</div><h2>Could not verify the owner environment</h2><p class="description">${escapeHTML(error.message || "The Core API could not be reached.")}</p><button class="button-quiet" id="retry-status">Try again ↻</button></div>`;
     $("#retry-status").addEventListener("click",refreshGate);
     $("#database-pulse-text").textContent = "Database connection status unavailable";
+  } finally {
+    // Reveal only after the owner-session check has left the portal in a safe state.
+    window.__southstabrReleasePreloader?.();
   }
 }
 async function handleBootstrap(event) {
