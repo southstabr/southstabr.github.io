@@ -867,7 +867,12 @@ function renderAlerts() {
 function openAlerts(open) {
   alertsPanel.hidden = !open;
   alertsToggle.setAttribute("aria-expanded",String(open));
-  if (open) renderAlerts();
+  if (open) {
+    renderAlerts();
+    void Promise.allSettled([loadMetrics(),loadOverview()]).then(() => {
+      if (!alertsPanel.hidden) renderAlerts();
+    });
+  }
 }
 function refreshCartDock() {
   const oldDock = dashboardContent.querySelector(".cart-dock");
@@ -975,6 +980,7 @@ window.addEventListener("southstar:languagechange",event => {
   if (!COPY[next] || next === locale) return;
   locale = next;
   setViewHeader(activeView);
+  if (!alertsPanel.hidden) renderAlerts();
   if (activeView === "settings" && activeTool) {
     if (activeTool === "cart") animateRender(renderCartReview(),1);
     else void loadTool(activeTool);
