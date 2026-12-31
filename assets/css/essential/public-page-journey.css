@@ -13,9 +13,9 @@
   max-width: calc(100vw - 32px);
   padding: 10px 14px;
   color: var(--home-ink, var(--legal-accent, #426451));
-  background: var(--home-surface, var(--legal-surface, #fff));
+  background: color-mix(in srgb, var(--home-surface, var(--legal-surface, #fff)) 80%, transparent);
   border: 1px solid var(--home-line, var(--legal-line, #d8ded8));
-  border-radius: 999px;
+  border-radius: 12px;
   box-shadow: 0 12px 34px rgba(0,0,0,.16);
   backdrop-filter: blur(16px);
   opacity: 0;
@@ -40,8 +40,8 @@
   place-items: center;
   flex: 0 0 42px;
   border-radius: 50%;
+  /* CSS conic-gradient 0deg is already the 12 o'clock position. */
   background: conic-gradient(
-    from -90deg,
     var(--home-accent, var(--legal-accent, #426451)) 0deg,
     var(--home-accent, var(--legal-accent, #426451)) var(--journey-progress, 0deg),
     var(--home-line, var(--legal-line, #d8ded8)) var(--journey-progress, 0deg),

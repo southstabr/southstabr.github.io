@@ -293,3 +293,17 @@ test("the circular journey progress is applied directly to the ring and cache-bu
       path + " loads the controller that writes progress to the ring");
   }
 });
+
+
+test("the journey ring starts at twelve o'clock and the indicator is a translucent rectangle", async () => {
+  const styles = await read("assets/css/essential/public-page-journey.css");
+  assert.ok(!styles.includes("from -90deg"), "The conic gradient is not rotated away from the top");
+  assert.ok(styles.includes("conic-gradient("), "The ring uses a conic progress arc");
+  assert.ok(styles.includes("border-radius: 12px;"), "The indicator has a rectangular silhouette");
+  assert.ok(styles.includes("80%, transparent"), "The indicator surface is translucent");
+  for (const path of publicPages) {
+    const html = await read(path);
+    assert.ok(html.includes("public-page-journey.css?v=southstabr-folio-journey-v11"),
+      path + " loads the corrected indicator styles");
+  }
+});
