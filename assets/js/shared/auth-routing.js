@@ -53,7 +53,7 @@ export async function guardOwnerRoute({
     delete documentElement.dataset.ownerRoutePending;
   }
   if (state === "authenticated") {
-    replace("/control/");
+    replace("/admin/");
     return "redirected";
   }
   return state;
