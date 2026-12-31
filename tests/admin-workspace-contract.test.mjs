@@ -52,7 +52,9 @@ test("owner workspace stays responsive with matching chart hierarchy and both th
   assert.match(css, /@media\(max-width:680px\)/);
   assert.match(css, /html\[data-device-class="handheld"\]/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(css, /\.toolbar-logout \{grid-column:1 \/ -1;justify-self:end\}/);
+  assert.match(css, /\.topbar\{min-height:64px;flex-wrap:nowrap/);
+  assert.match(css, /\.topbar-right \{display:flex;align-items:center;justify-content:flex-end/);
+  assert.match(css, /\.workspace-presence \{display:none\}/);
   assert.match(css, /language-transition__exchange/);
   assert.match(css, /southstar-theme-fade-out/);
   assert.match(css, /@media\(max-width:360px\)/);
