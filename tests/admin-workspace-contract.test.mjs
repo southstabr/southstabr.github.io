@@ -102,6 +102,7 @@ test("monitoring exposes only aggregate customer and superficial infrastructure 
   assert.match(script, /D1 \/ FINANCE/);
   assert.match(script, /D1-6 \/ TELEMETRIA/);
   assert.match(script, /aggregateMetric\(metrics, "registeredUsers"\)/);
+  assert.match(script, /metrics\?\.disclosure\?\.level === "partial"/);
   assert.match(script, /aggregateMetric\(metrics, "activeCustomerProfiles"\)/);
   assert.match(script, /aggregateMetric\(metrics, "penaltiesTotal"\)/);
   assert.match(script, /aggregateMetric\(metrics, "penaltiesOpen"\)/);
