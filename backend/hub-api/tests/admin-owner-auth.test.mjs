@@ -53,6 +53,7 @@ test("the replacement admin entry point is private, responsive and does not embe
   assert.match(entry, /id="second-form"/);
   assert.match(entry, /id="owner-extra"/);
   assert.match(ui, /api\("\/admin\/auth\/status"\)/);
+  assert.match(ui, /state.ownerIdentityReady/);
   assert.match(ui, /showPrimaryRecoveryLink/);
   assert.match(ui, /api\("\/admin\/auth\/bootstrap"/);
   assert.match(ui, /api\("\/admin\/auth\/login"/);
