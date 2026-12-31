@@ -63,6 +63,10 @@ test("dashboard values and charts come only from returned data and missing value
   assert.match(script, /data-client-range/);
   assert.match(script, /new_profiles/);
   assert.match(script, /chartMarkup\("Multas por dia"/);
+  assert.match(script, /chartMarkup\("Decisões aprovadas por dia"/);
+  assert.match(script, /chartMarkup\("Decisões rejeitadas por dia"/);
+  assert.match(script, /acceptedContests/);
+  assert.match(script, /rejectedContests/);
   assert.match(script, /safeCount/);
   assert.match(script, /A interface não estima, completa ou inventa valores ausentes/);
   assert.doesNotMatch(script, /Math\.random|faker|mockOnline|onlineUsers\s*=\s*\d/);
