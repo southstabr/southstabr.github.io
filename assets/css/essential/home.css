@@ -37,7 +37,7 @@
 .home-page .tile-link{display:inline-flex;align-items:center;gap:7px;margin-top:auto;padding-top:14px;color:var(--home-green);font-size:12px;font-weight:750;text-decoration:none}
 .home-page .tile-link-muted{color:var(--home-muted);cursor:default}
 .home-page[data-product-showcase="directory"] .preview-wrap{display:none}
-.home-page[data-product-showcase="preview"] .home-products{display:none}
+/* The product directory is Essential content and remains visible in every presentation. */
 .home-page[data-product-showcase="directory"] .home-products{grid-column:2;grid-row:1;align-self:center}
 .home-page[data-product-showcase="directory"] .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .home-page[data-product-showcase="directory"] .product-tile{min-height:clamp(170px,24vh,220px)}
@@ -223,3 +223,474 @@ html[data-device-class="handheld"] .home-page .product-tile {
 }
 
 .hero-actions [data-home-auth-action][hidden],.hero-actions [data-home-auth-status][hidden]{display:none!important}
+
+
+/* --------------------------------------------------------------------------
+   Southstabr homepage: mobile-first action hierarchy and product directory.
+   Essential copy is never removed to make an optional layout fit.
+   -------------------------------------------------------------------------- */
+.home-page .home-hero {
+  row-gap:clamp(24px,3vw,42px);
+}
+.home-page .hero-copy {
+  min-width:0;
+}
+.home-page .hero-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:11px;
+  margin-top:27px;
+}
+.home-page .hero-actions .button-primary,
+.home-page .hero-actions .button-text {
+  min-height:52px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:11px;
+  padding:0 19px;
+  border:1px solid transparent;
+  border-radius:13px;
+  font:750 13px/1.2 var(--font,"Manrope","Segoe UI",system-ui,sans-serif);
+  letter-spacing:-.01em;
+  text-decoration:none;
+  white-space:nowrap;
+  transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease;
+}
+.home-page .hero-actions .button-primary {
+  border-color:var(--home-green);
+  background:var(--home-green);
+  color:#fff;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--home-green) 19%,transparent);
+}
+.home-page .hero-actions .button-primary > span,
+.home-page .hero-actions .button-text {
+  flex:0 0 auto;
+}
+.home-page .hero-actions .button-primary > svg {
+  width:17px;
+  height:17px;
+  flex:0 0 17px;
+}
+.home-page .hero-actions .button-text {
+  border-color:color-mix(in srgb,var(--home-ink) 16%,var(--home-line));
+  background:var(--home-surface);
+  color:var(--home-ink);
+  box-shadow:0 3px 10px rgba(15,24,17,.035);
+}
+.home-page .hero-actions .button-primary:hover,
+.home-page .hero-actions .button-text:hover {
+  transform:translateY(-2px);
+}
+.home-page .hero-actions .button-primary:hover {
+  background:color-mix(in srgb,var(--home-green) 88%,var(--home-ink));
+  box-shadow:0 11px 25px color-mix(in srgb,var(--home-green) 25%,transparent);
+}
+.home-page .hero-actions .button-text:hover {
+  border-color:color-mix(in srgb,var(--home-green) 48%,var(--home-line));
+  background:color-mix(in srgb,var(--home-green-soft) 50%,var(--home-surface));
+}
+.home-page .hero-actions .button-primary:focus-visible,
+.home-page .hero-actions .button-text:focus-visible,
+.home-page .tile-link:focus-visible {
+  outline:3px solid color-mix(in srgb,var(--home-green) 58%,transparent);
+  outline-offset:4px;
+}
+:root[data-theme="dark"] .home-page .hero-actions .button-primary {
+  background:#a7d5b8;
+  border-color:#a7d5b8;
+  color:#07100a;
+  box-shadow:0 8px 22px rgba(167,213,184,.12);
+}
+:root[data-theme="dark"] .home-page .hero-actions .button-text {
+  border-color:rgba(255,255,255,.18);
+  background:#090909;
+  color:#f0f0f0;
+  box-shadow:none;
+}
+:root[data-theme="dark"] .home-page .hero-actions .button-text:hover {
+  background:#171717;
+  border-color:#65736a;
+}
+
+/* The directory is a permanent part of the page, not an alternative to a
+   desktop preview. Optional Centralizer presentations may enhance it, never
+   suppress its product descriptions or destinations. */
+.home-page .home-products {
+  display:block;
+  width:min(1320px,calc(100% - clamp(32px,6vw,112px)));
+  max-width:none;
+  min-width:0;
+  margin:0 auto;
+  padding:clamp(34px,5vw,66px) 0 clamp(42px,5vw,70px);
+}
+.home-page .products-heading {
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(240px,.75fr);
+  align-items:end;
+  gap:24px 56px;
+  margin:0 0 25px;
+}
+.home-page .products-heading-copy {
+  display:grid;
+  gap:9px;
+  min-width:0;
+}
+.home-page .products-eyebrow {
+  margin:0;
+  color:var(--home-green);
+  font:750 10px/1.5 var(--mono,"ui-monospace",monospace);
+  letter-spacing:.12em;
+}
+.home-page .products-heading h2 {
+  max-width:17ch;
+  margin:0;
+  color:var(--home-ink);
+  font-size:clamp(24px,3vw,36px);
+  font-weight:780;
+  line-height:1.12;
+  letter-spacing:-.055em;
+}
+.home-page .products-intro {
+  max-width:46ch;
+  margin:0 0 3px;
+  color:var(--home-muted);
+  font-size:13px;
+  font-weight:500;
+  line-height:1.75;
+}
+.home-page .product-grid {
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:15px;
+  min-width:0;
+  padding:0;
+  overflow:visible;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.home-page .product-tile {
+  position:relative;
+  isolation:isolate;
+  min-width:0;
+  min-height:235px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  overflow:hidden;
+  padding:24px 25px 22px;
+  border:1px solid var(--home-line);
+  border-radius:19px;
+  background:var(--home-surface);
+  color:var(--home-ink);
+  box-shadow:0 8px 28px rgba(20,34,24,.035);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.home-page .product-tile-dictionary { grid-column:span 7; }
+.home-page .product-tile-moneta { grid-column:span 5; }
+.home-page .product-tile-learning { grid-column:span 5; }
+.home-page .product-tile-games { grid-column:span 7; }
+.home-page .product-tile-dictionary {
+  background:linear-gradient(125deg,color-mix(in srgb,var(--home-green-soft) 72%,var(--home-surface)),var(--home-surface) 72%);
+  border-color:color-mix(in srgb,var(--home-green) 24%,var(--home-line));
+}
+.home-page .product-tile:hover {
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb,var(--home-green) 36%,var(--home-line));
+  box-shadow:0 13px 34px rgba(20,34,24,.075);
+}
+:root[data-theme="dark"] .home-page .product-tile {
+  background:#090909;
+  border-color:#303030;
+  box-shadow:0 9px 26px rgba(0,0,0,.2);
+}
+:root[data-theme="dark"] .home-page .product-tile-dictionary {
+  background:linear-gradient(125deg,#111b14,#090909 76%);
+  border-color:#34483a;
+}
+:root[data-theme="dark"] .home-page .product-tile:hover {
+  background:#111512;
+  border-color:#526b59;
+  box-shadow:0 14px 34px rgba(0,0,0,.36);
+}
+.home-page .tile-meta {
+  position:relative;
+  z-index:1;
+  width:100%;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.home-page .tile-number {
+  width:27px;
+  height:27px;
+  display:grid;
+  place-items:center;
+  flex:0 0 27px;
+  border:1px solid var(--home-line);
+  border-radius:8px;
+  color:var(--home-muted);
+  font:650 10px/1 var(--mono,"ui-monospace",monospace);
+}
+.home-page .tile-category {
+  min-width:0;
+  color:var(--home-muted);
+  font:750 9px/1.4 var(--mono,"ui-monospace",monospace);
+  letter-spacing:.075em;
+}
+.home-page .tile-status {
+  margin-left:auto;
+  padding:5px 8px;
+  border:1px solid var(--home-line);
+  border-radius:999px;
+  color:var(--home-muted);
+  font:750 8px/1.25 var(--font,"Manrope","Segoe UI",system-ui,sans-serif);
+  letter-spacing:.045em;
+  white-space:nowrap;
+}
+.home-page .tile-status.available {
+  border-color:color-mix(in srgb,var(--home-green) 30%,var(--home-line));
+  background:color-mix(in srgb,var(--home-green-soft) 70%,var(--home-surface));
+  color:var(--home-green);
+}
+.home-page .product-tile h3 {
+  position:relative;
+  z-index:1;
+  max-width:19ch;
+  margin:23px 0 10px;
+  color:var(--home-ink);
+  font-size:clamp(20px,2vw,27px);
+  font-weight:780;
+  line-height:1.13;
+  letter-spacing:-.052em;
+}
+.home-page .product-tile > p {
+  position:relative;
+  z-index:1;
+  max-width:57ch;
+  margin:0;
+  color:var(--home-muted);
+  font-size:13px;
+  font-weight:500;
+  line-height:1.72;
+}
+.home-page .tile-details {
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px 15px;
+  margin-top:17px;
+  color:var(--home-muted);
+  font-size:10px;
+  font-weight:700;
+  line-height:1.5;
+}
+.home-page .tile-details span {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+.home-page .tile-details span::before {
+  content:"";
+  width:4px;
+  height:4px;
+  flex:0 0 4px;
+  border-radius:50%;
+  background:var(--home-green);
+  opacity:.75;
+}
+.home-page .tile-link {
+  position:relative;
+  z-index:1;
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  margin-top:auto;
+  padding-top:20px;
+  color:var(--home-green);
+  font-size:12px;
+  font-weight:800;
+  line-height:1.4;
+  text-decoration:none;
+}
+.home-page .tile-link:hover { text-decoration:underline; text-underline-offset:4px; }
+.home-page .tile-ornament {
+  position:absolute;
+  z-index:0;
+  top:31px;
+  right:25px;
+  width:45px;
+  height:45px;
+  display:grid;
+  place-items:center;
+  color:color-mix(in srgb,var(--home-green) 24%,transparent);
+  pointer-events:none;
+}
+.home-page .tile-ornament svg { width:100%; height:100%; }
+.home-page .tile-ornament-letters {
+  top:27px;
+  right:25px;
+  width:auto;
+  height:auto;
+  color:color-mix(in srgb,var(--home-green) 12%,transparent);
+  font:850 76px/.9 var(--font,"Manrope","Segoe UI",system-ui,sans-serif);
+  letter-spacing:-.11em;
+}
+:root[data-theme="dark"] .home-page .tile-number { border-color:#354039; color:#aeb9b0; }
+:root[data-theme="dark"] .home-page .tile-category { color:#aeb9b0; }
+:root[data-theme="dark"] .home-page .tile-status { border-color:#39423c; color:#b5c0b7; }
+:root[data-theme="dark"] .home-page .tile-status.available { background:#152219; border-color:#3b6047; color:#a7d5b8; }
+:root[data-theme="dark"] .home-page .tile-ornament { color:rgba(167,213,184,.21); }
+:root[data-theme="dark"] .home-page .tile-ornament-letters { color:rgba(167,213,184,.1); }
+
+/* Small screens keep both account actions visible and equally easy to reach. */
+@media(max-width:1080px) {
+  .home-page .products-heading {
+    grid-template-columns:minmax(0,1fr);
+    align-items:start;
+    gap:10px;
+  }
+  .home-page .products-intro { max-width:62ch; }
+  .home-page .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .home-page .product-tile-dictionary,
+  .home-page .product-tile-games { grid-column:span 2; }
+  .home-page .product-tile-moneta,
+  .home-page .product-tile-learning { grid-column:span 1; }
+}
+@media(max-width:700px) {
+  .home-page .hero-actions {
+    display:grid;
+    grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+    gap:9px;
+    margin-top:21px;
+  }
+  .home-page .hero-actions .button-primary,
+  .home-page .hero-actions .button-text {
+    width:100%;
+    min-width:0;
+    min-height:55px;
+    padding-inline:12px;
+    border-radius:13px;
+    font-size:13px;
+  }
+  .home-page .hero-actions .button-primary { justify-content:center; }
+  .home-page .hero-actions .button-primary > svg { width:15px; height:15px; flex-basis:15px; }
+  .home-page .home-products {
+    width:calc(100% - 32px);
+    padding:26px 0 38px;
+  }
+  .home-page .products-heading { gap:8px; margin-bottom:17px; }
+  .home-page .products-heading h2 { max-width:18ch; font-size:27px; }
+  .home-page .products-intro { font-size:12px; line-height:1.65; }
+  .home-page .product-grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .home-page .product-tile,
+  .home-page .product-tile-dictionary,
+  .home-page .product-tile-moneta,
+  .home-page .product-tile-learning,
+  .home-page .product-tile-games {
+    grid-column:1/-1;
+    min-height:0;
+    padding:18px 17px 19px;
+    border-radius:16px;
+  }
+  .home-page .product-tile h3 { max-width:23ch; margin:17px 0 8px; font-size:21px; }
+  .home-page .product-tile > p { font-size:12.5px; line-height:1.63; }
+  .home-page .tile-details { gap:5px 11px; margin-top:12px; font-size:9px; }
+  .home-page .tile-link { padding-top:14px; font-size:11px; }
+  .home-page .tile-ornament { top:22px; right:18px; width:32px; height:32px; }
+  .home-page .tile-ornament-letters { top:20px; right:17px; font-size:54px; }
+  .home-page .tile-meta { gap:6px; }
+  .home-page .tile-number { width:24px; height:24px; flex-basis:24px; }
+  .home-page .tile-category { font-size:8px; }
+  .home-page .tile-status { padding:4px 6px; font-size:7px; }
+}
+@media(max-width:360px) {
+  .home-page .hero-actions { grid-template-columns:minmax(0,1fr); }
+  .home-page .hero-actions .button-primary,
+  .home-page .hero-actions .button-text { min-height:50px; }
+  .home-page .tile-meta { align-items:flex-start; }
+  .home-page .tile-status { margin-left:32px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .home-page .product-tile,
+  .home-page .hero-actions .button-primary,
+  .home-page .hero-actions .button-text { transition:none; }
+}
+
+/* Physical-device profile wins over viewport width, including desktop-site mode. */
+html[data-device-class="handheld"] .home-page .home-hero {
+  min-height:0 !important;
+  padding-top:13px !important;
+  padding-bottom:22px !important;
+  gap:22px !important;
+  grid-template-columns:minmax(0,1fr) !important;
+  align-items:start !important;
+}
+html[data-device-class="handheld"] .home-page .hero-copy,
+html[data-device-class="handheld"] .home-page .hero-copy h1,
+html[data-device-class="handheld"] .home-page .hero-description {
+  width:100%;
+  max-width:none;
+}
+html[data-device-class="handheld"] .home-page .hero-actions {
+  display:grid !important;
+  grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);
+  gap:9px !important;
+  margin-top:21px !important;
+}
+html[data-device-class="handheld"] .home-page .hero-actions .button-primary,
+html[data-device-class="handheld"] .home-page .hero-actions .button-text {
+  min-width:0;
+  width:100%;
+  min-height:55px;
+  padding-inline:12px;
+  border-radius:13px;
+  font-size:13px;
+}
+html[data-device-class="handheld"] .home-page .home-products {
+  width:calc(100% - 32px) !important;
+  margin:0 auto !important;
+  padding:24px 0 38px !important;
+}
+html[data-device-class="handheld"] .home-page .products-heading {
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  margin-bottom:17px;
+}
+html[data-device-class="handheld"] .home-page .products-heading h2 { font-size:27px; }
+html[data-device-class="handheld"] .home-page .product-grid { grid-template-columns:minmax(0,1fr) !important; gap:10px !important; }
+html[data-device-class="handheld"] .home-page .product-tile {
+  grid-column:1/-1 !important;
+  min-height:0 !important;
+  padding:18px 17px 19px !important;
+  border-radius:16px;
+}
+html[data-device-class="handheld"] .home-page .product-tile h3 { margin:17px 0 8px; font-size:21px; }
+html[data-device-class="handheld"] .home-page .product-tile > p { font-size:12.5px; line-height:1.63; }
+html[data-device-class="handheld"] .home-page .tile-details { gap:5px 11px; margin-top:12px; font-size:9px; }
+html[data-device-class="handheld"] .home-page .tile-link { padding-top:14px; font-size:11px; }
+html[data-device-class="handheld"] .home-page .tile-ornament { top:22px; right:18px; width:32px; height:32px; }
+html[data-device-class="handheld"] .home-page .tile-ornament-letters { top:20px; right:17px; font-size:54px; }
+html[data-device-class="handheld"] .home-page .tile-meta { gap:6px; }
+html[data-device-class="handheld"] .home-page .tile-number { width:24px; height:24px; flex-basis:24px; }
+html[data-device-class="handheld"] .home-page .tile-category { font-size:8px; }
+html[data-device-class="handheld"] .home-page .tile-status { padding:4px 6px; font-size:7px; }
+html[data-device-class="handheld"] .home-page .tile-ornament[data-content-priority="decorative"] { display:none !important; }
+
+/* Only explicitly decorative elements may be dropped when the layout is compact. */
+.home-page [data-content-mode="compact"] [data-content-priority="decorative"] {
+  display:none !important;
+}
+.home-page [data-content-priority="essential"] {
+  visibility:visible;
+}
+.home-page [data-content-priority="supporting"] {
+  min-width:0;
+  max-width:100%;
+}
