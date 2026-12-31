@@ -145,6 +145,10 @@ if (nextPath) {
   }
 
   function showArrivalAnimation() {
+    // Clear any stale timer left by an older cached head bootstrap. The module
+    // owns the arrival flag from this point and clears it after its animation.
+    window.clearTimeout(window.__pageJourneyArrivalTimer);
+    delete window.__pageJourneyArrivalTimer;
     delete root.dataset.pageJourneyLeaving;
     body.removeAttribute("aria-busy");
     root.dataset.pageJourneyArrival = "true";
