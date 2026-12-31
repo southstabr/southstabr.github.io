@@ -482,7 +482,7 @@ function renderOverview(data) {
 }
 function aggregateMetric(metrics, key) {
   const value = safeCount(metrics?.[key]);
-  return { value, partial: value === null };
+  return { value, partial: value === null || metrics?.disclosure?.level === "partial" };
 }
 function mergeDailyTrends(metrics) {
   return Array.isArray(metrics?.dailyHistory) ? metrics.dailyHistory : [];
