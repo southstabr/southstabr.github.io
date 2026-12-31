@@ -174,48 +174,61 @@ html[data-device-class="handheld"] .home-page .site-header>.language-switcher-ho
 }
 
 
-/* Account actions share one calm, consistent control system. */
+/* Account actions use the same primary/secondary hierarchy as the customer area. */
 .home-page .hero-actions {
   display:flex;
   align-items:center;
   flex-wrap:wrap;
-  gap:10px;
+  gap:11px;
 }
 .home-page .hero-actions .button-primary,
 .home-page .hero-actions .button-text {
-  min-height:48px;
+  min-height:52px;
   display:inline-flex;
   align-items:center;
   justify-content:center;
   gap:11px;
-  padding:0 17px;
-  border:1px solid color-mix(in srgb,var(--home-ink) 24%,transparent);
-  border-radius:10px;
-  font:700 13px/1.2 "Manrope","Segoe UI",system-ui,sans-serif;
+  padding:0 19px;
+  border:1px solid transparent;
+  border-radius:13px;
+  font:750 13px/1.2 "Manrope","Segoe UI",system-ui,sans-serif;
   text-decoration:none;
   white-space:nowrap;
-  transition:background .2s ease,border-color .2s ease,transform .2s ease,color .2s ease;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease,color .18s ease;
 }
 .home-page .hero-actions .button-primary {
-  min-height:48px;
-  border-color:var(--home-ink);
-  background:var(--home-ink);
-  color:var(--home-bg);
+  border-color:var(--home-green);
+  background:var(--home-green);
+  color:#fff;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--home-green) 19%,transparent);
 }
 .home-page .hero-actions .button-text {
-  background:color-mix(in srgb,var(--home-surface) 58%,transparent);
+  border-color:color-mix(in srgb,var(--home-ink) 16%,var(--home-line));
+  background:var(--home-surface);
   color:var(--home-ink);
+  box-shadow:0 3px 10px rgba(15,24,17,.035);
 }
+.home-page .hero-actions .button-primary:hover,
+.home-page .hero-actions .button-text:hover { transform:translateY(-2px); }
 .home-page .hero-actions .button-text:hover {
-  border-color:color-mix(in srgb,var(--home-green) 55%,var(--home-line));
-  background:color-mix(in srgb,var(--home-green) 12%,var(--home-surface));
-  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--home-green) 48%,var(--home-line));
+  background:color-mix(in srgb,var(--home-green-soft) 50%,var(--home-surface));
 }
-.home-page .hero-actions .button-primary:hover {transform:translateY(-1px)}
 .home-page .hero-actions .button-primary:focus-visible,
 .home-page .hero-actions .button-text:focus-visible {
-  outline:3px solid color-mix(in srgb,var(--home-green) 62%,transparent);
-  outline-offset:3px;
+  outline:3px solid color-mix(in srgb,var(--home-green) 58%,transparent);
+  outline-offset:4px;
+}
+:root[data-theme="dark"] .home-page .hero-actions .button-primary {
+  border-color:#a7d5b8;
+  background:#a7d5b8;
+  color:#07100a;
+}
+:root[data-theme="dark"] .home-page .hero-actions .button-text {
+  border-color:rgba(255,255,255,.18);
+  background:#090909;
+  color:#f0f0f0;
+  box-shadow:none;
 }
 
 /* Keep the physical phone header inside the narrowest supported viewport. */
