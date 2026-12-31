@@ -309,6 +309,8 @@ async function waitForLanguage(page) {
     const home = document.querySelector(".home-page");
     return !home || home.dataset.centralizerReady === "true";
   });
+  // UI assertions must run after the shared startup star has released the page.
+  await page.waitForFunction(() => document.documentElement.dataset.southstabrBooting !== "true");
 }
 
 async function scrollToDocumentEnd(page) {
