@@ -234,7 +234,7 @@ function login() {
       if (error.code === "admin_auth_required" || error.code === "owner_auth_required") {
         form.elements.password.value = "";
         setSubmitting(form, false, "Sign in");
-        await adminSecondPasswordStep(username, password);
+        navigate("/admin/", true);
         return;
       }
       setMessage(error.message || "Your username or password is incorrect.", "error");
@@ -242,48 +242,6 @@ function login() {
       setSubmitting(form, false, "Sign in");
     }
   });
-}
-
-async function adminSecondPasswordStep(username, primaryPassword) {
-  let password = String(primaryPassword || "");
-  try {
-    const state = await api("/admin/auth/status");
-    if (state.ownerIdentityReady !== true) {
-      throw new Error("A identidade ADMIN protegida não corresponde à única conta ADMIN ativa. O acesso permanece bloqueado.");
-    }
-    if (state.ownerConfigured !== true) {
-      if (state.setupAvailable !== true) {
-        throw new Error("A conta ADMIN ainda não está preparada. O serviço não encontrou uma identidade única e autorizada.");
-      }
-      const configured = await api("/admin/auth/bootstrap", {
-        method: "POST",
-        body: JSON.stringify({ username, password })
-      });
-      if (configured.ownerConfigured !== true) {
-        throw new Error("O Obsidian não confirmou a preparação da conta ADMIN.");
-      }
-    }
-    const result = await api("/admin/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ username, password })
-    });
-    if (result?.user?.role !== "admin" || result.user.username !== username) {
-      throw new Error("O servidor não confirmou a sessão da conta ADMIN.");
-    }
-    navigate("/admin/", true);
-  } catch (error) {
-    shell(
-      '<section class="auth-card auth-card--login">' +
-        '<div class="auth-kicker">SOUTHSTABR CONTROL / ADMIN ACCESS</div>' +
-        '<h1>Não foi possível entrar.</h1>' +
-        '<p class="auth-intro">' + escapeHTML(error.message || "A autenticação administrativa não foi concluída.") + '</p>' +
-        '<button class="auth-primary" id="admin-return-login" type="button"><span>Voltar ao login</span><span aria-hidden="true">→</span></button>' +
-      '</section>'
-    );
-    el("#admin-return-login").addEventListener("click", () => login());
-  } finally {
-    password = "";
-  }
 }
 
 function familyInvitationConfirmation(profile, code) {
