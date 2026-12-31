@@ -336,6 +336,25 @@ function renderInfrastructure(data, health) {
   ]));
 }
 
+function renderSignals(rows) {
+  const pending = (Array.isArray(rows) ? rows : []).filter(row => row.review_status === "pending");
+  if (!pending.length) return '<div class="data-empty">Nenhum sinal de conflito pendente de análise.</div>';
+  return '<div class="review-list">' + pending.map(row =>
+    '<article class="review-card" data-signal-card data-event-id="' + escapeHTML(row.id) +
+    '" data-shard-id="' + escapeHTML(row.shardId) + '">' +
+    '<div class="review-card-head"><div><strong>' + escapeHTML(row.username || "Conta principal") +
+    '</strong><span>Conflitos verificados: ' + escapeHTML(row.signal_count || 1) + '</span></div>' +
+    '<span class="state-chip" data-state="pending">Aguardando análise</span></div>' +
+    '<div class="review-meta"><span>Primeiro registro ' + escapeHTML(dateValue(row.created_at)) +
+    '</span><span>Último registro ' + escapeHTML(dateValue(row.last_seen_at)) +
+    '</span><span>Banco ' + escapeHTML(row.shardId) + '</span></div>' +
+    '<label class="review-note-label">Justificativa da análise<textarea data-signal-reason minlength="8" maxlength="1000" rows="2" placeholder="Descreva a evidência usada para confirmar ou descartar o sinal."></textarea></label>' +
+    '<div class="review-actions"><button class="review-action review-action--primary" type="button" data-signal-decision="confirmed">Confirmar sinal</button>' +
+    '<button class="review-action" type="button" data-signal-decision="dismissed">Descartar sinal</button></div>' +
+    '</article>'
+  ).join("") + '</div>';
+}
+
 function renderOccurrences(rows) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return '<div class="data-empty">Nenhuma ocorrência registrada.</div>';
@@ -375,6 +394,7 @@ function renderCommercial(data) {
     metric("Alterações de plano", data.planChanges?.length || 0) +
     metric("Cobranças", data.charges?.length || 0) +
     metric("Pagamentos", data.payments?.length || 0) +
+    metric("Sinais pendentes", (data.signals || []).filter(item => item.review_status === "pending").length) +
     metric("Ocorrências", data.occurrences?.length || 0) +
     metric("Sessões ativas", data.sessions?.length || 0) +
     metric("Checkout Stripe", data.stripeCheckoutAvailable ? "Disponível" : "Não confirmado") +
@@ -395,6 +415,7 @@ function renderCommercial(data) {
     { key: "created_at", label: "Criada em", value: row => dateValue(row.created_at) },
     { key: "shardId", label: "Banco" }
   ])) +
+  panel("Sinais de uso simultâneo", '<p class="panel-intro">Confirme somente quando houver evidência verificável. A confirmação pode avançar a sequência de avisos e, no quarto estágio, gerar multa se a política estiver publicada. Não bloqueia o acesso nem encerra sessões automaticamente.</p>' + renderSignals(data.signals)) +
   panel("Ocorrências e multas", renderOccurrences(data.occurrences)) +
   panel("Pagamentos recentes", table(data.payments?.slice(0, 20), [
     { key: "username", label: "Conta" },
@@ -512,6 +533,51 @@ dashboardContent.addEventListener("click", async event => {
     } catch (error) {
       contestButton.disabled = false;
       setDashboardMessage(error.message || "A contestação não foi alterada.", "error");
+    }
+    return;
+  }
+
+  const signalButton = event.target.closest("[data-signal-decision]");
+  if (signalButton) {
+    const card = signalButton.closest("[data-signal-card]");
+    const reason = card?.querySelector("[data-signal-reason]")?.value.trim() || "";
+    const decision = signalButton.dataset.signalDecision;
+    if (!card || reason.length < 8) {
+      setDashboardMessage("Escreva uma justificativa de pelo menos oito caracteres.", "error");
+      card?.querySelector("[data-signal-reason]")?.focus();
+      return;
+    }
+    const confirmText = decision === "confirmed"
+      ? "Confirmar este sinal? A decisão pode avançar a sequência de avisos e, se a política estiver ativa, criar uma multa no quarto estágio. Nenhuma sessão será encerrada nem o acesso será bloqueado automaticamente."
+      : "Descartar este sinal? Nenhum aviso ou multa será gerado por ele.";
+    if (!window.confirm(confirmText)) return;
+    signalButton.disabled = true;
+    setDashboardMessage("Registrando a análise do sinal…");
+    try {
+      const result = await api("/commercial/occurrences/review", {
+        method: "POST",
+        body: JSON.stringify({
+          eventId: card.dataset.eventId,
+          shardId: card.dataset.shardId,
+          decision,
+          reason
+        })
+      });
+      await loadPanel("commercial");
+      let message = "Sinal descartado. Nenhuma advertência ou multa foi gerada.";
+      if (decision === "confirmed") {
+        if (result.penalty?.chargeCreated) {
+          message = "Sinal confirmado no estágio " + result.stage + ". A multa foi criada como cobrança pendente. Nenhuma restrição de acesso ou revogação de sessão foi aplicada.";
+        } else if (result.stage >= 4) {
+          message = "Sinal confirmado no estágio " + result.stage + ", mas a multa não foi criada porque a política aprovada ou o checkout não está disponível. Nenhum bloqueio automático foi aplicado.";
+        } else {
+          message = "Sinal confirmado no estágio " + result.stage + ". O aviso correspondente foi registrado. O acesso e as sessões permanecem intactos.";
+        }
+      }
+      setDashboardMessage(message, "success");
+    } catch (error) {
+      signalButton.disabled = false;
+      setDashboardMessage(error.message || "O sinal não foi alterado.", "error");
     }
     return;
   }
