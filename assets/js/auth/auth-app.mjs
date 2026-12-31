@@ -244,7 +244,7 @@ function login() {
   });
 }
 
-async function ownerSecondPasswordStep(username, primaryPassword) {
+async function adminSecondPasswordStep(username, primaryPassword) {
   let primary = primaryPassword;
   let setup = false;
   try {
@@ -1003,7 +1003,7 @@ function recoveryCodeConfirmation(recoveryCode) {
     copied: "Código copiado. Guarde-o em um local privado e offline.",
     fallback: "Selecione e copie o código manualmente.",
     continue: "Salvei meu código",
-    after: "Sua senha principal foi redefinida. Entre com a nova senha; a configuração do proprietário continuará com a segunda senha."
+    after: "Sua senha principal foi redefinida. Entre com a nova senha; a configuração administrativa continuará com a segunda senha."
   } : locale === "es-AR" ? {
     title: "Guardá tu nuevo código de recuperación.",
     intro: "Este código reemplaza al que acabás de usar. Se mostrará una sola vez. Guardalo en un lugar privado y sin conexión; no se almacenará en este navegador.",
