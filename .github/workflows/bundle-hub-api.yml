@@ -149,6 +149,7 @@ jobs:
             }
             if (path === "/admin/auth/status") {
               if (data.ok !== true || typeof data.ownerConfigured !== "boolean" ||
+                  typeof data.ownerIdentityReady !== "boolean" ||
                   typeof data.setupAvailable !== "boolean" ||
                   typeof data.primaryPasswordRotationRequired !== "boolean" ||
                   data.databases?.directory !== "connected" ||
