@@ -52,12 +52,12 @@
     gap:9px;
     margin-top:26px;
   }
-  .home-page .hero-actions .button-primary {
-    grid-column:1/-1;
+   .home-page .hero-actions .button-primary {
+    grid-column:auto;
     min-height:54px;
-    justify-content:space-between;
-    padding-inline:18px;
-    font-size:14px;
+    justify-content:center;
+    padding-inline:12px;
+    font-size:13px;
   }
   .home-page .hero-actions .button-text {
     min-height:50px;
@@ -93,11 +93,11 @@ html[data-device-class="handheld"] .home-page .hero-actions {
   margin-top:26px !important;
 }
 html[data-device-class="handheld"] .home-page .hero-actions .button-primary {
-  grid-column:1/-1;
-  min-height:54px;
-  justify-content:space-between;
-  padding-inline:18px;
-  font-size:14px;
+  grid-column:auto;
+  min-height:55px;
+  justify-content:center;
+  padding-inline:12px;
+  font-size:13px;
 }
 html[data-device-class="handheld"] .home-page .hero-actions .button-text {
   min-height:50px;
