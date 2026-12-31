@@ -1,8 +1,14 @@
 # Southstabr Core API
 
-Backend HTTP service for Southstabr Core. The GitHub Pages front end contains no database credentials or payment secrets. Account, checkout, access and payment decisions are made by this Neon Function.
+**Legacy live backend, not the final security boundary.** This Neon Function still creates direct PostgreSQL pools for DIRECTORY and ACCOUNTS A/B/C and still owns Stripe webhook/payment secrets in its server runtime. The GitHub Pages front end contains no database credentials or payment secrets, but the server-side backend has not yet been cut over to Obsidian. Keep it running until Obsidian and Core ingress are deployed and verified; do not describe its privileges as transferred.
 
-## Runtime and data boundaries
+## Target Obsidian boundary
+
+Target request path: Core browser → Core ingress Worker → signed Service Binding → Obsidian → Core provider → four private Hyperdrive connections. Checkout initiation remains a Core customer-facing operation, but Obsidian must own the protected Stripe API/webhook boundary and authoritative payment confirmation. Stripe's signed webhook is verified and processed server-side; only then may account/subscription state be activated. A browser return or success URL is never proof of payment.
+
+The provider implementation has been copied into `southstabr/obsidian`, and a 67-route ingress map exists there. Neither the Obsidian Worker nor Core ingress is deployed. The current browser client still points to the Neon Function URL below. Therefore the current live path remains direct and this migration is incomplete.
+
+## Runtime and data boundaries (current legacy behavior)
 
 - Runtime: Node.js 24 on Neon Functions.
 - Account identity, credentials, sessions, memberships, subscriptions, payments and product permissions live in four Neon projects: `DIRECTORY`, `ACCOUNTS A`, `ACCOUNTS B` and `ACCOUNTS C`.
