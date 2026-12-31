@@ -13,12 +13,12 @@ const initialAdminCatalog = initialAdminModule.LANGUAGE_CATALOG[initialAdminLoca
 
 const ADMIN_COPY = {
   "es-AR": {
-    "Central do proprietário":"Centro del propietario",
-    "Painel do proprietário":"Panel del propietario",
+    "Área administrativa":"Área de administración",
+    "Administrador · Obsidian":"Administrador · Obsidian",
     "Visão geral":"Vista general",
-    "Proprietário único":"Propietario único",
-    "SOUTHSTABR · CENTRAL DO PROPRIETÁRIO":"SOUTHSTABR · CENTRO DEL PROPIETARIO",
-    "Southstabr · Central do proprietário":"Southstabr · Centro del propietario",
+    "Administrador":"Administrador",
+    "SOUTHSTABR · ÁREA ADMINISTRATIVA":"SOUTHSTABR · ÁREA DE ADMINISTRACIÓN",
+    "Southstabr · Área administrativa":"Southstabr · Área de administración",
     "Southstabr, página inicial":"Inicio de Southstabr",
     "Idioma":"Idioma",
     "Uma leitura do movimento da Southstabr, sem interferir na execução da plataforma.":"Una lectura del movimiento de Southstabr, sin interferir en la ejecución de la plataforma.",
@@ -57,12 +57,12 @@ const ADMIN_COPY = {
     "OBSIDIAN · SEM AMOSTRA":"OBSIDIAN · SIN MUESTRA"
   },
   "en-CA": {
-    "Central do proprietário":"Owner workspace",
-    "Painel do proprietário":"Owner dashboard",
+    "Área administrativa":"Administrator workspace",
+    "Administrador · Obsidian":"Administrator · Obsidian",
     "Visão geral":"Overview",
-    "Proprietário único":"Sole owner",
-    "SOUTHSTABR · CENTRAL DO PROPRIETÁRIO":"SOUTHSTABR · OWNER WORKSPACE",
-    "Southstabr · Central do proprietário":"Southstabr · Owner workspace",
+    "Administrador":"Administrator",
+    "SOUTHSTABR · ÁREA ADMINISTRATIVA":"SOUTHSTABR · ADMINISTRATOR WORKSPACE",
+    "Southstabr · Área administrativa":"Southstabr · Administrator workspace",
     "Southstabr, página inicial":"Southstabr homepage",
     "Idioma":"Language",
     "Uma leitura do movimento da Southstabr, sem interferir na execução da plataforma.":"A view of Southstabr activity, without intervening in platform execution.",
