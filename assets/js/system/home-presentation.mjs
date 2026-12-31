@@ -81,7 +81,7 @@ export function registerHomePresentation(centralizer) {
   centralizer.registerExtension({
     id: "D1",
     group: "D",
-    target: ".preview-orbit, .preview-spark",
+    target: ".preview-orbit",
     priority: 24,
     informationValue: 8,
     legibility: 100,
