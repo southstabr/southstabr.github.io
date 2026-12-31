@@ -42,6 +42,7 @@ test("the backend ADMIN identity uses two passwords and has no MFA enrollment or
   assert.doesNotMatch(backend, /function totp|verifyTotp|mfaSetup|activateMfa|mfa_verified_at/);
   assert.doesNotMatch(index, /admin\/auth\/mfa-setup|admin\/auth\/activate-mfa/);
   assert.match(index, /github-pages-same-origin-admin-session/);
+  assert.match(index, /password_hash=\$2,password_changed_at=NOW\(\),updated_at=NOW\(\)/);
   assert.equal(/role\s*[:=]\s*["']owner["']/i.test(backend), false);
 });
 
