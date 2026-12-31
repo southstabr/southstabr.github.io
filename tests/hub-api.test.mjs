@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   coreRequest,clearCoreIdentitySnapshot,CORE_API_BASE,CoreRequestError
-} from "../assets/js/shared/core-api.js?v=southstabr-core-api-v5";
+} from "../assets/js/shared/core-api.js?v=southstabr-core-api-v6";
 import {
   hubRequest,clearHubIdentitySnapshot,HUB_API_BASE,HubRequestError
 } from "../assets/js/shared/hub-api.js";
@@ -10,7 +10,7 @@ import {
 const originalFetch=globalThis.fetch;
 
 test("Southstabr Core API exposes the canonical base URL and typed request errors",()=>{
-  assert.match(CORE_API_BASE,/\.neon\.tech$/);
+  assert.equal(CORE_API_BASE,"https://southstabr-core-ingress.southstabr-api.workers.dev");
   assert.equal(HUB_API_BASE,CORE_API_BASE);
   const error=new CoreRequestError("unauthorized",401,"unauthorized");
   assert.equal(error.name,"CoreRequestError");
