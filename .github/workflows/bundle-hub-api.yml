@@ -101,7 +101,7 @@ jobs:
           const base = process.env.CORE_API_URL;
           const origin = "https://southstabr.github.io";
           const headers = { Origin: origin, "Cache-Control": "no-store" };
-          const response = await fetch(base + "/admin/auth/status", { headers });
+          const response = await fetch(base + "/admin/auth/status", { headers, signal: AbortSignal.timeout(15000) });
           const body = await response.text();
           console.log("LIVE_ADMIN_SETUP_STATUS", response.status, body.slice(0, 1800));
           if (!response.ok) throw new Error("Live ADMIN setup status unavailable: " + response.status);
@@ -126,10 +126,11 @@ jobs:
             console.log("ADMIN_FAIL_CLOSED", label, response.status, body.reason || body.error || "unauthorized");
           }
           for (const route of ["/admin/auth/me", "/admin/overview", "/admin/commercial"]) {
-            const denied = await fetch(base + route, { headers });
+            const denied = await fetch(base + route, { headers, signal: AbortSignal.timeout(15000) });
             await assertFailClosed(denied, route);
           }
           const mutation = await fetch(base + "/commercial/occurrences/void", {
+  signal: AbortSignal.timeout(15000),
             method: "POST",
             headers: { ...headers, "Content-Type": "application/json" },
             body: JSON.stringify({ occurrenceId: "00000000-0000-4000-8000-000000000000", shardId: "A", reason: "Unauthenticated route safety check" })
