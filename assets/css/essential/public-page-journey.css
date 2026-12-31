@@ -77,6 +77,9 @@ html[data-page-journey-arrival="true"] body.home-page > main,
 html[data-page-journey-arrival="true"] body.legal-page > main {
   animation: southstabr-folio-arrival 760ms cubic-bezier(.2,.78,.22,1) both;
 }
+html[data-page-journey-arrival="true"] body.access-page > .access-shell {
+  animation: southstabr-folio-arrival 760ms cubic-bezier(.2,.78,.22,1) both;
+}
 html[data-page-journey-arrival="true"] body.home-page > header:not(.tv-topbar),
 html[data-page-journey-arrival="true"] body.legal-page > .sitebar {
   animation: southstabr-folio-chrome 620ms cubic-bezier(.22,1,.36,1) 65ms both;
@@ -113,7 +116,8 @@ html[data-southstabr-booting="true"][data-page-journey-arrival="true"] body.lega
 html[data-southstabr-booting="true"][data-page-journey-arrival="true"] body.home-page > header:not(.tv-topbar),
 html[data-southstabr-booting="true"][data-page-journey-arrival="true"] body.legal-page > .sitebar,
 html[data-southstabr-booting="true"][data-page-journey-arrival="true"] body.home-page > footer:not(.tv-footer),
-html[data-southstabr-booting="true"][data-page-journey-arrival="true"] body.legal-page > footer {
+html[data-southstabr-booting="true"][data-page-journey-arrival="true"] body.legal-page > footer,
+html[data-southstabr-booting="true"][data-page-journey-arrival="true"] body.access-page > .access-shell {
   animation-play-state: paused !important;
 }
 
@@ -133,6 +137,7 @@ html[data-southstabr-booting="true"][data-page-journey-arrival="true"] body.lega
   html[data-page-journey-arrival="true"] body.legal-page > .sitebar,
   html[data-page-journey-arrival="true"] body.legal-page > main,
   html[data-page-journey-arrival="true"] body.legal-page > footer,
+  html[data-page-journey-arrival="true"] body.access-page > .access-shell,
   html[data-page-journey-leaving="true"] body.home-page > header,
   html[data-page-journey-leaving="true"] body.home-page > main,
   html[data-page-journey-leaving="true"] body.home-page > footer,
