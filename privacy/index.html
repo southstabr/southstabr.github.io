@@ -286,7 +286,7 @@
 <p>The information depends on what you do. The account and checkout service currently processes the following categories:</p>
 <ol type="a">
 <li><strong>Account details:</strong> username, internal account identifier, account status and role. The registration form does not ask for your full name, home address or date of birth.</li>
-<li><strong>Profile identity:</strong> <span data-profile-privacy-disclosure></span></li>
+<li><strong>Profile identity:</strong> <span data-profile-privacy-disclosure>A separate public profile identifier is generated for each account. An optional display name may be stored separately from the login username. The public identifier is safe to share for profile lookup, but it is not a password, session token or authentication credential. Profile discovery and friend requests are not currently available.</span></li>
 <li><strong>Password security:</strong> a one-way password hash created with scrypt. <strong class="legal-critical">Southstabr Core does not store the password as readable text.</strong> Never send your password to support or enter it into an unrelated form.</li>
 <li><strong>Session records:</strong> a random session token is placed in an essential browser cookie. The database stores a hash of that token, its account association, expiry and revocation status.</li>
 <li><strong>Abuse prevention:</strong> failed sign-in attempts are counted using a SHA-256 identifier derived from the submitted username and the connecting network address. The raw address is not stored in that rate-limit key. The counter is used to slow repeated guessing; after eight failures in a 15-minute window, sign-in attempts may be blocked for 15 minutes.</li>
