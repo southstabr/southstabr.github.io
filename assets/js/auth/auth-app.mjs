@@ -989,6 +989,44 @@ function guest() {
   });
 }
 
+function recoveryCodeConfirmation(recoveryCode) {
+  let oneTimeCode = recoveryCode;
+  shell(
+    '<section class="auth-card auth-card--login">' +
+      '<div class="auth-kicker">ACCOUNT RECOVERY / ONE-TIME CODE</div>' +
+      '<h1>Save your new recovery code.</h1>' +
+      '<p class="auth-intro">This code replaces the one you just used. It is shown only once. Keep it somewhere private and offline; it is not stored in this browser.</p>' +
+      '<label for="replacement-recovery-code">New recovery code</label>' +
+      '<input id="replacement-recovery-code" type="text" readonly spellcheck="false" autocomplete="off" value="' + escapeHTML(oneTimeCode) + '">' +
+      '<button class="auth-primary" id="copy-recovery-code" type="button"><span>Copy recovery code</span><span aria-hidden="true">↗</span></button>' +
+      '<p class="auth-message" data-message role="status" aria-live="polite"></p>' +
+      '<button class="auth-text-button" id="continue-after-recovery" type="button">I saved my recovery code</button>' +
+    '</section>'
+  );
+  const field = el("#replacement-recovery-code");
+  el("#copy-recovery-code").addEventListener("click", async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(oneTimeCode);
+      } else {
+        field.select();
+        document.execCommand("copy");
+      }
+      setMessage("Recovery code copied. Store it somewhere private and offline.", "success");
+    } catch {
+      field.select();
+      setMessage("Select and copy the recovery code manually.", "error");
+    }
+  });
+  el("#continue-after-recovery").addEventListener("click", () => {
+    oneTimeCode = "";
+    field.value = "";
+    setAuthMode("login");
+    login();
+    setMessage("Your primary password was reset. Sign in with the new password; owner setup will continue with the second password.", "success");
+  });
+}
+
 function recover() {
   shell(
     '<section class="auth-card auth-card--recovery">' +
@@ -1029,13 +1067,15 @@ function recover() {
     setMessage("");
     setSubmitting(form, true, "Resetting password…");
     try {
-      await api("/auth/recovery/reset", {
+      const result = await api("/auth/recovery/reset", {
         method: "POST",
         body: JSON.stringify({ username, recoveryCode, password, passwordConfirmation: confirmation })
       });
-      setAuthMode("login");
-      login();
-      setMessage("Password reset. Sign in with your new password.", "success");
+      if (typeof result.recoveryCode === "string" && result.recoveryCode.length >= 40) {
+        recoveryCodeConfirmation(result.recoveryCode);
+        return;
+      }
+      throw new Error("The password was reset, but the replacement recovery code was not confirmed. Contact the owner before continuing.");
     } catch (error) {
       setMessage(error.message || "The recovery code could not be verified.", "error");
       setSubmitting(form, false, "Reset password");
