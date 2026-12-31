@@ -473,40 +473,12 @@ function renderOverview(data) {
     chartMarkup("Operações admitidas", "Volume de solicitações admitidas pelo coordenador.", data, "admitted_operations", activeRange, true) +
     '</div>' + disclosureNote(data) + (changed ? '<span class="sr-only" aria-live="polite">' + escapeHtml(t("Atualizado")) + '</span>' : "");
 }
-function aggregateShard(databases, key) {
-  const shards = Object.values(databases?.accounts || {});
-  const values = shards.map(shard => safeCount(shard?.[key]));
-  const known = values.filter(value => value !== null);
-  return {
-    value: known.length ? known.reduce((total,value) => total + value,0) : null,
-    partial: known.length !== shards.length || !shards.length
-  };
+function aggregateMetric(metrics, key) {
+  const value = safeCount(metrics?.[key]);
+  return { value, partial: value === null };
 }
-function mergeDailyTrends(overview) {
-  const shards = Object.values(overview?.databases?.accounts || {});
-  if (!shards.length) return [];
-  const days = new Set();
-  for (const shard of shards) {
-    if (!Array.isArray(shard.dailyTrends)) continue;
-    for (const row of shard.dailyTrends) {
-      const day = String(row?.day || "").slice(0,10);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(day)) days.add(day);
-    }
-  }
-  const fields = ["newProfiles","contests","penalties","acceptedContests","rejectedContests"];
-  return [...days].sort().map(day => {
-    const rows = shards.map(shard => Array.isArray(shard.dailyTrends)
-      ? shard.dailyTrends.find(row => String(row?.day || "").slice(0,10) === day)
-      : null);
-    const result = { day, partialFields: [] };
-    for (const field of fields) {
-      const values = rows.map(row => safeCount(row?.[field]));
-      const known = values.filter(value => value !== null);
-      result[field] = known.length ? known.reduce((total,value) => total + value,0) : null;
-      if (known.length !== shards.length) result.partialFields.push(field);
-    }
-    return result;
-  });
+function mergeDailyTrends(metrics) {
+  return Array.isArray(metrics?.dailyHistory) ? metrics.dailyHistory : [];
 }
 function clientRangeControls() {
   return '<div class="range-switch" aria-label="Período de clientes">' +
@@ -522,7 +494,7 @@ function databaseRows(overview, metrics) {
     { name: "ACCOUNTS B", state: accounts?.B?.state },
     { name: "ACCOUNTS C", state: accounts?.C?.state },
     { name: "D1 / FINANCE", state: overview?.databases?.financeD1?.state },
-    { name: "D1 / TELEMETRIA", state: overview?.databases?.telemetryD1?.state }
+    { name: "D1-6 / TELEMETRIA", state: overview?.databases?.telemetryD1?.state }
   ];
   return rows;
 }
@@ -568,16 +540,16 @@ function renderMonitoring(metrics, overview) {
   const severity = overall === "critical" ? "critical" : overall === "warning" ? "warning" : "normal";
   const stateLabel = unavailable > 0 || healthState === "unavailable" ? t("Indisponível") :
     healthState === "critical" ? t("Crítico") : criticalHealth ? t("Sob pressão") : warningHealth ? t("Atenção") : t("Normal");
-  const profiles = aggregateShard(overview?.databases, "customer_profiles");
-  const activeAccounts = aggregateShard(overview?.databases, "active_customer_profiles");
-  const subscriptions = aggregateShard(overview?.databases, "active_subscriptions");
-  const contests = aggregateShard(overview?.databases, "pending_contests");
-  const acceptedContests = aggregateShard(overview?.databases, "accepted_contests");
-  const rejectedContests = aggregateShard(overview?.databases, "rejected_contests");
-  const recentContests = aggregateShard(overview?.databases, "contests_30d");
-  const occurrences = aggregateShard(overview?.databases, "occurrences");
-  const penalties = aggregateShard(overview?.databases, "penalties_total");
-  const openPenalties = aggregateShard(overview?.databases, "penalties_open");
+  const profiles = aggregateMetric(metrics, "registeredUsers");
+  const activeAccounts = aggregateMetric(metrics, "activeCustomerProfiles");
+  const subscriptions = aggregateMetric(metrics, "activeSubscriptions");
+  const contests = aggregateMetric(metrics, "pendingContests");
+  const acceptedContests = aggregateMetric(metrics, "acceptedContests");
+  const rejectedContests = aggregateMetric(metrics, "rejectedContests");
+  const recentContests = aggregateMetric(metrics, "contests30d");
+  const occurrences = aggregateMetric(metrics, "occurrences");
+  const penalties = aggregateMetric(metrics, "penaltiesTotal");
+  const openPenalties = aggregateMetric(metrics, "penaltiesOpen");
   const dbMarkup = databases.map(item => {
     const state = item.state === "connected" ? "connected" : item.state === "unavailable" ? "unavailable" : "unknown";
     const label = state === "connected" ? t("Conexão confirmada") : state === "unavailable" ? t("Conexão indisponível") : state === "no-sample" ? t("Sem amostra") : t("Estado não informado");
@@ -597,9 +569,9 @@ function renderMonitoring(metrics, overview) {
     ["Multas em aberto", openPenalties, "Cobranças"],
     ["Ocorrências registradas", occurrences, "Ocorrências"]
   ];
-  const clientTrends = { dailyHistory: mergeDailyTrends(overview) };
+  const clientTrends = { dailyHistory: mergeDailyTrends(metrics) };
   const partialAggregates = aggregates.some(item => item[1].partial);
-  const overviewPartial = !overview || overview?.disclosure?.level === "partial" || unknown > 0 || partialAggregates;
+  const overviewPartial = !overview || !metrics || metrics?.disclosure?.level === "partial" || unknown > 0 || partialAggregates;
   const aggregateMarkup = aggregates.map(item => '<div class="aggregate"><span>' + escapeHtml(t(item[0])) +
     (item[1].partial ? '<em class="metric-partial">' + escapeHtml(t("Parcial")) + '</em>' : '') +
     '</span><strong>' + escapeHtml(formatNumber(item[1].value)) + '</strong><small>' + escapeHtml(t(item[2])) + '</small></div>').join("");
