@@ -33,8 +33,6 @@ const nextPath = PAGE_SEQUENCE.get(currentPath);
 
 if (nextPath) {
   let arrow = null;
-  let arrowPath = null;
-  let arrowHideTimer = 0;
   let gesture = null;
   let navigating = false;
   let pagehideObserved = false;
@@ -115,51 +113,16 @@ if (nextPath) {
     arrow = document.createElement("div");
     arrow.className = "journey-indicator";
     arrow.hidden = true;
-    arrow.setAttribute("role", "progressbar");
-    arrow.setAttribute("aria-valuemin", "0");
-    arrow.setAttribute("aria-valuemax", "100");
     arrow.innerHTML = '<span class="journey-indicator__ring"><span class="journey-indicator__arrow" aria-hidden="true">↑</span></span><span class="journey-indicator__copy"><strong></strong><span></span></span>';
     body.append(arrow);
-    arrowPath = arrow.querySelector(".journey-indicator__ring");
-  }
-
-  function renderProgress(progress) {
-    createArrow();
-    const value = Math.max(0, Math.min(1, progress));
-    const percentage = Math.round(value * 100);
-    const copy = journeyCopy();
-
-    window.clearTimeout(arrowHideTimer);
-    arrow.dataset.progress = value.toFixed(3);
-    arrow.setAttribute("aria-valuenow", String(percentage));
-    arrow.setAttribute("aria-label", copy.instruction + ": " + percentage + "%");
-    arrowPath.style.setProperty("--journey-progress", (percentage * 3.6) + "deg");
-    arrow.querySelector(".journey-indicator__copy strong").textContent = copy.title;
-    arrow.querySelector(".journey-indicator__copy span").textContent = copy.instruction + " · " + percentage + "%";
-
-    if (value <= 0) {
-      arrow.classList.remove("is-visible", "is-complete");
-      arrowHideTimer = window.setTimeout(() => {
-        if (arrow && !arrow.classList.contains("is-visible")) arrow.hidden = true;
-      }, 220);
-      return;
-    }
-
-    arrow.hidden = false;
-    arrow.classList.add("is-visible");
-    arrow.classList.remove("is-complete");
   }
 
   function showBoundaryIndicator() {
     createArrow();
     const copy = journeyCopy();
-    arrow.dataset.progress = "0";
-    arrow.setAttribute("aria-valuenow", "0");
-    arrow.setAttribute("aria-label", copy.instruction + ": pull to continue");
-    arrowPath.style.setProperty("--journey-progress", "0deg");
+    arrow.setAttribute("aria-label", copy.instruction);
     arrow.querySelector(".journey-indicator__copy strong").textContent = copy.title;
     arrow.querySelector(".journey-indicator__copy span").textContent = copy.instruction;
-    window.clearTimeout(arrowHideTimer);
     arrow.hidden = false;
     arrow.classList.add("is-visible");
     arrow.classList.remove("is-complete");
@@ -168,7 +131,10 @@ if (nextPath) {
   function updateBoundaryIndicator() {
     if (navigating || gesture?.active) return;
     if (isAtDocumentEnd()) showBoundaryIndicator();
-    else renderProgress(0);
+    else if (arrow) {
+      arrow.hidden = true;
+      arrow.classList.remove("is-visible", "is-complete");
+    }
   }
 
   function clearNavigationTimers() {
@@ -222,7 +188,7 @@ if (nextPath) {
     pagehideObserved = false;
     gesture = null;
     window.__southstabrEarlyJourney?.cancel?.();
-    renderProgress(1);
+    createArrow();
     arrow.classList.add("is-complete");
     body.setAttribute("aria-busy", "true");
 
@@ -292,8 +258,6 @@ if (nextPath) {
       }
     }, prefersReducedMotion() ? 0 : EXIT_DURATION_MS);
   }
-  // Populate the accessibility guidance before the first gesture while keeping the indicator hidden.
-  renderProgress(0);
 
   // The head bootstrap may have captured a fast first-load flick before this
   // module was downloaded and executed. Consume that intent once the journey
@@ -302,7 +266,6 @@ if (nextPath) {
     if (!window.__southstabrEarlyJourneyReady || navigating) return;
     if (!isAtDocumentEnd()) return;
     window.__southstabrEarlyJourneyReady = false;
-    renderProgress(1);
     navigateForward();
   }
   window.addEventListener("southstabr:early-journey-ready", consumeEarlyJourneyIntent);
@@ -353,22 +316,18 @@ if (nextPath) {
     }
     if (event.cancelable) event.preventDefault();
     gesture.upwardDistance += -deltaY;
-    const progress = Math.min(1, gesture.upwardDistance / gesture.threshold);
-    renderProgress(progress);
-    // Reaching 100% arms the gesture. Navigation waits until the finger is released.
+    // A deliberate pull beyond the page boundary advances immediately.
+    // There is no 0–100% progress phase and no release-to-confirm step.
+    if (gesture.upwardDistance >= gesture.threshold && isAtDocumentEnd()) {
+      gesture = null;
+      navigateForward();
+    }
   }, { capture: true, passive: false });
 
   function finishGesture() {
     if (!gesture?.active) return;
-    const pullDuration = gesture.upwardStartedAt ? performance.now() - gesture.upwardStartedAt : 0;
-    const shouldNavigate = gesture.upwardDistance >= gesture.threshold && pullDuration >= 400 && isAtDocumentEnd();
     gesture = null;
-    if (shouldNavigate) {
-      renderProgress(1);
-      navigateForward();
-    } else {
-      updateBoundaryIndicator();
-    }
+    updateBoundaryIndicator();
   }
   document.addEventListener("touchend", finishGesture, { capture: true, passive: true });
   document.addEventListener("touchcancel", () => {
