@@ -209,7 +209,7 @@ test("the main controller detects the page boundary and uses deliberate page-spe
   assert.ok(journey.includes("LEGAL_PULL_MIN_DISTANCE_PX = 118"));
   assert.ok(journey.includes('document.querySelector(".site-footer")'));
   assert.ok(journey.includes('document.addEventListener("scroll", updateBoundaryIndicator'));
-  assert.ok(journey.includes("const shouldNavigate = gesture.upwardDistance >= gesture.threshold && isAtDocumentEnd()"));
+  assert.ok(journey.includes("const shouldNavigate = gesture.upwardDistance >= gesture.threshold && pullDuration >= 400 && isAtDocumentEnd()"));
   assert.ok(!journey.includes("if (progress >= 1) navigateForward()"));
   assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_MIN|inertiaCandidate|rapidAttempts/);
   assert.doesNotMatch(journey, /MIN_GESTURE_DURATION_MS|MIN_NORMALISED_VELOCITY|MAX_MOVEMENT_GAP_MS/);
