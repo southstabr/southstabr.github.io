@@ -97,12 +97,12 @@ test("monitoring exposes only aggregate customer and superficial infrastructure 
   assert.match(script, /OBSIDIAN/);
   assert.match(script, /function databaseRows/);
   assert.match(script, /D1 \/ FINANCE/);
-  assert.match(script, /D1 \/ TELEMETRIA/);
-  assert.match(script, /customer_profiles/);
-  assert.match(script, /active_customer_profiles/);
-  assert.match(script, /penalties_total/);
-  assert.match(script, /penalties_open/);
-  assert.match(script, /contests_30d/);
+  assert.match(script, /D1-6 \/ TELEMETRIA/);
+  assert.match(script, /aggregateMetric\(metrics, "registeredUsers"\)/);
+  assert.match(script, /aggregateMetric\(metrics, "activeCustomerProfiles"\)/);
+  assert.match(script, /aggregateMetric\(metrics, "penaltiesTotal"\)/);
+  assert.match(script, /aggregateMetric\(metrics, "penaltiesOpen"\)/);
+  assert.match(script, /aggregateMetric\(metrics, "contests30d"\)/);
   assert.doesNotMatch(script, /account_username.*input|search.*account/i);
 });
 
