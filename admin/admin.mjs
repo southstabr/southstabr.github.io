@@ -78,7 +78,7 @@ const COPY = {
   "es-AR": {
     "Visão geral":"Vista general","Monitoramento":"Monitoreo","Configurações":"Configuración",
     "Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.":"Indicadores generales de la plataforma, a partir de las lecturas autorizadas por Obsidian.",
-    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Estado de la infraestructura, actividad de clientes y tendencias agregadas.",
+    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Estado general de los servicios y las acciones administrativas necesarias.","Estado resumido":"Estado resumido","Dados administrativos mínimos":"Datos administrativos mínimos","A área administrativa recebe apenas o estado operacional e as providências necessárias.":"El área administrativa recibe solo el estado operativo y las acciones necesarias.","O Obsidian mantém avaliações e medições internas restritas. Esta área mostra apenas o estado operacional e as providências necessárias.":"Obsidian mantiene restringidas sus evaluaciones y mediciones internas. Esta área muestra solo el estado operativo y las acciones necesarias.","Estado não confirmado":"Estado no confirmado","Intervenção administrativa necessária":"Se requiere intervención administrativa","O estado exige atenção, mas os detalhes técnicos permanecem restritos.":"El estado requiere atención, pero los detalles técnicos permanecen restringidos.","A leitura não confirmou um estado operacional.":"La lectura no confirmó un estado operativo.","Não há providências administrativas pendentes.":"No hay acciones administrativas pendientes.","Plataforma":"Plataforma","Finance":"Finanzas","Obsidian":"Obsidian","Última leitura":"Última lectura",
     "Ferramentas administrativas, solicitações e histórico de decisões.":"Herramientas administrativas, solicitudes e historial de decisiones.",
     "Aguardando leitura":"Esperando lectura","Normal":"Normal","Atenção":"Atención","Sob pressão":"Bajo presión",
     "Indisponível":"No disponible","Leitura autorizada":"Lectura autorizada","Leitura parcial":"Lectura parcial",
@@ -141,7 +141,7 @@ const COPY = {
   "en-CA": {
     "Visão geral":"Overview","Monitoramento":"Monitoring","Configurações":"Settings",
     "Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.":"Platform-wide indicators based on readings authorised by Obsidian.",
-    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Infrastructure health, customer activity and aggregated trends.",
+    "Saúde da infraestrutura, atividade dos clientes e tendências agregadas.":"Overall service status and the administrative action required.","Estado resumido":"Status summary","Dados administrativos mínimos":"Minimum administrative data","A área administrativa recebe apenas o estado operacional e as providências necessárias.":"The administrative area receives only operational status and required action.","O Obsidian mantém avaliações e medições internas restritas. Esta área mostra apenas o estado operacional e as providências necessárias.":"Obsidian keeps its internal assessments and measurements restricted. This area shows only operational status and required action.","Estado não confirmado":"Unconfirmed status","Intervenção administrativa necessária":"Administrative action required","O estado exige atenção, mas os detalhes técnicos permanecem restritos.":"The status requires attention, but technical details remain restricted.","A leitura não confirmou um estado operacional.":"The reading did not confirm an operational state.","Não há providências administrativas pendentes.":"No administrative action is pending.","Plataforma":"Platform","Finance":"Finance","Obsidian":"Obsidian","Última leitura":"Last reading",
     "Ferramentas administrativas, solicitações e histórico de decisões.":"Administrative tools, requests and decision history.",
     "Aguardando leitura":"Waiting for reading","Normal":"Normal","Atenção":"Attention","Sob pressão":"Under pressure",
     "Indisponível":"Unavailable","Leitura autorizada":"Authorised reading","Leitura parcial":"Partial reading",
@@ -244,8 +244,6 @@ const VIEW_META = {
 };
 let activeView = "overview";
 let activeTool = "";
-let activeRange = "24h";
-let activeClientRange = "30d";
 let metricsCache = null;
 let metricsCacheAt = 0;
 let overviewCache = null;
@@ -258,7 +256,6 @@ let selectedContests = new Map();
 let contestCache = null;
 let contestCacheAt = 0;
 let activeDirection = 1;
-let lastMetricSignature = "";
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -397,8 +394,8 @@ function renderMonitoring(metrics, overview) {
   if ((!metrics || metrics.ok !== true) && (!overview || overview.ok !== true)) {
     return renderUnavailableProjection();
   }
-  const platformAvailable = overview?.ok === true && overview.available === true;
-  const telemetryAvailable = metrics?.ok === true && metrics.available === true;
+  const platformAvailable = overview?.ok === true ? overview.available : undefined;
+  const telemetryAvailable = metrics?.ok === true ? metrics.available : undefined;
   const rows = [
     projectionStateMarkup("Plataforma", overview?.platformStatus, platformAvailable, overview?.sampledAt),
     projectionStateMarkup("Finance", overview?.financeStatus, platformAvailable, overview?.sampledAt),
