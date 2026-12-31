@@ -298,13 +298,19 @@ test("the registry validates group and extension identifiers without requiring f
   assert.throws(() => registry.registerExtension({ id: "A1", group: "A" }), /Duplicate extension/);
 });
 
-test("homepage catalogue makes the cards baseline Essential instead of a forced fallback", async () => {
+test("homepage product directory stays Essential while optional presentations remain enhancements", async () => {
   const catalogue = await readFile(new URL("../assets/js/system/home-presentation.mjs", import.meta.url), "utf8");
+  const engine = await readFile(new URL("../assets/js/centralizer/centralizer.mjs", import.meta.url), "utf8");
   assert.ok(catalogue.includes('page.dataset.productShowcase = previewSelected ? "preview" : "directory"'));
-  assert.ok(catalogue.includes('if (!previewSelected && directory) directory.hidden = false'));
+  assert.ok(catalogue.includes("if (directory) directory.hidden = false"));
+  assert.equal(catalogue.includes('target: ".home-products"'), false, "A2 must not own the Essential directory");
+  assert.ok(catalogue.includes('target: ".preview-spark"'), "C1 may reveal only decorative preview detail");
   assert.ok(!catalogue.includes('fallbackId: "A2"'));
   assert.ok(!catalogue.includes("essentialFallback: true"));
   assert.ok(catalogue.includes("stylesheetRequired: false"));
+  assert.ok(engine.includes("isEssentialInPageScope"));
+  assert.ok(engine.includes("hasEssentialContent(element)"));
+  assert.ok(engine.includes("contentInventory"));
 });
 
 test("the four product directory entries remain Essential content", async () => {
@@ -314,24 +320,32 @@ test("the four product directory entries remain Essential content", async () => 
   for (const product of ["Dictionary", "Finance", "Learning", "Games"]) assert.ok(html.includes(product));
 });
 
-test("all four preview product tabs remain in the homepage document", async () => {
+test("all four preview tabs stay available inside the optional desktop preview", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   for (const product of ["dictionary", "moneta", "learning", "games"]) {
-    assert.ok(html.includes(`data-preview-tab="${product}"`));
+    const tab = html.match(new RegExp(`<button[^>]*data-preview-tab="${product}"[^>]*>[^<]*</button>`));
+    assert.ok(tab, `Missing preview tab ${product}`);
+    assert.match(tab[0], /data-content-priority="essential"/);
+    assert.doesNotMatch(tab[0], /\shidden(?:\s|>)/, `Preview tab ${product} should be available whenever its optional preview is shown`);
   }
+  assert.match(html, /class="preview-wrap"[^>]*data-content-priority="supporting"/);
 });
 
-test("the optional product atmosphere stays inside the measured hero region", async () => {
+test("the product directory uses independent, restrained surfaces rather than one artificial card grid", async () => {
   const css = await readFile(new URL("../assets/css/extensions/home-atmosphere.css", import.meta.url), "utf8");
-  assert.ok(css.includes("inset: 22px 0 0"));
-  assert.ok(!css.includes("inset: 22px -5vw 0"));
+  assert.ok(css.includes(".home-page main::before"));
+  assert.ok(css.includes("inset:-1% 0 0"));
+  assert.ok(!css.includes("home-current-flow"), "Background decoration should not animate continuously");
+  assert.ok(css.includes("border-radius:19px"));
+  assert.ok(!css.includes("linear-gradient(118deg"), "The cards should not read as one joined gradient rectangle");
   const preview = await readFile(new URL("../assets/css/extensions/home-preview-frame.css", import.meta.url), "utf8");
   assert.ok(preview.includes("right:0;width:min(680px,100%)"));
   assert.ok(!preview.includes("right:-18%"));
   assert.equal(preview.includes("min-height:670px"), false, "Optional preview styling must not reserve a fixed-height hero when content is absent");
   const essential = await readFile(new URL("../assets/css/essential/home.css", import.meta.url), "utf8");
   assert.ok(essential.includes("min-height:0"), "The Essential hero must follow its rendered content");
-
+  assert.ok(essential.includes("grid-template-columns:repeat(12,minmax(0,1fr))"));
+  assert.ok(essential.includes("html[data-device-class=\\"handheld\\"] .home-page .home-products"));
 });
 
 test("the Centralizer exposes diagnostics only in an explicit audit mode", async () => {
@@ -383,8 +397,9 @@ test("a physical handheld always receives the directory presentation in either b
   const computer=selectExtensions(groups,extensions,{
     deviceClass:"computer",width:1440,height:900,footerWidth:900,footerHeight:70
   });
-  assert.deepEqual(handheld.groupSelections.A,["A2"]);
+  assert.deepEqual(handheld.groupSelections.A,[], "A physical phone uses the Essential directory without loading optional desktop presentation CSS");
   assert.equal(handheld.activeIds.includes("A1"),false);
+  assert.equal(handheld.activeIds.includes("A2"),false);
   assert.deepEqual(computer.groupSelections.A,["A1"]);
 });
 
@@ -403,9 +418,16 @@ test("preview and directory variants share one page-wide CSS foundation", async 
   assert.equal(preview.includes("home-showcase-composition.css"),false);
 });
 
-test("the primary Explore action keeps its label and arrow in one line", async () => {
+test("the homepage has only the account actions and no Explore button", async () => {
   const essential=await readFile(new URL("../assets/css/essential/home.css",import.meta.url),"utf8");
+  const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
+  const experience=await readFile(new URL("../assets/js/system/home-experience.js",import.meta.url),"utf8");
   assert.ok(essential.includes(".home-page .hero-actions .button-primary {"));
   assert.ok(essential.includes("white-space:nowrap"));
   assert.ok(essential.includes(".home-page .hero-actions .button-primary > svg"));
+  assert.ok(html.includes('href="/register/" data-home-auth-action="register"'));
+  assert.ok(html.includes('href="/account/" data-home-auth-action="signin"'));
+  assert.equal(html.includes("Explore the spaces"),false);
+  assert.equal(html.includes("data-scroll-to="),false);
+  assert.equal(experience.includes("[data-scroll-to]"),false);
 });
