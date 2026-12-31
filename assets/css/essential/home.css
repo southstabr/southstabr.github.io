@@ -984,3 +984,10 @@ html[data-device-class="handheld"] .home-page .tile-ornament[data-content-priori
   .home-page .tile-meta { padding-right:38px; }
   .home-page .tile-status { white-space:normal; }
 }
+
+
+/* Auth state controls visibility. A button style must never override the
+   native hidden state of an action that is not currently available. */
+.home-page .hero-actions a[hidden] {
+  display:none !important;
+}
