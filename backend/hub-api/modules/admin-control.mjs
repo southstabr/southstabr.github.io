@@ -186,9 +186,10 @@ export function createAdminControlHandlers(deps) {
       await passwordMatches(password, candidate.password_hash);
     if (!valid) {
       await failed(key);
+      const primaryRotationRequired = Boolean(candidate && !rotationSatisfied(candidate, policy));
       return json({
-        error: !rotationSatisfied(candidate, policy) ? "primary_password_rotation_required" : "admin_account_not_eligible",
-        message: !rotationSatisfied(candidate, policy)
+        error: primaryRotationRequired ? "primary_password_rotation_required" : "admin_account_not_eligible",
+        message: primaryRotationRequired
           ? "Reset the primary account password with its recovery code before configuring administrator access."
           : "The credentials do not match the single active ADMIN identity. No new account was created."
       }, 403, origin);
@@ -309,7 +310,7 @@ export function createAdminControlHandlers(deps) {
       administrator.user_id === user?.id && administrator.shard_id === user?.shardId &&
       user?.role === "admin" && user?.status === "active" && subjectMatches(user)
     );
-    if (!rotationSatisfied(user, policy)) {
+    if (user && !rotationSatisfied(user, policy)) {
       await failed(key);
       return json({
         error: "primary_password_rotation_required",
