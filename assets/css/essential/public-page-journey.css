@@ -1,4 +1,4 @@
-@property --journey-progress { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --journey-progress { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
 
 /* Circular progress journey indicator, restored from the original Southstabr interaction. */
 .journey-indicator {
