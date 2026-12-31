@@ -187,7 +187,8 @@ test("registration requires both current legal acknowledgements and preserves ac
   assert.ok(css.includes(".auth-consent-outcome"));
   assert.doesNotMatch(css,/min-height:66px/);
   assert.ok(app.includes('api("/auth/recovery/reset"'));
-  assert.ok(app.includes("revealRecoveryCode"));
+  assert.ok(app.includes("recoveryCodeConfirmation"));
+  assert.ok(app.includes("result.recoveryCode"));
   assert.ok(app.includes("/account/?mode=recover"));
 });
 
