@@ -130,7 +130,7 @@ jobs:
             await assertFailClosed(denied, route);
           }
           const mutation = await fetch(base + "/commercial/occurrences/void", {
-  signal: AbortSignal.timeout(15000),
+            signal: AbortSignal.timeout(15000),
             method: "POST",
             headers: { ...headers, "Content-Type": "application/json" },
             body: JSON.stringify({ occurrenceId: "00000000-0000-4000-8000-000000000000", shardId: "A", reason: "Unauthenticated route safety check" })
