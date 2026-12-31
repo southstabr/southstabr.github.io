@@ -921,7 +921,7 @@ try {
       const preferences=item?JSON.parse(decodeURIComponent(item.slice(prefix.length))):null;
       return document.documentElement.dataset.themeTransition===undefined&&preferences?.theme==="dark";
     });
-    assert.notEqual(await page.locator(".tile-status.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
+    assert.notEqual(await page.locator(".preview-state.available").first().evaluate(element=>getComputedStyle(element).color),"rgba(0, 0, 0, 0)","The available product state remains visible in dark mode");
     assert.deepEqual(page.preferenceCalls,[],"The landing page stores language and theme in the shared cookie without calling account preference endpoints");
     assert.equal(await page.evaluate(()=>{const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith("__Host-southstar.preferences.v2="));return item?JSON.parse(decodeURIComponent(item.slice(item.indexOf("=")+1))).theme:null;}),"dark","A user-selected landing-page theme is stored in the preference cookie");
 
