@@ -255,7 +255,7 @@ async function ownerSecondPasswordStep(username, primaryPassword) {
       recover();
       return;
     }
-    if (state.ownerIdentityReady !== true && state.ownerConfigured !== true) {
+    if (state.ownerIdentityReady !== true) {
       throw new Error("The protected owner identity does not match the sole active ADMIN account. Access remains blocked until the private Obsidian configuration is corrected.");
     }
     if (state.setupAvailable === true && state.ownerConfigured !== true) setup = true;
