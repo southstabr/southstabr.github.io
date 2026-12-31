@@ -22,7 +22,7 @@ const COPY = {
     "Leitura bloqueada":"Leitura bloqueada","Sem amostra":"Sem amostra","Atualizado":"Atualizado",
     "Contas cadastradas":"Contas cadastradas","Usuários online":"Usuários online","Sessões simultâneas":"Sessões simultâneas",
     "Operações em andamento":"Operações em andamento","Operações na fila":"Operações na fila",
-    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia",
+    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia","Ocorrência":"Ocorrência","Tipo":"Tipo","Detectada em":"Detectada em",
     "Assinaturas ativas":"Assinaturas ativas","Contestações pendentes":"Contestações pendentes",
     "Ocorrências registradas":"Ocorrências registradas","Cobranças em aberto":"Cobranças em aberto",
     "Presença online":"Presença online","Concorrência de sessões":"Concorrência de sessões",
@@ -85,7 +85,7 @@ const COPY = {
     "Leitura bloqueada":"Lectura bloqueada","Sem amostra":"Sin muestra","Atualizado":"Actualizado",
     "Contas cadastradas":"Cuentas registradas","Usuários online":"Usuarios en línea","Sessões simultâneas":"Sesiones simultáneas",
     "Operações em andamento":"Operaciones en curso","Operações na fila":"Operaciones en cola",
-    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días","Novos perfis":"Nuevos perfiles","Contestações por dia":"Reclamos por día","Multas por dia":"Multas por día","Cadastros recebidos por dia":"Registros recibidos por día",
+    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días","Novos perfis":"Nuevos perfiles","Contestações por dia":"Reclamos por día","Multas por dia":"Multas por día","Cadastros recebidos por dia":"Registros recibidos por día","Ocorrência":"Incidente","Tipo":"Tipo","Detectada em":"Detectado el",
     "Assinaturas ativas":"Suscripciones activas","Contestações pendentes":"Reclamos pendientes",
     "Ocorrências registradas":"Incidentes registrados","Cobranças em aberto":"Cargos pendientes",
     "Presença online":"Presencia en línea","Concorrência de sessões":"Concurrencia de sesiones",
@@ -148,7 +148,7 @@ const COPY = {
     "Leitura bloqueada":"Reading blocked","Sem amostra":"No sample","Atualizado":"Updated",
     "Contas cadastradas":"Registered accounts","Usuários online":"Users online","Sessões simultâneas":"Concurrent sessions",
     "Operações em andamento":"Operations in progress","Operações na fila":"Queued operations",
-    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day",
+    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day","Ocorrência":"Incident","Tipo":"Type","Detectada em":"Detected",
     "Assinaturas ativas":"Active subscriptions","Contestações pendentes":"Pending disputes",
     "Ocorrências registradas":"Recorded incidents","Cobranças em aberto":"Open charges",
     "Presença online":"Online presence","Concorrência de sessões":"Session concurrency",
@@ -603,13 +603,19 @@ function renderContestQueue(data) {
     const checked = selectedContests.has(key);
     const account = item.account_display_name || item.account_username || t("Conta");
     const reason = item.reason || t("Sem descrição adicional.");
+    const occurrence = item.occurrence_number ? "#" + item.occurrence_number : "—";
+    const occurrenceType = item.occurrence_type || "—";
+    const occurrenceState = item.occurrence_status || "—";
     return '<label class="queue-item"><input type="checkbox" class="contest-select" data-contest-key="' + escapeHtml(key) +
       '" ' + (checked ? "checked" : "") + ' aria-label="' + escapeHtml(t("Selecionar para o carrinho")) + '">' +
       '<span class="queue-item-main"><span class="queue-item-top"><strong>' + escapeHtml(account) + '</strong><time>' +
       escapeHtml(formatDate(item.submitted_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) +
       '</time></span><p>' + escapeHtml(reason) + '</p><span class="queue-meta"><span>' +
       escapeHtml(t("Solicitação")) + " " + escapeHtml(String(item.id || "").slice(0,8)) + '</span><span>' +
-      escapeHtml(item.shardId || "—") + '</span><span>' + escapeHtml(t("Reavaliação pendente")) + '</span></span></span></label>';
+      escapeHtml(t("Ocorrência")) + " " + escapeHtml(occurrence) + '</span><span>' +
+      escapeHtml(t("Tipo")) + " " + escapeHtml(occurrenceType) + '</span><span>' +
+      escapeHtml(occurrenceState) + '</span><span>' + escapeHtml(t("Detectada em")) + " " +
+      escapeHtml(formatDate(item.detected_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</span></span></span></label>';
   }).join("");
   return toolHeader("Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.") +
     '<div class="queue-list">' + rows + '</div>' + renderCartDock();
@@ -624,9 +630,13 @@ function renderCartReview() {
   const items = [...selectedContests.values()];
   return toolHeader("Revisão do carrinho","Solicitações selecionadas") +
     '<div class="cart-review-list">' + items.map(item => '<div class="cart-review-item"><strong>' +
-      escapeHtml(item.account_display_name || item.account_username || t("Conta")) + '</strong><p>' +
+      escapeHtml(item.account_display_name || t("Conta")) + '</strong><p>' +
       escapeHtml(item.reason || t("Sem descrição adicional.")) + '</p><p class="queue-meta">' +
-      escapeHtml(item.shardId || "—") + " · " + escapeHtml(String(item.id || "").slice(0,8)) + '</p></div>').join("") +
+      escapeHtml(t("Solicitação")) + " " + escapeHtml(String(item.id || "").slice(0,8)) + " · " +
+      escapeHtml(t("Ocorrência")) + " " + escapeHtml(item.occurrence_number ? "#" + item.occurrence_number : "—") + " · " +
+      escapeHtml(t("Tipo")) + " " + escapeHtml(item.occurrence_type || "—") + " · " +
+      escapeHtml(item.occurrence_status || "—") + '</p><p class="queue-meta">' +
+      escapeHtml(t("Detectada em")) + " " + escapeHtml(formatDate(item.detected_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</p></div>').join("") +
     '</div><div class="safety-notice"><strong>' + escapeHtml(t("Envio protegido ainda não disponível")) + '</strong><br>' +
     escapeHtml(t("O endpoint atual permite uma decisão final direta. Ele não será utilizado: o fluxo solicitado exige que o Obsidian receba a proposta, faça uma reavaliação independente e registre sua própria decisão.")) +
     '</div><p class="data-note">' + escapeHtml(t("Nenhum dado pessoal é necessário para esta etapa de preparação.")) + '</p>' +
