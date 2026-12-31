@@ -248,6 +248,12 @@ async function ownerSecondPasswordStep(username, primaryPassword) {
   let setup = false;
   try {
     const state = await api("/admin/auth/status");
+    if (state.primaryPasswordRotationRequired) {
+      primary = "";
+      setAuthMode("recover");
+      recover();
+      return;
+    }
     if (state.setupAvailable === true && state.ownerConfigured !== true) setup = true;
     else if (state.ownerConfigured !== true) {
       throw new Error("The owner account is not configured. The service must find exactly one active ADMIN account.");
