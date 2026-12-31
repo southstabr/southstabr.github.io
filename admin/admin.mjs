@@ -37,6 +37,11 @@ const ADMIN_COPY = {
     "Leitura sob demanda":"Lectura bajo demanda",
     "Usuários cadastrados":"Usuarios registrados",
     "Usuários online agora":"Usuarios en línea ahora",
+    "Contas ativas":"Cuentas activas",
+    "Usuários online":"Usuarios en línea",
+    "Sessões simultâneas":"Sesiones simultáneas",
+    "Operações em andamento":"Operaciones en curso",
+    "Operações na fila":"Operaciones en cola",
     "Intensidade do fluxo":"Intensidad del flujo",
     "Crescimento de usuários":"Crecimiento de usuarios",
     "Série histórica da base registrada":"Serie histórica de la base registrada",
@@ -81,6 +86,11 @@ const ADMIN_COPY = {
     "Leitura sob demanda":"On-demand reading",
     "Usuários cadastrados":"Registered users",
     "Usuários online agora":"Users online now",
+    "Contas ativas":"Active accounts",
+    "Usuários online":"Users online",
+    "Sessões simultâneas":"Concurrent sessions",
+    "Operações em andamento":"Operations in progress",
+    "Operações na fila":"Queued operations",
     "Intensidade do fluxo":"Traffic intensity",
     "Crescimento de usuários":"User growth",
     "Série histórica da base registrada":"Historical view of the registered user base",
@@ -180,7 +190,7 @@ function renderOverview(data) {
   return '<div class="owner-overview"><div class="overview-intro">' +
     '<p>Indicadores operacionais coletados pelo Obsidian e persistidos no D1 dedicado.</p><span class="read-mode">Atualização automática · 30 s</span></div>' +
     '<section class="signal-strip" aria-label="Indicadores principais">' +
-    metric("Usuários cadastrados", data?.registeredUsers, "Contas ativas nos três repertórios de contas") +
+    metric("Contas ativas", data?.registeredUsers, "Contas ativas nos três repertórios de contas") +
     metric("Usuários online", data?.onlineUsers, "Atividade confirmada nos últimos 5 minutos") +
     metric("Sessões simultâneas", data?.concurrentSessions, "Sessões ativas nos últimos 5 minutos") +
     metric("Operações em andamento", data?.activeOperations, "Admissões ativas no Obsidian") +
