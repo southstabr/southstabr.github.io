@@ -444,3 +444,20 @@ test("the homepage has only the account actions and no Explore button", async ()
   assert.equal(html.includes("data-scroll-to="),false);
   assert.equal(experience.includes("[data-scroll-to]"),false);
 });
+
+
+test("homepage product cards keep useful supporting details while only decoration is discardable", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const compact = await readFile(new URL("../assets/css/extensions/home-content-theme.css", import.meta.url), "utf8");
+  const productCards = [...html.matchAll(/<article class="product-tile[^"]*"[^>]*data-content-priority="essential">([\s\S]*?)<\/article>/g)];
+  assert.equal(productCards.length, 4);
+  for (const card of productCards) {
+    assert.match(card[1], /<p data-content-priority="supporting">/);
+    assert.match(card[1], /class="tile-details" data-content-priority="supporting"/);
+    assert.doesNotMatch(card[1], /data-content-priority="decorative"/);
+  }
+  assert.ok(compact.includes('data-content-priority="essential"'));
+  assert.ok(compact.includes('data-content-priority="supporting"'));
+  assert.ok(compact.includes('data-content-priority="decorative"'));
+  assert.ok(!compact.includes('.home-products[data-content-mode="compact"] [data-content-priority="supporting"] {\n  display:none'));
+});
