@@ -371,6 +371,8 @@ function chartMarkup(title, description, data, key, range, wide = false) {
   const rows = chartRows(data, range, key);
   const values = rows.length > 90 ? rows.filter((_, index) => index % Math.ceil(rows.length / 90) === 0 || index === rows.length - 1) : rows;
   const latest = values.length ? formatNumber(values[values.length - 1].value) : "—";
+  const partial = values.some(row => row.partial) || data?.disclosure?.level === "partial" ||
+    (Array.isArray(data?.history) && disclosureState(data) === "partial");
   const label = range === "24h" ? t("Últimas 24 horas") : range === "7d" ? t("7 dias") : t("30 dias");
   let plot = '<div class="chart-empty"><strong>' + escapeHtml(t("Sem histórico suficiente")) + '</strong><p>' +
     escapeHtml(t("O histórico será formado somente com leituras reais do Obsidian.")) + '</p></div>';
@@ -396,9 +398,10 @@ function chartMarkup(title, description, data, key, range, wide = false) {
   }
   return '<section class="chart-section' + (wide ? " chart-section--wide" : "") + '">' +
     '<div class="chart-head"><div class="chart-head-copy"><span class="section-kicker">' + escapeHtml(label) +
-    '</span><h2>' + escapeHtml(t(title)) + '</h2><p>' + escapeHtml(t(description)) + '</p></div>' +
+    '</span>' + (partial ? '<span class="chart-partial">' + escapeHtml(t("Parcial")) + '</span>' : '') +
+    '<h2>' + escapeHtml(t(title)) + '</h2><p>' + escapeHtml(t(description)) + '</p></div>' +
     '<div><strong class="chart-value">' + escapeHtml(latest) + '</strong><small class="chart-status">' +
-    escapeHtml(values.length ? t("Atualizado") : t("Sem amostra")) + '</small></div></div>' + plot + '</section>';
+    escapeHtml(values.length ? partial ? t("Parcial") : t("Atualizado") : t("Sem amostra")) + '</small></div></div>' + plot + '</section>';
 }
 function rangeControls() {
   return '<div class="range-switch" aria-label="Período">' +
