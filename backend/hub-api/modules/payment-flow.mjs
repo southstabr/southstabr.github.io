@@ -47,7 +47,7 @@ export function createPaymentHandlers(dependencies) {
     const eventHash = createHash("sha256").update(JSON.stringify(event)).digest("hex");
     const priorPayment = await pool.query("SELECT id FROM public.payments WHERE provider_invoice_id=$1 LIMIT 1", [invoiceId]);
     const eventInsert = await pool.query(
-      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
+      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE (public.payment_events.processing_status='failed' OR (public.payment_events.processing_status='received' AND public.payment_events.received_at < NOW()-INTERVAL '15 minutes')) AND public.payment_events.payload_sha256=EXCLUDED.payload_sha256 RETURNING id",
       [event.id, priorPayment.rows[0]?.id || null, event.type, eventHash]
     );
     if (!eventInsert.rowCount) return { ok:true, duplicate:true };
@@ -208,7 +208,7 @@ export function createPaymentHandlers(dependencies) {
     const payment = paymentResult.rows[0] || null;
     const payloadHash = createHash("sha256").update(rawBody).digest("hex");
     const insertedEvent = await pool.query(
-      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW() WHERE public.payment_events.processing_status IN ('received','failed') RETURNING id",
+      "INSERT INTO public.payment_events(provider,provider_event_id,payment_id,event_type,payload_sha256,processing_status,received_at) VALUES('stripe',$1,$2,$3,$4,'received',NOW()) ON CONFLICT(provider,provider_event_id) DO UPDATE SET received_at=NOW(),processed_at=NULL,result='{}'::jsonb WHERE (public.payment_events.processing_status='failed' OR (public.payment_events.processing_status='received' AND public.payment_events.received_at < NOW()-INTERVAL '15 minutes')) AND public.payment_events.payload_sha256=EXCLUDED.payload_sha256 RETURNING id",
       [event.id, payment?.id || null, event.type, payloadHash]
     );
     if (!insertedEvent.rowCount) return json({ ok: true, duplicate: true }, 200);
