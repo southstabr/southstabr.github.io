@@ -22,7 +22,7 @@ const COPY = {
     "Leitura bloqueada":"Leitura bloqueada","Sem amostra":"Sem amostra","Atualizado":"Atualizado",
     "Contas cadastradas":"Contas cadastradas","Usuários online":"Usuários online","Sessões simultâneas":"Sessões simultâneas",
     "Operações em andamento":"Operações em andamento","Operações na fila":"Operações na fila",
-    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias",
+    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia",
     "Assinaturas ativas":"Assinaturas ativas","Contestações pendentes":"Contestações pendentes",
     "Ocorrências registradas":"Ocorrências registradas","Cobranças em aberto":"Cobranças em aberto",
     "Presença online":"Presença online","Concorrência de sessões":"Concorrência de sessões",
@@ -85,7 +85,7 @@ const COPY = {
     "Leitura bloqueada":"Lectura bloqueada","Sem amostra":"Sin muestra","Atualizado":"Actualizado",
     "Contas cadastradas":"Cuentas registradas","Usuários online":"Usuarios en línea","Sessões simultâneas":"Sesiones simultáneas",
     "Operações em andamento":"Operaciones en curso","Operações na fila":"Operaciones en cola",
-    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días",
+    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días","Novos perfis":"Nuevos perfiles","Contestações por dia":"Reclamos por día","Multas por dia":"Multas por día","Cadastros recebidos por dia":"Registros recibidos por día",
     "Assinaturas ativas":"Suscripciones activas","Contestações pendentes":"Reclamos pendientes",
     "Ocorrências registradas":"Incidentes registrados","Cobranças em aberto":"Cargos pendientes",
     "Presença online":"Presencia en línea","Concorrência de sessões":"Concurrencia de sesiones",
@@ -148,7 +148,7 @@ const COPY = {
     "Leitura bloqueada":"Reading blocked","Sem amostra":"No sample","Atualizado":"Updated",
     "Contas cadastradas":"Registered accounts","Usuários online":"Users online","Sessões simultâneas":"Concurrent sessions",
     "Operações em andamento":"Operations in progress","Operações na fila":"Queued operations",
-    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days",
+    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day",
     "Assinaturas ativas":"Active subscriptions","Contestações pendentes":"Pending disputes",
     "Ocorrências registradas":"Recorded incidents","Cobranças em aberto":"Open charges",
     "Presença online":"Online presence","Concorrência de sessões":"Session concurrency",
@@ -245,6 +245,7 @@ const VIEW_META = {
 let activeView = "overview";
 let activeTool = "";
 let activeRange = "24h";
+let activeClientRange = "30d";
 let metricsCache = null;
 let metricsCacheAt = 0;
 let overviewCache = null;
@@ -344,7 +345,10 @@ function chartRows(data, range, key) {
     key === "concurrent_sessions" ? "peak_concurrent_sessions" :
     key === "active_operations" ? "peak_active_operations" :
     key === "queued_operations" ? "peak_queued_operations" :
-    key === "admitted_operations" ? "total_operations" : null;
+    key === "admitted_operations" ? "total_operations" :
+    key === "new_profiles" ? "newProfiles" :
+    key === "contests" ? "contests" :
+    key === "penalties" ? "penalties" : null;
   if (!dailyKey) return [];
   return daily.slice(-limit).filter(row => row?.[dailyKey] !== null && row?.[dailyKey] !== undefined)
     .map(row => ({ at: row.day, value: Number(row[dailyKey]) }))
@@ -450,6 +454,31 @@ function aggregateShard(databases, key) {
   if (values.some(value => value === null)) return null;
   return values.reduce((total, value) => total + value, 0);
 }
+function mergeDailyTrends(overview) {
+  const shards = Object.values(overview?.databases?.accounts || {});
+  if (!shards.length || shards.some(shard => !Array.isArray(shard.dailyTrends))) return [];
+  const merged = new Map();
+  for (const shard of shards) {
+    for (const row of shard.dailyTrends) {
+      const day = String(row?.day || "").slice(0,10);
+      const newProfiles = safeCount(row?.newProfiles);
+      const contests = safeCount(row?.contests);
+      const penalties = safeCount(row?.penalties);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(day) || newProfiles === null || contests === null || penalties === null) return [];
+      const current = merged.get(day) || { day, newProfiles: 0, contests: 0, penalties: 0 };
+      current.newProfiles += newProfiles;
+      current.contests += contests;
+      current.penalties += penalties;
+      merged.set(day,current);
+    }
+  }
+  return [...merged.values()].sort((a,b) => a.day.localeCompare(b.day));
+}
+function clientRangeControls() {
+  return '<div class="range-switch" aria-label="Período de clientes">' +
+    '<button type="button" data-client-range="7d" aria-pressed="' + (activeClientRange === "7d") + '">' + escapeHtml(t("7 dias")) + '</button>' +
+    '<button type="button" data-client-range="30d" aria-pressed="' + (activeClientRange === "30d") + '">' + escapeHtml(t("30 dias")) + '</button></div>';
+}
 function databaseRows(overview, metrics) {
   const directory = overview?.databases?.directory;
   const accounts = overview?.databases?.accounts || {};
@@ -509,6 +538,7 @@ function renderMonitoring(metrics, overview) {
     ["Multas em aberto", openPenalties, "Cobranças"],
     ["Ocorrências registradas", occurrences, "Ocorrências"]
   ];
+  const clientTrends = { dailyHistory: mergeDailyTrends(overview) };
   return '<div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / ESTADO RESUMIDO</span><span class="read-state" data-state="' +
     (overview ? "full" : "partial") + '">' + escapeHtml(overview ? t("Leitura autorizada") : t("Leitura parcial")) + '</span></div>' +
     '<div class="status-banner"><div class="status-banner-copy"><strong>' + escapeHtml(stateLabel) +
@@ -521,7 +551,12 @@ function renderMonitoring(metrics, overview) {
       '</span><strong>' + escapeHtml(formatNumber(item[1])) + '</strong><small>' + escapeHtml(t(item[2])) + '</small></div>').join("") + '</div>' +
     '<div class="section-intro"><span class="section-kicker">INCIDENTES / ALERTAS ATUAIS</span></div>' +
     renderIncidentList(buildAlerts(metrics, overview), metrics, overview) +
-    '<div class="section-intro"><span class="section-kicker">TENDÊNCIAS / SÉRIES DISPONÍVEIS</span>' + rangeControls() + '</div>' +
+    '<div class="section-intro"><span class="section-kicker">CLIENTES / TENDÊNCIAS DIÁRIAS</span>' + clientRangeControls() + '</div>' +
+    '<div class="chart-grid">' +
+      chartMarkup("Novos perfis", "Cadastros recebidos por dia.", clientTrends, "new_profiles", activeClientRange) +
+      chartMarkup("Contestações por dia", "Cadastros recebidos por dia.", clientTrends, "contests", activeClientRange) +
+      chartMarkup("Multas por dia", "Cadastros recebidos por dia.", clientTrends, "penalties", activeClientRange) +
+    '</div><div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / TENDÊNCIAS OPERACIONAIS</span>' + rangeControls() + '</div>' +
     '<div class="chart-grid">' +
       chartMarkup("Presença online", "Pessoas distintas com sessão ativa.", metrics, "online_users", activeRange) +
       chartMarkup("Concorrência de sessões", "Sessões válidas observadas pelo Obsidian.", metrics, "concurrent_sessions", activeRange) +
@@ -795,6 +830,16 @@ function refreshCartDock() {
   if (list && selectedContests.size) list.insertAdjacentHTML("afterend",renderCartDock());
 }
 dashboardContent.addEventListener("click", event => {
+  const clientRangeButton = event.target.closest("[data-client-range]");
+  if (clientRangeButton) {
+    activeClientRange = clientRangeButton.dataset.clientRange || "30d";
+    if (activeView === "monitoring") void Promise.allSettled([loadMetrics(),loadOverview()]).then(results => {
+      if (activeView !== "monitoring") return;
+      animateRender(renderMonitoring(results[0].status === "fulfilled" ? results[0].value : null,
+        results[1].status === "fulfilled" ? results[1].value : null),1);
+    });
+    return;
+  }
   const rangeButton = event.target.closest("[data-range]");
   if (rangeButton) {
     activeRange = rangeButton.dataset.range || "24h";
