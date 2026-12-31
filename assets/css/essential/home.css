@@ -694,3 +694,8 @@ html[data-device-class="handheld"] .home-page .tile-ornament[data-content-priori
   min-width:0;
   max-width:100%;
 }
+
+/* Dynamic controls still honour the native hidden state after their component styles load. */
+.home-page [hidden] {
+  display:none !important;
+}
