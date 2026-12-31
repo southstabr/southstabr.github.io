@@ -23,8 +23,8 @@ test("an account login routes the sole ADMIN identity to /admin/ without droppin
   assert.ok(auth.includes("redirectActiveAdminSession"));
   assert.ok(auth.includes('api("/admin/auth/me")'));
   assert.equal(auth.includes('navigate("/control/", true)'), false);
-  assert.ok(account.includes("auth-app.mjs?v=20261231-admin-two-passwords-r7"));
-  assert.ok(register.includes("auth-app.mjs?v=20261231-admin-two-passwords-r7"));
+  assert.ok(account.includes("auth-app.mjs?v=20261231-admin-two-passwords-r8"));
+  assert.ok(register.includes("auth-app.mjs?v=20261231-admin-two-passwords-r8"));
   const adminBranch = auth.slice(
     auth.indexOf('if (result.user.role === "admin")'),
     auth.indexOf("if (pendingInvitationCode)", auth.indexOf('if (result.user.role === "admin")'))
