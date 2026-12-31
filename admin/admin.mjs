@@ -529,7 +529,7 @@ async function enterDashboard(user) {
   dashboardUser = user;
   authLayout.hidden = true;
   dashboardLayout.hidden = false;
-  document.querySelector("#dashboard-username").textContent = user.username || "Administrador";
+  document.querySelector("#dashboard-username").textContent = user.displayName || "Nicolas";
   await loadPanel("overview");
 }
 
