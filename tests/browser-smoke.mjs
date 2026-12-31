@@ -1754,10 +1754,10 @@ try {
         console.error("PUBLIC PAGE JOURNEY ARRIVAL DIAGNOSTIC", JSON.stringify(diagnostic));
         throw error;
       }
-      await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="page-journey-enter");
-      // The published entrance animation is 560 ms; wait past its CSS duration
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector("body.home-page>main, body.legal-page>main, body.access-page>.access-shell")).animationName==="southstabr-folio-arrival");
+      // The published entrance animation is 760 ms; wait past its CSS duration
       // before measuring the next page's scroll geometry.
-      await page.waitForTimeout(650);
+      await page.waitForTimeout(800);
     }
 
     await reachBottomAndSwipe("/privacy/");
