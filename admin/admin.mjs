@@ -22,7 +22,7 @@ const COPY = {
     "Leitura bloqueada":"Leitura bloqueada","Sem amostra":"Sem amostra","Atualizado":"Atualizado",
     "Contas cadastradas":"Contas cadastradas","Usuários online":"Usuários online","Sessões simultâneas":"Sessões simultâneas",
     "Operações em andamento":"Operações em andamento","Operações na fila":"Operações na fila",
-    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia","Ocorrência":"Ocorrência","Tipo":"Tipo","Detectada em":"Detectada em","Atenção operacional":"Atenção operacional","Sistema normalizado":"Sistema normalizado",
+    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia","Ocorrência":"Ocorrência","Tipo":"Tipo","Detectada em":"Detectada em","Atenção operacional":"Atenção operacional","Sistema normalizado":"Sistema normalizado","Contestações aprovadas":"Contestações aprovadas","Contestações rejeitadas":"Contestações rejeitadas","Decisões aprovadas por dia":"Decisões aprovadas por dia","Decisões rejeitadas por dia":"Decisões rejeitadas por dia",
     "Assinaturas ativas":"Assinaturas ativas","Contestações pendentes":"Contestações pendentes",
     "Ocorrências registradas":"Ocorrências registradas","Cobranças em aberto":"Cobranças em aberto",
     "Presença online":"Presença online","Concorrência de sessões":"Concorrência de sessões",
@@ -85,7 +85,7 @@ const COPY = {
     "Leitura bloqueada":"Lectura bloqueada","Sem amostra":"Sin muestra","Atualizado":"Actualizado",
     "Contas cadastradas":"Cuentas registradas","Usuários online":"Usuarios en línea","Sessões simultâneas":"Sesiones simultáneas",
     "Operações em andamento":"Operaciones en curso","Operações na fila":"Operaciones en cola",
-    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días","Novos perfis":"Nuevos perfiles","Contestações por dia":"Reclamos por día","Multas por dia":"Multas por día","Cadastros recebidos por dia":"Registros recibidos por día","Ocorrência":"Incidente","Tipo":"Tipo","Detectada em":"Detectado el","Atenção operacional":"Atención operativa","Sistema normalizado":"Sistema normalizado",
+    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días","Novos perfis":"Nuevos perfiles","Contestações por dia":"Reclamos por día","Multas por dia":"Multas por día","Cadastros recebidos por dia":"Registros recibidos por día","Ocorrência":"Incidente","Tipo":"Tipo","Detectada em":"Detectado el","Atenção operacional":"Atención operativa","Sistema normalizado":"Sistema normalizado","Contestações aprovadas":"Reclamos aprobados","Contestações rejeitadas":"Reclamos rechazados","Decisões aprovadas por dia":"Decisiones aprobadas por día","Decisões rejeitadas por dia":"Decisiones rechazadas por día",
     "Assinaturas ativas":"Suscripciones activas","Contestações pendentes":"Reclamos pendientes",
     "Ocorrências registradas":"Incidentes registrados","Cobranças em aberto":"Cargos pendientes",
     "Presença online":"Presencia en línea","Concorrência de sessões":"Concurrencia de sesiones",
@@ -148,7 +148,7 @@ const COPY = {
     "Leitura bloqueada":"Reading blocked","Sem amostra":"No sample","Atualizado":"Updated",
     "Contas cadastradas":"Registered accounts","Usuários online":"Users online","Sessões simultâneas":"Concurrent sessions",
     "Operações em andamento":"Operations in progress","Operações na fila":"Queued operations",
-    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day","Ocorrência":"Incident","Tipo":"Type","Detectada em":"Detected","Atenção operacional":"Operational attention","Sistema normalizado":"System normalised",
+    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day","Ocorrência":"Incident","Tipo":"Type","Detectada em":"Detected","Atenção operacional":"Operational attention","Sistema normalizado":"System normalised","Contestações aprovadas":"Approved disputes","Contestações rejeitadas":"Rejected disputes","Decisões aprovadas por dia":"Approvals per day","Decisões rejeitadas por dia":"Rejections per day",
     "Assinaturas ativas":"Active subscriptions","Contestações pendentes":"Pending disputes",
     "Ocorrências registradas":"Recorded incidents","Cobranças em aberto":"Open charges",
     "Presença online":"Online presence","Concorrência de sessões":"Session concurrency",
@@ -349,7 +349,9 @@ function chartRows(data, range, key) {
     key === "admitted_operations" ? "total_operations" :
     key === "new_profiles" ? "newProfiles" :
     key === "contests" ? "contests" :
-    key === "penalties" ? "penalties" : null;
+    key === "penalties" ? "penalties" :
+    key === "accepted_contests" ? "acceptedContests" :
+    key === "rejected_contests" ? "rejectedContests" : null;
   if (!dailyKey) return [];
   return daily.slice(-limit).filter(row => row?.[dailyKey] !== null && row?.[dailyKey] !== undefined)
     .map(row => ({ at: row.day, value: Number(row[dailyKey]) }))
@@ -465,11 +467,16 @@ function mergeDailyTrends(overview) {
       const newProfiles = safeCount(row?.newProfiles);
       const contests = safeCount(row?.contests);
       const penalties = safeCount(row?.penalties);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || newProfiles === null || contests === null || penalties === null) return [];
-      const current = merged.get(day) || { day, newProfiles: 0, contests: 0, penalties: 0 };
+      const acceptedContests = safeCount(row?.acceptedContests);
+      const rejectedContests = safeCount(row?.rejectedContests);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || newProfiles === null || contests === null || penalties === null ||
+          acceptedContests === null || rejectedContests === null) return [];
+      const current = merged.get(day) || { day, newProfiles: 0, contests: 0, penalties: 0, acceptedContests: 0, rejectedContests: 0 };
       current.newProfiles += newProfiles;
       current.contests += contests;
       current.penalties += penalties;
+      current.acceptedContests += acceptedContests;
+      current.rejectedContests += rejectedContests;
       merged.set(day,current);
     }
   }
@@ -519,6 +526,8 @@ function renderMonitoring(metrics, overview) {
   const activeAccounts = aggregateShard(overview?.databases, "active_customer_profiles");
   const subscriptions = aggregateShard(overview?.databases, "active_subscriptions");
   const contests = aggregateShard(overview?.databases, "pending_contests");
+  const acceptedContests = aggregateShard(overview?.databases, "accepted_contests");
+  const rejectedContests = aggregateShard(overview?.databases, "rejected_contests");
   const recentContests = aggregateShard(overview?.databases, "contests_30d");
   const occurrences = aggregateShard(overview?.databases, "occurrences");
   const charges = aggregateShard(overview?.databases, "open_charges");
@@ -536,6 +545,8 @@ function renderMonitoring(metrics, overview) {
     ["Perfis ativos", activeAccounts, "Contas"],
     ["Assinaturas ativas", subscriptions, "Assinaturas"],
     ["Contestações pendentes", contests, "Contestações"],
+    ["Contestações aprovadas", acceptedContests, "Contestações"],
+    ["Contestações rejeitadas", rejectedContests, "Contestações"],
     ["Contestações nos últimos 30 dias", recentContests, "Contestações"],
     ["Multas registradas", penalties, "Cobranças"],
     ["Multas em aberto", openPenalties, "Cobranças"],
@@ -559,6 +570,8 @@ function renderMonitoring(metrics, overview) {
       chartMarkup("Novos perfis", "Cadastros recebidos por dia.", clientTrends, "new_profiles", activeClientRange) +
       chartMarkup("Contestações por dia", "Cadastros recebidos por dia.", clientTrends, "contests", activeClientRange) +
       chartMarkup("Multas por dia", "Cadastros recebidos por dia.", clientTrends, "penalties", activeClientRange) +
+      chartMarkup("Decisões aprovadas por dia", "Resultados de contestações aceitas.", clientTrends, "accepted_contests", activeClientRange) +
+      chartMarkup("Decisões rejeitadas por dia", "Resultados de contestações rejeitadas.", clientTrends, "rejected_contests", activeClientRange) +
     '</div><div class="section-intro"><span class="section-kicker">INFRAESTRUTURA / TENDÊNCIAS OPERACIONAIS</span>' + rangeControls() + '</div>' +
     '<div class="chart-grid">' +
       chartMarkup("Presença online", "Pessoas distintas com sessão ativa.", metrics, "online_users", activeRange) +
