@@ -45,8 +45,9 @@
     'html[data-theme="dark"][data-southstabr-booting="true"]::after{filter:brightness(1.08) drop-shadow(0 0 17px rgba(255,255,255,.42))}',
     'html[data-southstabr-booting="true"] body{visibility:hidden!important}',
     'html[data-southstabr-fading="true"]::before{opacity:0;pointer-events:none}',
-    'html[data-southstabr-fading="true"]::after{opacity:0;transform:translate3d(-50%,-50%,0) scale(1.18);filter:blur(5px)}',
-    '@keyframes southstabr-star-breathe{0%,100%{opacity:.52;transform:translate3d(-50%,-50%,0) scale(.88)}50%{opacity:1;transform:translate3d(-50%,-50%,0) scale(1.06)}}'
+    'html[data-southstabr-fading="true"]::after{animation:southstabr-star-dismiss 520ms cubic-bezier(.22,1,.36,1) both}',
+    '@keyframes southstabr-star-breathe{0%,100%{opacity:.52;transform:translate3d(-50%,-50%,0) scale(.88)}50%{opacity:1;transform:translate3d(-50%,-50%,0) scale(1.06)}}',
+    '@keyframes southstabr-star-dismiss{0%{opacity:.82;transform:translate3d(-50%,-50%,0) scale(1.02) rotate(0deg);filter:blur(0)}55%{opacity:.52;transform:translate3d(-50%,-50%,0) scale(.78) rotate(-12deg);filter:blur(1.5px)}100%{opacity:0;transform:translate3d(-50%,-50%,0) scale(.28) rotate(-28deg);filter:blur(8px)}'
   ].join("");
   (document.head || root).appendChild(style);
 
