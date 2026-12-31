@@ -20,7 +20,7 @@
       <div class="topbar-right"><span class="status-dot"></span><span>ACESSO RESTRITO</span></div>
     </header>
 
-    <section class="main-layout" aria-labelledby="page-title">
+    <section class="main-layout" id="auth-layout" aria-labelledby="page-title">
       <div class="intro">
         <p class="eyebrow"><span></span> CENTRAL DO PROPRIETÁRIO</p>
         <h1 id="page-title">Controle com<br><em>clareza e cuidado.</em></h1>
@@ -46,14 +46,39 @@
 
         <form id="second-form" autocomplete="off" hidden>
           <div class="step-indicator"><span class="step-complete">01</span><span class="step-line"></span><span class="step-current">02</span><span>VERIFICAÇÃO ADICIONAL</span></div>
-          <label for="owner-extra">Senha adicional</label>
-          <input id="owner-extra" name="additional-password" type="password" autocomplete="off" placeholder="Digite a segunda senha" required>
+          <label for="owner-extra" id="owner-extra-label">Senha adicional</label>
+          <input id="owner-extra" name="secondPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Digite a segunda senha" required>
+          <p class="field-hint" id="owner-extra-hint">Use uma senha diferente da senha principal, com pelo menos 12 caracteres.</p>
           <button class="primary-button" type="submit"><span>Verificar acesso</span><span aria-hidden="true">↗</span></button>
           <button class="back-button" id="back-button" type="button">Voltar à identificação</button>
         </form>
 
         <p class="auth-status" id="auth-status" role="status" aria-live="polite" hidden></p>
         <div class="card-foot"><span aria-hidden="true">◈</span><p>As credenciais não são armazenadas nesta página. Acesso administrativo depende de validação no servidor.</p></div>
+      </section>
+    </section>
+
+    <section class="dashboard-layout" id="dashboard-layout" hidden aria-label="Painel do proprietário">
+      <aside class="dashboard-sidebar">
+        <div class="dashboard-sidebar-heading">PAINEL PRIVADO</div>
+        <nav class="dashboard-nav" aria-label="Navegação administrativa">
+          <button type="button" data-panel="overview" class="is-active">Visão geral</button>
+          <button type="button" data-panel="accounts">Contas</button>
+          <button type="button" data-panel="plans">Planos e áreas</button>
+          <button type="button" data-panel="infrastructure">Infraestrutura</button>
+          <button type="button" data-panel="commercial">Comercial</button>
+          <button type="button" data-panel="contests">Contestações</button>
+          <button type="button" data-panel="audit">Registro de auditoria</button>
+        </nav>
+        <div class="dashboard-sidebar-foot"><span class="status-dot"></span> Sessão administrativa ativa</div>
+      </aside>
+      <section class="dashboard-main">
+        <header class="dashboard-heading">
+          <div><p class="eyebrow">SOUTHSTABR CONTROL</p><h1 id="dashboard-title">Visão geral</h1></div>
+          <div class="dashboard-user"><span id="dashboard-username">Proprietário</span><button id="logout-button" type="button">Sair</button></div>
+        </header>
+        <p class="dashboard-message" id="dashboard-message" role="status" aria-live="polite">Carregando dados administrativos…</p>
+        <div class="dashboard-content" id="dashboard-content"></div>
       </section>
     </section>
 
