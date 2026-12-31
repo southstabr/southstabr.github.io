@@ -425,6 +425,12 @@ function renderCharts(data, monitoring = false) {
     rangeControls() + '</div><div class="chart-grid">' + rows.join("") + '</div>';
 }
 function renderOverview(data) {
+  if (data?.disclosure?.level === "none" || data?.disclosure?.allowed === false) {
+    return '<div class="status-banner"><div class="status-banner-copy"><strong>' +
+      escapeHtml(t("Dados retidos pelo Obsidian")) + '</strong><p>' +
+      escapeHtml(t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")) +
+      '</p></div><span class="severity-tag" data-severity="critical">' + escapeHtml(t("Leitura bloqueada")) + '</span></div>';
+  }
   if (!data || data.available !== true) {
     return '<div class="section-intro"><span class="section-kicker">OBSIDIAN / TELEMETRIA</span><span class="read-state" data-state="partial">' +
       escapeHtml(t("Sem amostra")) + '</span></div><div class="status-banner"><div class="status-banner-copy"><strong>' +
