@@ -31,7 +31,8 @@ test("the customer account sends the ADMIN identity to the new /admin/ route wit
   const auth = await read("../../../assets/js/auth/auth-app.mjs");
   assert.ok(auth.includes('if (result.user.role === "admin")'));
   assert.ok(auth.includes('navigate("/admin/", true)'));
-  assert.ok(auth.includes('api("/admin/auth/me")'));
+  assert.ok(auth.includes('error.code === "owner_auth_required"'));
+  assert.ok(auth.includes("ownerSecondPasswordStep"));
   assert.ok(auth.includes('navigate("/dashboard/", true)'));
   assert.equal(auth.includes('navigate("/control/", true)'), false);
   const ownerBranch = auth.slice(auth.indexOf('if (result.user.role === "admin")'), auth.indexOf('if (pendingInvitationCode)', auth.indexOf('if (result.user.role === "admin")')));
@@ -46,7 +47,10 @@ test("the replacement admin entry point is private, responsive and does not embe
   assert.match(entry, /id="identity-form"/);
   assert.match(entry, /id="second-form"/);
   assert.match(entry, /id="owner-extra"/);
-  assert.match(ui, /A autenticação protegida ainda não está conectada ao Obsidian/);
+  assert.match(ui, /api\("\/admin\/auth\/status"\)/);
+  assert.match(ui, /api\("\/admin\/auth\/bootstrap"/);
+  assert.match(ui, /api\("\/admin\/auth\/login"/);
+  assert.match(ui, /api\("\/admin\/auth\/me"\)/);
   assert.match(css, /@media\(max-width:760px\)/);
   assert.equal(/(?:password|secret)\s*[:=]\s*["'][^"']{8,}/i.test(ui), false);
   assert.equal(ui.includes("localStorage"), false);
