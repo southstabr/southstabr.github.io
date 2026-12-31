@@ -47,6 +47,9 @@ export function registerHomePresentation(centralizer) {
     cost: { width: 680, height: 370, spacing: { inline: 56, block: 32 } },
     stylesheet: "/assets/css/extensions/home-directory.css?v=20261228-neutral-black-v2",
     stylesheetRequired: false,
+    // Handhelds use the complete Essential directory from first paint.
+    // Do not inject an optional presentation stylesheet after the page is visible.
+    when: context => context.deviceClass !== "handheld",
     replaces: ["A1"]
   });
 
