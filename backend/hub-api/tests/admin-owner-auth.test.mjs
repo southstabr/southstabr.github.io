@@ -27,40 +27,34 @@ test("an account login repairs a missing DIRECTORY mapping before a persistent s
   assert.match(core.slice(sessionStart, sessionEnd), /await mapDirectorySession\(/);
 });
 
-test("the customer login page hides Control and keeps administrator sessions out of the customer dashboard", async () => {
+test("the customer account sends the ADMIN identity to the new /admin/ route without dropping its primary session", async () => {
   const auth = await read("../../../assets/js/auth/auth-app.mjs");
-  assert.equal(auth.includes("Open Southstabr Control"), false);
   assert.ok(auth.includes('if (result.user.role === "admin")'));
-  assert.ok(auth.includes('api("/auth/logout", { method: "POST" })'));
-  assert.ok(auth.includes('navigate("/control/", true)'));
-  assert.ok(auth.includes('navigate("/dashboard/", true)'));
+  assert.ok(auth.includes('navigate("/admin/", true)'));
   assert.ok(auth.includes('api("/admin/auth/me")'));
+  assert.ok(auth.includes('navigate("/dashboard/", true)'));
+  assert.equal(auth.includes('navigate("/control/", true)'), false);
+  const ownerBranch = auth.slice(auth.indexOf('if (result.user.role === "admin")'), auth.indexOf('if (pendingInvitationCode)', auth.indexOf('if (result.user.role === "admin")')));
+  assert.equal(ownerBranch.includes('api("/auth/logout"'), false);
 });
 
-test("Control binds only the one existing active ADMIN and requires MFA before granting an owner session", async () => {
-  const admin = await read("../modules/admin-control.mjs");
-  const router = await read("../index.mjs");
-  const ui = await read("../../../control/pagesdev/control.mjs");
-  assert.match(admin, /setupAvailable: !owner && candidates\.length === 1/);
-  assert.match(admin, /matches\.length === 1 && allAdmins\.length === 1/);
-  assert.match(admin, /candidate\.role === "admin" && candidate\.status === "active"/);
-  assert.ok(admin.includes("VALUES(TRUE,$1,$2,'pending_mfa')"));
-  assert.match(admin, /verifyTotp\(secret, body\.code\)/);
-  assert.match(admin, /mfa\.rows\[0\]\?\.enabled_at/);
-  assert.match(admin, /a\.status='active'/);
-  assert.match(admin, /Secure; HttpOnly; SameSite=None; Partitioned/);
-  assert.match(ui, /if \(data\.ownerConfigured\)/);
-  assert.match(ui, /if \(data\.ownerPendingMfa\)/);
-  assert.match(ui, /if \(data\.setupAvailable\)/);
-  assert.ok(router.includes('path==="/admin/auth/bootstrap"'));
-  assert.ok(router.includes('path==="/admin/auth/activate-mfa"'));
-  assert.ok(router.includes('path==="/admin/auth/login"'));
+test("the replacement admin entry point is private, responsive and does not embed credentials", async () => {
+  const entry = await read("../../../admin/index.html");
+  const ui = await read("../../../admin/admin.mjs");
+  const css = await read("../../../admin/admin.css");
+  assert.match(entry, /name="robots" content="noindex,nofollow"/);
+  assert.match(entry, /id="identity-form"/);
+  assert.match(entry, /id="second-form"/);
+  assert.match(entry, /id="owner-extra"/);
+  assert.match(ui, /A autenticação protegida ainda não está conectada ao Obsidian/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.equal(/(?:password|secret)\s*[:=]\s*["'][^"']{8,}/i.test(ui), false);
+  assert.equal(ui.includes("localStorage"), false);
 });
 
-test("the public Control entry point forwards to its private owner interface", async () => {
-  const entry = await read("../../../control/index.html");
-  const ui = await read("../../../control/pagesdev/index.html");
-  assert.match(entry, /window\.location\.replace\("\/control\/pagesdev\/"\)/);
-  assert.match(ui, /Southstabr Control/);
-  assert.match(ui, /noindex,follow|noindex,nofollow/);
+test("the old Control implementation is no longer referenced by the active customer or admin entry points", async () => {
+  const auth = await read("../../../assets/js/auth/auth-app.mjs");
+  const entry = await read("../../../admin/index.html");
+  assert.equal(auth.includes("/control/"), false);
+  assert.equal(entry.includes("/control/"), false);
 });
