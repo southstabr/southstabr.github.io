@@ -10486,7 +10486,7 @@ async function login(req, origin) {
     return json({ error: "invalid_credentials", message: "Your username or password is incorrect." }, 401, origin);
   }
   if (user.role === "admin") {
-    return json({ error: "owner_auth_required", message: "This identity can sign in only through the dedicated Southstabr Control authentication." }, 403, origin);
+    return json({ error: "admin_auth_required", message: "This identity can sign in only through the dedicated Southstabr Control authentication." }, 403, origin);
   }
   await clearLoginFailures(attemptKey);
   const token = await createPersistentSession(user.id, req);
