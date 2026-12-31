@@ -42,9 +42,18 @@ const moneyValue = (cents, currency = "BRL") => {
 };
 
 function setAuthStatus(message, kind = "") {
-  authStatus.textContent = message;
+  authStatus.replaceChildren(document.createTextNode(message));
   authStatus.dataset.kind = kind;
   authStatus.hidden = !message;
+}
+
+function showPrimaryRecoveryLink() {
+  setAuthStatus("Por segurança, redefina a senha principal da conta usando o código de recuperação antes de configurar o acesso do proprietário.", "error");
+  const link = document.createElement("a");
+  link.href = "/account/?mode=recover";
+  link.textContent = "Redefinir senha principal";
+  link.className = "auth-inline-link";
+  authStatus.append(document.createTextNode(" "), link);
 }
 
 function setDashboardMessage(message, kind = "") {
@@ -75,7 +84,9 @@ function showAuth() {
 async function refreshAuthStatus() {
   try {
     const state = await api("/admin/auth/status");
-    if (state.setupAvailable) {
+    if (state.primaryPasswordRotationRequired) {
+      showPrimaryRecoveryLink();
+    } else if (state.setupAvailable) {
       setAuthStatus("Primeiro acesso: confirme sua conta ADMIN e cadastre uma segunda senha exclusiva, com pelo menos 12 caracteres.");
     } else if (state.ownerConfigured) {
       setAuthStatus("A identidade do proprietário está configurada. Entre com a conta ADMIN e as duas senhas.");
@@ -91,6 +102,11 @@ async function beginSecondPasswordStep(username, password) {
   setAuthStatus("");
   try {
     const state = await api("/admin/auth/status");
+    if (state.primaryPasswordRotationRequired) {
+      pendingCredentials = null;
+      showPrimaryRecoveryLink();
+      return;
+    }
     if (!state.ownerConfigured && !state.setupAvailable) {
       throw new Error("A configuração do proprietário não está disponível. O serviço precisa localizar exatamente uma conta ADMIN ativa.");
     }
