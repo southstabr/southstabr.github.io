@@ -1,7 +1,7 @@
 import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261231-essential-content-r2";
 import { registerHomePresentation } from "./home-presentation.mjs?v=20261231-essential-directory-r2";
 import { coreRequest, clearCoreIdentitySnapshot } from "../shared/core-api.js?v=southstabr-session-routing-v7";
-import { hasAuthenticatedProfile } from "../shared/auth-routing.js?v=southstabr-session-routing-v7";
+import { getSessionState } from "../shared/auth-routing.js?v=southstabr-session-routing-v7";
 
 const page = document.querySelector(".home-page");
 if (page) {
@@ -88,6 +88,86 @@ if (page) {
     restoreEssentialDirectory();
     window.console?.error?.("SOUTHSTABR homepage presentation engine could not start.", error);
   }
+
+  // Keep the public homepage public, but let its account actions reflect
+  // the verified Core session. The page itself is never redirected.
+  const authActions = page.querySelector(".hero-actions");
+  const registerAction = authActions?.querySelector('[data-home-auth-action="register"]');
+  const signInAction = authActions?.querySelector('[data-home-auth-action="signin"]');
+  const dashboardAction = authActions?.querySelector('[data-home-auth-action="dashboard"]');
+  let identityRequest = null;
+  let identityRefreshQueued = false;
+
+  function applyHomeAuthState(state) {
+    if (!authActions) return;
+    authActions.dataset.authState = state;
+    if (state === "pending") authActions.setAttribute("aria-busy", "true");
+    else authActions.removeAttribute("aria-busy");
+
+    if (registerAction) registerAction.hidden = !["pending", "unauthenticated"].includes(state);
+    if (signInAction) signInAction.hidden = !["pending", "unauthenticated", "expired"].includes(state);
+    if (dashboardAction) dashboardAction.hidden = state !== "authenticated";
+  }
+
+  async function refreshHomeAuthState() {
+    if (!authActions) return;
+    if (identityRequest) {
+      identityRefreshQueued = true;
+      return identityRequest;
+    }
+
+    identityRequest = (async () => {
+      do {
+        identityRefreshQueued = false;
+        applyHomeAuthState("pending");
+        clearCoreIdentitySnapshot();
+        let state = "unavailable";
+        try {
+          state = await getSessionState(coreRequest);
+        } catch {
+          state = "unavailable";
+        }
+        if (!identityRefreshQueued) applyHomeAuthState(state);
+      } while (identityRefreshQueued);
+    })();
+
+    try {
+      await identityRequest;
+    } finally {
+      identityRequest = null;
+    }
+  }
+
+  const requestHomeAuthRefresh = () => { void refreshHomeAuthState(); };
+  window.addEventListener("southstar:auth-change", requestHomeAuthRefresh);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) requestHomeAuthRefresh();
+  });
+  window.addEventListener("focus", requestHomeAuthRefresh);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") requestHomeAuthRefresh();
+  });
+  window.addEventListener("storage", event => {
+    if (event.key === "southstar.auth-event.v1") requestHomeAuthRefresh();
+  });
+
+  let authChannel = null;
+  try {
+    if (typeof BroadcastChannel === "function") {
+      authChannel = new BroadcastChannel("southstar-auth");
+      authChannel.addEventListener("message", event => {
+        if (event.data?.type === "session-changed") requestHomeAuthRefresh();
+      });
+    }
+  } catch {
+    authChannel = null;
+  }
+  window.addEventListener("pagehide", () => {
+    try { authChannel?.close(); } catch {}
+  }, { once: true });
+
+  applyHomeAuthState("pending");
+  requestHomeAuthRefresh();
 
   // Pointer lighting is supplementary and never makes layout decisions.
   if (preview && window.matchMedia("(pointer:fine)").matches && !reduceMotion()) {
