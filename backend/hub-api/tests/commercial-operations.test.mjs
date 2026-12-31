@@ -133,11 +133,13 @@ test("progression only accepts distinct reviewed database write conflicts, appro
 test("contest and enforcement controls are exposed as server-side routes", async () => {
   const source = await read("../index.mjs");
   assert.match(source, /\/commercial\/occurrences\/contest/);
+  assert.match(source, /\/commercial\/occurrences\/review/);
   assert.match(source, /\/commercial\/contests\/review/);
   assert.match(source, /\/commercial\/enforcement\/config\/publish/);
   const operations = await read("../modules/commercial-operations.mjs");
   assert.match(operations, /async function submitOccurrenceContest/);
   assert.match(operations, /async function reviewContest/);
+  assert.match(operations, /async function reviewOccurrence/);
   assert.match(operations, /async function publishEnforcementConfig/);
 });
 
