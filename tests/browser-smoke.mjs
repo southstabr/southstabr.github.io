@@ -13,7 +13,7 @@ const keyPath = join(certificateDirectory,"localhost-key.pem");
 const certificatePath = join(certificateDirectory,"localhost-cert.pem");
 execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-keyout",keyPath,"-out",certificatePath,"-days","1","-subj","/CN=localhost","-addext","subjectAltName=DNS:localhost,IP:127.0.0.1"],{stdio:"ignore"});
 const origin = "https://localhost:4173";
-const apiOrigin = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+const apiOrigin = "https://southstabr-core-ingress.southstabr-api.workers.dev";
 const TEST_FAMILY_INVITATION = "browser-smoke-family-invitation-code-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const TEST_FAMILY_TRANSIENT_INVITATION = "browser-smoke-family-transient-invitation-code-0123456789";
 const TEST_FAMILY_ALREADY_ACCEPTED = "browser-smoke-family-already-accepted-code-0123456789";
