@@ -33,6 +33,9 @@ test("the customer account sends the ADMIN identity to the new /admin/ route wit
   assert.ok(auth.includes('navigate("/admin/", true)'));
   assert.ok(auth.includes('error.code === "owner_auth_required"'));
   assert.ok(auth.includes("ownerSecondPasswordStep"));
+  assert.ok(auth.includes("state.primaryPasswordRotationRequired"));
+  assert.ok(auth.includes('setAuthMode("recover")'));
+  assert.ok(auth.includes("recover()"));
   assert.ok(auth.includes('navigate("/dashboard/", true)'));
   assert.equal(auth.includes('navigate("/control/", true)'), false);
   const ownerBranch = auth.slice(auth.indexOf('if (result.user.role === "admin")'), auth.indexOf('if (pendingInvitationCode)', auth.indexOf('if (result.user.role === "admin")')));
@@ -48,6 +51,7 @@ test("the replacement admin entry point is private, responsive and does not embe
   assert.match(entry, /id="second-form"/);
   assert.match(entry, /id="owner-extra"/);
   assert.match(ui, /api\("\/admin\/auth\/status"\)/);
+  assert.match(ui, /showPrimaryRecoveryLink/);
   assert.match(ui, /api\("\/admin\/auth\/bootstrap"/);
   assert.match(ui, /api\("\/admin\/auth\/login"/);
   assert.match(ui, /api\("\/admin\/auth\/me"\)/);
