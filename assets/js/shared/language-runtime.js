@@ -574,7 +574,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
   const sharedRuntime = globalThis.window?.SouthstarLanguage;
   if (sharedRuntime?.__languageRuntimeInstance === true && sharedRuntime.ready) {
     locale = normaliseLanguage(sharedRuntime.getLanguage?.()) || locale;
-    product = ["hub","moneta","dictionary"].includes(sharedRuntime.getProduct?.())
+    product = ["hub","finance","personal_dictionary"].includes(sharedRuntime.getProduct?.())
       ? sharedRuntime.getProduct()
       : product;
     theme = normaliseTheme(sharedRuntime.getTheme?.()) || theme;
@@ -582,7 +582,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
     return ready;
   }
   Object.assign(catalogs,initialCatalogs);
-  product = ["hub","moneta","dictionary"].includes(initialProduct) ? initialProduct : "hub";
+  product = ["hub","finance","personal_dictionary"].includes(initialProduct) ? initialProduct : "hub";
   const stored = readLocal();
   locale = resolveInitialLanguage(stored?.locale);
   theme = readLocalTheme() || "light";
@@ -598,7 +598,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
     getTheme: () => theme,
     setTheme,
     setLanguage,
-    setProduct(name) { product=["hub","moneta","dictionary"].includes(name)?name:"hub"; translateTree(document); },
+    setProduct(name) { product=["hub","finance","personal_dictionary"].includes(name)?name:"hub"; translateTree(document); },
     registerCatalog(name,catalog) { catalogs[name]=catalog || {}; translateTree(document); },
     setCatalogLoader(loader) { catalogLoader = typeof loader === "function" ? loader : null; },
     supportedLanguages: LOCALES,
