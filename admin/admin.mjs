@@ -68,6 +68,8 @@ async function refreshAuthStatus() {
     const state = await api("/admin/auth/status");
     if (state.ownerIdentityReady !== true) {
       setAuthStatus("A conta de acesso não está disponível no Obsidian. A autenticação não foi liberada.", "error");
+    } else if (state.ownerConfigured !== true && state.setupAvailable === true) {
+      setAuthStatus("Sua conta ADMIN será vinculada ao Control na primeira entrada. Use a mesma senha da sua conta.");
     } else {
       setAuthStatus("Entre com o usuário e a senha da sua conta.");
     }
@@ -87,6 +89,25 @@ identityForm.addEventListener("submit", async event => {
   setBusy(identityForm, true, "Entrando…");
   setAuthStatus("");
   try {
+    const state = await api("/admin/auth/status");
+    if (state.ownerIdentityReady !== true) {
+      throw new Error("A identidade ADMIN protegida não foi confirmada pelo Obsidian.");
+    }
+    if (state.ownerConfigured !== true) {
+      if (state.primaryPasswordRotationRequired === true) {
+        throw new Error("A senha principal precisa ser atualizada pelo fluxo de recuperação da conta antes da primeira entrada administrativa.");
+      }
+      if (state.setupAvailable !== true) {
+        throw new Error("A configuração inicial está bloqueada. O serviço precisa confirmar uma única conta ADMIN ativa.");
+      }
+      const configured = await api("/admin/auth/bootstrap", {
+        method: "POST",
+        body: JSON.stringify({ username, password })
+      });
+      if (configured.ownerConfigured !== true) {
+        throw new Error("O vínculo da conta ADMIN não foi confirmado pelo servidor.");
+      }
+    }
     const result = await api("/admin/auth/login", {
       method: "POST",
       body: JSON.stringify({ username, password })
