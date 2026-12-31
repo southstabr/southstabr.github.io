@@ -292,7 +292,7 @@ test("the public page journey uses an immediate boundary cue and one deliberate 
 
   for (const [path, html] of [["index.html", home], ["privacy/index.html", privacy], ["terms/index.html", terms]]) {
 assert.ok(html.includes("/assets/css/essential/public-page-journey.css?v="), path + " loads the circular journey indicator and transition styles");
-    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-bottom-pull-r2"), path + " loads the current gesture controller");
+    assert.ok(html.includes("public-page-journey.mjs?v=southstabr-bottom-pull-r3"), path + " loads the current gesture controller");
     assert.equal(html.includes("journey-actions"), false, path + " contains no continuation button");
     assert.equal(html.includes("journey-next-link"), false, path + " contains no continuation button");
   }
@@ -303,13 +303,13 @@ assert.ok(register.includes("/assets/css/essential/public-page-journey.css?v="),
   assert.ok(journey.includes('["/", "/privacy/"]'), "The homepage continues to Privacy first");
   assert.ok(journey.includes('["/privacy", "/terms/"]'), "Privacy continues to Terms");
   assert.ok(journey.includes('["/terms", "/register/"]'), "Terms continues to registration");
-  assert.ok(journey.includes("MIN_PULL_DISTANCE_PX = 42"), "A deliberate pull has a short fixed minimum");
-  assert.ok(journey.includes("MAX_PULL_DISTANCE_PX = 76"), "The pull threshold stays capped on tall screens");
+  assert.ok(journey.includes("HOME_PULL_MIN_DISTANCE_PX = 72"), "The homepage keeps a deliberate but accessible pull minimum");
+  assert.ok(journey.includes("LEGAL_PULL_MIN_DISTANCE_PX = 118") && journey.includes("LEGAL_PULL_MAX_DISTANCE_PX = 152"), "Legal pages require a more deliberate pull");
   assert.ok(journey.includes("function showBoundaryIndicator()"), "The indicator can appear when the page reaches its boundary");
   assert.ok(journey.includes("function updateBoundaryIndicator()"), "Boundary state is recalculated as the page scrolls");
-  assert.ok(journey.includes("window.requestAnimationFrame(updateBoundaryIndicator)"), "The initial boundary state is checked on first paint");
+  assert.ok(journey.includes("window.requestAnimationFrame(() =>") && journey.includes("document.fonts?.ready"), "The initial boundary state is checked after layout settles");
   assert.ok(journey.includes("window.addEventListener(\"scroll\", updateBoundaryIndicator"), "The indicator reacts immediately to scrolling");
-  assert.ok(journey.includes("if (progress >= 1) navigateForward();"), "A completed pull navigates on the same touch movement");
+  assert.ok(journey.includes("const shouldNavigate = gesture.upwardDistance >= gesture.threshold && isAtDocumentEnd()"), "A completed pull navigates only after the finger is released");
   assert.doesNotMatch(journey, /RAPID_ATTEMPT|INERTIA_INTENT|rapidAttempts|inertiaCandidate/, "No repeated-attempt or inertia quarantine remains");
   assert.ok(journey.includes("arrivedFromJourney"), "The destination consumes the forward-navigation handoff");
   assert.ok(journey.includes("sessionStorage.removeItem(STORAGE_KEY)"), "The destination consumes the handoff only once");
