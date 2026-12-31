@@ -326,7 +326,7 @@ if (nextPath) {
       return;
     }
     const touch = event.touches[0];
-    gesture = { active: true, lastX: touch.clientX, lastY: touch.clientY, upwardDistance: 0, threshold: pullThreshold() };
+    gesture = { active: true, lastX: touch.clientX, lastY: touch.clientY, upwardDistance: 0, threshold: pullThreshold(), upwardStartedAt: 0 };
     showBoundaryIndicator();
   }, { capture: true, passive: true });
 
@@ -346,6 +346,7 @@ if (nextPath) {
       return;
     }
     if (deltaY >= -0.6) return;
+    if (!gesture.upwardStartedAt) gesture.upwardStartedAt = performance.now();
     if (!isAtDocumentEnd()) {
       cancelGesture();
       return;
@@ -359,7 +360,8 @@ if (nextPath) {
 
   function finishGesture() {
     if (!gesture?.active) return;
-    const shouldNavigate = gesture.upwardDistance >= gesture.threshold && isAtDocumentEnd();
+    const pullDuration = gesture.upwardStartedAt ? performance.now() - gesture.upwardStartedAt : 0;
+    const shouldNavigate = gesture.upwardDistance >= gesture.threshold && pullDuration >= 400 && isAtDocumentEnd();
     gesture = null;
     if (shouldNavigate) {
       renderProgress(1);
