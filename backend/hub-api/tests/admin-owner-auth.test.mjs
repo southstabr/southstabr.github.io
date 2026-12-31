@@ -69,3 +69,15 @@ test("the old Control implementation is not referenced by active customer or adm
   assert.equal(auth.includes("/control/"), false);
   assert.equal(entry.includes("/control/"), false);
 });
+
+
+test("register receives the shared page-journey arrival motion", async () => {
+  const css = await read("../../../assets/css/essential/public-page-journey.css");
+  const journeySmoke = await read("../../../tests/browser-smoke.mjs");
+  const register = await read("../../../register/index.html");
+  assert.ok(css.includes('html[data-page-journey-arrival="true"] body.access-page > .access-shell'));
+  assert.ok(css.includes("animation: southstabr-folio-arrival 760ms"));
+  assert.ok(css.includes("body.access-page > .access-shell"));
+  assert.ok(register.includes("data-page-journey-arrival"));
+  assert.ok(journeySmoke.includes('animationName==="southstabr-folio-arrival"'));
+});
