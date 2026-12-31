@@ -21,7 +21,6 @@ const ADMIN_COPY = {
     "Southstabr · Central do proprietário":"Southstabr · Centro del propietario",
     "Southstabr, página inicial":"Inicio de Southstabr",
     "Idioma":"Idioma",
-    "Painel do proprietário":"Panel del propietario",
     "Uma leitura do movimento da Southstabr, sem interferir na execução da plataforma.":"Una lectura del movimiento de Southstabr, sin interferir en la ejecución de la plataforma.",
     "Aguardando leitura autorizada":"Esperando una lectura autorizada",
     "Presença confirmada pelo Obsidian":"Presencia confirmada por Obsidian",
@@ -39,7 +38,6 @@ const ADMIN_COPY = {
     "Usuários cadastrados":"Usuarios registrados",
     "Usuários online agora":"Usuarios en línea ahora",
     "Intensidade do fluxo":"Intensidad del flujo",
-    "Aguardando leitura autorizada":"Esperando una lectura autorizada",
     "Crescimento de usuários":"Crecimiento de usuarios",
     "Série histórica da base registrada":"Serie histórica de la base registrada",
     "Presença online":"Presencia en línea",
@@ -55,7 +53,6 @@ const ADMIN_COPY = {
     "Não foi possível encerrar a sessão administrativa. Ela continua ativa; tente novamente.":"No se pudo cerrar la sesión administrativa. Sigue activa; vuelve a intentarlo.",
     "Não foi possível validar a sessão administrativa.":"No se pudo validar la sesión administrativa.",
     "AGUARDANDO TELEMETRIA":"ESPERANDO TELEMETRÍA",
-    "LEITURA SOB DEMANDA · SEM ATUALIZAÇÃO CONTÍNUA":"LECTURA BAJO DEMANDA · SIN ACTUALIZACIÓN CONTINUA",
     "SEM AMOSTRA":"SIN MUESTRA",
     "OBSIDIAN · SEM AMOSTRA":"OBSIDIAN · SIN MUESTRA"
   },
@@ -68,7 +65,6 @@ const ADMIN_COPY = {
     "Southstabr · Central do proprietário":"Southstabr · Owner workspace",
     "Southstabr, página inicial":"Southstabr homepage",
     "Idioma":"Language",
-    "Painel do proprietário":"Owner dashboard",
     "Uma leitura do movimento da Southstabr, sem interferir na execução da plataforma.":"A view of Southstabr activity, without intervening in platform execution.",
     "Aguardando leitura autorizada":"Waiting for an authorised reading",
     "Presença confirmada pelo Obsidian":"Presence confirmed by Obsidian",
@@ -86,7 +82,6 @@ const ADMIN_COPY = {
     "Usuários cadastrados":"Registered users",
     "Usuários online agora":"Users online now",
     "Intensidade do fluxo":"Traffic intensity",
-    "Aguardando leitura autorizada":"Waiting for an authorised reading",
     "Crescimento de usuários":"User growth",
     "Série histórica da base registrada":"Historical view of the registered user base",
     "Presença online":"Online presence",
@@ -102,7 +97,6 @@ const ADMIN_COPY = {
     "Não foi possível encerrar a sessão administrativa. Ela continua ativa; tente novamente.":"The administrative session could not be ended. It remains active; try again.",
     "Não foi possível validar a sessão administrativa.":"The administrative session could not be validated.",
     "AGUARDANDO TELEMETRIA":"WAITING FOR TELEMETRY",
-    "LEITURA SOB DEMANDA · SEM ATUALIZAÇÃO CONTÍNUA":"ON-DEMAND READING · NO CONTINUOUS REFRESH",
     "SEM AMOSTRA":"NO SAMPLE",
     "OBSIDIAN · SEM AMOSTRA":"OBSIDIAN · NO SAMPLE"
   }
