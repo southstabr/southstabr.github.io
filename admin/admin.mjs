@@ -342,14 +342,17 @@ function renderOccurrences(rows) {
   }
   return '<div class="review-list">' + rows.map(row => {
     const isClosed = row.status === "void";
+    const canVoid = !isClosed && row.occurrence_type === "simultaneous_profile_use";
     const paid = row.charge_status === "paid";
     const amount = row.charge_amount_cents == null
       ? "Sem cobrança vinculada"
       : moneyValue(row.charge_amount_cents, row.charge_currency);
     const action = isClosed
       ? '<span class="state-chip" data-state="closed">Ocorrência encerrada</span>'
-      : '<label class="review-note-label">Motivo administrativo<textarea data-occurrence-reason minlength="8" maxlength="1000" rows="2" placeholder="Explique por que esta ocorrência e suas consequências devem ser canceladas."></textarea></label>' +
-        '<button class="review-action review-action--danger" type="button" data-void-occurrence>Cancelar ocorrência e multa</button>';
+      : canVoid
+        ? '<label class="review-note-label">Motivo administrativo<textarea data-occurrence-reason minlength="8" maxlength="1000" rows="2" placeholder="Explique por que esta ocorrência e suas consequências devem ser canceladas."></textarea></label>' +
+          '<button class="review-action review-action--danger" type="button" data-void-occurrence>Cancelar ocorrência e multa</button>'
+        : '<span class="state-chip" data-state="review">Este tipo de ocorrência não aceita cancelamento por esta ação.</span>';
     return '<article class="review-card" data-occurrence-card data-occurrence-id="' + escapeHTML(row.id) +
       '" data-shard-id="' + escapeHTML(row.shardId) + '">' +
       '<div class="review-card-head"><div><strong>' + escapeHTML(row.username || "Conta") +
