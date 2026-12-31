@@ -9,13 +9,13 @@ const SOUTHSTAR_LANGUAGE_CATALOGS = Object.freeze({
     "pt-BR": PT_BR_CATALOG["pt-BR"].hub,
     "es-AR": ES_AR_CATALOG["es-AR"].hub
   }),
-  dictionary: Object.freeze({
-    "pt-BR": PT_BR_CATALOG["pt-BR"].dictionary,
-    "es-AR": ES_AR_CATALOG["es-AR"].dictionary
+  personal_dictionary: Object.freeze({
+    "pt-BR": PT_BR_CATALOG["pt-BR"].personal_dictionary,
+    "es-AR": ES_AR_CATALOG["es-AR"].personal_dictionary
   }),
-  moneta: Object.freeze({
-    "pt-BR": PT_BR_CATALOG["pt-BR"].moneta,
-    "es-AR": ES_AR_CATALOG["es-AR"].moneta
+  finance: Object.freeze({
+    "pt-BR": PT_BR_CATALOG["pt-BR"].finance,
+    "es-AR": ES_AR_CATALOG["es-AR"].finance
   })
 });
 
@@ -24,7 +24,7 @@ const pages = [
   "terms/index.html"
 ];
 const untranslatedBrandTerms = new Set([
-  "SOUTHSTAR", "SOUTHSTAR HUB", "SOUTHSTABR", "MONETA", "LEXORA",
+  "SOUTHSTAR", "SOUTHSTAR HUB", "SOUTHSTABR", "LEXORA",
   "Stripe", "Pix", "PIX", "BRL", "CAD", "LGPD", "ANPD", "AWS",
   "US East (N. Virginia)", "GitHub Pages", "Neon", "QR Code",
   "ST / 01", "S", "STABR", "Aa", "SS / HUB", "SPACE 001", "© 2026 SOUTHSTABR"
@@ -94,8 +94,8 @@ for (const locale of ["pt-BR", "es-AR"]) {
 }
 
 test("Personal Dictionary has matching Portuguese and Argentine Spanish UI catalogues", () => {
-  const portuguese = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["pt-BR"] ?? {};
-  const spanish = SOUTHSTAR_LANGUAGE_CATALOGS.dictionary?.["es-AR"] ?? {};
+  const portuguese = SOUTHSTAR_LANGUAGE_CATALOGS.personal_dictionary?.["pt-BR"] ?? {};
+  const spanish = SOUTHSTAR_LANGUAGE_CATALOGS.personal_dictionary?.["es-AR"] ?? {};
   const keys = new Set([...Object.keys(portuguese), ...Object.keys(spanish)]);
   const missing = [...keys].filter(key => typeof portuguese[key] !== "string" || typeof spanish[key] !== "string");
   assert.equal(keys.size >= 600, true, "The curated dictionary UI catalogue should retain its expanded coverage.");
@@ -103,7 +103,7 @@ test("Personal Dictionary has matching Portuguese and Argentine Spanish UI catal
 });
 
 test("Finance has an expanded Argentine Spanish catalogue for its core interface", () => {
-  const spanish = SOUTHSTAR_LANGUAGE_CATALOGS.moneta?.["es-AR"] ?? {};
+  const spanish = SOUTHSTAR_LANGUAGE_CATALOGS.finance?.["es-AR"] ?? {};
   const required = [
     "FINANCIAL DASHBOARD", "COMMAND CENTRE", "Your financial snapshot",
     "Asset inventory", "Annual expense planner", "Household bills",
