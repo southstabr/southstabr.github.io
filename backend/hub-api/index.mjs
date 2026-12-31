@@ -1410,7 +1410,7 @@ async function resetPasswordWithRecoveryCode(req,origin) {
     const sessions=await client.query("SELECT id FROM public.sessions WHERE user_id=$1 AND revoked_at IS NULL",[target.id]);
     sessionIds=sessions.rows.map(row=>row.id);
     await client.query("UPDATE public.sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL",[target.id]);
-    await client.query("UPDATE public.users SET password_hash=$2,updated_at=NOW() WHERE id=$1",[target.id,passwordDigest]);
+    await client.query("UPDATE public.users SET password_hash=$2,password_changed_at=NOW(),updated_at=NOW() WHERE id=$1",[target.id,passwordDigest]);
     await client.query("UPDATE public.account_recovery_codes SET used_at=NOW() WHERE id=$1",[saved.rows[0].id]);
     await client.query("INSERT INTO public.audit_log(actor_user_id,event_type,entity_type,entity_id,details) VALUES($1,'password_recovered','user',$1,'{}'::jsonb)",[target.id]);
     await client.query("COMMIT");
