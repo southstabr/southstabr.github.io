@@ -62,6 +62,7 @@ permissions:
 
 jobs:
   bundle:
+    needs: [live-data-infrastructure]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -582,6 +583,7 @@ jobs:
 
 
   live-language-preference-route:
+    needs: [live-data-infrastructure]
     name: Verify retired account preference routes
     runs-on: ubuntu-latest
     steps:
@@ -609,8 +611,22 @@ jobs:
       - name: Check live Neon DIRECTORY and all three account shards
         run: |
           node --input-type=module <<'NODE'
+          async function fetchWithRetry(url, options = {}) {
+            let response;
+            for (let attempt = 0; attempt < 5; attempt++) {
+              response = await globalThis.fetch(url, options);
+              if (response.status !== 429 && response.status !== 503) return response;
+              const retryAfter = Number(response.headers.get("retry-after"));
+              const delay = Number.isFinite(retryAfter) && retryAfter > 0
+                ? Math.min(15000, retryAfter * 1000)
+                : Math.min(8000, 750 * (2 ** attempt));
+              console.warn("Live infrastructure endpoint returned " + response.status + "; retrying after " + delay + "ms.");
+              await new Promise(resolve => setTimeout(resolve, delay));
+            }
+            return response;
+          }
           const base = "https://southstabr-core-ingress.southstabr-api.workers.dev";
-          const response = await fetch(base + "/health", { cache: "no-store" });
+          const response = await fetchWithRetry(base + "/health", { cache: "no-store" });
           const health = await response.json();
           const db = health.databases || {};
           const result = {
@@ -653,7 +669,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const base = "https://southstabr-finance-ingress.southstabr-api.workers.dev";
-          const healthResponse = await fetch(base + "/health", { cache: "no-store" });
+          const healthResponse = await fetchWithRetry(base + "/health", { cache: "no-store" });
           const health = await healthResponse.json();
           if (!healthResponse.ok || health.service !== "obsidian" || health.status !== "ready" ||
               health.providers?.neon !== true ||
@@ -661,7 +677,7 @@ jobs:
               health.providers?.stripe !== true) {
             throw new Error("Obsidian provider readiness is incomplete: " + JSON.stringify(health));
           }
-          const unauthenticated = await fetch(base + "/v1/finance/profile?currency=BRL", { cache: "no-store" });
+          const unauthenticated = await fetchWithRetry(base + "/v1/finance/profile?currency=BRL", { cache: "no-store" });
           if (unauthenticated.status !== 401) {
             throw new Error("Finance data must reject unauthenticated reads; got " + unauthenticated.status);
           }
@@ -675,14 +691,14 @@ jobs:
             jti: "live-smoke-invalid-signature"
           })).toString("base64url");
           const invalidJwt = jwtHeader + "." + jwtPayload + "." + "A".repeat(43);
-          const invalidToken = await fetch(base + "/v1/finance/profile?currency=BRL", {
+          const invalidToken = await fetchWithRetry(base + "/v1/finance/profile?currency=BRL", {
             headers: { "Authorization": "Bearer " + invalidJwt },
             cache: "no-store"
           });
           if (invalidToken.status !== 401) {
             throw new Error("Finance Worker did not reject a tampered signed token locally; got " + invalidToken.status);
           }
-          const allowed = await fetch(base + "/v1/finance/profile?currency=BRL", {
+          const allowed = await fetchWithRetry(base + "/v1/finance/profile?currency=BRL", {
             method: "OPTIONS",
             headers: {
               "Origin": "https://southstabr.github.io",
@@ -694,7 +710,7 @@ jobs:
               allowed.headers.get("access-control-allow-origin") !== "https://southstabr.github.io") {
             throw new Error("Finance Worker CORS does not allow the official site.");
           }
-          const denied = await fetch(base + "/v1/finance/profile?currency=BRL", {
+          const denied = await fetchWithRetry(base + "/v1/finance/profile?currency=BRL", {
             method: "OPTIONS",
             headers: {
               "Origin": "https://untrusted.example",
