@@ -155,7 +155,7 @@
   .product-tile [data-content-priority="supporting"] {
     visibility:visible;
   }
-  .product-tile .tile-ornament[data-content-priority="supporting"] {
+  .product-tile .tile-ornament[data-content-priority="decorative"] {
     display:grid !important;
   }
 }
