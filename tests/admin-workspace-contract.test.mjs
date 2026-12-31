@@ -11,7 +11,7 @@ const [html, script, css] = await Promise.all([
 test("ADMIN workspace has no separate sign-in surface", () => {
   assert.doesNotMatch(html, /auth-layout|auth-card|Entre pela sua conta|Ir para entrar/);
   assert.match(html, /name="robots" content="noindex,nofollow"/);
-  assert.match(html, /tv-access-guard\\.js/);
+  assert.ok(html.includes("tv-access-guard.js"));
   assert.match(script, /window\.location\.replace\("\/account\/\?mode=login&next=%2Fadmin%2F"/);
 });
 
