@@ -9,7 +9,7 @@ test("the independent administrator console exposes cross-shard commercial contr
   const router = await read("../index.mjs");
   assert.match(admin, /async function commercial\(req, origin\)/);
   assert.match(admin, /requireAdmin\(req, origin\)/);
-  assert.ok(admin.includes("SELECT singleton,user_id,shard_id,status,second_password_hash FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"));
+  assert.ok(admin.includes("SELECT singleton,user_id,shard_id,status FROM public.platform_administrator WHERE singleton=TRUE FOR UPDATE"));
   assert.ok(admin.includes("SELECT id FROM public.platform_admin_sessions WHERE user_id=$1 AND shard_id=$2 AND revoked_at IS NULL AND idle_expires_at>NOW() AND absolute_expires_at>NOW() LIMIT 1 FOR UPDATE"));
   assert.ok(admin.includes('error: "admin_session_in_use"'));
   assert.match(admin, /Object\.entries\(accountPools\)/);
