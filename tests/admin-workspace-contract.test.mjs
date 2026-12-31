@@ -32,19 +32,52 @@ test("the workspace preserves the shared header, theme, language and handheld la
   assert.match(css, /\.topbar\{\s*position:sticky/);
 });
 
-test("the interface uses Braille-inspired numeric readouts with accessible Arabic numerals", () => {
-  assert.match(script, /function brailleDigits/);
-  assert.match(script, /"0":"⠚"/);
-  assert.match(script, /"9":"⠊"/);
-  assert.match(script, /class="braille-glyphs"/);
-  assert.match(script, /is-updated/);
-  assert.match(script, /metric-value--braille/);
-  assert.match(script, /index === 1 \|\| index === 2/);
-  assert.match(script, /metric-latin--large/);
-  assert.match(script, /aria-label="/);
+test("the overview consumes only the server-approved Obsidian projection", () => {
+  const start = script.indexOf("function renderOverview(data)");
+  const end = script.indexOf("function buildAlerts", start);
+  assert.ok(start >= 0 && end > start);
+  const view = script.slice(start, end);
+  assert.match(view, /data\.ok === true/);
+  assert.match(view, /data\.available/);
+  assert.match(view, /data\.status/);
+  assert.match(view, /data\.administratorActionRequired/);
+  assert.match(view, /data\.sampledAt/);
+  assert.match(view, /Dados administrativos mínimos/);
+  assert.match(view, /projectionStateMarkup\("Obsidian"/);
+  assert.doesNotMatch(view, /registeredUsers|onlineUsers|concurrentSessions|activeOperations|queuedOperations|peakDataOperations/);
+  assert.doesNotMatch(view, /history|dailyHistory|chartMarkup|accountId|userId|username/i);
 });
 
-test("all browser data requests use the existing Core ingress client", () => {
+test("monitoring displays only platform, Finance and Obsidian status, never internal measurements", () => {
+  const start = script.indexOf("function renderMonitoring(metrics, overview)");
+  const end = script.indexOf("function renderSettingsHome()", start);
+  assert.ok(start >= 0 && end > start);
+  const view = script.slice(start, end);
+  assert.match(view, /overview\?\.platformStatus/);
+  assert.match(view, /overview\?\.financeStatus/);
+  assert.match(view, /metrics\?\.status/);
+  assert.match(view, /administratorActionRequired/);
+  assert.match(view, /projectionStateMarkup/);
+  assert.doesNotMatch(view, /history|dailyHistory|registeredUsers|onlineUsers|concurrentSessions|activeOperations|queuedOperations|penalties|contests|accountId|userId|username/i);
+  assert.doesNotMatch(view, /chartMarkup|aggregate-grid|incident-list|DIRECTORY|ACCOUNTS [ABC]|D1-6/i);
+});
+
+test("projection failure, stale or unknown readings never become fabricated healthy or unhealthy metrics", () => {
+  assert.match(script, /function renderUnavailableProjection/);
+  assert.match(script, /function normaliseProjectionState/);
+  assert.match(script, /Estado não confirmado/);
+  assert.match(script, /function projectionNotice/);
+  assert.match(script, /A leitura não confirmou um estado operacional/);
+  assert.match(script, /administratorActionRequired/);
+  assert.match(script, /function requestErrorMessage/);
+  assert.match(script, /QUEUE_WAIT_EXPIRED/);
+  assert.match(script, /DECISION_TIMEOUT/);
+  assert.match(script, /Obsidian temporariamente limitado/);
+  assert.doesNotMatch(script, /\[429,503,504\]/);
+  assert.doesNotMatch(script, /Math\.random|faker|mockOnline|onlineUsers\s*=\s*\d/);
+});
+
+test("the browser uses only the authenticated Core ingress client and no direct database access", () => {
   assert.match(script, /import \{ coreRequest as api \}/);
   assert.match(script, /api\("\/admin\/metrics"/);
   assert.match(script, /api\("\/admin\/overview"/);
@@ -54,63 +87,10 @@ test("all browser data requests use the existing Core ingress client", () => {
   assert.match(script, /api\("\/admin\/areas"/);
   assert.doesNotMatch(script, /\bfetch\s*\(/);
   assert.doesNotMatch(script, /DATABASE_URL|postgres:\/\/|d1_query|\.prepare\(/i);
+  assert.doesNotMatch(script, /\/admin\/(?:accounts|commercial)(?:["?])/);
 });
 
-test("dashboard values and charts come only from returned data and missing values remain missing", () => {
-  assert.match(script, /data\.registeredUsers/);
-  assert.match(script, /data\.onlineUsers/);
-  assert.match(script, /data\.concurrentSessions/);
-  assert.match(script, /Array\.isArray\(data\?\.history\)/);
-  assert.match(script, /dailyHistory/);
-  assert.match(script, /mergeDailyTrends/);
-  assert.match(script, /data-client-range/);
-  assert.match(script, /new_profiles/);
-  assert.match(script, /chartMarkup\("Multas por dia"/);
-  assert.match(script, /chartMarkup\("Decisões aprovadas por dia"/);
-  assert.match(script, /chartMarkup\("Decisões rejeitadas por dia"/);
-  assert.match(script, /acceptedContests/);
-  assert.match(script, /rejectedContests/);
-  assert.match(script, /safeCount/);
-  assert.match(script, /A interface não estima, completa ou inventa valores ausentes/);
-  assert.doesNotMatch(script, /Math\.random|faker|mockOnline|onlineUsers\s*=\s*\d/);
-});
-
-test("partial or denied Obsidian readings are never silently completed", () => {
-  assert.match(script, /requestErrorMessage/);
-  assert.match(script, /QUEUE_WAIT_EXPIRED/);
-  assert.match(script, /DECISION_TIMEOUT/);
-  assert.match(script, /Obsidian temporariamente limitado/);
-  assert.doesNotMatch(script, /\[429,503,504\]/);
-  assert.match(script, /function disclosureState/);
-  assert.match(script, /Dados retidos pelo Obsidian/);
-  assert.match(script, /Campos não disponibilizados/);
-  assert.match(script, /partialFields/);
-  assert.match(script, /dailyPresent/);
-  assert.match(script, /hasHistoricalData/);
-  assert.match(script, /metric-partial/);
-  assert.match(script, /chart-partial/);
-  assert.match(script, /Leitura bloqueada/);
-  assert.match(script, /A resposta contém apenas parte dos campos esperados/);
-});
-
-test("monitoring exposes only aggregate customer and superficial infrastructure indicators", () => {
-  assert.match(script, /function renderMonitoring/);
-  assert.match(script, /function renderFlowLine/);
-  assert.match(script, /CORE GATEWAY/);
-  assert.match(script, /OBSIDIAN/);
-  assert.match(script, /function databaseRows/);
-  assert.match(script, /D1 \/ FINANCE/);
-  assert.match(script, /D1-6 \/ TELEMETRIA/);
-  assert.match(script, /aggregateMetric\(metrics, "registeredUsers"\)/);
-  assert.match(script, /metrics\?\.disclosure\?\.level === "partial"/);
-  assert.match(script, /aggregateMetric\(metrics, "activeCustomerProfiles"\)/);
-  assert.match(script, /aggregateMetric\(metrics, "penaltiesTotal"\)/);
-  assert.match(script, /aggregateMetric\(metrics, "penaltiesOpen"\)/);
-  assert.match(script, /aggregateMetric\(metrics, "contests30d"\)/);
-  assert.doesNotMatch(script, /account_username.*input|search.*account/i);
-});
-
-test("settings has dedicated tool interfaces and a review cart that cannot execute a final contest decision", () => {
+test("settings retains dedicated workflows and its review cart cannot execute a final contest decision", () => {
   assert.match(script, /\["contests","Contestações"/);
   assert.match(script, /\["audit","Histórico administrativo"/);
   assert.match(script, /\["plans","Planos e catálogo"/);
@@ -118,30 +98,24 @@ test("settings has dedicated tool interfaces and a review cart that cannot execu
   assert.match(script, /function renderCartReview/);
   assert.match(script, /occurrence_number/);
   assert.match(script, /occurrence_type/);
-  assert.match(script, /buildIncidentTimeline/);
-  assert.match(script, /high_consumption/);
-  assert.match(script, /temporarily_limited/);
   assert.match(script, /Enviar para reavaliação/);
   assert.match(script, /disabled aria-disabled="true"/);
   assert.doesNotMatch(script, /api\("\/admin\/contests\/review"/);
 });
 
-test("the visual system is flat, responsive and does not use generic cards", () => {
+test("the visual system remains flat, responsive and accessible", () => {
   assert.match(css, /--line:/);
-  assert.match(css, /\.metric-grid/);
-  assert.match(css, /\.chart-section/);
   assert.match(css, /\.database-list/);
   assert.match(css, /\.tool-index/);
   assert.match(css, /@media\(max-width:760px\)/);
   assert.match(css, /@media\(max-width:380px\)/);
-  assert.match(css, /width:min\(680px,100%\)/);
-  assert.doesNotMatch(css, /chart-grid\{display:grid;grid-template-columns:repeat\(2/);
   assert.match(css, /overflow-x:hidden/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
   assert.doesNotMatch(css, /box-shadow:0 18px 50px/);
   assert.doesNotMatch(html, /class="card|class="dashboard-card/);
 });
 
-test("the administrator workspace stays fail-closed when the admin session cannot be verified", () => {
+test("the administrator workspace remains locked until the server confirms the ADMIN session", () => {
   assert.match(script, /api\("\/admin\/auth\/me"\)/);
   assert.match(script, /result\.user\?\.role === "admin"/);
   assert.match(script, /window\.location\.replace\("\/account\/\?mode=login&next=%2Fadmin%2F"\)/);
