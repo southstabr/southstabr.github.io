@@ -1,3 +1,5 @@
+@property --journey-progress { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+
 /* Circular progress journey indicator, restored from the original Southstabr interaction. */
 .journey-indicator {
   position: fixed;
@@ -20,14 +22,15 @@
   visibility: hidden;
   transform: translate(-50%, 16px);
   pointer-events: none;
-  transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
+  transition: opacity 300ms cubic-bezier(.22,1,.36,1), transform 420ms cubic-bezier(.22,1,.36,1), visibility 300ms ease, filter 300ms ease;
 }
 .journey-indicator[hidden] { display: none !important; }
 .journey-indicator.is-visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 .journey-indicator.is-complete {
-  opacity: .58;
-  transform: translate(-50%, -16px);
-  transition: opacity 260ms ease, transform 360ms cubic-bezier(.2,.75,.25,1);
+  opacity: 0;
+  transform: translate(-50%, -8px) scale(.965);
+  filter: blur(1px);
+  transition: opacity 320ms ease, transform 420ms cubic-bezier(.22,1,.36,1), filter 320ms ease;
 }
 .journey-indicator__ring {
   position: relative;
@@ -38,6 +41,7 @@
   flex: 0 0 42px;
   border-radius: 50%;
   background: conic-gradient(var(--home-accent, var(--legal-accent, #426451)) var(--journey-progress, 0deg), var(--home-line, var(--legal-line, #d8ded8)) 0);
+  transition: background 90ms linear, transform 360ms cubic-bezier(.22,1,.36,1);
 }
 .journey-indicator__ring::before {
   content: "";
@@ -53,7 +57,9 @@
   margin-top: -2px;
   color: currentColor;
   font: 700 23px/1 var(--font, Arial, sans-serif);
+  transition: transform 380ms cubic-bezier(.22,1,.36,1);
 }
+html[data-page-journey-leaving="true"] .journey-indicator__arrow { transform: translateY(-2px) scale(.94); }
 .journey-indicator__copy { min-width: 0; display: grid; gap: 2px; }
 .journey-indicator__copy strong {
   color: var(--home-ink, var(--legal-ink, #171d19));
@@ -68,52 +74,139 @@
 .legal-page .journey-indicator { color: var(--legal-accent, #426451); }
 :root[data-theme="dark"] .journey-indicator { box-shadow: 0 12px 34px rgba(255,255,255,.09); }
 
-html[data-page-journey-ready="true"] body > *:not(script):not(style) {
-  transition: transform 480ms cubic-bezier(.68,0,.32,1), opacity 460ms ease;
+/* A subtle folio-like page turn: depth, a travelling page edge and a soft landing. */
+html[data-page-journey-ready="true"] body.home-page > header:not(.tv-topbar),
+html[data-page-journey-ready="true"] body.home-page > main,
+html[data-page-journey-ready="true"] body.home-page > footer:not(.tv-footer),
+html[data-page-journey-ready="true"] body.legal-page > .sitebar,
+html[data-page-journey-ready="true"] body.legal-page > main,
+html[data-page-journey-ready="true"] body.legal-page > footer {
+  transform-origin: 50% 0%;
+  backface-visibility: hidden;
+  transition:
+    transform 560ms cubic-bezier(.22,.82,.24,1),
+    opacity 500ms cubic-bezier(.22,.82,.24,1),
+    filter 540ms cubic-bezier(.22,.82,.24,1),
+    clip-path 560ms cubic-bezier(.22,.82,.24,1);
 }
-
-html[data-page-journey-leaving="true"] body > *:not(script):not(style) {
-  transform: translate3d(0,-105vh,0) !important;
+html[data-page-journey-leaving="true"] body.home-page > main,
+html[data-page-journey-leaving="true"] body.legal-page > main {
+  transform: perspective(1500px) translate3d(0,-7.5vh,0) rotateX(2.2deg) scale(.992) !important;
   opacity: 0 !important;
+  filter: blur(2.2px) !important;
+  clip-path: inset(0 0 4% 0 round 14px);
   pointer-events: none !important;
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter, clip-path;
+}
+html[data-page-journey-leaving="true"] body.home-page > header:not(.tv-topbar),
+html[data-page-journey-leaving="true"] body.legal-page > .sitebar {
+  transform: translate3d(0,-13px,0) scale(.994) !important;
+  opacity: 0 !important;
+  filter: blur(2px) !important;
+  pointer-events: none !important;
+}
+html[data-page-journey-leaving="true"] body.home-page > footer:not(.tv-footer),
+html[data-page-journey-leaving="true"] body.legal-page > footer {
+  transform: translate3d(0,-9px,0) !important;
+  opacity: 0 !important;
+  filter: blur(2px) !important;
+  pointer-events: none !important;
 }
 
-html[data-page-journey-arrival="true"] body > *:not(script):not(style) {
-  animation: page-journey-enter 560ms cubic-bezier(.18,.72,.2,1) both;
+/* The narrow highlight is the passing edge of the page, not a full-screen wipe. */
+body::after {
+  content: "";
+  position: fixed;
+  z-index: 11990;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12vh;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255,255,255,.10) 34%,
+    rgba(255,255,255,.42) 49%,
+    rgba(255,255,255,.16) 54%,
+    transparent 100%
+  );
+  filter: blur(1px);
+  transform: translate3d(0,100vh,0) scaleY(.82);
+  transform-origin: 50% 0%;
+}
+html[data-page-journey-leaving="true"] body::after {
+  animation: southstabr-folio-edge 560ms cubic-bezier(.22,.82,.24,1) both;
+}
+@keyframes southstabr-folio-edge {
+  0% { opacity: 0; transform: translate3d(0,100vh,0) scaleY(.82); }
+  22% { opacity: .72; }
+  76% { opacity: .48; }
+  100% { opacity: 0; transform: translate3d(0,-14vh,0) scaleY(1); }
 }
 
-@keyframes page-journey-enter {
-  from { transform: translate3d(0,105vh,0); opacity: 0; }
-  to { transform: translate3d(0,0,0); opacity: 1; }
+html[data-page-journey-arrival="true"] body.home-page > main,
+html[data-page-journey-arrival="true"] body.legal-page > main {
+  animation: southstabr-folio-arrival 760ms cubic-bezier(.2,.78,.22,1) both;
+}
+html[data-page-journey-arrival="true"] body.home-page > header:not(.tv-topbar),
+html[data-page-journey-arrival="true"] body.legal-page > .sitebar {
+  animation: southstabr-folio-chrome 620ms cubic-bezier(.22,1,.36,1) 65ms both;
+}
+html[data-page-journey-arrival="true"] body.home-page > footer:not(.tv-footer),
+html[data-page-journey-arrival="true"] body.legal-page > footer {
+  animation: southstabr-folio-chrome 620ms cubic-bezier(.22,1,.36,1) 150ms both;
+}
+@keyframes southstabr-folio-arrival {
+  0% {
+    opacity: 0;
+    transform: perspective(1500px) translate3d(0,28px,0) rotateX(-1.5deg) scale(.99);
+    filter: blur(4px);
+  }
+  72% {
+    opacity: 1;
+    transform: perspective(1500px) translate3d(0,-1px,0) rotateX(0deg) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes southstabr-folio-chrome {
+  from { opacity: 0; transform: translate3d(0,10px,0); filter: blur(2px); }
+  to { opacity: 1; transform: translate3d(0,0,0); filter: blur(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .journey-indicator { transition: none !important; }
-  html[data-page-journey-ready="true"] body.home-page > .site-header,
+  .journey-indicator__ring { transition: none !important; }
+  body::after { display: none !important; animation: none !important; }
+  html[data-page-journey-ready="true"] body.home-page > header,
   html[data-page-journey-ready="true"] body.home-page > main,
-  html[data-page-journey-ready="true"] body.home-page > .site-footer,
+  html[data-page-journey-ready="true"] body.home-page > footer,
   html[data-page-journey-ready="true"] body.legal-page > .sitebar,
   html[data-page-journey-ready="true"] body.legal-page > main,
   html[data-page-journey-ready="true"] body.legal-page > footer,
-  html[data-page-journey-ready="true"] body.access-page > .access-shell,
-  html[data-page-journey-arrival="true"] body.home-page > .site-header,
+  html[data-page-journey-arrival="true"] body.home-page > header,
   html[data-page-journey-arrival="true"] body.home-page > main,
-  html[data-page-journey-arrival="true"] body.home-page > .site-footer,
+  html[data-page-journey-arrival="true"] body.home-page > footer,
   html[data-page-journey-arrival="true"] body.legal-page > .sitebar,
   html[data-page-journey-arrival="true"] body.legal-page > main,
   html[data-page-journey-arrival="true"] body.legal-page > footer,
-  html[data-page-journey-arrival="true"] body.access-page > .access-shell,
-  html[data-page-journey-leaving="true"] body.home-page > .site-header,
+  html[data-page-journey-leaving="true"] body.home-page > header,
   html[data-page-journey-leaving="true"] body.home-page > main,
-  html[data-page-journey-leaving="true"] body.home-page > .site-footer,
+  html[data-page-journey-leaving="true"] body.home-page > footer,
   html[data-page-journey-leaving="true"] body.legal-page > .sitebar,
   html[data-page-journey-leaving="true"] body.legal-page > main,
-  html[data-page-journey-leaving="true"] body.legal-page > footer,
-  html[data-page-journey-leaving="true"] body.access-page > .access-shell {
+  html[data-page-journey-leaving="true"] body.legal-page > footer {
     animation: none !important;
     transition: none !important;
     transform: none !important;
     opacity: 1 !important;
+    filter: none !important;
+    clip-path: none !important;
   }
 }

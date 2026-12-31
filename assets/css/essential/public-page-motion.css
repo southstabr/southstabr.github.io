@@ -1,0 +1,151 @@
+/* Shared movement language for the Home, Privacy Notice and Terms pages. */
+:root {
+  --southstabr-motion-ease: cubic-bezier(.22, 1, .36, 1);
+  --southstabr-motion-soft: cubic-bezier(.2, .75, .25, 1);
+}
+
+html[data-southstabr-motion-ready="true"] [data-motion-item] {
+  opacity: 0;
+  transform: translate3d(0, 13px, 0) scale(.997);
+  filter: blur(2px);
+  transition:
+    opacity 620ms var(--southstabr-motion-ease),
+    transform 720ms var(--southstabr-motion-ease),
+    filter 620ms var(--southstabr-motion-ease);
+  transition-delay: var(--motion-delay, 0ms);
+  will-change: opacity, transform, filter;
+}
+html[data-southstabr-motion-ready="true"] [data-motion-item].is-motion-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
+  will-change: auto;
+}
+
+/* Calm, tactile feedback without turning every text link into a bouncing button. */
+.home-page button,
+.home-page [role="button"],
+.legal-page button,
+.legal-page [role="button"],
+.home-page .theme-trigger,
+.home-page .language-trigger,
+.legal-page .theme-trigger,
+.legal-page .language-trigger {
+  transition-property: transform, filter, box-shadow, border-color, background-color, color;
+  transition-duration: 280ms;
+  transition-timing-function: var(--southstabr-motion-soft);
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-page button:not(:disabled):hover,
+  .home-page [role="button"]:hover,
+  .legal-page button:not(:disabled):hover,
+  .legal-page [role="button"]:hover,
+  .home-page .theme-trigger:hover,
+  .home-page .language-trigger:hover,
+  .legal-page .theme-trigger:hover,
+  .legal-page .language-trigger:hover {
+    transform: translate3d(0, -1px, 0);
+    filter: saturate(1.04);
+  }
+}
+.home-page button:not(:disabled):active,
+.home-page [role="button"]:active,
+.legal-page button:not(:disabled):active,
+.legal-page [role="button"]:active {
+  transform: scale(.982);
+  filter: brightness(.98);
+  transition-duration: 110ms;
+}
+.home-page button:focus-visible,
+.home-page [role="button"]:focus-visible,
+.legal-page button:focus-visible,
+.legal-page [role="button"]:focus-visible {
+  outline-offset: 4px;
+  transition: outline-offset 180ms var(--southstabr-motion-soft);
+}
+.home-page .brand img,
+.legal-page .brand img {
+  transform-origin: 50% 50%;
+  transition: transform 620ms var(--southstabr-motion-ease), filter 620ms var(--southstabr-motion-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-page .brand:hover img,
+  .legal-page .brand:hover img {
+    transform: rotate(12deg) scale(1.045);
+    filter: drop-shadow(0 0 8px rgba(112, 145, 120, .24));
+  }
+}
+.home-page button svg,
+.home-page [role="button"] svg,
+.legal-page button svg,
+.legal-page [role="button"] svg,
+.home-page .theme-trigger svg,
+.home-page .language-trigger .chevron,
+.legal-page .theme-trigger svg,
+.legal-page .language-trigger .chevron {
+  transform-origin: center;
+  transition: transform 420ms var(--southstabr-motion-ease), opacity 260ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-page button:hover svg,
+  .home-page [role="button"]:hover svg,
+  .legal-page button:hover svg,
+  .legal-page [role="button"]:hover svg {
+    transform: translateY(-1px) rotate(4deg);
+  }
+  .home-page .language-trigger:hover .chevron,
+  .legal-page .language-trigger:hover .chevron {
+    transform: translateY(2px);
+  }
+}
+
+/* Disclosure content arrives softly instead of snapping into the page. */
+.home-page details[open] > :not(summary),
+.legal-page details[open] > :not(summary) {
+  animation: southstabr-disclosure-in 420ms var(--southstabr-motion-ease) both;
+}
+@keyframes southstabr-disclosure-in {
+  from { opacity: 0; transform: translateY(7px); filter: blur(1px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* Whole-interface reveal used only after the star prelude has completed. */
+html[data-southstabr-revealing="true"] body.home-page > :not(script):not(style):not(#tv-experience) {
+  animation: southstabr-interface-reveal 700ms var(--southstabr-motion-ease) both;
+}
+html[data-southstabr-revealing="true"] body.legal-page > .sitebar {
+  animation: southstabr-chrome-reveal 560ms var(--southstabr-motion-ease) 45ms both;
+}
+html[data-southstabr-revealing="true"] body.legal-page > main {
+  animation: southstabr-interface-reveal 720ms var(--southstabr-motion-ease) 75ms both;
+}
+html[data-southstabr-revealing="true"] body.legal-page > footer {
+  animation: southstabr-chrome-reveal 560ms var(--southstabr-motion-ease) 170ms both;
+}
+@keyframes southstabr-interface-reveal {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(.996); filter: blur(2px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+@keyframes southstabr-chrome-reveal {
+  from { opacity: 0; transform: translate3d(0, 9px, 0); filter: blur(2px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-southstabr-motion-ready="true"] [data-motion-item],
+  html[data-southstabr-revealing="true"] body.home-page > :not(script):not(style):not(#tv-experience),
+  html[data-southstabr-revealing="true"] body.legal-page > .sitebar,
+  html[data-southstabr-revealing="true"] body.legal-page > main,
+  html[data-southstabr-revealing="true"] body.legal-page > footer,
+  .home-page button,
+  .home-page [role="button"],
+  .legal-page button,
+  .legal-page [role="button"] {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+}
