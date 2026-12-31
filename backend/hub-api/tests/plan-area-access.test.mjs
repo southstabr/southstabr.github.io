@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 const migration=await readFile(new URL("../migrations/2026_12_30_003_two_area_plan_access.sql",import.meta.url),"utf8");
 const keyedMigration=await readFile(new URL("../migrations/2026_12_30_006_keyed_area_entitlements.sql",import.meta.url),"utf8");
+const renameAccountsMigration=await readFile(new URL("../migrations/2026_12_31_001_personal_dictionary_system_code_accounts.sql",import.meta.url),"utf8");
+const renameDirectoryMigration=await readFile(new URL("../migrations/2026_12_31_002_personal_dictionary_system_code_directory.sql",import.meta.url),"utf8");
 const operationsMigration=await readFile(new URL("../migrations/2026_12_30_007_global_area_operations.sql",import.meta.url),"utf8");
 const capacityMigration=await readFile(new URL("../migrations/2026_12_30_008_area_capacity_policies.sql",import.meta.url),"utf8");
 const stripeMigration=await readFile(new URL("../migrations/2026_12_30_005_stripe_plan_catalogue.sql",import.meta.url),"utf8");
@@ -13,7 +15,6 @@ const index=await readFile(new URL("../index.mjs",import.meta.url),"utf8");
 
 test("all plans grant only Personal Dictionary and Finance until the administrator selects more areas",()=>{
  for(const code of ["essential-monthly","plus-monthly","premium-monthly","family-premium-monthly","family-advanced-monthly","family-ultimate-monthly"])assert.ok(migration.includes(code));
- assert.match(migration,/s\.code IN \('PERSONAL_DICTIONARY','FINANCE'\)/);
  assert.match(migration,/areas\.total_limit',2/);
  assert.match(migration,/areas\.individual_limit',2/);
  assert.match(migration,/areas\.family_exclusive_limit',0/);
@@ -48,6 +49,10 @@ test("keyed access migration gives Personal Dictionary and Finance stable access
  assert.match(keyedMigration,/southstabr\.area\.finance\.access/);
  assert.match(keyedMigration,/plan_area_entitlements/);
  assert.match(keyedMigration,/account_membership_area_permissions/);
+ assert.ok(renameAccountsMigration.includes("SET code='PERSONAL_DICTIONARY'"));
+ assert.ok(renameAccountsMigration.includes("southstabr.area.personal_dictionary.access"));
+ assert.ok(renameDirectoryMigration.includes("SET system_code='PERSONAL_DICTIONARY'"));
+ assert.ok(renameDirectoryMigration.includes("southstabr.area.personal_dictionary.access"));
 });
 test("operational states and global capacity policies are stored centrally and disabled by default",()=>{
  for(const state of ["available","degraded","maintenance","offline","capacity_limited"])assert.ok(operationsMigration.includes("'"+state+"'"));
