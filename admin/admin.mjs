@@ -22,7 +22,7 @@ const COPY = {
     "Leitura bloqueada":"Leitura bloqueada","Sem amostra":"Sem amostra","Atualizado":"Atualizado",
     "Contas cadastradas":"Contas cadastradas","Usuários online":"Usuários online","Sessões simultâneas":"Sessões simultâneas",
     "Operações em andamento":"Operações em andamento","Operações na fila":"Operações na fila",
-    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia","Ocorrência":"Ocorrência","Tipo":"Tipo","Detectada em":"Detectada em","Atenção operacional":"Atenção operacional","Sistema normalizado":"Sistema normalizado","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.","Contestações aprovadas":"Contestações aprovadas","Contestações rejeitadas":"Contestações rejeitadas","Decisões aprovadas por dia":"Decisões aprovadas por dia","Decisões rejeitadas por dia":"Decisões rejeitadas por dia","Novos perfis de cliente registrados.":"Novos perfis de cliente registrados.","Solicitações de contestação recebidas.":"Solicitações de contestação recebidas.","Multas registradas no período.":"Multas registradas no período.","Decisões de contestações aprovadas.":"Decisões de contestações aprovadas.","Decisões de contestações rejeitadas.":"Decisões de contestações rejeitadas.",
+    "Pico de operações de dados":"Pico de operações de dados","Contas ativas":"Contas ativas","Perfis ativos":"Perfis ativos","Multas registradas":"Multas registradas","Multas em aberto":"Multas em aberto","Contestações nos últimos 30 dias":"Contestações nos últimos 30 dias","Novos perfis":"Novos perfis","Contestações por dia":"Contestações por dia","Multas por dia":"Multas por dia","Cadastros recebidos por dia":"Cadastros recebidos por dia","Ocorrência":"Ocorrência","Tipo":"Tipo","Detectada em":"Detectada em","Atenção operacional":"Atenção operacional","Sistema normalizado":"Sistema normalizado","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.","Obsidian temporariamente limitado. Nenhum dado foi liberado; a validação será retomada quando a capacidade estiver disponível.":"Obsidian temporariamente limitado. Nenhum dado foi liberado; a validação será retomada quando a capacidade estiver disponível.","Contestações aprovadas":"Contestações aprovadas","Contestações rejeitadas":"Contestações rejeitadas","Decisões aprovadas por dia":"Decisões aprovadas por dia","Decisões rejeitadas por dia":"Decisões rejeitadas por dia","Novos perfis de cliente registrados.":"Novos perfis de cliente registrados.","Solicitações de contestação recebidas.":"Solicitações de contestação recebidas.","Multas registradas no período.":"Multas registradas no período.","Decisões de contestações aprovadas.":"Decisões de contestações aprovadas.","Decisões de contestações rejeitadas.":"Decisões de contestações rejeitadas.",
     "Assinaturas ativas":"Assinaturas ativas","Contestações pendentes":"Contestações pendentes",
     "Ocorrências registradas":"Ocorrências registradas","Cobranças em aberto":"Cobranças em aberto",
     "Presença online":"Presença online","Concorrência de sessões":"Concorrência de sessões",
@@ -85,7 +85,7 @@ const COPY = {
     "Leitura bloqueada":"Lectura bloqueada","Sem amostra":"Sin muestra","Atualizado":"Actualizado",
     "Contas cadastradas":"Cuentas registradas","Usuários online":"Usuarios en línea","Sessões simultâneas":"Sesiones simultáneas",
     "Operações em andamento":"Operaciones en curso","Operações na fila":"Operaciones en cola",
-    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días","Novos perfis":"Nuevos perfiles","Contestações por dia":"Reclamos por día","Multas por dia":"Multas por día","Cadastros recebidos por dia":"Registros recibidos por día","Ocorrência":"Incidente","Tipo":"Tipo","Detectada em":"Detectado el","Atenção operacional":"Atención operativa","Sistema normalizado":"Sistema normalizado","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"La interfaz no abre conexiones con bases de datos. Obsidian controla cada lectura y operación.","Contestações aprovadas":"Reclamos aprobados","Contestações rejeitadas":"Reclamos rechazados","Decisões aprovadas por dia":"Decisiones aprobadas por día","Decisões rejeitadas por dia":"Decisiones rechazadas por día","Novos perfis de cliente registrados.":"Nuevos perfiles de clientes registrados.","Solicitações de contestação recebidas.":"Reclamos recibidos.","Multas registradas no período.":"Multas registradas en el período.","Decisões de contestações aprovadas.":"Decisiones de reclamos aprobadas.","Decisões de contestações rejeitadas.":"Decisiones de reclamos rechazadas.",
+    "Pico de operações de dados":"Pico de operaciones de datos","Contas ativas":"Cuentas activas","Perfis ativos":"Perfiles activos","Multas registradas":"Multas registradas","Multas em aberto":"Multas pendientes","Contestações nos últimos 30 dias":"Reclamos de los últimos 30 días","Novos perfis":"Nuevos perfiles","Contestações por dia":"Reclamos por día","Multas por dia":"Multas por día","Cadastros recebidos por dia":"Registros recibidos por día","Ocorrência":"Incidente","Tipo":"Tipo","Detectada em":"Detectado el","Atenção operacional":"Atención operativa","Sistema normalizado":"Sistema normalizado","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"La interfaz no abre conexiones con bases de datos. Obsidian controla cada lectura y operación.","Obsidian temporariamente limitado. Nenhum dado foi liberado; a validação será retomada quando a capacidade estiver disponível.":"Obsidian está temporalmente limitado. No se liberaron datos; la validación se reanudará cuando haya capacidad disponible.","Contestações aprovadas":"Reclamos aprobados","Contestações rejeitadas":"Reclamos rechazados","Decisões aprovadas por dia":"Decisiones aprobadas por día","Decisões rejeitadas por dia":"Decisiones rechazadas por día","Novos perfis de cliente registrados.":"Nuevos perfiles de clientes registrados.","Solicitações de contestação recebidas.":"Reclamos recibidos.","Multas registradas no período.":"Multas registradas en el período.","Decisões de contestações aprovadas.":"Decisiones de reclamos aprobadas.","Decisões de contestações rejeitadas.":"Decisiones de reclamos rechazadas.",
     "Assinaturas ativas":"Suscripciones activas","Contestações pendentes":"Reclamos pendientes",
     "Ocorrências registradas":"Incidentes registrados","Cobranças em aberto":"Cargos pendientes",
     "Presença online":"Presencia en línea","Concorrência de sessões":"Concurrencia de sesiones",
@@ -148,7 +148,7 @@ const COPY = {
     "Leitura bloqueada":"Reading blocked","Sem amostra":"No sample","Atualizado":"Updated",
     "Contas cadastradas":"Registered accounts","Usuários online":"Users online","Sessões simultâneas":"Concurrent sessions",
     "Operações em andamento":"Operations in progress","Operações na fila":"Queued operations",
-    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day","Ocorrência":"Incident","Tipo":"Type","Detectada em":"Detected","Atenção operacional":"Operational attention","Sistema normalizado":"System normalised","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"The interface never connects to databases. Obsidian controls every read and operation.","Contestações aprovadas":"Approved disputes","Contestações rejeitadas":"Rejected disputes","Decisões aprovadas por dia":"Approvals per day","Decisões rejeitadas por dia":"Rejections per day","Novos perfis de cliente registrados.":"New customer profiles registered.","Solicitações de contestação recebidas.":"Dispute requests received.","Multas registradas no período.":"Fines recorded during the period.","Decisões de contestações aprovadas.":"Approved dispute decisions.","Decisões de contestações rejeitadas.":"Rejected dispute decisions.",
+    "Pico de operações de dados":"Peak data operations","Contas ativas":"Active accounts","Perfis ativos":"Active profiles","Multas registradas":"Recorded fines","Multas em aberto":"Open fines","Contestações nos últimos 30 dias":"Disputes in the last 30 days","Novos perfis":"New profiles","Contestações por dia":"Disputes by day","Multas por dia":"Fines by day","Cadastros recebidos por dia":"Registrations received per day","Ocorrência":"Incident","Tipo":"Type","Detectada em":"Detected","Atenção operacional":"Operational attention","Sistema normalizado":"System normalised","A interface não abre conexões com bancos. O Obsidian controla cada leitura e operação.":"The interface never connects to databases. Obsidian controls every read and operation.","Obsidian temporariamente limitado. Nenhum dado foi liberado; a validação será retomada quando a capacidade estiver disponível.":"Obsidian is temporarily capacity-limited. No data was released; validation will resume when capacity is available.","Contestações aprovadas":"Approved disputes","Contestações rejeitadas":"Rejected disputes","Decisões aprovadas por dia":"Approvals per day","Decisões rejeitadas por dia":"Rejections per day","Novos perfis de cliente registrados.":"New customer profiles registered.","Solicitações de contestação recebidas.":"Dispute requests received.","Multas registradas no período.":"Fines recorded during the period.","Decisões de contestações aprovadas.":"Approved dispute decisions.","Decisões de contestações rejeitadas.":"Rejected dispute decisions.",
     "Assinaturas ativas":"Active subscriptions","Contestações pendentes":"Pending disputes",
     "Ocorrências registradas":"Recorded incidents","Cobranças em aberto":"Open charges",
     "Presença online":"Online presence","Concorrência de sessões":"Session concurrency",
@@ -298,6 +298,15 @@ function metricMarkup(label, value, detail, key, updated = false) {
       '<span class="braille-glyphs" aria-hidden="true">' + escapeHtml(braille) + '</span>' +
       '<span class="metric-latin" aria-hidden="true">' + escapeHtml(display) + '</span>' +
     '</strong><small class="metric-detail">' + escapeHtml(t(detail)) + '</small></div>';
+}
+function requestErrorMessage(error, fallback) {
+  if ([429,503,504].includes(Number(error?.status))) {
+    return t("Obsidian temporariamente limitado. Nenhum dado foi liberado; a validação será retomada quando a capacidade estiver disponível.");
+  }
+  if ([401,403].includes(Number(error?.status))) {
+    return t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.");
+  }
+  return error?.message || t(fallback);
 }
 function setDashboardMessage(message, kind = "") {
   dashboardMessage.textContent = message || "";
@@ -813,9 +822,7 @@ async function loadView(view, direction = 1, force = false) {
     }
   } catch (error) {
     if (activeView !== view) return;
-    const message = error?.status === 401 || error?.status === 403
-      ? t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")
-      : error?.message || t("Não foi possível atualizar os indicadores.");
+    const message = requestErrorMessage(error,"Não foi possível atualizar os indicadores.");
     setDashboardMessage(message, "error");
     animateRender('<p class="quiet-note">' + escapeHtml(message) + '</p>', direction);
     if (error?.status === 401) {
@@ -856,9 +863,7 @@ async function loadTool(tool) {
     }
   } catch (error) {
     if (activeTool !== tool) return;
-    const message = error?.status === 401 || error?.status === 403
-      ? t("A leitura foi negada ou não pôde ser validada pelo Obsidian. Nenhum dado foi exibido.")
-      : error?.message || t("Não foi possível carregar esta ferramenta.");
+    const message = requestErrorMessage(error,"Não foi possível carregar esta ferramenta.");
     setDashboardMessage(message, "error");
     animateRender(toolHeader(tool === "contests" ? "Fila de contestações" : tool === "audit" ? "Histórico administrativo" : tool === "plans" ? "Planos e catálogo" : "Áreas e capacidade", "Sem descrição adicional.") +
       '<p class="quiet-note">' + escapeHtml(message) + '</p>', 1);
@@ -983,7 +988,7 @@ async function refreshActiveView() {
     renderAlerts();
     setDashboardMessage("");
   } catch (error) {
-    setDashboardMessage(error?.message || t("Não foi possível atualizar os indicadores."),"error");
+    setDashboardMessage(requestErrorMessage(error,"Não foi possível atualizar os indicadores."),"error");
   } finally {
     refreshing = false;
   }
@@ -1022,7 +1027,9 @@ async function start() {
     dashboardLayout.hidden = true;
     bottomNav.hidden = true;
     logoutButton.hidden = true;
-    accessError.textContent = t("A sessão administrativa não pôde ser confirmada.") + " " + t("O painel permanece bloqueado até a autenticação ser confirmada.");
+    accessError.textContent = [429,503,504].includes(Number(error?.status))
+      ? requestErrorMessage(error,"A sessão administrativa não pôde ser confirmada.")
+      : t("A sessão administrativa não pôde ser confirmada.") + " " + t("O painel permanece bloqueado até a autenticação ser confirmada.");
     accessError.hidden = false;
   } finally {
     window.__southstabrReleasePreloader?.();
