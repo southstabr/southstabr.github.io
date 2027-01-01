@@ -39,6 +39,8 @@ test("administrator workspace is a protected file explorer with an editable Obsi
   assert.match(script, /function validateObsidianSource\(source\)/);
   assert.match(script, /function renderConsoleHistory\(\)/);
   assert.match(script, /function renderConsoleChart\(event\)/);
+  assert.match(script, /function renderConsolePanel\(event\)/);
+  assert.match(script, /function renderConsoleMetric\(event\)/);
   assert.match(script, /async function endAdministratorSession\(\)/);
   assert.match(script, /accountConfirmLogout.addEventListener/);
   assert.match(html, /Nenhum cadastro ou dado será apagado/i);
