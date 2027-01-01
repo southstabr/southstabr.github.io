@@ -1,7 +1,7 @@
 import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,subscribeSharedPreferenceChanges} from "./preferences-cookie.js?v=southstabr-cookie-preferences-v3";
 
 const LOCALES = Object.freeze(["pt-BR", "es-AR", "en-CA"]);
-function normaliseProduct(value) {
+export function normaliseProduct(value) {
   const name = String(value || "").trim().toLowerCase();
   if (name === "finance") return "moneta";
   if (name === "personal_dictionary") return "dictionary";
