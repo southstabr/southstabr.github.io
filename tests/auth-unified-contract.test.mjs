@@ -215,9 +215,14 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(css.includes('grid-template-rows:minmax(0,2fr) minmax(0,3fr)'));
   assert.ok(css.includes('.auth-register-panel--selected-plan') && css.includes('.auth-register-panel--form'));
   assert.ok(app.includes('api("/checkout/create"'));
-  assert.ok(app.includes('api("/payments/current")'));
+  assert.doesNotMatch(app, /api\(["']\/payments\/current["']\)/,
+    "The anonymous Stripe return page must not call an endpoint that requires an active customer session.");
+  assert.ok(app.includes('payment("returned")'));
+  assert.ok(app.includes('payment("cancelled")'));
   assert.ok(app.includes("safeLink"));
   assert.ok(app.includes("signed payment confirmation"));
+  assert.ok(app.includes("Only the signed Stripe webhook can activate an account."));
+  assert.ok(app.includes("Do not pay a second time."));
   assert.ok(app.includes("paymentDone"));
 });
 
