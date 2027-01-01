@@ -804,7 +804,9 @@ async function register() {
         // the signed webhook activates the account, then the customer signs in.
         navigate(result.checkoutUrl);
       } catch (error) {
-        setMessage(t("checkoutError"), "error");
+        // Preserve the safe, actionable explanation returned by Obsidian
+        // instead of hiding every checkout failure behind one generic message.
+        setMessage(error?.message || t("checkoutError"), "error");
         setSubmitting(el("#register-form") || form, false, t("payment"));
       }
     });
