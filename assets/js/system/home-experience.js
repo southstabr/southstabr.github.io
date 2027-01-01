@@ -114,13 +114,14 @@ if (page) {
     if (state === "pending") authActions.setAttribute("aria-busy", "true");
     else authActions.removeAttribute("aria-busy");
 
-    // Keep the last stable presentation while identity is pending. Once Core
-    // definitively reports an outage, hide links that cannot work and announce
-    // the reason. A later successful response restores the appropriate actions.
+    // Keep public registration and sign-in navigation available during a
+    // Core outage. The destination owns its fail-closed response; hiding both
+    // links here would strand visitors and turn a temporary outage into a
+    // navigation dead end. Only the authenticated dashboard action is hidden.
     if (state === "pending") return;
     if (["unavailable", "network-error", "timeout"].includes(state)) {
-      if (registerAction) registerAction.hidden = true;
-      if (signInAction) signInAction.hidden = true;
+      if (registerAction) registerAction.hidden = false;
+      if (signInAction) signInAction.hidden = false;
       if (dashboardAction) dashboardAction.hidden = true;
       const message = unavailableCopy[document.documentElement.lang] || unavailableCopy["en-CA"];
       if (authStatus) {
