@@ -506,6 +506,279 @@ function expandConsoleFolder(folderPath) {
     if (panel) panel.hidden = false;
   }
 }
+function setConsolePane(pane) {
+  const allowed = new Set(["explorer","editor","terminal"]);
+  if (!allowed.has(pane)) return;
+  activeConsolePane = pane;
+  if (consoleBody) consoleBody.dataset.activePane = pane;
+  consoleMobileTabs?.querySelectorAll("[data-console-pane]").forEach(button => {
+    const active = button.dataset.consolePane === pane;
+    button.classList.toggle("is-active",active);
+    button.setAttribute("aria-selected",String(active));
+  });
+}
+function highlightObsidianSource(source) {
+  const pattern = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:const|let|var|await|true|false|null)\b|\b\d+(?:\.\d+)?\b|\b(?:obsidian|data|view|console)\b|[A-Za-z_$][\w$]*|[()[\]{}.,;:=])/g;
+  let html = "", cursor = 0;
+  for (const match of String(source).matchAll(pattern)) {
+    const token = match[0];
+    html += escapeHtml(String(source).slice(cursor,match.index));
+    let kind = "syntax-name";
+    if (token.startsWith("//") || token.startsWith("/*")) kind = "syntax-comment";
+    else if (token.startsWith('"') || token.startsWith("'")) kind = "syntax-string";
+    else if (["const","let","var","await"].includes(token)) kind = "syntax-keyword";
+    else if (["true","false","null"].includes(token)) kind = "syntax-value";
+    else if (/^\d/.test(token)) kind = "syntax-number";
+    else if (["obsidian","data","view","console"].includes(token)) kind = "syntax-namespace";
+    else if (/^[()[\]{}.,;:=]$/.test(token)) kind = "syntax-punctuation";
+    html += '<span class="' + kind + '">' + escapeHtml(token) + '</span>';
+    cursor = match.index + token.length;
+  }
+  return html + escapeHtml(String(source).slice(cursor));
+}
+function updateEditorCursor() {
+  if (!obsidianEditor) return;
+  const position = obsidianEditor.selectionStart || 0;
+  const before = obsidianEditor.value.slice(0,position);
+  const line = before.split("\n").length;
+  const column = before.length - before.lastIndexOf("\n");
+  if (editorLine) editorLine.textContent = String(line);
+  if (editorColumn) editorColumn.textContent = String(column);
+}
+function currentCompletionPrefix() {
+  if (!obsidianEditor) return null;
+  const before = obsidianEditor.value.slice(0,obsidianEditor.selectionStart || 0);
+  const match = before.match(/[A-Za-z_$][A-Za-z0-9_$.]*$/);
+  return match ? { value:match[0], start:before.length-match[0].length } : null;
+}
+function renderScriptSuggestions() {
+  if (!scriptSuggestions || !obsidianEditor) return;
+  const token = currentCompletionPrefix();
+  const candidates = [
+    ...LANGUAGE_COMMANDS.map(item => item.name),
+    "console.log","console.warn","console.error"
+  ];
+  const matches = token && token.value.includes(".")
+    ? candidates.filter(name => name.startsWith(token.value) && name !== token.value).slice(0,7)
+    : [];
+  scriptSuggestions.replaceChildren();
+  scriptSuggestions.hidden = matches.length === 0;
+  for (const name of matches) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.completion = name;
+    button.setAttribute("role","option");
+    button.textContent = name;
+    scriptSuggestions.append(button);
+  }
+}
+function applyScriptCompletion(name) {
+  if (!obsidianEditor) return;
+  const token = currentCompletionPrefix();
+  if (!token) return;
+  const before = obsidianEditor.value.slice(0,token.start);
+  const after = obsidianEditor.value.slice(obsidianEditor.selectionStart || 0);
+  const suffix = after.startsWith("(") ? "" : "()";
+  const insertion = name + suffix;
+  obsidianEditor.value = before + insertion + after;
+  const cursor = before.length + insertion.length - (suffix ? 1 : 0);
+  obsidianEditor.setSelectionRange(cursor,cursor);
+  renderScriptEditor();
+  obsidianEditor.focus();
+}
+function renderScriptEditor() {
+  if (!obsidianEditor) return;
+  const value = obsidianEditor.value;
+  if (scriptEditorHighlight) scriptEditorHighlight.innerHTML = highlightObsidianSource(value || " ");
+  if (scriptEditorGutter) {
+    const count = Math.max(1,value.split("\n").length);
+    scriptEditorGutter.textContent = Array.from({length:count},(_,index)=>String(index+1).padStart(2,"0")).join("\n");
+  }
+  if (scriptDiagnostic) {
+    const file = CONSOLE_FILES[selectedConsoleFile];
+    if (file?.editorType !== "script") {
+      scriptDiagnostic.textContent = "Arquivo somente leitura";
+      scriptDiagnostic.dataset.state = "readonly";
+      if (problemCount) problemCount.textContent = "0";
+    } else {
+      try {
+        parseObsidianScript(value);
+        scriptDiagnostic.textContent = "Sintaxe válida · Obsidian Script";
+        scriptDiagnostic.dataset.state = "valid";
+        if (problemCount) problemCount.textContent = "0";
+      } catch (error) {
+        scriptDiagnostic.textContent = "Linha " + (error.line || 1) + ", coluna " + (error.column || 1) + " · " + error.message;
+        scriptDiagnostic.dataset.state = "error";
+        if (problemCount) problemCount.textContent = "1";
+      }
+    }
+  }
+  renderScriptSuggestions();
+  updateEditorCursor();
+}
+function formatConsoleValue(value) {
+  if (typeof value === "string") return value;
+  try {
+    const text = JSON.stringify(value,null,2);
+    return typeof text === "string" ? (text.length > 4500 ? text.slice(0,4500) + "\n… conteúdo truncado" : text) : String(value);
+  } catch { return String(value); }
+}
+function appendTerminalText(kind,text,title="") {
+  if (!consoleOutput) return;
+  const entry = document.createElement("article");
+  entry.className = "terminal-event terminal-event--" + kind;
+  const head = document.createElement("div");
+  head.className = "terminal-event-head";
+  const label = document.createElement("strong");
+  label.textContent = title || (kind === "error" ? "ERROR" : kind === "warn" ? "WARNING" : kind === "chart" ? "VISUALIZATION" : kind.toUpperCase());
+  const stamp = document.createElement("time");
+  stamp.textContent = new Intl.DateTimeFormat(locale,{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date());
+  head.append(label,stamp);
+  entry.append(head);
+  const body = document.createElement("pre");
+  body.textContent = text;
+  entry.append(body);
+  consoleOutput.append(entry);
+  consoleOutput.scrollTop = consoleOutput.scrollHeight;
+}
+function renderConsoleTable(rows,title) {
+  const entry = document.createElement("article");
+  entry.className = "terminal-event terminal-table";
+  const heading = document.createElement("div");
+  heading.className = "terminal-event-head";
+  const label = document.createElement("strong");
+  label.textContent = title || "TABLE";
+  const count = document.createElement("time");
+  count.textContent = rows.length + " linhas";
+  heading.append(label,count);
+  entry.append(heading);
+  if (!rows.length) {
+    const empty = document.createElement("p");
+    empty.className = "terminal-empty";
+    empty.textContent = "Nenhum registo retornado.";
+    entry.append(empty);
+    return entry;
+  }
+  const columns = Object.keys(rows[0] || {}).filter(key=>!["__proto__","constructor","prototype"].includes(key)).slice(0,6);
+  const wrap = document.createElement("div");
+  wrap.className = "terminal-table-wrap";
+  const table = document.createElement("table");
+  const thead = document.createElement("thead"), header = document.createElement("tr");
+  for (const column of columns) {
+    const th = document.createElement("th"); th.textContent = column; header.append(th);
+  }
+  thead.append(header);
+  const tbody = document.createElement("tbody");
+  for (const row of rows.slice(0,20)) {
+    const tr = document.createElement("tr");
+    for (const column of columns) {
+      const td = document.createElement("td");
+      td.textContent = formatConsoleValue(row?.[column] ?? "—").replace(/\s+/g," ").slice(0,100);
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(thead,tbody); wrap.append(table); entry.append(wrap);
+  if (rows.length > 20) {
+    const note = document.createElement("p");
+    note.className = "terminal-footnote";
+    note.textContent = "Exibindo 20 de " + rows.length + " registos. Use data.limit() para limitar explicitamente.";
+    entry.append(note);
+  }
+  return entry;
+}
+function renderConsoleChart(event) {
+  const figure = document.createElement("figure");
+  figure.className = "terminal-chart terminal-chart--" + event.chartType;
+  const caption = document.createElement("figcaption");
+  caption.textContent = event.title || "Gráfico";
+  figure.append(caption);
+  const points = Array.isArray(event.points) ? event.points : [];
+  if (event.chartType === "bar") {
+    const max = Math.max(1,...points.map(point=>Math.abs(point.value)));
+    const rows = document.createElement("div");
+    rows.className = "terminal-bars";
+    for (const point of points) {
+      const row = document.createElement("div"); row.className = "terminal-bar-row";
+      const name = document.createElement("span"); name.className = "terminal-bar-label"; name.textContent = point.label;
+      const track = document.createElement("span"); track.className = "terminal-bar-track";
+      const fill = document.createElement("span"); fill.className = "terminal-bar-fill"; fill.style.width = Math.max(0,Math.min(100,Math.abs(point.value)/max*100)) + "%";
+      track.append(fill);
+      const number = document.createElement("b"); number.className = "terminal-bar-value"; number.textContent = point.value.toLocaleString(locale) + (event.unit ? " " + event.unit : "");
+      row.append(name,track,number); rows.append(row);
+    }
+    figure.append(rows);
+  } else if (event.chartType === "line") {
+    const width = 760, height = 220, pad = 28, values = points.map(point=>point.value);
+    const min = Math.min(...values), max = Math.max(...values), range = max-min || 1;
+    const coords = points.map((point,index)=>{
+      const x = pad + (points.length <= 1 ? 0 : index*(width-2*pad)/(points.length-1));
+      const y = height-pad-((point.value-min)/range)*(height-2*pad);
+      return {x,y};
+    });
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 "+width+" "+height); svg.setAttribute("role","img"); svg.setAttribute("aria-label",event.title || "Gráfico de linha");
+    const polyline = document.createElementNS(svg.namespaceURI,"polyline");
+    polyline.setAttribute("points",coords.map(point=>point.x+","+point.y).join(" "));
+    polyline.setAttribute("fill","none"); polyline.setAttribute("stroke","var(--green)"); polyline.setAttribute("stroke-width","4"); polyline.setAttribute("stroke-linecap","round"); polyline.setAttribute("stroke-linejoin","round");
+    svg.append(polyline);
+    for(const point of coords){const circle=document.createElementNS(svg.namespaceURI,"circle");circle.setAttribute("cx",point.x);circle.setAttribute("cy",point.y);circle.setAttribute("r","5");circle.setAttribute("fill","var(--accent)");svg.append(circle);}
+    figure.append(svg);
+  } else {
+    const total = points.reduce((sum,point)=>sum+point.value,0);
+    const ring = document.createElement("div");
+    ring.className = "terminal-pie-ring";
+    if (total > 0) {
+      let cursor = 0;
+      const palette = ["var(--green)","var(--blue)","var(--accent)","var(--amber)","var(--red)","var(--purple)"];
+      const stops = points.map((point,index)=>{
+        const start = cursor; cursor += point.value/total*360;
+        return palette[index%palette.length] + " " + start + "deg " + cursor + "deg";
+      });
+      ring.style.background = "conic-gradient(" + stops.join(",") + ")";
+    }
+    const legend = document.createElement("ul"); legend.className="terminal-chart-legend";
+    points.forEach((point,index)=>{
+      const item=document.createElement("li"),swatch=document.createElement("i"),label=document.createElement("span"),value=document.createElement("b");
+      swatch.style.setProperty("--legend-colour",["var(--green)","var(--blue)","var(--accent)","var(--amber)","var(--red)","var(--purple)"][index%6]);
+      label.textContent=point.label;value.textContent=point.value.toLocaleString(locale);
+      item.append(swatch,label,value);legend.append(item);
+    });
+    figure.append(ring,legend);
+  }
+  return figure;
+}
+function renderConsoleEvent(event) {
+  if (!consoleOutput || !event) return;
+  if (event.type === "table") {
+    consoleOutput.append(renderConsoleTable(Array.isArray(event.rows)?event.rows:[],event.title));
+  } else if (event.type === "chart") {
+    consoleOutput.append(renderConsoleChart(event));
+  } else if (event.type === "metric") {
+    appendTerminalText("metric",String(event.value.toLocaleString(locale))+(event.unit?" "+event.unit:""),event.title || "METRIC");
+  } else if (event.type === "panel") {
+    appendTerminalText("panel",formatConsoleValue(event.value),event.title || "PANEL");
+  } else {
+    appendTerminalText(event.type || "log",(event.values || []).map(formatConsoleValue).join("\n"),event.type === "error" ? "ERROR" : event.type === "warn" ? "WARNING" : "console.log");
+  }
+}
+function clearConsoleOutput() {
+  terminalEvents = [];
+  if (consoleOutput) {
+    consoleOutput.replaceChildren();
+    const empty = document.createElement("p");
+    empty.className = "terminal-empty";
+    empty.textContent = "Saída limpa. O próximo RUN começará uma nova sessão de leitura.";
+    consoleOutput.append(empty);
+  }
+}
+function updateTerminalPane() {
+  if (!consoleOutput) return;
+  if (activeTerminalTab === "problems") {
+    const diagnostic = scriptDiagnostic?.textContent || "Nenhum diagnóstico.";
+    appendTerminalText("log",diagnostic,"PROBLEMS");
+  }
+}
 function updateConsoleSelection(fileId) {
   const file = CONSOLE_FILES[fileId];
   if (!file) return false;
@@ -534,17 +807,25 @@ function updateConsoleSelection(fileId) {
     consoleRun.disabled = !file.runnable;
     consoleRun.setAttribute("aria-label",file.runnable ? "Executar " + file.name : "Arquivo somente leitura");
   }
-  if (consoleCode) {
-    consoleCode.innerHTML = file.source.map(highlightConsoleLine).join("\n");
-    if (consoleCodeGutter) consoleCodeGutter.innerHTML = file.source.map((_,index) => String(index+1).padStart(2,"0")).join("<br>");
+  if (consoleReadonly) consoleReadonly.textContent = file.editorType === "script" ? "OBSIDIAN SCRIPT" : "READ ONLY";
+  if (obsidianEditor) {
+    let source = "";
+    if (file.editorType === "script") source = SCRIPT_EXAMPLES[file.scriptKey] || "";
+    else if (file.editorType === "docs") source = LANGUAGE_REFERENCE;
+    else source = (file.source || []).join("\n");
+    obsidianEditor.value = source;
+    obsidianEditor.readOnly = file.editorType !== "script";
+    obsidianEditor.setAttribute("aria-readonly",String(obsidianEditor.readOnly));
   }
-  if (consoleStatusText) consoleStatusText.textContent = file.runnable
-    ? consoleCopy("selected")
+  if (consoleEditorMode) consoleEditorMode.textContent = file.editorType === "script"
+    ? "Edição local · execução segura · sem escrita no servidor"
+    : file.editorType === "docs" ? "Documentação oficial · somente leitura" : "Manifesto · somente leitura";
+  if (consoleStatusText) consoleStatusText.textContent = file.editorType === "script"
+    ? "Arquivo pronto. RUN executa consultas e visualizações documentadas."
+    : file.editorType === "docs" ? "Documentação carregada. Escolha um exemplo para editar e executar."
     : consoleCopy("staticInfo");
-  if (consoleCommandInput) {
-    consoleCommandInput.value = commandForFile(fileId);
-    renderCommandLine();
-  }
+  renderScriptEditor();
+  setConsolePane("editor");
   return true;
 }
 function setConsoleDirectory(folderPath) {
@@ -555,34 +836,31 @@ function setConsoleDirectory(folderPath) {
     button.removeAttribute("aria-current");
   });
   if (consoleCrumb) consoleCrumb.innerHTML = consolePathMarkup(["admin",...parts]);
-  if (consoleTabName) consoleTabName.textContent = (parts[parts.length - 1] || "admin") + "/";
+  if (consoleTabName) consoleTabName.textContent = (parts[parts.length-1] || "admin") + "/";
   if (consoleFileKind) consoleFileKind.textContent = consoleCopy("directory");
-  if (consoleFileTitle) consoleFileTitle.textContent = parts.at(-1) || "admin";
+  if (consoleFileTitle) consoleFileTitle.textContent = parts[parts.length-1] || "admin";
   if (consoleFileDescription) consoleFileDescription.textContent = consoleCopy("directoryDescription");
   if (consoleFileStatus) {
     consoleFileStatus.textContent = consoleCopy("protected");
     consoleFileStatus.dataset.state = "static";
   }
   if (consoleFileExtension) consoleFileExtension.textContent = "/";
-  if (consoleRun) {
-    consoleRun.hidden = true;
-    consoleRun.disabled = true;
-  }
-  if (consoleCode) {
-    const lines = [
-      "directory: " + (parts.join("/") || "admin"),
+  if (consoleRun) { consoleRun.hidden = true; consoleRun.disabled = true; }
+  if (obsidianEditor) {
+    obsidianEditor.value = [
+      "// Diretório protegido",
+      "directory: " + parts.join("/"),
       "permission: ADMIN",
       "delete: prohibited",
       "run: unavailable"
-    ];
-    consoleCode.innerHTML = lines.map(highlightConsoleLine).join("\n");
-    if (consoleCodeGutter) consoleCodeGutter.innerHTML = lines.map((_,index) => String(index+1).padStart(2,"0")).join("<br>");
+    ].join("\n");
+    obsidianEditor.readOnly = true;
   }
+  if (consoleReadonly) consoleReadonly.textContent = "READ ONLY";
+  if (consoleEditorMode) consoleEditorMode.textContent = "Diretório estrutural · protegido";
   if (consoleStatusText) consoleStatusText.textContent = consoleCopy("directoryOpen");
-  if (consoleCommandInput) {
-    consoleCommandInput.value = "";
-    renderCommandLine();
-  }
+  renderScriptEditor();
+  setConsolePane("editor");
 }
 function currentConsoleFileId() {
   if (activeTool === "contests" || activeTool === "cart") return "contests";
