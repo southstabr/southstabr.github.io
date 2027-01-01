@@ -74,5 +74,43 @@ if (!required.slice(0, 3).every(value => normalisedTerms.includes(value))) failu
 const privacy = await readFile("privacy/index.html", "utf8");
 if (!privacy.includes(required[3])) failures.push("Privacy: controller disclosure source text changed without updating this audit.");
 if (!privacy.includes(required[4])) failures.push("Privacy: plan-specific one-time checkout disclosure changed without updating this audit.");
+
+const currentLegalIntros = [
+  "Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is part of the second legal revision group and was last updated on 1 January 2027.",
+  "This notice describes current data handling and identifies information the operator still needs to disclose. This document is part of the second legal revision group and was last updated on 1 January 2027."
+];
+for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
+  for (const key of currentLegalIntros) {
+    const translated = catalog[locale]?.hub?.[key] ?? "";
+    if (!translated || !/segundo grupo de revisão jurídica|segundo grupo de revisión legal/i.test(translated) ||
+        !/1º de janeiro de 2027|1 de enero de 2027/i.test(translated)) {
+      failures.push(locale + ": legal introduction does not reflect the second revision group and 1 January 2027.");
+    }
+  }
+  const familyKeys = [
+    "25 Southstabr areas, including 20 shared individual areas and 5 Family-exclusive areas.",
+    "35 areas, including 5 Family-exclusive areas; owner plus 2 invited guests. Not currently available for purchase.",
+    "35 areas, including 5 Family-exclusive areas; owner plus 4 invited guests. Not currently available for purchase.",
+    "25 areas, including 5 Family-exclusive areas; owner plus 2 invited guests. Not currently available for purchase.",
+    "25 areas, including 5 Family-exclusive areas; owner plus 4 invited guests. Not currently available for purchase."
+  ];
+  for (const key of familyKeys) {
+    const translated = catalog[locale]?.hub?.[key] ?? "";
+    if (!translated || !/20/.test(translated) || /25|35|exclusive|exclusiv[oa]/i.test(translated)) {
+      failures.push(locale + ": obsolete Family-area translation remains inaccurate for " + key);
+    }
+  }
+  const familyLabel = catalog[locale]?.hub?.["FAMILY-EXCLUSIVE"] ?? "";
+  if (!familyLabel || /exclusive|exclusiv[oa]/i.test(familyLabel)) failures.push(locale + ": Family label still claims exclusive areas.");
+}
+const ptHubValues = Object.values(pt["pt-BR"]?.hub ?? {});
+if (ptHubValues.some(value => /\\b(?:no incluye|titular más|disponibilidad de compra la confirma)\\b/i.test(value))) {
+  failures.push("pt-BR: Spanish text remains in the Portuguese Core catalogue.");
+}
+const esHubValues = Object.values(es["es-AR"]?.hub ?? {});
+if (esHubValues.some(value => /\\b(?:não inclui|titular e mais|disponibilidade de compra é confirmada)\\b/i.test(value))) {
+  failures.push("es-AR: Portuguese text remains in the Spanish Core catalogue.");
+}
+
 console.log(JSON.stringify({ locales: Object.keys(locales), translationPagesChecked: 3, brandPagesChecked: brandPages.length, criticalLegalTranslationsVerified: required.length * 2, failures }, null, 2));
 if (failures.length) process.exitCode = 1;
