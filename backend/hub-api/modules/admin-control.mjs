@@ -544,15 +544,32 @@ export function createAdminControlHandlers(deps) {
     const status = statuses.includes(statusParam) ? statusParam : "pending";
     const rows = await Promise.all(Object.entries(accountPools).map(async ([shardId, database]) => {
       const result = await database.query(
-        "SELECT c.id,c.occurrence_id,c.owner_user_id,c.submitted_by_user_id,c.reason,c.status,c.resolution_note,c.submitted_at,c.reviewed_at,o.occurrence_number,o.occurrence_type,o.status AS occurrence_status,o.detected_at,o.context,o.review_note,COALESCE(p.display_name,u.username,'Account') AS account_display_name,u.username AS account_username,COALESCE(su.username,'Account') AS submitted_by_username FROM public.account_occurrence_contests c JOIN public.account_occurrences o ON o.id=c.occurrence_id AND o.owner_user_id=c.owner_user_id LEFT JOIN public.users u ON u.id=c.owner_user_id LEFT JOIN public.account_profiles p ON p.user_id=u.id LEFT JOIN public.users su ON su.id=c.submitted_by_user_id WHERE c.status=$1 ORDER BY c.submitted_at DESC LIMIT 100",
+        "SELECT c.id,c.occurrence_id,c.owner_user_id,c.submitted_by_user_id,c.reason,c.status,c.resolution_note,"+
+        "c.review_stage,c.available_to_admin_at,c.admin_decision,c.admin_proposal,c.admin_proposal_digest,"+
+        "c.admin_proposed_at,c.obsidian_review_after,c.obsidian_decision,c.obsidian_note,c.obsidian_reviewed_at,"+
+        "c.submitted_at,c.reviewed_at,o.occurrence_number,o.occurrence_type,o.status AS occurrence_status,"+
+        "o.detected_at,o.source_session_event_id,o.context AS occurrence_context,o.review_note,"+
+        "e.event_type AS source_event_type,e.review_status AS source_event_review_status,e.signal_fingerprint,"+
+        "e.signal_count,e.context AS source_event_context,e.created_at AS source_event_created_at,"+
+        "COALESCE(p.display_name,u.username,'Account') AS account_display_name,u.username AS account_username,"+
+        "COALESCE(su.username,'Account') AS submitted_by_username "+
+        "FROM public.account_occurrence_contests c "+
+        "JOIN public.account_occurrences o ON o.id=c.occurrence_id AND o.owner_user_id=c.owner_user_id "+
+        "LEFT JOIN public.account_session_events e ON e.id=o.source_session_event_id AND e.owner_user_id=o.owner_user_id "+
+        "LEFT JOIN public.users u ON u.id=c.owner_user_id "+
+        "LEFT JOIN public.account_profiles p ON p.user_id=u.id "+
+        "LEFT JOIN public.users su ON su.id=c.submitted_by_user_id "+
+        "WHERE c.status=$1 AND ($1<>'pending' OR c.review_stage='awaiting_obsidian' OR "+
+        "(c.review_stage='awaiting_admin' AND c.available_to_admin_at<=NOW())) "+
+        "ORDER BY c.submitted_at DESC LIMIT 100",
         [status]
       );
       return result.rows.map(row => ({ ...row, shardId }));
     }));
-    const items = rows.flat().sort((a, b) => new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime()).slice(0, 200);
-    return json({ ok: true, status, total: items.length, contests: items }, 200, origin);
+    const items = rows.flat().sort((a,b) => new Date(b.submitted_at).getTime()-new Date(a.submitted_at).getTime()).slice(0,200);
+    return json({ok:true,status,total:items.length,contests:items},200,origin);
   }
-  async function accounts(req, origin) {
+    async function accounts(req, origin) {
     const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const url = new URL(req.url);
