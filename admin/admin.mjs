@@ -2113,4 +2113,12 @@ async function start() {
     window.__southstabrReleasePreloader?.();
   }
 }
+window.addEventListener("southstabr:availability-restored", () => {
+  if (!accessError.hidden) {
+    accessError.hidden = true;
+    void start();
+  } else if (!dashboardLayout.hidden) {
+    void refreshActiveView();
+  }
+});
 void start();
