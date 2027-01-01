@@ -12,35 +12,37 @@ ALTER TABLE public.account_occurrence_contests
   ADD COLUMN IF NOT EXISTS obsidian_note text,
   ADD COLUMN IF NOT EXISTS obsidian_reviewed_at timestamptz;
 
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='account_occurrence_contests_review_stage_check') THEN
-    ALTER TABLE public.account_occurrence_contests
-      ADD CONSTRAINT account_occurrence_contests_review_stage_check
-      CHECK (review_stage IN ('awaiting_admin','awaiting_obsidian','completed'));
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='account_occurrence_contests_admin_decision_check') THEN
-    ALTER TABLE public.account_occurrence_contests
-      ADD CONSTRAINT account_occurrence_contests_admin_decision_check
-      CHECK (admin_decision IS NULL OR admin_decision IN ('support_customer','reject_customer'));
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='account_occurrence_contests_obsidian_decision_check') THEN
-    ALTER TABLE public.account_occurrence_contests
-      ADD CONSTRAINT account_occurrence_contests_obsidian_decision_check
-      CHECK (obsidian_decision IS NULL OR obsidian_decision IN ('accepted','rejected','needs_manual_review'));
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='account_occurrence_contests_proposal_check') THEN
-    ALTER TABLE public.account_occurrence_contests
-      ADD CONSTRAINT account_occurrence_contests_proposal_check
-      CHECK (
-        admin_proposal IS NULL OR (
-          length(trim(admin_proposal)) BETWEEN 100 AND 12000
-          AND array_length(regexp_split_to_array(trim(admin_proposal), E'\\n'), 1) >= 10
-          AND admin_proposal_digest ~ '^[a-f0-9]{64}$'
-        )
-      );
-  END IF;
-END $$;
+ALTER TABLE public.account_session_events
+  DROP CONSTRAINT IF EXISTS account_session_events_event_type_check;
+ALTER TABLE public.account_session_events
+  ADD CONSTRAINT account_session_events_event_type_check
+  CHECK (event_type IN (
+    'session_started','session_ended','concurrent_use_detected','concurrent_write_detected',
+    'account_handoff_suspected','session_revoked','warning_issued','penalty_created'
+  ));
+
+ALTER TABLE public.account_occurrence_contests
+  ADD CONSTRAINT account_occurrence_contests_review_stage_check
+  CHECK (review_stage IN ('awaiting_admin','awaiting_obsidian','completed'));
+
+ALTER TABLE public.account_occurrence_contests
+  ADD CONSTRAINT account_occurrence_contests_admin_decision_check
+  CHECK (admin_decision IS NULL OR admin_decision IN ('support_customer','reject_customer'));
+
+ALTER TABLE public.account_occurrence_contests
+  ADD CONSTRAINT account_occurrence_contests_obsidian_decision_check
+  CHECK (obsidian_decision IS NULL OR obsidian_decision IN ('accepted','rejected','needs_manual_review'));
+
+ALTER TABLE public.account_occurrence_contests
+  ADD CONSTRAINT account_occurrence_contests_proposal_check
+  CHECK (
+    admin_proposal IS NULL OR (
+      length(trim(admin_proposal)) BETWEEN 100 AND 12000
+      AND array_length(regexp_split_to_array(trim(admin_proposal), E'\\n'), 1) >= 10
+      AND admin_proposal_digest IS NOT NULL
+      AND admin_proposal_digest ~ '^[a-f0-9]{64}$'
+    )
+  );
 
 CREATE INDEX IF NOT EXISTS account_occurrence_contests_admin_queue_idx
   ON public.account_occurrence_contests(available_to_admin_at, submitted_at)
