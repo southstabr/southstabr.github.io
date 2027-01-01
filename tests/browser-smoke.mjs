@@ -2114,7 +2114,7 @@ try {
     });
     assert.ok(titleRhythm.headerToTitle<=32,"The main title sits close to the header");
     assert.ok(titleRhythm.introToFirstChapter<=40,"The first chapter follows the introduction without a large blank gap");
-    assert.ok(titleRhythm.nextChapter<=32,"Later chapter titles keep a compact, consistent top gap");
+    assert.ok(titleRhythm.nextChapter<=32,"Later chapter titles keep a compact, consistent top gap (observed "+titleRhythm.nextChapter+"px)");
     assert.equal(titleRhythm.titleBottomMargin,"15px","The space beneath chapter titles remains unchanged");
 
     const noteLayout=await page.locator(".legal-note").evaluateAll(nodes=>nodes.map(node=>{
