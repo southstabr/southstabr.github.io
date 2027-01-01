@@ -212,7 +212,7 @@ jobs:
           NODE
       - name: Measure progressive read-only Core and Finance edge load
         if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
-        run: node scripts/neon-load-smoke.mjs
+        run: node scripts/obsidian-load-smoke.mjs
       - name: Check dedicated account routes and current product names
         run: |
           test -f account/index.html
