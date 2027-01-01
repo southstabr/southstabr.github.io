@@ -103,7 +103,7 @@ export async function coreRequest(path, options = {}) {
       try { data = await response.json(); } catch {}
       if (!response.ok) {
         const code=data.error||data.reason||"hub_request_failed";
-        const capacityCodes = new Set(["AUTHORIZATION_UNAVAILABLE","DECISION_TIMEOUT","COORDINATOR_TIMEOUT","COORDINATOR_UNAVAILABLE","GLOBAL_CAPACITY_LIMIT","SERVICE_CAPACITY_LIMIT","SERVICE_RATE_LIMIT","QUEUE_FULL","QUEUE_WAIT_EXPIRED","P0_RATE_LIMIT","P1_RATE_LIMIT","central_gateway_unavailable","database_unavailable","database_connection_unavailable","neon_unavailable","provider_unavailable","service_capacity_limited"]);
+        const capacityCodes = new Set(["AUTHORIZATION_UNAVAILABLE","DECISION_TIMEOUT","COORDINATOR_TIMEOUT","COORDINATOR_UNAVAILABLE","GLOBAL_CAPACITY_LIMIT","SERVICE_CAPACITY_LIMIT","SERVICE_RATE_LIMIT","QUEUE_FULL","QUEUE_WAIT_EXPIRED","P0_RATE_LIMIT","P1_RATE_LIMIT","central_gateway_unavailable","database_unavailable","database_connection_unavailable","neon_unavailable","provider_unavailable","service_capacity_limited","resource_capacity_limited","routing_unavailable"]);
         if (data.availability?.status === "unavailable" || capacityCodes.has(code)) showAvailabilityGate({code,availability:data.availability||null,status:response.status});
         const genericServerFailure=response.status>=500&&(!data.message||/could not complete this request/i.test(data.message));
         const message=genericServerFailure
