@@ -9,7 +9,7 @@ import {
 
 test("the Obsidian command catalogue contains exactly 42 documented commands", () => {
   assert.equal(LANGUAGE_COMMANDS.length, 42);
-  assert.equal(new Set(LANGUAGE_COMMANDS.map(item => item.name)).size, 40);
+  assert.equal(new Set(LANGUAGE_COMMANDS.map(item => item.name)).size, 42);
   for (const command of LANGUAGE_COMMANDS) {
     assert.match(command.name, /^(obsidian\.(system|infrastructure|operations|commerce|config)|data|view)\.[A-Za-z][A-Za-z0-9]*$/);
     assert.ok(command.description.length > 8);
