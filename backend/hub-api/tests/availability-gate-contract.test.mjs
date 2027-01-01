@@ -19,7 +19,7 @@ test("Core API opens the shared gate only for an explicit infrastructure availab
 });
 
 test("the shared gate protects all product routes but exempts both legal documents", () => {
-  assert.match(gate, /new Set\(\["\/terms", "\/privacy"\]\)/);
+  assert.match(gate, /new Set\(\["\/terms", "\/terms\/index\.html", "\/privacy", "\/privacy\/index\.html"\]\)/);
   assert.match(gate, /aria-modal/);
   assert.match(gate, /function scheduleRecoveryCheck\(\)/);
   assert.match(gate, /Math\.min\(300000/);
