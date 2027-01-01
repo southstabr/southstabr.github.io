@@ -250,6 +250,7 @@ const scriptSuggestions = document.querySelector("#script-suggestions");
 const scriptDiagnostic = document.querySelector("#script-diagnostic");
 const consoleOutput = document.querySelector("#console-output");
 const consoleProblems = document.querySelector("#console-problems");
+const consoleHistory = document.querySelector("#console-history");
 const consoleClearOutput = document.querySelector("#console-clear-output");
 const terminalRunState = document.querySelector("#terminal-run-state");
 const terminalDuration = document.querySelector("#terminal-duration");
@@ -953,17 +954,51 @@ function renderProblemsPanel(message = "") {
   diagnostic.textContent = message || scriptDiagnostic?.textContent || "Nenhum problema detectado.";
   panel.append(diagnostic);
 }
+function renderConsoleHistory() {
+  if (!consoleHistory) return;
+  consoleHistory.replaceChildren();
+  if (!scriptHistory.length) {
+    const empty = document.createElement("p");
+    empty.className = "terminal-empty";
+    empty.textContent = "Ainda não há execuções nesta sessão.";
+    consoleHistory.append(empty);
+    return;
+  }
+  for (const record of scriptHistory) {
+    const row = document.createElement("article");
+    row.className = "terminal-history-row terminal-history-row--" + record.state;
+    const main = document.createElement("div");
+    main.className = "terminal-history-main";
+    const file = document.createElement("strong");
+    file.textContent = record.file;
+    const details = document.createElement("small");
+    details.textContent = record.state === "success"
+      ? record.calls + " chamadas · " + record.duration + " ms"
+      : "Execução interrompida · " + record.duration + " ms";
+    main.append(file,details);
+    const meta = document.createElement("div");
+    meta.className = "terminal-history-meta";
+    const state = document.createElement("b");
+    state.textContent = record.state === "success" ? "SUCCESS" : "FAILED";
+    const time = document.createElement("time");
+    time.textContent = new Intl.DateTimeFormat(locale,{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date(record.at));
+    meta.append(state,time);
+    row.append(main,meta);
+    consoleHistory.append(row);
+  }
+}
 function setTerminalTab(tab) {
-  activeTerminalTab = tab === "problems" ? "problems" : "output";
+  activeTerminalTab = ["problems","history"].includes(tab) ? tab : "output";
   document.querySelectorAll("[data-terminal-tab]").forEach(button => {
     const active = button.dataset.terminalTab === activeTerminalTab;
     button.classList.toggle("is-active",active);
     button.setAttribute("aria-selected",String(active));
   });
   if (consoleOutput) consoleOutput.hidden = activeTerminalTab !== "output";
-  const problems = document.querySelector("#console-problems");
-  if (problems) problems.hidden = activeTerminalTab !== "problems";
+  if (consoleProblems) consoleProblems.hidden = activeTerminalTab !== "problems";
+  if (consoleHistory) consoleHistory.hidden = activeTerminalTab !== "history";
   if (activeTerminalTab === "problems") renderProblemsPanel();
+  if (activeTerminalTab === "history") renderConsoleHistory();
 }
 async function runObsidianScript(file) {
   const source = obsidianEditor?.value || "";
@@ -986,6 +1021,7 @@ async function runObsidianScript(file) {
     const duration = Date.now() - startedAt;
     scriptHistory.unshift({file:file.name,at:Date.now(),state:"success",duration,calls:result.calls});
     scriptHistory = scriptHistory.slice(0,12);
+    renderConsoleHistory();
     if (terminalRunState) terminalRunState.textContent = "COMPLETED";
     if (terminalDuration) terminalDuration.textContent = duration + " ms · " + result.calls + " chamadas";
     if (scriptDiagnostic) {
@@ -999,6 +1035,7 @@ async function runObsidianScript(file) {
     const duration = Date.now() - startedAt;
     scriptHistory.unshift({file:file.name,at:Date.now(),state:"error",duration,calls:0});
     scriptHistory = scriptHistory.slice(0,12);
+    renderConsoleHistory();
     const location = error?.line ? "Linha " + error.line + ", coluna " + error.column + ". " : "";
     const message = location + (error?.message || "A execução não foi concluída.");
     if (terminalRunState) terminalRunState.textContent = error?.status === 401 ? "SESSION EXPIRED" : "FAILED";
