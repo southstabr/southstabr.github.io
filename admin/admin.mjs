@@ -289,7 +289,9 @@ const COMMAND_TO_FILE = Object.freeze({
 });
 const CONSOLE_COPY = Object.freeze({
   "pt-BR": {
-    executable:"EXECUTÁVEL", static:"SOMENTE LEITURA",
+    executable:"EXECUTÁVEL", static:"SOMENTE LEITURA", directory:"PASTA", protected:"PROTEGIDA",
+    directoryDescription:"Diretório estrutural. Os arquivos e as pastas deste ambiente não podem ser excluídos.",
+    directoryOpen:"Pasta aberta. Selecione um arquivo para inspecionar.",
     selected:consoleCopy("selected"),
     staticInfo:consoleCopy("staticInfo"),
     overview:["Visão geral do sistema","Leitura autorizada do estado resumido do Obsidian."],
@@ -306,7 +308,9 @@ const CONSOLE_COPY = Object.freeze({
     commandUnknown:"Comando desconhecido ou argumentos não permitidos. Nenhuma ação foi executada."
   },
   "es-AR": {
-    executable:"EJECUTABLE", static:"SOLO LECTURA",
+    executable:"EJECUTABLE", static:"SOLO LECTURA", directory:"CARPETA", protected:"PROTEGIDA",
+    directoryDescription:"Directorio estructural. Los archivos y carpetas de este entorno no se pueden eliminar.",
+    directoryOpen:"Carpeta abierta. Seleccioná un archivo para inspeccionarlo.",
     selected:"Archivo seleccionado. RUN ejecuta únicamente la lectura administrativa asociada.",
     staticInfo:"Archivo informativo. Este documento no tiene una operación RUN.",
     overview:["Vista general del sistema","Lectura autorizada del estado resumido de Obsidian."],
@@ -323,7 +327,9 @@ const CONSOLE_COPY = Object.freeze({
     commandUnknown:"Comando desconocido o argumentos no permitidos. No se ejecutó ninguna acción."
   },
   "en-CA": {
-    executable:"EXECUTABLE", static:"READ ONLY",
+    executable:"EXECUTABLE", static:"READ ONLY", directory:"DIRECTORY", protected:"PROTECTED",
+    directoryDescription:"Structural directory. Files and folders in this workspace cannot be deleted.",
+    directoryOpen:"Directory opened. Select a file to inspect it.",
     selected:"File selected. RUN performs only the associated administrative read.",
     staticInfo:"Informational file. This document has no RUN operation.",
     overview:["System overview","Authorised read of Obsidian's summarised operational state."],
@@ -477,6 +483,43 @@ function updateConsoleSelection(fileId) {
     renderCommandLine();
   }
   return true;
+}
+function setConsoleDirectory(folderPath) {
+  const parts = String(folderPath || "").split("/").filter(Boolean);
+  selectedConsoleFile = "";
+  sidebar.querySelectorAll("[data-file]").forEach(button => {
+    button.classList.remove("is-selected");
+    button.removeAttribute("aria-current");
+  });
+  if (consoleCrumb) consoleCrumb.innerHTML = consolePathMarkup(["admin",...parts]);
+  if (consoleTabName) consoleTabName.textContent = (parts.at(-1) || "admin") + "/";
+  if (consoleFileKind) consoleFileKind.textContent = consoleCopy("directory");
+  if (consoleFileTitle) consoleFileTitle.textContent = parts.at(-1) || "admin";
+  if (consoleFileDescription) consoleFileDescription.textContent = consoleCopy("directoryDescription");
+  if (consoleFileStatus) {
+    consoleFileStatus.textContent = consoleCopy("protected");
+    consoleFileStatus.dataset.state = "static";
+  }
+  if (consoleFileExtension) consoleFileExtension.textContent = "/";
+  if (consoleRun) {
+    consoleRun.hidden = true;
+    consoleRun.disabled = true;
+  }
+  if (consoleCode) {
+    const lines = [
+      "directory: " + (parts.join("/") || "admin"),
+      "permission: ADMIN",
+      "delete: prohibited",
+      "run: unavailable"
+    ];
+    consoleCode.innerHTML = lines.map(highlightConsoleLine).join("\\n");
+    if (consoleCodeGutter) consoleCodeGutter.innerHTML = lines.map((_,index) => String(index+1).padStart(2,"0")).join("<br>");
+  }
+  if (consoleStatusText) consoleStatusText.textContent = consoleCopy("directoryOpen");
+  if (consoleCommandInput) {
+    consoleCommandInput.value = "";
+    renderCommandLine();
+  }
 }
 function currentConsoleFileId() {
   if (activeTool === "contests" || activeTool === "cart") return "contests";
@@ -1163,8 +1206,7 @@ sidebar.addEventListener("click",event=>{
     folderTrigger.setAttribute("aria-expanded",String(!expanded));
     if(panel)panel.hidden=expanded;
     if(!expanded)expandConsoleFolder(key.split("/").slice(0,-1).join("/"));
-    if(consoleCrumb)consoleCrumb.innerHTML=consolePathMarkup(["admin",...key.split("/")]);
-    if(consoleStatusText)consoleStatusText.textContent="Diretório aberto. Selecione um arquivo para inspecionar.";
+    setConsoleDirectory(key);
     return;
   }
   const fileButton=event.target.closest("[data-file]");
