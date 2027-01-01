@@ -30,6 +30,7 @@ test("administrator workspace is a protected file explorer with an editable Obsi
   assert.match(html, /data-console-pane="terminal"/);
   assert.match(html, /data-console-pane="preview"/);
   assert.match(html, /data-active-pane="editor"/);
+  assert.match(html, /class="tree-file is-selected"[^>]*data-file="main-script"/);
   assert.doesNotMatch(html, /class="bottom-nav"/);
   assert.doesNotMatch(html, /class="archive-folder-list"/);
   assert.match(script, /function updateConsoleSelection\(fileId\)/);
@@ -75,7 +76,7 @@ test("the admin is an immersive full-screen IDE with no website header or footer
   assert.match(html, /id="console-preview-pane"/);
   assert.doesNotMatch(html, /class="topbar"/);
   assert.doesNotMatch(html, /class="sidebar-footer"/);
-  assert.doesNotMatch(html, /<footer\\b/);
+  assert.doesNotMatch(html, /<footer\b/);
   assert.doesNotMatch(html, /class="page-shell"/);
   assert.match(css, /\.ide-root\{[\s\S]*position:fixed/);
   assert.match(css, /grid-template-columns:44px 218px minmax\(0,1fr\)/);
