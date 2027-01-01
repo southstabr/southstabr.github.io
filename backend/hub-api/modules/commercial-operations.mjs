@@ -19,6 +19,38 @@ export function buildConcurrencySignal(conflict) {
   return { fingerprint: hash(canonical), sessionIds: [conflict.activeSessionId, conflict.requestingSessionId], operationIds: operations };
 }
 
+export function selectSessionsForRevocation(activeSessions, confirmedEvents) {
+  const sessions = Array.isArray(activeSessions) ? activeSessions.filter(row => row && typeof row.id === "string") : [];
+  if (sessions.length <= 1) {
+    return { keptSessionId: sessions[0]?.id || null, revokedSessionIds: [], reauthenticationRequired: false, confidence: "single-session" };
+  }
+  const scores = new Map(sessions.map(row => [row.id, 0]));
+  for (const item of Array.isArray(confirmedEvents) ? confirmedEvents : []) {
+    const context = item?.context || {};
+    if (context.requestingSessionId && scores.has(context.requestingSessionId)) {
+      scores.set(context.requestingSessionId, scores.get(context.requestingSessionId) + 3);
+    }
+    if (context.activeSessionId && scores.has(context.activeSessionId)) {
+      scores.set(context.activeSessionId, scores.get(context.activeSessionId) + 1);
+    }
+    if (Array.isArray(context.sessionIds)) {
+      for (const id of context.sessionIds) {
+        if (scores.has(id)) scores.set(id, scores.get(id) + 1);
+      }
+    }
+  }
+  const ranked = [...sessions].sort((a, b) => (scores.get(a.id) - scores.get(b.id)) ||
+    (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+  const confidenceGap = scores.get(ranked[1].id) - scores.get(ranked[0].id);
+  if (confidenceGap < 3) {
+    return { keptSessionId: null, revokedSessionIds: sessions.map(row => row.id),
+      reauthenticationRequired: true, confidence: "ambiguous" };
+  }
+  return { keptSessionId: ranked[0].id,
+    revokedSessionIds: sessions.filter(row => row.id !== ranked[0].id).map(row => row.id),
+    reauthenticationRequired: false, confidence: "corroborated-session-history" };
+}
+
 export function createCommercialHandlers(deps) {
   const { pool, directoryPool, identity, adminIdentity = identity, bodyOf, json, randomUUID, currentShardId,
     STRIPE_SECRET_KEY = "", stripeFetch = globalThis.fetch, commitDirectoryPayment, accountPools = null } = deps;
@@ -530,24 +562,11 @@ async function reviewOccurrence(req,origin){
             "SELECT event_type,context,created_at FROM public.account_session_events " +
             "WHERE owner_user_id=$1 AND review_status='confirmed' AND event_type IN ('concurrent_write_detected','account_handoff_suspected') " +
             "ORDER BY created_at DESC LIMIT 100",[signal.owner_user_id]);
-          const scores=new Map(active.rows.map(row=>[row.id,0]));
-          for(const item of history.rows){
-            const context=item.context||{};
-            if(context.requestingSessionId&&scores.has(context.requestingSessionId))
-              scores.set(context.requestingSessionId,scores.get(context.requestingSessionId)+3);
-            if(context.activeSessionId&&scores.has(context.activeSessionId))
-              scores.set(context.activeSessionId,scores.get(context.activeSessionId)+1);
-            if(Array.isArray(context.sessionIds)){
-              for(const id of context.sessionIds)if(scores.has(id))scores.set(id,scores.get(id)+1);
-            }
-          }
-          const keep=[...active.rows].sort((a,b)=>{
-            const score=(scores.get(a.id)||0)-(scores.get(b.id)||0);
-            return score||new Date(a.created_at)-new Date(b.created_at);
-          })[0];
-          const revoke=active.rows.filter(row=>row.id!==keep.id);
-          sessionEnforcement.keptSessionId=keep.id;
-          revokedSessionIds=revoke.map(row=>row.id);
+          const selection=selectSessionsForRevocation(active.rows,history.rows);
+          sessionEnforcement.keptSessionId=selection.keptSessionId;
+          sessionEnforcement.reauthenticationRequired=selection.reauthenticationRequired;
+          sessionEnforcement.confidence=selection.confidence;
+          revokedSessionIds=selection.revokedSessionIds;
           sessionEnforcement.revokedSessionCount=revokedSessionIds.length;
           const tokens=await client.query(
             "DELETE FROM public.finance_access_tokens WHERE session_id=ANY($1::uuid[]) RETURNING token_hash",
@@ -1136,7 +1155,7 @@ async function reviewOccurrence(req,origin){
           "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) " +
           "VALUES($1,$1,$2,'account_handoff_suspected',$3::jsonb,$4,NOW(),1,'pending') " +
           "ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='account_handoff_suspected' AND signal_fingerprint IS NOT NULL " +
-          "DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context " +
+          "DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context WHERE public.account_session_events.review_status='pending' " +
           "RETURNING id",
           [candidate.user_id,evidenceSessionIds.at(-1),JSON.stringify(context),fingerprint]);
         if(saved.rowCount){shardSummary.recorded+=1;summary.recorded+=1;}
