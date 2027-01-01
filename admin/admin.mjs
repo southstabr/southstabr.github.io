@@ -287,6 +287,60 @@ const COMMAND_TO_FILE = Object.freeze({
   "admin.commerce.plans.catalogue":"plans",
   "admin.infrastructure.areas.capacity":"areas"
 });
+const CONSOLE_COPY = Object.freeze({
+  "pt-BR": {
+    executable:"EXECUTÁVEL", static:"SOMENTE LEITURA",
+    selected:consoleCopy("selected"),
+    staticInfo:consoleCopy("staticInfo"),
+    overview:["Visão geral do sistema","Leitura autorizada do estado resumido do Obsidian."],
+    monitoring:["Monitoramento operacional","Consulta agregada de métricas e estado geral, sem abrir conexões diretas com bancos."],
+    contests:["Fila de contestações","Carrega solicitações pendentes para revisão. Decisões finais não são executadas por esta interface."],
+    quarantine:["Registros em quarentena","Consulta registros de quarentena e permite revisão protegida, conforme confirmação do servidor."],
+    audit:["Histórico administrativo","Eventos e decisões em ordem cronológica, conforme os dados liberados pelo endpoint administrativo."],
+    plans:["Catálogo comercial","Consulta os planos e condições publicados. Esta tela não altera contratos nem preços."],
+    areas:["Mapa de áreas e capacidade","Consulta o estado operacional das áreas e as políticas de capacidade retornadas pelo serviço."],
+    "customers-readme":["Diretório de clientes","Arquivo informativo. O explorador não disponibiliza acesso individual a cadastros de clientes."],
+    commandRecognized:"Comando reconhecido. RUN executará somente a ação documentada.",
+    commandPrompt:"Digite um comando conhecido ou use as sugestões.",
+    commandIncomplete:"Comando incompleto. Continue digitando ou escolha uma sugestão.",
+    commandUnknown:"Comando desconhecido ou argumentos não permitidos. Nenhuma ação foi executada."
+  },
+  "es-AR": {
+    executable:"EJECUTABLE", static:"SOLO LECTURA",
+    selected:"Archivo seleccionado. RUN ejecuta únicamente la lectura administrativa asociada.",
+    staticInfo:"Archivo informativo. Este documento no tiene una operación RUN.",
+    overview:["Vista general del sistema","Lectura autorizada del estado resumido de Obsidian."],
+    monitoring:["Monitoreo operativo","Consulta agregada de métricas y estado general, sin conexiones directas a bases de datos."],
+    contests:["Cola de reclamos","Carga solicitudes pendientes para su revisión. Esta interfaz no ejecuta decisiones finales."],
+    quarantine:["Registros en cuarentena","Consulta registros en cuarentena y permite una revisión protegida, sujeta a confirmación del servidor."],
+    audit:["Historial administrativo","Eventos y decisiones en orden cronológico, según los datos liberados por el endpoint administrativo."],
+    plans:["Catálogo comercial","Consulta los planes y condiciones publicados. Esta pantalla no modifica contratos ni precios."],
+    areas:["Mapa de áreas y capacidad","Consulta el estado operativo de las áreas y las políticas de capacidad devueltas por el servicio."],
+    "customers-readme":["Directorio de clientes","Archivo informativo. El explorador no habilita el acceso individual a los registros de clientes."],
+    commandRecognized:"Comando reconocido. RUN ejecutará únicamente la acción documentada.",
+    commandPrompt:"Escribí un comando conocido o usá las sugerencias.",
+    commandIncomplete:"Comando incompleto. Seguí escribiendo o elegí una sugerencia.",
+    commandUnknown:"Comando desconocido o argumentos no permitidos. No se ejecutó ninguna acción."
+  },
+  "en-CA": {
+    executable:"EXECUTABLE", static:"READ ONLY",
+    selected:"File selected. RUN performs only the associated administrative read.",
+    staticInfo:"Informational file. This document has no RUN operation.",
+    overview:["System overview","Authorised read of Obsidian's summarised operational state."],
+    monitoring:["Operational monitoring","Aggregated metrics and system-state read. No direct database connections are opened."],
+    contests:["Dispute queue","Loads pending requests for review. Final decisions are not executed by this interface."],
+    quarantine:["Quarantine records","Reads quarantine records and allows protected review, subject to server confirmation."],
+    audit:["Administrative history","Chronological events and decisions returned by the administrative endpoint."],
+    plans:["Commercial catalogue","Reads published plans and terms. This screen does not alter contracts or prices."],
+    areas:["Area and capacity map","Reads operational area states and capacity policies returned by the service."],
+    "customers-readme":["Customer directory","Informational file. Individual customer records are not exposed by this explorer."],
+    commandRecognized:"Command recognised. RUN will perform only the documented action.",
+    commandPrompt:"Enter a known command or choose a suggestion.",
+    commandIncomplete:"Incomplete command. Keep typing or choose a suggestion.",
+    commandUnknown:"Unknown command or unsupported arguments. No action was executed."
+  }
+});
+const consoleCopy = key => CONSOLE_COPY[locale]?.[key] ?? CONSOLE_COPY["pt-BR"][key] ?? key;
 
 
 const CONSOLE_FILES = Object.freeze({
@@ -398,10 +452,11 @@ function updateConsoleSelection(fileId) {
   if (consoleCrumb) consoleCrumb.innerHTML = consolePathMarkup(path);
   if (consoleTabName) consoleTabName.textContent = file.name;
   if (consoleFileKind) consoleFileKind.textContent = file.kind;
-  if (consoleFileTitle) consoleFileTitle.textContent = t(file.title);
-  if (consoleFileDescription) consoleFileDescription.textContent = t(file.description);
+  const translatedFile = consoleCopy(fileId) || [file.title,file.description];
+  if (consoleFileTitle) consoleFileTitle.textContent = translatedFile[0] || file.title;
+  if (consoleFileDescription) consoleFileDescription.textContent = translatedFile[1] || file.description;
   if (consoleFileStatus) {
-    consoleFileStatus.textContent = file.runnable ? "EXECUTÁVEL" : "SOMENTE LEITURA";
+    consoleFileStatus.textContent = file.runnable ? consoleCopy("executable") : consoleCopy("static");
     consoleFileStatus.dataset.state = file.runnable ? "ready" : "static";
   }
   if (consoleFileExtension) consoleFileExtension.textContent = file.extension;
@@ -462,18 +517,36 @@ function renderCommandLine() {
   const builtin = builtins.includes(trimmed);
   const knownPrefix = [...Object.keys(COMMAND_TO_FILE),...builtins].some(command => command.startsWith(trimmed) && trimmed.length > 0);
   if (consoleCommandHighlight) {
-    const escaped = escapeHtml(value || " ");
-    const exact = valid || builtin;
-    const className = exact ? "syntax-namespace syntax-valid" : knownPrefix ? "syntax-namespace" : value ? "syntax-invalid" : "syntax-placeholder";
-    consoleCommandHighlight.innerHTML = '<span class="' + className + '">' + escaped + '</span>';
+    if (!value) consoleCommandHighlight.innerHTML = '<span class="syntax-placeholder"> </span>';
+    else {
+      let segment = 0;
+      const tokens = value.match(/"(?:[^"]*)"|--[a-z-]+|[A-Za-z0-9_-]+|[.=]/gi) || [];
+      consoleCommandHighlight.innerHTML = tokens.map(token => {
+        if (token === "." || token === "=") return '<span class="syntax-punctuation">' + token + '</span>';
+        if (token.startsWith('"')) return '<span class="syntax-string">' + escapeHtml(token) + '</span>';
+        if (token.startsWith("--")) return '<span class="syntax-property">' + escapeHtml(token) + '</span>';
+        if (/^(true|false|null)$/i.test(token)) return '<span class="syntax-value">' + escapeHtml(token) + '</span>';
+        if (/^\d+$/.test(token)) return '<span class="syntax-number">' + escapeHtml(token) + '</span>';
+        const currentSegment = segment++;
+        const validToken = valid || builtin;
+        const knownToken = knownPrefix || builtin;
+        const kind = token === "admin" || currentSegment === 0 && token === "admin" ? "syntax-keyword"
+          : currentSegment === 1 ? "syntax-type"
+          : validToken ? "syntax-valid"
+          : knownToken ? "syntax-namespace"
+          : "syntax-invalid";
+        return '<span class="' + kind + '">' + escapeHtml(token) + '</span>';
+      }).join("");
+      if (tokens.join("") !== value) consoleCommandHighlight.textContent = value;
+    }
   }
   if (consoleCommandRun) consoleCommandRun.disabled = !(valid || builtin);
   if (consoleCommandFeedback) {
     consoleCommandFeedback.textContent = valid || builtin
-      ? "Comando reconhecido. RUN executará somente a ação documentada."
-      : !trimmed ? "Digite um comando conhecido ou use as sugestões."
-      : knownPrefix ? "Comando incompleto. Continue digitando ou escolha uma sugestão."
-      : "Comando desconhecido ou argumentos não permitidos. Nenhuma ação foi executada.";
+      ? consoleCopy("commandRecognized")
+      : !trimmed ? consoleCopy("commandPrompt")
+      : knownPrefix ? consoleCopy("commandIncomplete")
+      : consoleCopy("commandUnknown");
     consoleCommandFeedback.dataset.state = valid || builtin ? "valid" : trimmed && !knownPrefix ? "invalid" : "idle";
   }
   if (consoleCommandSuggestions) {
@@ -1183,6 +1256,7 @@ window.addEventListener("southstar:languagechange",event => {
   const next = event.detail?.language;
   if (!COPY[next] || next === locale) return;
   locale = next;
+  updateConsoleSelection(selectedConsoleFile);
   setViewHeader(activeView);
   if (!alertsPanel.hidden) renderAlerts();
   if (activeView === "settings" && activeTool) {
