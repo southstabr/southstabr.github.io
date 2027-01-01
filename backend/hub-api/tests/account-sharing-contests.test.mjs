@@ -57,4 +57,5 @@ test("published legal revision and account acceptance use the same revision", as
   assert.match(terms, /administrator/);
   assert.match(terms, /Obsidian/);
   assert.match(privacy, /Contests and enforcement records/);
+  assert.equal([...privacy.matchAll(/<li>/g)].length, 25);
 });
