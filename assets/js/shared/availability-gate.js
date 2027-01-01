@@ -207,6 +207,10 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     makeGate();
     window.addEventListener("southstar:languagechange", renderCopy);
   };
+  window.SouthstabrAvailabilityGate = Object.freeze({
+    show: showAvailabilityGate,
+    clear: clearAvailabilityGate
+  });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 }
