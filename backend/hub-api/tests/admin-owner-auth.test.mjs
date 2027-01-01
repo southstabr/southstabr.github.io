@@ -80,6 +80,6 @@ test("register receives the shared page-journey arrival motion", async () => {
   assert.ok(css.includes('html[data-page-journey-arrival="true"] body.access-page > .access-shell'));
   assert.ok(css.includes("animation: southstabr-folio-arrival 760ms"));
   assert.ok(css.includes("body.access-page > .access-shell"));
-  assert.ok(register.includes("data-page-journey-arrival"));
+  assert.match(register, /public-page-journey\.css/);
   assert.ok(journeySmoke.includes('animationName==="southstabr-folio-arrival"'));
 });
