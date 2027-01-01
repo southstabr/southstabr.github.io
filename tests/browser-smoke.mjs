@@ -2686,7 +2686,7 @@ try {
     assert.equal(new URL(legal.url()).hash, "#accounts");
     assert.equal(await legal.locator("#accounts").isVisible(), true);
     assert.equal(await legal.locator(".journey-indicator").count(), 0, "The next-page indicator is not created before the document boundary");
-    await legal.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await legal.evaluate(async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); const scroller = document.scrollingElement || document.documentElement; window.scrollTo(0, scroller.scrollHeight); window.dispatchEvent(new Event("scroll")); document.dispatchEvent(new Event("scroll")); });
     await legal.locator(".journey-indicator").waitFor({ state: "attached" });
     assert.equal(await legal.locator(".journey-indicator").count(), 1);
     assert.equal(await legal.locator(".journey-indicator").isVisible(), false,
@@ -2697,7 +2697,7 @@ try {
     await legal.waitForURL("**/privacy/");
     await legal.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
     assert.equal(new URL(legal.url()).pathname, "/privacy/");
-    await legal.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await legal.evaluate(async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); const scroller = document.scrollingElement || document.documentElement; window.scrollTo(0, scroller.scrollHeight); window.dispatchEvent(new Event("scroll")); document.dispatchEvent(new Event("scroll")); });
     await legal.locator(".journey-indicator").waitFor({ state: "attached" });
     assert.equal(await legal.locator(".journey-indicator").count(), 1);
     assert.equal(await legal.locator(".journey-indicator").isVisible(), false,
@@ -2707,7 +2707,7 @@ try {
     const visitor = await openPage();
     await visitor.goto(origin + "/privacy/");
     await visitor.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
-    await visitor.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await visitor.evaluate(async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); const scroller = document.scrollingElement || document.documentElement; window.scrollTo(0, scroller.scrollHeight); window.dispatchEvent(new Event("scroll")); document.dispatchEvent(new Event("scroll")); });
     await visitor.locator(".journey-indicator").waitFor({ state: "attached" });
     assert.equal(await visitor.locator(".journey-indicator").count(), 1);
     assert.equal(await visitor.locator(".journey-indicator").isVisible(), false,
