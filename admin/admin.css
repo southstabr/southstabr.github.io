@@ -723,3 +723,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .console-file-status,.console-readonly,.tree-note,.console-command-feedback{font-weight:700}
   .tree-file.is-selected{outline:1px solid var(--accent)}
 }
+
+/* Notifications remain reachable above the open workspace */
+.alerts-panel{z-index:100}
