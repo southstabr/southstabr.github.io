@@ -6,7 +6,7 @@ export { progressiveOccurrenceAction };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SITE = "https://southstabr.github.io";
 const STRIPE = "https://api.stripe.com/v1";
-const POLICY_VERSION = "account-sharing-review-v1";
+const POLICY_VERSION = "account-sharing-review-v2";
 const hash = value => createHash("sha256").update(String(value)).digest("hex");
 
 export function buildConcurrencySignal(conflict) {
