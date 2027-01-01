@@ -1,0 +1,14 @@
+// Conta as áreas por estado usando apenas as linhas retornadas.
+const areas = await obsidian.infrastructure.areaStates();
+const totals = data.group(areas, "operational_state");
+
+view.chart(totals, {
+  type: "bar",
+  label: "key",
+  value: "count",
+  title: "Áreas por estado"
+});
+
+view.table(totals, {
+  title: "Contagem por estado"
+});
