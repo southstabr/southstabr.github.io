@@ -63,6 +63,7 @@ test("published legal revision and account acceptance use the same revision", as
     assert.match(source, /legal-20270101-r3/);
   }
   assert.match(terms, /Sequential hand-off is assessed separately/);
+  assert.match(terms, /id="commercial-policy"/, "The enforcement policy URL resolves to the account-sharing rules");
   assert.match(terms, /administrator/);
   assert.match(terms, /Obsidian/);
   assert.match(privacy, /Contests and enforcement records/);
