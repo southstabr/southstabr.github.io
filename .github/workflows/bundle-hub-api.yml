@@ -58,6 +58,11 @@ on:
         required: true
         default: false
         type: boolean
+      run_admin_live_checks:
+        description: "Separately authorize legacy ADMIN production diagnostics; these are not part of customer D1 readiness."
+        required: true
+        default: false
+        type: boolean
 
 concurrency:
   group: bundle-core-api-main
@@ -102,7 +107,7 @@ jobs:
       - name: Test shared first-paint preference bootstrap across Core pages
         run: node --test tests/shared-preference-bootstrap.test.mjs
       - name: Verify live ADMIN setup status and fail-closed session routes
-        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true && inputs.run_admin_live_checks == true
         env:
           CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
