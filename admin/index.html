@@ -70,14 +70,14 @@
   </script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
-  <link rel="stylesheet" href="./admin.css?v=control-mobile-rebuild-r4">
-  <script type="module" src="./admin.mjs?v=control-mobile-password-auth-r1"></script>
+  <link rel="stylesheet" href="./admin.css?v=archive-explorer-r4">
+  <script type="module" src="./admin.mjs?v=archive-explorer-r4"></script>
 </head>
 <body class="workspace-page">
   <main class="page-shell">
     <header class="topbar">
       <button class="brand menu-trigger" id="menu-toggle" type="button" aria-label="Abrir menu lateral" aria-controls="admin-sidebar" aria-expanded="false">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></span>
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6.5h7l2 2h9v10.8H3V6.5Z"/><path d="M3 9h18"/></svg></span>
         <span class="brand-copy"><strong>Southstabr</strong><small>Control</small></span>
       </button>
       <div class="topbar-right">
@@ -123,23 +123,17 @@
   <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
   <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu administrativo" aria-hidden="true" hidden>
     <div class="sidebar-head"><div><span class="section-kicker">SOUTHSTABR / CONTROL</span><h2>Menu</h2></div><button class="sidebar-close" id="sidebar-close" type="button" aria-label="Fechar menu">×</button></div>
-    <nav class="sidebar-navigation" aria-label="Pastas administrativas">
-      <button class="sidebar-entry is-active" type="button" data-view="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3V10.5Z"/></svg><span>Visão geral</span></button>
-      <button class="sidebar-entry" type="button" data-view="monitoring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.2-7 4.1 14 2.2-7H21"/></svg><span>Monitoramento</span></button>
-      <div class="sidebar-folder-group">
-        <button class="sidebar-entry sidebar-folder is-open" id="folders-toggle" data-view="settings" type="button aria-expanded="true" aria-controls="sidebar-folders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h7l2 2H21v10.8H3V6.5Z"/></svg><span>Pastas</span><span class="folder-chevron" aria-hidden="true">⌄</span></button>
-        <div class="sidebar-folder-list" id="sidebar-folders">
-          <button class="sidebar-subentry" type="button" data-tool="contests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h7l2 2H21v10.8H3V6.5Z"/></svg><span>Contestações</span></button>
-          <button class="sidebar-subentry" type="button" data-tool="quarantine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5.5v5.7c0 5.2 3.6 9.4 8.5 10.8 4.9-1.4 8.5-5.6 8.5-10.8V5.5L12 2Z"/></svg><span>Segurança</span></button>
-          <button class="sidebar-subentry" type="button" data-tool="audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Histórico</span></button>
-          <button class="sidebar-subentry" type="button" data-tool="plans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Zm-7.5 8.1L12 14.3l7.5-4.2L21 11l-9 5-9-5 1.5-.9Z"/></svg><span>Catálogo</span></button>
-          <button class="sidebar-subentry" type="button" data-tool="areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 8h10M7 12h10M7 16h6"/></svg><span>Áreas e capacidade</span></button>
-        </div>
-      </div>
-    </nav>
-    <div class="sidebar-footer"><div class="sidebar-owner"><span class="owner-indicator"></span><span><strong>Administrador</strong><small>Proprietário / Obsidian</small></span></div>
-      <button class="sidebar-logout" id="logout-button" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6v-2H6V6h4V4Zm4 3-1.4 1.4 2.6 2.6H9v2h6.2l-2.6 2.6L14 17l5-5-5-5Z"/></svg><span>Sair da sessão</span></button>
-    </div>
+    <div class="archive-intro"><span class="archive-path">LOCAL / 00</span><p>Arquivo central</p><small>Escolha uma pasta para revelar seus documentos.</small></div>
+<nav class="sidebar-navigation archive-navigation" aria-label="Explorador de arquivos">
+<button class="archive-root sidebar-entry is-active" type="button" data-view="overview" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3V10.5Z"/></svg><span><strong>Área principal</strong><small>Visão geral do sistema</small></span><span class="archive-index">00</span></button>
+<button class="archive-root sidebar-entry" type="button" data-view="monitoring"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.2-7 4.1 14 2.2-7H21"/></svg><span><strong>Leituras do sistema</strong><small>Monitoramento operacional</small></span><span class="archive-index">01</span></button>
+<div class="archive-divider"><span>Diretório administrativo</span><span>05 PASTAS</span></div><div class="archive-folder-list">
+<section class="archive-folder" data-folder-group="contests"><button class="archive-folder-trigger" type="button" data-folder="contests" aria-expanded="false" aria-controls="archive-files-contests"><span class="archive-folder-glyph">▱</span><span class="archive-folder-copy"><strong>Contestações</strong><small>Fila e solicitações</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-contests" hidden><button class="archive-file" type="button" data-tool="contests"><span class="file-type">DOC</span><span><strong>Fila de contestações</strong><small>Solicitações pendentes</small></span><span class="file-arrow">↗</span></button></div></section>
+<section class="archive-folder" data-folder-group="security"><button class="archive-folder-trigger" type="button" data-folder="security" aria-expanded="false" aria-controls="archive-files-security"><span class="archive-folder-glyph">⬡</span><span class="archive-folder-copy"><strong>Segurança</strong><small>Quarentena e revisão</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-security" hidden><button class="archive-file" type="button" data-tool="quarantine"><span class="file-type">LOG</span><span><strong>Registros em quarentena</strong><small>Revisão de segurança</small></span><span class="file-arrow">↗</span></button></div></section>
+<section class="archive-folder" data-folder-group="history"><button class="archive-folder-trigger" type="button" data-folder="history" aria-expanded="false" aria-controls="archive-files-history"><span class="archive-folder-glyph">▤</span><span class="archive-folder-copy"><strong>Histórico</strong><small>Eventos administrativos</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-history" hidden><button class="archive-file" type="button" data-tool="audit"><span class="file-type">IDX</span><span><strong>Registro de eventos</strong><small>Linha do tempo administrativa</small></span><span class="file-arrow">↗</span></button></div></section>
+<section class="archive-folder" data-folder-group="catalogue"><button class="archive-folder-trigger" type="button" data-folder="catalogue" aria-expanded="false" aria-controls="archive-files-catalogue"><span class="archive-folder-glyph">◇</span><span class="archive-folder-copy"><strong>Catálogo</strong><small>Planos e condições</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-catalogue" hidden><button class="archive-file" type="button" data-tool="plans"><span class="file-type">CAT</span><span><strong>Catálogo comercial</strong><small>Planos e disponibilidade</small></span><span class="file-arrow">↗</span></button></div></section>
+<section class="archive-folder" data-folder-group="capacity"><button class="archive-folder-trigger" type="button" data-folder="capacity" aria-expanded="false" aria-controls="archive-files-capacity"><span class="archive-folder-glyph">▦</span><span class="archive-folder-copy"><strong>Áreas e capacidade</strong><small>Recursos e limites</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-capacity" hidden><button class="archive-file" type="button" data-tool="areas"><span class="file-type">SYS</span><span><strong>Mapa de capacidade</strong><small>Estado das áreas</small></span><span class="file-arrow">↗</span></button></div></section>
+</div></nav>    <div class="sidebar-footer"><div class="account-drawer" id="admin-account"><button class="account-drawer-trigger" id="account-toggle" type="button" aria-expanded="false" aria-controls="account-actions"><span class="account-avatar">A</span><span class="account-copy"><strong>Conta do administrador</strong><small>Proprietário · Obsidian</small></span><span class="account-chevron">⌄</span></button><div class="account-actions" id="account-actions" hidden><p>Área reservada à sessão atual.</p><button class="account-delete" id="account-delete" type="button"><span>⌫</span> Apagar conta</button></div></div><div class="account-confirm" id="account-confirm" hidden role="group" aria-label="Confirmar encerramento da sessão"><span class="confirm-kicker">AÇÃO DE ARQUIVO</span><strong>Apagar esta conta?</strong><p>É só uma brincadeira: nenhum cadastro ou dado será apagado. Vamos apenas encerrar sua sessão.</p><div><button id="account-cancel" type="button">Voltar</button><button id="account-confirm-logout" type="button">Apagar sessão</button></div></div></div>
   </aside>
 </body>
 </html>

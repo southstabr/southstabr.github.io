@@ -226,13 +226,11 @@ const dashboardSubtitle = document.querySelector("#dashboard-subtitle");
 const contextLabel = document.querySelector("#context-label");
 const dashboardMessage = document.querySelector("#dashboard-message");
 const accessError = document.querySelector("#access-error");
-const logoutButton = document.querySelector("#logout-button");
 const sidebar = document.querySelector("#admin-sidebar");
 const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
 const menuToggle = document.querySelector("#menu-toggle");
 const sidebarClose = document.querySelector("#sidebar-close");
-const foldersToggle = document.querySelector("#folders-toggle");
-const sidebarFolders = document.querySelector("#sidebar-folders");
+const accountToggle=document.querySelector("#account-toggle"),accountActions=document.querySelector("#account-actions"),accountDelete=document.querySelector("#account-delete"),accountConfirm=document.querySelector("#account-confirm"),accountCancel=document.querySelector("#account-cancel"),accountConfirmLogout=document.querySelector("#account-confirm-logout");
 const sampleTime = document.querySelector("#sample-time");
 const systemState = document.querySelector("#system-state");
 const systemStateLabel = document.querySelector("#system-state-label");
@@ -613,242 +611,13 @@ function renderAreas(data) {
     '</tbody></table></div>';
 }
 function setActiveNav(view) {
-  document.querySelectorAll(".sidebar-entry[data-view]:not(#folders-toggle)").forEach(button => {
-    const active = button.dataset.view === view;
-    button.classList.toggle("is-active", active);
-    if (active) button.setAttribute("aria-current","page");
-    else button.removeAttribute("aria-current");
-  });
-}
-function setViewHeader(view) {
-  const meta = VIEW_META[view] || VIEW_META.overview;
-  dashboardTitle.textContent = t(meta.title);
-  dashboardSubtitle.textContent = t(meta.subtitle);
-  contextLabel.textContent = meta.eyebrow;
-  setActiveNav(view);
-}
-function animateRender(markup, direction = 1) {
-  dashboardContent.style.setProperty("--view-direction", (direction >= 0 ? 1 : -1) * 12 + "px");
-  dashboardContent.classList.remove("is-entering");
-  dashboardContent.innerHTML = markup;
-  dashboardContent.setAttribute("aria-busy","false");
-  void dashboardContent.offsetWidth;
-  dashboardContent.classList.add("is-entering");
-}
-async function loadMetrics(force = false) {
-  if (!force && metricsCache && Date.now() - metricsCacheAt < 30000) return metricsCache;
-  if (metricsInFlight) return metricsInFlight;
-  metricsInFlight = api("/admin/metrics", { headers: { "Accept": "application/json" }, cache: "no-store" })
-    .then(data => {
-      if (!data || data.ok !== true || typeof data.available !== "boolean" || typeof data.status !== "string") throw new Error(t("A leitura não está disponível no momento."));
-      metricsCache = data;
-      metricsCacheAt = Date.now();
-      updateHeader(data);
-      return data;
-    }).finally(() => { metricsInFlight = null; });
-  return metricsInFlight;
-}
-async function loadOverview(force = false) {
-  if (!force && overviewCache && Date.now() - overviewCacheAt < 60000) return overviewCache;
-  if (overviewInFlight) return overviewInFlight;
-  overviewInFlight = api("/admin/overview", { headers: { "Accept": "application/json" }, cache: "no-store" })
-    .then(data => {
-      if (!data || data.ok !== true || typeof data.available !== "boolean" || typeof data.status !== "string" || typeof data.platformStatus !== "string" || typeof data.financeStatus !== "string") throw new Error(t("A leitura não está disponível no momento."));
-      overviewCache = data;
-      overviewCacheAt = Date.now();
-      return data;
-    }).finally(() => { overviewInFlight = null; });
-  return overviewInFlight;
-}
-async function loadView(view, direction = 1, force = false) {
-  activeView = view;
-  activeTool = "";
-  activeDirection = direction;
-  setViewHeader(view);
-  setDashboardMessage("");
-  dashboardContent.setAttribute("aria-busy","true");
-  animateRender('<div class="section-intro"><span class="section-kicker">OBSIDIAN / LEITURA</span></div><div class="loading-line"></div><div class="loading-line"></div><div class="loading-line"></div>', direction);
-  try {
-    if (view === "overview") {
-      const metrics = await loadMetrics(force);
-      if (activeView !== view) return;
-      animateRender(renderOverview(metrics), direction);
-    } else if (view === "monitoring") {
-      const results = await Promise.allSettled([loadMetrics(force), loadOverview(force)]);
-      if (activeView !== view) return;
-      const metrics = results[0].status === "fulfilled" ? results[0].value : null;
-      const overview = results[1].status === "fulfilled" ? results[1].value : null;
-      updateHeader(metrics);
-      if (!metrics && !overview) throw results[0].reason || results[1].reason;
-      animateRender(renderMonitoring(metrics, overview), direction);
-    } else {
-      animateRender(renderSettingsHome(), direction);
-    }
-  } catch (error) {
-    if (activeView !== view) return;
-    const message = requestErrorMessage(error,"Não foi possível atualizar os indicadores.");
-    setDashboardMessage(message, "error");
-    animateRender('<p class="quiet-note">' + escapeHtml(message) + '</p>', direction);
-    if (error?.status === 401) {
-      dashboardLayout.hidden = true;
-      sidebar.hidden = true; closeSidebar();
-      window.location.replace("https://southstabr.github.io/");
-    }
-  }
-}
-async function loadTool(tool) {
-  activeView = "settings";
-  activeTool = tool;
-  setViewHeader("settings");
-  setDashboardMessage("");
-  dashboardContent.setAttribute("aria-busy","true");
-  animateRender('<div class="loading-line"></div><div class="loading-line"></div><div class="loading-line"></div>', 1);
-  try {
-    let data;
-    if (tool === "contests") {
-      if (contestCache && Date.now() - contestCacheAt < 30000) data = contestCache;
-      else {
-        data = await api("/admin/contests?status=pending", { headers: { "Accept": "application/json" }, cache: "no-store" });
-        contestCache = data; contestCacheAt = Date.now();
-      }
-      if (activeTool !== tool) return;
-      const items = Array.isArray(data?.contests) ? data.contests : [];
-      selectedContests = new Map([...selectedContests].filter(([key]) => items.some(item => contestKey(item) === key)));
-      animateRender(renderContestQueue(data), 1);
-    } else if (tool === "quarantine") {
-      const resourceKeys = ["finance_d1","obsidian_metrics_d1","neon_directory","neon_accounts_a","neon_accounts_b","neon_accounts_c","core_ingress","studio_policy"];
-      const settled = await Promise.allSettled(resourceKeys.map(async resourceKey => ({
-        resourceKey,
-        ...(await api("/admin/security/quarantine?resourceKey=" + encodeURIComponent(resourceKey) + "&limit=100", {
-          headers: { "Accept": "application/json" }, cache: "no-store"
-        }))
-      })));
-      const records = [];
-      const unavailable = [];
-      for (let index = 0; index < settled.length; index++) {
-        const item = settled[index];
-        if (item.status === "fulfilled") records.push(...(Array.isArray(item.value.records) ? item.value.records : []));
-        else unavailable.push(resourceKeys[index]);
-      }
-      data = { records: records.sort((a,b) => Number(b.occurredAt || 0) - Number(a.occurredAt || 0)), unavailable };
-      if (activeTool === tool) animateRender(renderQuarantine(data), 1);
-    } else if (tool === "audit") {
-      data = await api("/admin/audit", { headers: { "Accept": "application/json" }, cache: "no-store" });
-      if (activeTool === tool) animateRender(renderAudit(data), 1);
-    } else if (tool === "plans") {
-      data = await api("/admin/plans", { headers: { "Accept": "application/json" }, cache: "no-store" });
-      if (activeTool === tool) animateRender(renderPlans(data), 1);
-    } else if (tool === "areas") {
-      data = await api("/admin/areas", { headers: { "Accept": "application/json" }, cache: "no-store" });
-      if (activeTool === tool) animateRender(renderAreas(data), 1);
-    }
-  } catch (error) {
-    if (error?.status === 401) {
-      dashboardLayout.hidden = true;
-      sidebar.hidden = true; closeSidebar();
-      window.location.replace("https://southstabr.github.io/");
-      return;
-    }
-    if (activeTool !== tool) return;
-    const message = requestErrorMessage(error,"Não foi possível carregar esta ferramenta.");
-    setDashboardMessage(message, "error");
-    animateRender(toolHeader(tool === "contests" ? "Fila de contestações" : tool === "audit" ? "Histórico administrativo" : tool === "plans" ? "Planos e catálogo" : "Áreas e capacidade", "Sem descrição adicional.") +
-      '<p class="quiet-note">' + escapeHtml(message) + '</p>', 1);
-  }
-}
-function renderAlerts() {
-  const alerts = buildAlerts(metricsCache, overviewCache);
-  if (!metricsCache && !overviewCache) {
-    alertsContent.innerHTML = '<p class="quiet-note">' + escapeHtml(t("Não há dados suficientes para confirmar o estado dos alertas.")) + '</p>';
-    alertDot.hidden = true;
-    return;
-  }
-  alertDot.hidden = alerts.length === 0;
-  alertsContent.innerHTML = alerts.length
-    ? alerts.map(alert => '<div class="alert-row" data-severity="' + alert.severity + '"><i aria-hidden="true"></i><div><strong>' +
-      escapeHtml(alert.title) + '</strong><p>' + escapeHtml(alert.detail) + '</p></div></div>').join("")
-    : '<p class="quiet-note">' + escapeHtml(t("Nenhum alerta ativo nesta leitura.")) + '</p>';
-}
-function openAlerts(open) {
-  alertsPanel.hidden = !open;
-  alertsToggle.setAttribute("aria-expanded",String(open));
-  if (open) {
-    renderAlerts();
-    void Promise.allSettled([loadMetrics(),loadOverview()]).then(() => {
-      if (!alertsPanel.hidden) renderAlerts();
-    });
-  }
-}
-function refreshCartDock() {
-  const oldDock = dashboardContent.querySelector(".cart-dock");
-  if (oldDock) oldDock.remove();
-  const list = dashboardContent.querySelector(".queue-list");
-  if (list && selectedContests.size) list.insertAdjacentHTML("afterend",renderCartDock());
-}
-dashboardContent.addEventListener("click", event => {
-  const toolButton = event.target.closest("[data-tool]");
-  if (toolButton) { void loadTool(toolButton.dataset.tool); return; }
-  const action = event.target.closest("[data-action]")?.dataset.action;
-  if (action === "back-tools") { activeTool = ""; animateRender(renderSettingsHome(),-1); }
-  if (action === "review-cart") { activeTool = "cart"; animateRender(renderCartReview(),1); }
-  if (action === "clear-cart") { selectedContests.clear(); activeTool = "contests"; void loadTool("contests"); }
-  if (action === "review-quarantine") {
-    const button = event.target.closest('[data-action="review-quarantine"]');
-    if (!button || button.disabled) return;
-    button.disabled = true;
-    void (async () => {
-      try {
-        const result = await api("/admin/security/quarantine/review", {
-          method: "POST",
-          body: JSON.stringify({
-            resourceKey: button.dataset.resourceKey,
-            requestId: button.dataset.requestId,
-            decision: button.dataset.decision
-          })
-        });
-        if (result?.ok !== true || result?.reviewed !== true || result?.replay !== "not_performed") {
-          throw new Error("The server did not confirm a safe quarantine review.");
-        }
-        setDashboardMessage(qt("saved"), "success");
-        await loadTool("quarantine");
-      } catch (error) {
-        if (error?.status === 401) {
-          window.location.replace("https://southstabr.github.io/");
-          return;
-        }
-        setDashboardMessage(requestErrorMessage(error,"The quarantine review could not be recorded."), "error");
-      } finally {
-        button.disabled = false;
-      }
-    })();
-    return;
-  }
-});
-dashboardContent.addEventListener("change", event => {
-  const checkbox = event.target.closest(".contest-select");
-  if (!checkbox) return;
-  const key = checkbox.dataset.contestKey;
-  const item = (contestCache?.contests || []).find(entry => contestKey(entry) === key);
-  if (!item) { checkbox.checked = false; return; }
-  if (checkbox.checked) selectedContests.set(key,item);
-  else selectedContests.delete(key);
-  refreshCartDock();
-});
-document.querySelectorAll(".sidebar-entry[data-view]").forEach(button => {
-  button.addEventListener("click", () => {
-    const next = button.dataset.view;
-    if (!next || next === activeView) { closeSidebar(); return; }
-    const order = ["overview","monitoring","settings"];
-    closeSidebar();
-    void loadView(next,order.indexOf(next) > order.indexOf(activeView) ? 1 : -1);
-  });
-});
-sidebar.addEventListener("click", event => {
-  const entry = event.target.closest("[data-tool]");
-  if (!entry) return;
-  closeSidebar();
-  void loadTool(entry.dataset.tool);
-});
+  document.querySelectorAll(".sidebar-entry[data-view]").forEach(button=>button.addEventListener("click",()=>{const next=button.dataset.view;if(!next)return;closeSidebar();void loadView(next,next==="monitoring"?1:-1);}));
+function setSelectedArchiveTool(tool){const map={contests:"contests",quarantine:"security",audit:"history",plans:"catalogue",areas:"capacity"},folder=map[tool];document.querySelectorAll(".archive-folder").forEach(section=>section.classList.toggle("is-selected",section.dataset.folderGroup===folder));document.querySelectorAll(".archive-file").forEach(button=>{const selected=button.dataset.tool===tool;button.classList.toggle("is-selected",selected);if(selected)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});}
+sidebar.addEventListener("click",event=>{const entry=event.target.closest("[data-tool]");if(!entry)return;setSelectedArchiveTool(entry.dataset.tool);closeSidebar();void loadTool(entry.dataset.tool);});
+document.querySelectorAll(".archive-folder-trigger").forEach(trigger=>trigger.addEventListener("click",()=>{const group=trigger.closest(".archive-folder"),expanded=trigger.getAttribute("aria-expanded")==="true";document.querySelectorAll(".archive-folder-trigger").forEach(other=>{if(other===trigger)return;other.setAttribute("aria-expanded","false");other.closest(".archive-folder")?.classList.remove("is-expanded");const panel=document.getElementById(other.getAttribute("aria-controls"));if(panel)panel.hidden=true;});trigger.setAttribute("aria-expanded",String(!expanded));group?.classList.toggle("is-expanded",!expanded);const panel=document.getElementById(trigger.getAttribute("aria-controls"));if(panel)panel.hidden=expanded;if(activeView!=="settings")void loadView("settings",1);}));
+accountToggle.addEventListener("click",()=>{const expanded=accountToggle.getAttribute("aria-expanded")==="true";accountToggle.setAttribute("aria-expanded",String(!expanded));accountActions.hidden=expanded;accountToggle.closest(".account-drawer")?.classList.toggle("is-expanded",!expanded);if(!expanded)accountConfirm.hidden=true;});
+accountDelete.addEventListener("click",()=>{accountActions.hidden=true;accountToggle.setAttribute("aria-expanded","false");accountToggle.closest(".account-drawer")?.classList.remove("is-expanded");accountConfirm.hidden=false;accountConfirmLogout.focus();});
+accountCancel.addEventListener("click",()=>{accountConfirm.hidden=true;accountToggle.focus();});
 function openSidebar() {
   if (sidebar.hidden) return;
   sidebar.classList.add("is-open");
@@ -867,13 +636,6 @@ function closeSidebar() {
 menuToggle.addEventListener("click",() => sidebar.classList.contains("is-open") ? closeSidebar() : openSidebar());
 sidebarClose.addEventListener("click",closeSidebar);
 sidebarBackdrop.addEventListener("click",closeSidebar);
-foldersToggle.addEventListener("click",() => {
-  const expanded = foldersToggle.getAttribute("aria-expanded") === "true";
-  foldersToggle.setAttribute("aria-expanded",String(!expanded));
-  foldersToggle.classList.toggle("is-open",!expanded);
-  sidebarFolders.hidden = expanded;
-  if (activeView !== "settings") void loadView("settings",1);
-});
 document.addEventListener("keydown",event => {
   if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
     closeSidebar();
@@ -885,24 +647,8 @@ alertsClose.addEventListener("click",() => openAlerts(false));
 document.addEventListener("click",event => {
   if (!alertsPanel.hidden && !alertsPanel.contains(event.target) && !alertsToggle.contains(event.target)) openAlerts(false);
 });
-logoutButton.addEventListener("click", async () => {
-  if (logoutButton.disabled) return;
-  logoutButton.disabled = true;
-  logoutButton.setAttribute("aria-busy","true");
-  try {
-    const result = await api("/admin/auth/logout",{method:"POST"});
-    if (result?.ok !== true) throw new Error("The server did not confirm administrator sign-out.");
-    logoutButton.hidden = true;
-    dashboardLayout.hidden = true;
-    sidebar.hidden = true; closeSidebar();
-    window.location.replace("https://southstabr.github.io/");
-  } catch (error) {
-    setDashboardMessage(error.message || "Administrator sign-out could not be confirmed. The session may still be active.", "error");
-  } finally {
-    logoutButton.disabled = false;
-    logoutButton.removeAttribute("aria-busy");
-  }
-});
+async function endAdministratorSession(){if(accountConfirmLogout.disabled)return;accountConfirmLogout.disabled=true;accountConfirmLogout.setAttribute("aria-busy","true");try{const result=await api("/admin/auth/logout",{method:"POST"});if(result?.ok!==true)throw new Error("O servidor não confirmou o encerramento da sessão.");dashboardLayout.hidden=true;sidebar.hidden=true;closeSidebar();window.location.replace("https://southstabr.github.io/");}catch(error){accountConfirm.hidden=true;setDashboardMessage(error.message||"Não foi possível confirmar o encerramento da sessão. Ela pode continuar ativa.","error");}finally{accountConfirmLogout.disabled=false;accountConfirmLogout.removeAttribute("aria-busy");}}
+accountConfirmLogout.addEventListener("click",()=>void endAdministratorSession());
 async function refreshActiveView() {
   if (refreshing || document.visibilityState === "hidden" || dashboardLayout.hidden) return;
   if (activeView !== "overview" && activeView !== "monitoring") return;
@@ -955,7 +701,7 @@ async function start() {
     if (result?.ok === true && result.user?.role === "admin") {
       dashboardLayout.hidden = false;
       sidebar.hidden = false;
-      logoutButton.hidden = false;
+
       dashboardContent.innerHTML = '<p class="quiet-note">' + escapeHtml(t("Carregando leitura autorizada…")) + '</p>';
       await loadView("overview",1,true);
       refreshTimer = setInterval(() => void refreshActiveView(),60000);
@@ -965,7 +711,7 @@ async function start() {
   } catch (error) {
     dashboardLayout.hidden = true;
     sidebar.hidden = true; closeSidebar();
-    logoutButton.hidden = true;
+
     if (error?.status === 401) {
       window.location.replace("https://southstabr.github.io/");
       return;
