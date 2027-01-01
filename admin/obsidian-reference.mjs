@@ -1,4 +1,4 @@
-import { LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r4";
+import { LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r5";
 
 export const SCRIPT_EXAMPLES = Object.freeze({
   "main-script": [
@@ -55,6 +55,15 @@ export const SCRIPT_EXAMPLES = Object.freeze({
     "view.table(totals, {",
     "  title: \"Contagem por estado\"",
     "});"
+  ].join("\n"),
+  "interface-example": [
+    "// Tema visual: dark ou light.",
+    "obsidian.config.theme(\"dark\");",
+    "",
+    "// Idioma da interface: pt-BR, es-AR ou en-CA.",
+    "obsidian.config.language(\"pt-BR\");",
+    "",
+    "console.log(\"Preferências da interface atualizadas.\");"
   ].join("\n")
 });
 
@@ -69,11 +78,19 @@ export const LANGUAGE_REFERENCE = [
   "view.panel(outra, { title: \"Resultado\" });",
   "console.log(outra);",
   "",
-  "CATÁLOGO DE 40 COMANDOS",
+  "CATÁLOGO DE 42 COMANDOS",
   ...LANGUAGE_COMMANDS.flatMap((command,index) => [
     String(index + 1).padStart(2,"0") + "  " + command.name,
     "    " + command.description
   ]),
+  "",
+  "PREFERÊNCIAS DA INTERFACE",
+  "obsidian.config.theme(\"dark\");",
+  "obsidian.config.theme(\"light\");",
+  "obsidian.config.language(\"pt-BR\");",
+  "obsidian.config.language(\"es-AR\");",
+  "obsidian.config.language(\"en-CA\");",
+  "Os comandos acima alteram e guardam as preferências compartilhadas da interface. O tema inicial é dark quando nenhuma preferência anterior existe.",
   "",
   "SAÍDA NATIVA",
   "console.log(value)",
