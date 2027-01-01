@@ -638,15 +638,23 @@ function renderCommercial(data){
   if(!adminQueue.signals.length)admin.append(commercialNode("p","commercial-empty","No pending account-sharing signals require review."));
   for(const signal of adminQueue.signals){
    const handoff=signal.event_type==="account_handoff_suspected";
+   const concurrent=signal.event_type==="concurrent_use_detected";
    const deviceCount=Number(signal.deviceCount||0),browserCount=Number(signal.browserCount||0);
    const transitions=Number(signal.context?.transitionCount||0);
    const evidenceReady=handoff
     ?signal.context?.sequentialPattern===true&&transitions>=4&&deviceCount>=5&&browserCount>=3
-    :signal.context?.deviceEvidence?.distinctDevices===true;
+    :concurrent
+      ?Number(signal.signalCount)>=3&&deviceCount>=2&&browserCount>=1&&
+        Boolean(signal.context?.activeSessionId&&signal.context?.requestingSessionId&&
+          signal.context.activeSessionId!==signal.context.requestingSessionId)
+      :signal.context?.deviceEvidence?.distinctDevices===true;
    const row=commercialNode("article","commercial-record");row.append(
-    commercialNode("strong","",handoff?"Sequential session hand-off signal · Shard "+signal.shardId:"Concurrent server-write signal · Shard "+signal.shardId),
+    commercialNode("strong","",handoff?"Sequential session hand-off signal · Shard "+signal.shardId:
+      concurrent?"Sustained concurrent-device signal · Shard "+signal.shardId:
+      "Concurrent server-write signal · Shard "+signal.shardId),
     commercialNode("span","commercial-detail",(signal.account_username||"Account")+" · "+(signal.context?.operationType||"session activity")+" · "+signal.signalCount+" repeated attempts · "+fmtTime(signal.last_seen_at)),
-    commercialNode("span","commercial-detail",deviceCount+" distinct device identifiers · "+browserCount+" browser fingerprints"+(handoff?" · "+transitions+" session hand-offs":""))
+    commercialNode("span","commercial-detail",deviceCount+" distinct device identifiers · "+browserCount+" browser fingerprints"+
+      (handoff?" · "+transitions+" session hand-offs":concurrent?" · "+Number(signal.signalCount||0)+" overlapping observation samples":""))
    );
    row.append(commercialNode("p","commercial-detail","These are corroborating security signals, not proof of separate people. Do not confirm a case unless the protected evidence and its context support the finding."));
    const reason=commercialNode("input","commercial-reason");reason.type="text";reason.maxLength=1000;reason.required=true;reason.placeholder="Review notes (at least 8 characters)";
