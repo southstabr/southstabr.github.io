@@ -2,7 +2,7 @@ import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr
 import { initialiseLanguage, resolveInitialLanguage } from "../assets/js/shared/language-runtime.js?v=southstabr-first-paint-r2";
 import { readSharedPreferences } from "../assets/js/shared/preferences-cookie.js?v=southstabr-cookie-preferences-v3";
 import { executeObsidianScript, parseObsidianScript, LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r4";
-import { SCRIPT_EXAMPLES, LANGUAGE_REFERENCE } from "./obsidian-reference.mjs?v=obsidian-reference-r2";
+import { SCRIPT_EXAMPLES, LANGUAGE_REFERENCE } from "./obsidian-reference.mjs?v=obsidian-reference-r3";
 
 const ADMIN_CATALOGS = {
   "pt-BR": "../assets/js/shared/language-catalog.pt-BR.js?v=southstabr-home-copy-r4",
