@@ -1417,28 +1417,40 @@ function toolHeader(title, description) {
 function contestKey(item) { return String(item?.shardId || "") + ":" + String(item?.id || ""); }
 function renderContestQueue(data) {
   const items = Array.isArray(data?.contests) ? data.contests : [];
-  if (!items.length) return toolHeader("Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.") +
-    '<p class="quiet-note">' + escapeHtml(t("Nenhuma solicitação pendente.")) + '</p>';
+  if (!items.length) return toolHeader("Fila de contestações","Pedidos liberados após a janela de proteção. O Obsidian mantém a decisão final das propostas favoráveis ao cliente.") +
+    '<p class="quiet-note">' + escapeHtml(t("Nenhuma solicitação disponível para revisão.")) + '</p>';
   const rows = items.map(item => {
     const key = contestKey(item);
+    const awaitingAdmin = item.review_stage === "awaiting_admin";
+    const awaitingObsidian = item.review_stage === "awaiting_obsidian";
     const checked = selectedContests.has(key);
     const account = item.account_display_name || item.account_username || t("Conta");
     const reason = item.reason || t("Sem descrição adicional.");
     const occurrence = item.occurrence_number ? "#" + item.occurrence_number : "—";
-    const occurrenceType = item.occurrence_type || "—";
-    const occurrenceState = item.occurrence_status || "—";
-    return '<label class="queue-item"><input type="checkbox" class="contest-select" data-contest-key="' + escapeHtml(key) +
-      '" ' + (checked ? "checked" : "") + ' aria-label="' + escapeHtml(t("Selecionar para o carrinho")) + '">' +
-      '<span class="queue-item-main"><span class="queue-item-top"><strong>' + escapeHtml(account) + '</strong><time>' +
+    const sourceEventId = item.source_session_event_id || "—";
+    const stageText = awaitingObsidian ? "Obsidian · reavaliação independente" :
+      awaitingAdmin ? "Aguardando parecer administrativo" : String(item.review_stage || item.status || "—");
+    const selector = awaitingAdmin
+      ? '<input type="checkbox" class="contest-select" data-contest-key="' + escapeHtml(key) + '" ' +
+        (checked ? "checked" : "") + ' aria-label="' + escapeHtml(t("Selecionar para o carrinho")) + '">'
+      : '<span class="state-text">' + escapeHtml(stageText) + '</span>';
+    return '<article class="queue-item" data-contest-case="' + escapeHtml(key) + '">' +
+      '<div class="queue-item-main"><div class="queue-item-top"><strong>' + escapeHtml(account) + '</strong><time>' +
       escapeHtml(formatDate(item.submitted_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) +
-      '</time></span><p>' + escapeHtml(reason) + '</p><span class="queue-meta"><span>' +
-      escapeHtml(t("Solicitação")) + " " + escapeHtml(String(item.id || "").slice(0,8)) + '</span><span>' +
-      escapeHtml(t("Ocorrência")) + " " + escapeHtml(occurrence) + '</span><span>' +
-      escapeHtml(t("Tipo")) + " " + escapeHtml(occurrenceType) + '</span><span>' +
-      escapeHtml(occurrenceState) + '</span><span>' + escapeHtml(t("Detectada em")) + " " +
-      escapeHtml(formatDate(item.detected_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</span></span></span></label>';
+      '</time></div><p>' + escapeHtml(reason) + '</p><span class="queue-meta">' +
+      '<span>' + escapeHtml(t("Solicitação")) + ' <code>' + escapeHtml(String(item.id || "")) + '</code></span>' +
+      '<span>' + escapeHtml(t("Ocorrência")) + ' ' + escapeHtml(occurrence) + '</span>' +
+      '<span>' + escapeHtml(t("Tipo")) + ' ' + escapeHtml(item.occurrence_type || "—") + '</span>' +
+      '<span>' + escapeHtml(item.occurrence_status || "—") + '</span>' +
+      '<span>' + escapeHtml(t("Detectada em")) + ' ' + escapeHtml(formatDate(item.detected_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</span>' +
+      '<span>' + escapeHtml(t("ID da ocorrência")) + ' <code>' + escapeHtml(item.occurrence_id || "—") + '</code></span>' +
+      '<span>' + escapeHtml(t("Evento de origem")) + ' <code>' + escapeHtml(sourceEventId) + '</code></span>' +
+      '<span>' + escapeHtml(t("Estado")) + ' ' + escapeHtml(stageText) + '</span>' +
+      (awaitingObsidian && item.obsidian_review_after ? '<span>Revisão prevista · ' +
+        escapeHtml(formatDate(item.obsidian_review_after,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</span>' : '') +
+      '</span></div><div class="queue-selector">' + selector + '</div></article>';
   }).join("");
-  return toolHeader("Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.") +
+  return toolHeader("Fila de contestações","O parecer administrativo é uma proposta fundamentada. O Obsidian verifica as evidências e decide o resultado quando o administrador apoia o cliente.") +
     '<div class="queue-list">' + rows + '</div>' + renderCartDock();
 }
 function renderCartDock() {
@@ -1448,21 +1460,43 @@ function renderCartDock() {
     escapeHtml(t("Revisar carrinho")) + '</button></div>';
 }
 function renderCartReview() {
-  const items = [...selectedContests.values()];
-  return toolHeader("Revisão do carrinho","Solicitações selecionadas") +
-    '<div class="cart-review-list">' + items.map(item => '<div class="cart-review-item"><strong>' +
+  const items = [...selectedContests.entries()];
+  if (!items.length) return toolHeader("Revisão do carrinho","Nenhuma contestação selecionada.") +
+    '<button class="secondary-button" type="button" data-action="back-tools">' + escapeHtml(t("Voltar")) + '</button>';
+  const rows = items.map(([key,item]) => {
+    const occurrenceId = String(item.occurrence_id || "");
+    const eventId = String(item.source_session_event_id || "");
+    const canPropose = item.review_stage === "awaiting_admin" &&
+      new Date(item.available_to_admin_at || 0).getTime() <= Date.now();
+    if (!canPropose) return '<article class="cart-review-item"><strong>' +
       escapeHtml(item.account_display_name || t("Conta")) + '</strong><p>' +
-      escapeHtml(item.reason || t("Sem descrição adicional.")) + '</p><p class="queue-meta">' +
-      escapeHtml(t("Solicitação")) + " " + escapeHtml(String(item.id || "").slice(0,8)) + " · " +
-      escapeHtml(t("Ocorrência")) + " " + escapeHtml(item.occurrence_number ? "#" + item.occurrence_number : "—") + " · " +
-      escapeHtml(t("Tipo")) + " " + escapeHtml(item.occurrence_type || "—") + " · " +
-      escapeHtml(item.occurrence_status || "—") + '</p><p class="queue-meta">' +
-      escapeHtml(t("Detectada em")) + " " + escapeHtml(formatDate(item.detected_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</p></div>').join("") +
-    '</div><div class="safety-notice"><strong>' + escapeHtml(t("Envio protegido ainda não disponível")) + '</strong><br>' +
-    escapeHtml(t("O endpoint atual permite uma decisão final direta. Ele não será utilizado: o fluxo solicitado exige que o Obsidian receba a proposta, faça uma reavaliação independente e registre sua própria decisão.")) +
-    '</div><p class="data-note">' + escapeHtml(t("Nenhum dado pessoal é necessário para esta etapa de preparação.")) + '</p>' +
-    '<div class="section-intro"><button class="secondary-button" type="button" data-action="clear-cart">' + escapeHtml(t("Limpar seleção")) +
-    '</button><button class="action-button" type="button" disabled aria-disabled="true">' + escapeHtml(t("Enviar para reavaliação")) + '</button></div>';
+      escapeHtml(t("Esta contestação já foi encaminhada ao Obsidian ou ainda não está liberada para revisão.")) +
+      '</p></article>';
+    return '<article class="cart-review-item" data-contest-case="' + escapeHtml(key) + '">' +
+      '<strong>' + escapeHtml(item.account_display_name || t("Conta")) + '</strong>' +
+      '<p>' + escapeHtml(item.reason || t("Sem descrição adicional.")) + '</p>' +
+      '<p class="queue-meta">Solicitação <code>' + escapeHtml(String(item.id || "")) +
+      '</code> · ocorrência <code>' + escapeHtml(occurrenceId || "—") +
+      '</code> · evento de origem <code>' + escapeHtml(eventId || "—") + '</code></p>' +
+      '<label class="field-label" for="contest-opinion-' + escapeHtml(String(item.id || "").slice(0,8)) + '">' +
+      escapeHtml(t("Parecer fundamentado · mínimo de dez linhas")) + '</label>' +
+      '<textarea class="contest-opinion" id="contest-opinion-' + escapeHtml(String(item.id || "").slice(0,8)) +
+      '" data-contest-proposal rows="12" maxlength="12000" required placeholder="' +
+      escapeHtml("1. Identificação do caso: " + occurrenceId + "\n2. Evento de origem: " + (eventId || "[ID do evento]") +
+        "\n3. Evidências verificadas no registro protegido.\n4. Relação entre as sessões observadas.\n5. Identificadores de dispositivo comparados.\n6. Continuidade temporal analisada.\n7. Histórico das advertências.\n8. Política e intervalo aplicáveis.\n9. Explicação do cliente considerada.\n10. Fundamentação da proposta ao Obsidian.") +
+      '"></textarea>' +
+      '<div class="section-intro">' +
+      '<button class="secondary-button" type="button" data-action="submit-contest-opinion" data-contest-key="' + escapeHtml(key) +
+      '" data-decision="reject_customer">' + escapeHtml(t("Rejeitar contestação")) + '</button>' +
+      '<button class="action-button" type="button" data-action="submit-contest-opinion" data-contest-key="' + escapeHtml(key) +
+      '" data-decision="support_customer">' + escapeHtml(t("Enviar proposta ao Obsidian")) + '</button>' +
+      '</div><p class="data-note">' + escapeHtml(t("O texto é armazenado como parecer e verificado por hash. Ele nunca é executado como código.")) + '</p></article>';
+  }).join("");
+  return toolHeader("Revisão do carrinho","Cada caso precisa de um parecer próprio. Rejeitar encerra a contestação; apoiar o cliente encaminha a proposta para o julgamento independente do Obsidian.") +
+    '<div class="cart-review-list">' + rows + '</div>' +
+    '<div class="section-intro"><button class="secondary-button" type="button" data-action="clear-cart">' +
+    escapeHtml(t("Limpar seleção")) + '</button><button class="secondary-button" type="button" data-action="back-tools">' +
+    escapeHtml(t("Voltar à fila")) + '</button></div>';
 }
 function renderQuarantine(data) {
   const records = Array.isArray(data?.records) ? data.records : [];
