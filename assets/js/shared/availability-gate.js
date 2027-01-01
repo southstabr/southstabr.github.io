@@ -105,7 +105,7 @@ function makeGate() {
       <footer class="availability-gate__footer"><span class="availability-gate__footer-mark" aria-hidden="true">✳</span><span data-availability-footer></span></footer>
     </div>`;
   document.body.append(gate);
-  gate.querySelector("[data-availability-retry]").addEventListener("click", checkRecovery);
+  gate.querySelector("[data-availability-retry]").addEventListener("click", () => checkRecovery(true));
   renderCopy();
   return gate;
 }
@@ -162,7 +162,10 @@ function unlockBackground() {
 function claimRecoveryProbe() {
   try {
     const previous = JSON.parse(localStorage.getItem(PROBE_STORAGE_KEY) || "null");
-    if (previous && Number(previous.at) > Date.now() - PROBE_COOLDOWN_MS) return false;
+    if (previous && Number(previous.at) > Date.now() - PROBE_COOLDOWN_MS) {
+      if (previous.state === "ready") clearAvailabilityGate();
+      return false;
+    }
     localStorage.setItem(PROBE_STORAGE_KEY, JSON.stringify({ at: Date.now(), state: "checking" }));
   } catch {}
   return true;
@@ -196,9 +199,14 @@ export function clearAvailabilityGate() {
   }
 }
 
-async function checkRecovery() {
+async function checkRecovery(force = false) {
   if (!gate || gate.hidden || gate.dataset.checking === "true") return;
-  if (document.visibilityState !== "visible" || !claimRecoveryProbe()) {
+  if (document.visibilityState !== "visible") {
+    scheduleRecoveryCheck();
+    return;
+  }
+  if (!force && !claimRecoveryProbe()) {
+    if (!gate || gate.hidden) return;
     scheduleRecoveryCheck();
     return;
   }
