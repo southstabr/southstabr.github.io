@@ -259,7 +259,7 @@
 <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-availability-gate-r4"></script>
 <script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261229-legal-centralizer-r6"></script>
 </head>
-<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20270101-r3" data-publication-group="legal-20270101-g2">
+<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20270101-r4" data-publication-group="legal-20270101-g3">
 <header class="sitebar"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="27" height="27"></a><div class="legal-header-actions" aria-label="Language and display settings">
   <div class="legal-controls-placeholder" data-first-paint-controls aria-hidden="true">
     <span class="legal-controls-placeholder__theme"></span>
@@ -267,7 +267,7 @@
   </div>
 </div></header>
 <main id="policy-main" class="legal-document">
-<header class="legal-intro"><div class="legal-intro-copy"><h1>Privacy Notice.</h1><p class="lede">A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is part of the second legal revision group and was last updated on 1 January 2027.</p></div></header>
+<header class="legal-intro"><div class="legal-intro-copy"><h1>Privacy Notice.</h1><p class="lede">A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is part of the third legal revision group and was last updated on 1 January 2027.</p></div></header>
 <div class="legal-layout">
 
 <article id="policy-content" class="legal-content" aria-label="Privacy notice">
@@ -311,7 +311,7 @@
 <div class="legal-subsection">
 <h3 class="legal-subheading">A. Where information is stored and who provides infrastructure</h3>
 <p>Account identity, credentials, sessions, membership and payment records are stored in Southstabr's Neon account architecture. DIRECTORY holds account-location and routing metadata, while account records are stored across the ACCOUNTS A, B and C databases. Display preferences are stored separately in a first-party browser cookie. Product workspaces may use separate content services. Separating account authority from product content does not mean that every product has identical storage or synchronisation features.</p>
-<p>The current Neon database projects are hosted on AWS in the US East (N. Virginia) region. Information in those databases is therefore stored outside Brazil. Stripe may also process payment and fraud-prevention data outside Brazil. The operator must identify and document the international-transfer mechanism and safeguards applicable to Neon and Stripe under the LGPD and ANPD rules; this notice does not claim that this legal assessment has already been completed.</p>
+<p>Southstabr uses Cloudflare Workers to run the Obsidian account service and Cloudflare D1 for account identity, authentication, session and membership records. A separate Cloudflare D1 database is used for Finance records. Stripe may process payment and fraud-prevention data outside Brazil. Cloudflare and Stripe may process information in infrastructure outside Brazil depending on the services and routing involved. The operator must identify the applicable international-transfer mechanism, processing locations and safeguards under the LGPD and ANPD rules; those details must be documented and disclosed before public commercial launch.</p>
 <ol type="a">
 <li><strong>GitHub Pages:</strong> delivers the public website files.</li>
 <li><strong>Neon:</strong> provides the database and serverless backend infrastructure used by Southstabr Core.</li>
@@ -321,7 +321,7 @@
 </ol>
 <p>Initial interface-language selection uses the language settings and time zone supplied by your browser. Southstabr does not request an IP-based country lookup for this purpose.</p>
 
-<p>Stripe processes payments for purchasable Southstabr memberships through plan-specific Payment Links. Neon hosts the account databases and backend. GitHub Pages delivers the public site. Cloudflare D1 stores Finance records and encrypted recovery backups. Personal Dictionary content remains in the browser's local storage. Each provider processes data only as needed for the relevant service, subject to its own contractual and privacy terms.</p><p class="legal-note"><strong>How to read this list</strong> Providers operate their own infrastructure and privacy terms. They may process technical data to deliver their services; this does not mean Southstabr stores all data in its own account database.</p>
+<p>Cloudflare Workers runs the Obsidian service that mediates account identity, authentication, sessions and access to the account D1 database. A separate Cloudflare D1 database stores Finance records and encrypted recovery backups. GitHub Pages delivers the public site. Stripe processes payments for purchasable Southstabr memberships through plan-specific Payment Links. Personal Dictionary content remains in the browser's local storage. Each provider processes data only as needed for the relevant service, subject to its own contractual and privacy terms.</p><p class="legal-note"><strong>How to read this list</strong> Providers operate their own infrastructure and privacy terms. They may process technical data to deliver their services; this does not mean Southstabr stores all data in its own account database.</p>
 </div>
 <div class="legal-subsection">
 <h3 class="legal-subheading">B. Browser preferences, local content and cloud storage</h3>
