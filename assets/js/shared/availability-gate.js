@@ -11,39 +11,36 @@ let inertSnapshot = [];
 const COPY = {
   "pt-BR": {
     eyebrow: "SOUTHSTABR · DISPONIBILIDADE",
-    title: "Estamos preparando tudo para você voltar.",
-    body: "O serviço que confirma o acesso e protege os dados da plataforma atingiu temporariamente sua capacidade ou está indisponível. Pausamos esta área para evitar operações incompletas e manter sua conta segura.",
-    noteTitle: "Sua conta continua protegida",
-    note: "Seus dados não foram apagados. Nenhuma operação que não tenha sido confirmada será tratada como concluída. Evite repetir pagamentos ou cadastros enquanto a conexão não for restabelecida.",
-    status: "Acesso temporariamente indisponível",
-    retry: "Verificar novamente",
-    checking: "Verificando a disponibilidade…",
-    waiting: "A verificação será repetida automaticamente.",
-    footer: "Você não precisa limpar cookies nem redefinir sua senha."
+    title: "Estamos cuidando de uma pausa temporária nos nossos serviços.",
+    body: "Neste momento, não conseguimos confirmar o acesso aos serviços centrais da Southstabr. Por segurança, esta área ficará em pausa até que a conexão esteja estável novamente. Isso não significa que sua conta ou seus dados foram perdidos.",
+    noteTitle: "Seus dados continuam protegidos",
+    note: "Seus dados não foram apagados. Operações sem confirmação não serão consideradas concluídas. Para evitar duplicidade, não repita um cadastro ou pagamento que já tenha iniciado.",
+    status: "Uma pausa temporária nos serviços",
+    checking: "Estamos verificando a conexão…",
+    waiting: "A verificação acontece automaticamente. Se precisar, tente novamente daqui a alguns minutos.",
+    footer: "Você não precisa limpar cookies, sair da conta ou redefinir sua senha."
   },
   "es-AR": {
     eyebrow: "SOUTHSTABR · DISPONIBILIDAD",
-    title: "Estamos preparando todo para que puedas volver.",
-    body: "El servicio que confirma el acceso y protege los datos de la plataforma alcanzó temporalmente su capacidad o no está disponible. Pausamos esta área para evitar operaciones incompletas y mantener tu cuenta segura.",
-    noteTitle: "Tu cuenta sigue protegida",
-    note: "Tus datos no fueron eliminados. Ninguna operación que no haya sido confirmada se considerará completada. Evitá repetir pagos o registros mientras se restablece la conexión.",
-    status: "Acceso temporalmente no disponible",
-    retry: "Comprobar nuevamente",
-    checking: "Comprobando la disponibilidad…",
-    waiting: "La comprobación se repetirá automáticamente.",
-    footer: "No necesitás borrar cookies ni restablecer tu contraseña."
+    title: "Estamos atendiendo una pausa temporal en nuestros servicios.",
+    body: "En este momento no podemos confirmar el acceso a los servicios centrales de Southstabr. Por seguridad, esta área permanecerá en pausa hasta que la conexión vuelva a estar estable. Esto no significa que tu cuenta o tus datos se hayan perdido.",
+    noteTitle: "Tus datos siguen protegidos",
+    note: "Tus datos no fueron eliminados. Las operaciones sin confirmación no se considerarán completadas. Para evitar duplicados, no repitas un registro o pago que ya hayas iniciado.",
+    status: "Una pausa temporal en los servicios",
+    checking: "Estamos comprobando la conexión…",
+    waiting: "La comprobación se realiza automáticamente. Si lo necesitás, volvé a intentarlo dentro de unos minutos.",
+    footer: "No necesitás borrar cookies, cerrar sesión ni restablecer tu contraseña."
   },
   "en-CA": {
     eyebrow: "SOUTHSTABR · SERVICE AVAILABILITY",
-    title: "We’re getting things ready for your return.",
-    body: "The service that confirms access and protects platform data has temporarily reached its available capacity or is unavailable. We’ve paused this area to prevent incomplete operations and keep your account safe.",
-    noteTitle: "Your account remains protected",
-    note: "Your data has not been deleted. An operation that has not been confirmed will not be treated as completed. Please avoid repeating payments or registrations while the connection is being restored.",
-    status: "Access temporarily unavailable",
-    retry: "Check again",
-    checking: "Checking service availability…",
-    waiting: "We’ll check again automatically.",
-    footer: "You do not need to clear cookies or reset your password."
+    title: "We’re taking care of a temporary service pause.",
+    body: "We can’t currently confirm access to Southstabr’s central services. For your protection, this area will remain paused until the connection is stable again. This does not mean your account or data has been lost.",
+    noteTitle: "Your data remains protected",
+    note: "Your data has not been deleted. Unconfirmed operations will not be treated as completed. To avoid duplicates, please don’t repeat a registration or payment you’ve already started.",
+    status: "A temporary pause in service",
+    checking: "We’re checking the connection…",
+    waiting: "We’ll check automatically. If needed, please try again in a few minutes.",
+    footer: "There’s no need to clear cookies, sign out, or reset your password."
   }
 };
 
@@ -99,13 +96,11 @@ function makeGate() {
           <span class="availability-gate__assurance-mark" aria-hidden="true">✓</span>
           <div><strong data-availability-note-title></strong><p data-availability-note></p></div>
         </div>
-        <button class="availability-gate__retry" type="button" data-availability-retry><span aria-hidden="true">↻</span><span data-availability-retry-label></span></button>
         <p class="availability-gate__waiting" data-availability-waiting></p>
       </div>
       <footer class="availability-gate__footer"><span class="availability-gate__footer-mark" aria-hidden="true">✳</span><span data-availability-footer></span></footer>
     </div>`;
   document.body.append(gate);
-  gate.querySelector("[data-availability-retry]").addEventListener("click", () => checkRecovery(true));
   renderCopy();
   return gate;
 }
@@ -120,7 +115,6 @@ function renderCopy() {
     ["[data-availability-body]", "body"],
     ["[data-availability-note-title]", "noteTitle"],
     ["[data-availability-note]", "note"],
-    ["[data-availability-retry-label]", "retry"],
     ["[data-availability-waiting]", "waiting"],
     ["[data-availability-footer]", "footer"]
   ];
@@ -213,12 +207,9 @@ async function checkRecovery(force = false) {
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
   gate.dataset.checking = "true";
-  const button = gate.querySelector("[data-availability-retry]");
-  const label = gate.querySelector("[data-availability-retry-label]");
   const waiting = gate.querySelector("[data-availability-waiting]");
   const copy = COPY[locale()];
-  if (button) button.disabled = true;
-  if (label) label.textContent = copy.checking;
+  if (waiting) waiting.textContent = copy.checking;
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
@@ -238,8 +229,6 @@ async function checkRecovery(force = false) {
     }
   } catch {}
   publishRecoveryProbe("unavailable");
-  if (button) button.disabled = false;
-  if (label) label.textContent = copy.retry;
   if (waiting) waiting.textContent = copy.waiting;
   gate.dataset.checking = "false";
   retryAttempt = Math.min(3, retryAttempt + 1);
