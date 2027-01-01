@@ -231,6 +231,12 @@ const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
 const menuToggle = document.querySelector("#menu-toggle");
 const sidebarClose = document.querySelector("#sidebar-close");
 const returnConsole = document.querySelector("#return-console");
+const workspacePath = document.querySelector("#workspace-path");
+const consoleCommandInput = document.querySelector("#console-command-input");
+const consoleCommandHighlight = document.querySelector("#console-command-highlight");
+const consoleCommandRun = document.querySelector("#console-command-run");
+const consoleCommandSuggestions = document.querySelector("#console-command-suggestions");
+const consoleCommandFeedback = document.querySelector("#console-command-feedback");
 const consoleRun = document.querySelector("#console-run");
 const consoleCrumb = document.querySelector("#console-crumb");
 const consoleTabName = document.querySelector("#console-tab-name");
@@ -272,6 +278,16 @@ let contestCache = null;
 let contestCacheAt = 0;
 let activeDirection = 1;
 let selectedConsoleFile = "overview";
+const COMMAND_TO_FILE = Object.freeze({
+  "admin.system.overview":"overview",
+  "admin.system.monitoring":"monitoring",
+  "admin.operations.contests.queue":"contests",
+  "admin.operations.security.quarantine":"quarantine",
+  "admin.operations.history.events":"audit",
+  "admin.commerce.plans.catalogue":"plans",
+  "admin.infrastructure.areas.capacity":"areas"
+});
+
 
 const CONSOLE_FILES = Object.freeze({
   overview: {
@@ -400,6 +416,10 @@ function updateConsoleSelection(fileId) {
   if (consoleStatusText) consoleStatusText.textContent = file.runnable
     ? "Arquivo selecionado. RUN executa apenas a leitura administrativa associada."
     : "Arquivo informativo. Não existe operação RUN para este documento.";
+  if (consoleCommandInput) {
+    consoleCommandInput.value = commandForFile(fileId);
+    renderCommandLine();
+  }
   return true;
 }
 function currentConsoleFileId() {
@@ -429,6 +449,67 @@ async function runSelectedConsoleFile() {
     consoleRun.disabled = false;
   }
 }
+
+function commandForFile(fileId) {
+  return Object.keys(COMMAND_TO_FILE).find(command => COMMAND_TO_FILE[command] === fileId) || "";
+}
+function renderCommandLine() {
+  if (!consoleCommandInput) return;
+  const value = consoleCommandInput.value;
+  const trimmed = value.trim();
+  const valid = Object.prototype.hasOwnProperty.call(COMMAND_TO_FILE,trimmed);
+  const builtins = ["help","ls","pwd"];
+  const builtin = builtins.includes(trimmed);
+  const knownPrefix = [...Object.keys(COMMAND_TO_FILE),...builtins].some(command => command.startsWith(trimmed) && trimmed.length > 0);
+  if (consoleCommandHighlight) {
+    const escaped = escapeHtml(value || " ");
+    const exact = valid || builtin;
+    const className = exact ? "syntax-namespace syntax-valid" : knownPrefix ? "syntax-namespace" : value ? "syntax-invalid" : "syntax-placeholder";
+    consoleCommandHighlight.innerHTML = '<span class="' + className + '">' + escaped + '</span>';
+  }
+  if (consoleCommandRun) consoleCommandRun.disabled = !(valid || builtin);
+  if (consoleCommandFeedback) {
+    consoleCommandFeedback.textContent = valid || builtin
+      ? "Comando reconhecido. RUN executará somente a ação documentada."
+      : !trimmed ? "Digite um comando conhecido ou use as sugestões."
+      : knownPrefix ? "Comando incompleto. Continue digitando ou escolha uma sugestão."
+      : "Comando desconhecido ou argumentos não permitidos. Nenhuma ação foi executada.";
+    consoleCommandFeedback.dataset.state = valid || builtin ? "valid" : trimmed && !knownPrefix ? "invalid" : "idle";
+  }
+  if (consoleCommandSuggestions) {
+    const suggestions = trimmed
+      ? [...Object.keys(COMMAND_TO_FILE),"help","ls","pwd"].filter(command => command.startsWith(trimmed) && command !== trimmed).slice(0,5)
+      : [];
+    consoleCommandSuggestions.hidden = suggestions.length === 0;
+    consoleCommandSuggestions.innerHTML = suggestions.map(command =>
+      '<button type="button" data-command="' + escapeHtml(command) + '"><span>' + escapeHtml(command) + '</span><span aria-hidden="true">↵</span></button>'
+    ).join("");
+  }
+}
+async function executeConsoleCommand() {
+  const command = String(consoleCommandInput?.value || "").trim();
+  if (command === "help") {
+    if (consoleStatusText) consoleStatusText.textContent = "Comandos disponíveis: " + [...Object.keys(COMMAND_TO_FILE),"help","ls","pwd"].join(" · ");
+    return;
+  }
+  if (command === "ls") {
+    if (consoleStatusText) consoleStatusText.textContent = "Arquivos executáveis: " + Object.values(CONSOLE_FILES).filter(file => file.runnable).map(file => file.name).join(" · ");
+    return;
+  }
+  if (command === "pwd") {
+    const file = CONSOLE_FILES[selectedConsoleFile];
+    if (consoleStatusText) consoleStatusText.textContent = "/" + ["admin",...(file?.folder || []),file?.name || ""].join("/");
+    return;
+  }
+  const fileId = COMMAND_TO_FILE[command];
+  if (!fileId) {
+    renderCommandLine();
+    return;
+  }
+  updateConsoleSelection(fileId);
+  await runSelectedConsoleFile();
+}
+
 
 function formatDate(value, options = {}) {
   const date = new Date(value);
@@ -1016,6 +1097,23 @@ sidebar.addEventListener("click",event=>{
 });
 consoleRun?.addEventListener("click",()=>void runSelectedConsoleFile());
 returnConsole?.addEventListener("click",openSidebar);
+consoleCommandInput?.addEventListener("input",renderCommandLine);
+consoleCommandInput?.addEventListener("keydown",event=>{
+  if(event.key==="Enter"){event.preventDefault();void executeConsoleCommand();}
+  if(event.key==="Tab"){
+    const first=consoleCommandSuggestions?.querySelector("[data-command]");
+    if(first){event.preventDefault();consoleCommandInput.value=first.dataset.command;renderCommandLine();}
+  }
+});
+consoleCommandRun?.addEventListener("click",()=>void executeConsoleCommand());
+consoleCommandSuggestions?.addEventListener("click",event=>{
+  const choice=event.target.closest("[data-command]");
+  if(!choice)return;
+  consoleCommandInput.value=choice.dataset.command;
+  renderCommandLine();
+  consoleCommandInput.focus();
+});
+
 
 accountToggle.addEventListener("click",()=>{const expanded=accountToggle.getAttribute("aria-expanded")==="true";accountToggle.setAttribute("aria-expanded",String(!expanded));accountActions.hidden=expanded;accountToggle.closest(".account-drawer")?.classList.toggle("is-expanded",!expanded);if(!expanded)accountConfirm.hidden=true;});
 accountDelete.addEventListener("click",()=>{accountActions.hidden=true;accountToggle.setAttribute("aria-expanded","false");accountToggle.closest(".account-drawer")?.classList.remove("is-expanded");accountConfirm.hidden=false;accountConfirmLogout.focus();});
