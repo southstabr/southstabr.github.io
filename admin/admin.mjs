@@ -222,6 +222,8 @@ window.SouthstarLanguage?.setCatalogLoader?.(async nextLocale => {
 });
 
 const dashboardLayout = document.querySelector("#dashboard-layout");
+const consolePreviewPane = document.querySelector("#console-preview-pane");
+const ideTabFileLabel = document.querySelector("#ide-tab-file-label");
 const dashboardContent = document.querySelector("#dashboard-content");
 const dashboardTitle = document.querySelector("#dashboard-title");
 const dashboardSubtitle = document.querySelector("#dashboard-subtitle");
@@ -503,15 +505,19 @@ function expandConsoleFolder(folderPath) {
   }
 }
 function setConsolePane(pane) {
-  const allowed = new Set(["explorer","editor","terminal"]);
+  const allowed = new Set(["explorer","editor","preview","terminal"]);
   if (!allowed.has(pane)) return;
   activeConsolePane = pane;
   if (consoleBody) consoleBody.dataset.activePane = pane;
+  if (consolePreviewPane) consolePreviewPane.hidden = pane !== "preview";
+  if (dashboardLayout && pane === "preview") dashboardLayout.hidden = false;
   consoleMobileTabs?.querySelectorAll("[data-console-pane]").forEach(button => {
     const active = button.dataset.consolePane === pane;
     button.classList.toggle("is-active",active);
     button.setAttribute("aria-selected",String(active));
+    if (button.id === "menu-toggle") button.setAttribute("aria-expanded",String(pane === "explorer"));
   });
+  if (sidebar) sidebar.dataset.activePane = pane;
 }
 function highlightObsidianSource(source) {
   const pattern = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:const|let|var|await|true|false|null)\b|\b\d+(?:\.\d+)?\b|\b(?:obsidian|data|view|console)\b|[A-Za-z_$][\w$]*|[()[\]{}.,;:=])/g;
@@ -986,6 +992,7 @@ function updateConsoleSelection(fileId) {
   const path = ["admin",...file.folder,file.name];
   if (consoleCrumb) consoleCrumb.innerHTML = consolePathMarkup(path);
   if (consoleTabName) consoleTabName.textContent = file.name;
+  if (ideTabFileLabel) ideTabFileLabel.textContent = file.name;
   if (consoleFileKind) consoleFileKind.textContent = file.kind;
   const translatedFile = consoleCopy(fileId) || [file.title,file.description];
   if (consoleFileTitle) consoleFileTitle.textContent = translatedFile[0] || file.title;
@@ -1030,6 +1037,7 @@ function setConsoleDirectory(folderPath) {
   });
   if (consoleCrumb) consoleCrumb.innerHTML = consolePathMarkup(["admin",...parts]);
   if (consoleTabName) consoleTabName.textContent = (parts[parts.length-1] || "admin") + "/";
+  if (ideTabFileLabel) ideTabFileLabel.textContent = (parts[parts.length-1] || "admin") + "/";
   if (consoleFileKind) consoleFileKind.textContent = consoleCopy("directory");
   if (consoleFileTitle) consoleFileTitle.textContent = parts[parts.length-1] || "admin";
   if (consoleFileDescription) consoleFileDescription.textContent = consoleCopy("directoryDescription");
@@ -1077,11 +1085,11 @@ async function runSelectedConsoleFile() {
   }
   if (consoleStatusText) consoleStatusText.textContent = "Executando leitura administrativa autorizada…";
   consoleRun.disabled = true;
-  closeSidebar();
+  setConsolePane("preview");
   try {
     if (file.view) await loadView(file.view,1,false);
     else if (file.tool) await loadTool(file.tool);
-    if (consoleStatusText) consoleStatusText.textContent = "Visualização carregada. Abra o console para continuar.";
+    if (consoleStatusText) consoleStatusText.textContent = "Pré-visualização atualizada a partir da leitura autorizada.";
   } finally {
     consoleRun.disabled = false;
   }
@@ -1878,7 +1886,7 @@ sidebar.addEventListener("click",event=>{
   if(fileButton) updateConsoleSelection(fileButton.dataset.file);
 });
 consoleRun?.addEventListener("click",()=>void runSelectedConsoleFile());
-returnConsole?.addEventListener("click",openSidebar);
+returnConsole?.addEventListener("click",()=>setConsolePane("editor"));
 consoleMobileTabs?.addEventListener("click",event=>{
   const button=event.target.closest("[data-console-pane]");
   if(button)setConsolePane(button.dataset.consolePane);
@@ -1941,31 +1949,18 @@ accountDelete.addEventListener("click",()=>{accountActions.hidden=true;accountTo
 accountCancel.addEventListener("click",()=>{accountConfirm.hidden=true;accountToggle.focus();});
 function openSidebar() {
   if (sidebar.hidden) return;
-  updateConsoleSelection(selectedConsoleFile || currentConsoleFileId());
-  sidebar.classList.add("is-open");
-  sidebarBackdrop.hidden = false;
-  sidebar.setAttribute("aria-hidden","false");
-  menuToggle.setAttribute("aria-expanded","true");
-  menuToggle.setAttribute("aria-label","Fechar console de arquivos");
-  sidebarClose?.focus();
   setConsolePane("explorer");
 }
 function closeSidebar() {
   const restoreFocus = sidebar.contains(document.activeElement);
-  sidebar.classList.remove("is-open");
-  sidebarBackdrop.hidden = true;
-  sidebar.setAttribute("aria-hidden","true");
-  menuToggle.setAttribute("aria-expanded","false");
-  menuToggle.setAttribute("aria-label","Abrir console de arquivos");
-  if (restoreFocus) menuToggle.focus();
+  setConsolePane("editor");
+  if (restoreFocus) obsidianEditor?.focus();
 }
-menuToggle.addEventListener("click",() => sidebar.classList.contains("is-open") ? closeSidebar() : openSidebar());
-sidebarClose.addEventListener("click",closeSidebar);
-sidebarBackdrop.addEventListener("click",closeSidebar);
+sidebarClose?.addEventListener("click",closeSidebar);
+sidebarBackdrop?.addEventListener("click",closeSidebar);
 document.addEventListener("keydown",event => {
-  if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
+  if (event.key === "Escape" && activeConsolePane === "explorer") {
     closeSidebar();
-    menuToggle.focus();
   }
 });
 alertsToggle.addEventListener("click",() => openAlerts(alertsPanel.hidden));
@@ -1976,7 +1971,7 @@ document.addEventListener("click",event => {
 async function endAdministratorSession(){if(accountConfirmLogout.disabled)return;accountConfirmLogout.disabled=true;accountConfirmLogout.setAttribute("aria-busy","true");try{const result=await api("/admin/auth/logout",{method:"POST"});if(result?.ok!==true)throw new Error("O servidor não confirmou o encerramento da sessão.");dashboardLayout.hidden=true;sidebar.hidden=true;closeSidebar();window.location.replace("https://southstabr.github.io/");}catch(error){accountConfirm.hidden=true;setDashboardMessage(error.message||"Não foi possível confirmar o encerramento da sessão. Ela pode continuar ativa.","error");}finally{accountConfirmLogout.disabled=false;accountConfirmLogout.removeAttribute("aria-busy");}}
 accountConfirmLogout.addEventListener("click",()=>void endAdministratorSession());
 async function refreshActiveView() {
-  if (refreshing || document.visibilityState === "hidden" || dashboardLayout.hidden) return;
+  if (refreshing || document.visibilityState === "hidden" || dashboardLayout.hidden || consolePreviewPane?.hidden) return;
   if (activeView !== "overview" && activeView !== "monitoring") return;
   refreshing = true;
   try {
@@ -2030,17 +2025,18 @@ async function start() {
     if (result?.ok === true && result.user?.role === "admin") {
       dashboardLayout.hidden = false;
       sidebar.hidden = false;
-
-      dashboardContent.innerHTML = '<p class="quiet-note">' + escapeHtml(t("Carregando leitura autorizada…")) + '</p>';
-      await loadView("overview",1,true);
+      sidebar.setAttribute("aria-hidden","false");
+      dashboardContent.replaceChildren();
+      updateConsoleSelection("main-script");
+      setConsolePane("editor");
       refreshTimer = setInterval(() => void refreshActiveView(),60000);
       return;
     }
     window.location.replace("https://southstabr.github.io/");
   } catch (error) {
     dashboardLayout.hidden = true;
-    sidebar.hidden = true; closeSidebar();
-
+    sidebar.hidden = true;
+    sidebar.setAttribute("aria-hidden","true");
     if (error?.status === 401) {
       window.location.replace("https://southstabr.github.io/");
       return;
