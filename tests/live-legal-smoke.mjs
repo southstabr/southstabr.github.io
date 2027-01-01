@@ -302,7 +302,7 @@ try {
     assert.equal(await page.locator(".legal-intro .legal-note").count(), 0, "The introduction has no detached note");
     assert.equal(await page.locator(".legal-intro .legal-meta").count(), 0, "Revision details are part of the paragraph, not separate metadata");
     const englishIntro = await intro.textContent();
-    assert.match(englishIntro, /second revision/i, "The English introduction includes the revised publication number");
+    assert.match(englishIntro, /second legal revision group/i, "The English introduction includes the revised publication number");
     assert.match(englishIntro, /29 December 2026/, "The English introduction includes its last-update date");
     const desktopTitleRhythm=await page.evaluate(()=>{
       const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
