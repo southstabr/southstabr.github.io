@@ -1,6 +1,12 @@
 import {readSharedPreferences,writeSharedPreferences,notifySharedPreferenceChange,subscribeSharedPreferenceChanges} from "./preferences-cookie.js?v=southstabr-cookie-preferences-v3";
 
 const LOCALES = Object.freeze(["pt-BR", "es-AR", "en-CA"]);
+function normaliseProduct(value) {
+  const name = String(value || "").trim().toLowerCase();
+  if (name === "finance") return "moneta";
+  if (name === "personal_dictionary") return "dictionary";
+  return ["hub","dictionary","moneta"].includes(name) ? name : "hub";
+}
 const NAMES = Object.freeze({"pt-BR":"Português (Brasil)","es-AR":"Español (Argentina)","en-CA":"English (Canada)"});
 const catalogs = Object.create(null);
 const textSources = new WeakMap();
@@ -580,15 +586,13 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
   const sharedRuntime = globalThis.window?.SouthstarLanguage;
   if (sharedRuntime?.__languageRuntimeInstance === true && sharedRuntime.ready) {
     locale = normaliseLanguage(sharedRuntime.getLanguage?.()) || locale;
-    product = ["hub","finance","personal_dictionary"].includes(sharedRuntime.getProduct?.())
-      ? sharedRuntime.getProduct()
-      : product;
+    product = normaliseProduct(sharedRuntime.getProduct?.());
     theme = normaliseTheme(sharedRuntime.getTheme?.()) || theme;
     ready = sharedRuntime.ready;
     return ready;
   }
   Object.assign(catalogs,initialCatalogs);
-  product = ["hub","finance","personal_dictionary"].includes(initialProduct) ? initialProduct : "hub";
+  product = normaliseProduct(initialProduct);
   const stored = readLocal();
   locale = resolveInitialLanguage(stored?.locale);
   theme = readLocalTheme() || "light";
@@ -604,7 +608,7 @@ export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub")
     getTheme: () => theme,
     setTheme,
     setLanguage,
-    setProduct(name) { product=["hub","finance","personal_dictionary"].includes(name)?name:"hub"; translateTree(document); },
+    setProduct(name) { product=normaliseProduct(name); translateTree(document); },
     registerCatalog(name,catalog) { catalogs[name]=catalog || {}; translateTree(document); },
     setCatalogLoader(loader) { catalogLoader = typeof loader === "function" ? loader : null; },
     supportedLanguages: LOCALES,
