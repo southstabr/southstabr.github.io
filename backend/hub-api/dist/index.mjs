@@ -9290,8 +9290,7 @@ var OWNER_ONLY_COMMERCIAL_PATHS = /* @__PURE__ */ new Set([
   "/commercial/areas/capacity",
   "/commercial/areas/capacity/save"
 ]);
-var SESSION_DAYS = 30;
-var SESSION_ABSOLUTE_DAYS = 90;
+var SESSION_DAYS = 400;
 var SESSION_MAX_AGE = SESSION_DAYS * 24 * 60 * 60;
 var PENDING_SESSION_MAX_AGE = 48 * 60 * 60;
 var STRIPE_PAYMENT_LINK = process.env.STRIPE_PAYMENT_LINK || "";
@@ -9664,8 +9663,8 @@ async function identity(req) {
     rememberDirectorySession(token, userId, directory.rows[0].shard_id, directory.rows[0].expires_at);
   }
   const result = await pool.query(
-    "SELECT u.id,u.username,u.role,u.account_type,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1",
-    [tokenHash, userId, SESSION_ABSOLUTE_DAYS]
+    "SELECT u.id,u.username,u.role,u.account_type,u.last_login_at,s.id AS session_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1",
+    [tokenHash, userId]
   );
   const authenticatedUser = result.rows[0] || null;
   if (authenticatedUser?.role === "admin") return null;
@@ -9709,15 +9708,15 @@ async function getSessionForRequest(req) {
   const token = sessionToken(req);
   if (!token) return null;
   const result = await pool.query(
-    "SELECT s.id,s.user_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' AND u.role<>'admin' LIMIT 1",
-    [digest(token), SESSION_ABSOLUTE_DAYS]
+    "SELECT s.id,s.user_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' AND u.role<>'admin' LIMIT 1",
+    [digest(token)]
   );
   return result.rows[0] ? { ...result.rows[0], token } : null;
 }
 async function extendSession(sessionId) {
   const saved = await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') RETURNING expires_at,token_hash",
-    [sessionId, SESSION_DAYS, SESSION_ABSOLUTE_DAYS]
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day') WHERE id=$1 AND revoked_at IS NULL RETURNING expires_at,token_hash",
+    [sessionId, SESSION_DAYS]
   );
   if (saved.rowCount) await directoryPool.query("UPDATE public.session_directory SET expires_at=$2 WHERE session_id=$1", [sessionId, saved.rows[0].expires_at]);
 }
@@ -9755,8 +9754,8 @@ var CORE_LOGIN_URL = "https://southstabr.github.io/account/";
 async function refreshUserSession(req, user) {
   await pool.query("UPDATE public.sessions SET last_seen_at=NOW() WHERE id=$1 AND revoked_at IS NULL AND last_seen_at<NOW()-INTERVAL '5 minutes'", [user.session_id]);
   const saved = await pool.query(
-    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day'),last_seen_at=NOW() WHERE id=$1 AND revoked_at IS NULL AND created_at>NOW()-($3::int*INTERVAL '1 day') AND expires_at<NOW()+INTERVAL '7 days' RETURNING expires_at",
-    [user.session_id, SESSION_DAYS, SESSION_ABSOLUTE_DAYS]
+    "UPDATE public.sessions SET expires_at=NOW()+($2::int*INTERVAL '1 day'),last_seen_at=NOW() WHERE id=$1 AND revoked_at IS NULL AND expires_at<NOW()+INTERVAL '30 days' RETURNING expires_at",
+    [user.session_id, SESSION_DAYS]
   );
   if (saved.rowCount) {
     await directoryPool.query("UPDATE public.session_directory SET expires_at=$2 WHERE session_id=$1", [user.session_id, saved.rows[0].expires_at]);
@@ -9965,7 +9964,7 @@ async function recordFinanceWriteConflict(req, origin) {
   if (!uuid(body.userId) || !uuid(body.activeSessionId) || !uuid(body.requestingSessionId) || body.activeSessionId === body.requestingSessionId || !operationId(body.activeOperationId) || !operationId(body.operationId) || body.activeOperationId === body.operationId || !["profile_save", "manual_backup", "import"].includes(body.operationType) || !["BRL", "CAD", "USD"].includes(body.currency))
     return json({ error: "invalid_service_payload" }, 400, origin);
   const sessions = await pool.query(
-    "SELECT id FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at>NOW() AND created_at>NOW()-INTERVAL '90 days'",
+    "SELECT id FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at>NOW() ",
     [body.userId, [body.activeSessionId, body.requestingSessionId]]
   );
   if (sessions.rowCount !== 2) return json({ error: "sessions_not_active_or_not_same_account" }, 409, origin);
@@ -10017,7 +10016,7 @@ async function verifyFinanceToken(req, origin) {
     const tokenAreaKey = claims.area_access_key || "southstabr.area.finance.access";
     if (header.alg !== "HS256" || header.typ !== "JWT" || expected.length !== supplied.length || !timingSafeEqual2(expected, supplied) || claims.iss !== "southstabr-hub" || claims.aud !== "southstabr-finance" || claims.scope !== "finance:readwrite" || tokenAreaKey !== "southstabr.area.finance.access" || !/^[0-9a-f-]{36}$/i.test(claims.sub || "") || !/^[0-9a-f-]{36}$/i.test(claims.sid || "") || !Number.isInteger(claims.exp) || claims.exp <= now || claims.exp - now > 120)
       return json({ authenticated: false, error: "unauthorized" }, 401, origin);
-    const session = await pool.query("SELECT u.id AS user_id,s.id AS session_id,s.expires_at FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($3::int*INTERVAL '1 day') AND u.status='active' LIMIT 1", [claims.sid, claims.sub, SESSION_ABSOLUTE_DAYS]);
+    const session = await pool.query("SELECT u.id AS user_id,s.id AS session_id,s.expires_at FROM public.sessions s JOIN public.users u ON u.id=s.user_id WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1", [claims.sid, claims.sub]);
     if (!session.rowCount) return json({ authenticated: false, error: "unauthorized" }, 401, origin);
     const restriction2 = await getActiveAccountRestriction(session.rows[0].user_id);
     if (restriction2) return json({ authenticated: false, error: "account_restricted", restriction: restriction2 }, 403, origin);
@@ -10038,7 +10037,7 @@ async function verifyFinanceToken(req, origin) {
       return json({ authenticated: false, error: "finance_read_write_restricted", reason: "area_temporarily_unavailable", accessKey: financeDecision2.accessKey }, 503, origin);
     return json({ authenticated: true, userId: session.rows[0].user_id, sessionId: session.rows[0].session_id, scope: "finance:readwrite", accessKey: financeDecision2.accessKey, expiresAt: new Date(claims.exp * 1e3).toISOString() }, 200, origin);
   }
-  const result = await pool.query("SELECT u.id AS user_id,f.id AS token_id,s.id AS session_id,f.expires_at FROM public.finance_access_tokens f JOIN public.sessions s ON s.id=f.session_id AND s.user_id=f.user_id JOIN public.users u ON u.id=f.user_id WHERE f.token_hash=$1 AND f.scope='finance:readwrite' AND f.expires_at>NOW() AND s.revoked_at IS NULL AND s.expires_at>NOW() AND s.created_at>NOW()-($2::int*INTERVAL '1 day') AND u.status='active' LIMIT 1", [digest(token), SESSION_ABSOLUTE_DAYS]);
+  const result = await pool.query("SELECT u.id AS user_id,f.id AS token_id,s.id AS session_id,f.expires_at FROM public.finance_access_tokens f JOIN public.sessions s ON s.id=f.session_id AND s.user_id=f.user_id JOIN public.users u ON u.id=f.user_id WHERE f.token_hash=$1 AND f.scope='finance:readwrite' AND f.expires_at>NOW() AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.status='active' LIMIT 1", [digest(token)]);
   const row = result.rows[0];
   if (!row) return json({ authenticated: false, error: "unauthorized" }, 401, origin);
   const restriction = await getActiveAccountRestriction(row.user_id);
