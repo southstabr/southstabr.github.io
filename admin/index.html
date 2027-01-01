@@ -231,6 +231,19 @@
           </div>
           <div class="console-editor-footer"><span><i aria-hidden="true"></i> Nenhum arquivo será alterado por uma leitura.</span><span id="console-file-extension">.view</span></div>
           <section class="console-command-status" aria-live="polite"><span class="console-status-glyph">›_</span><p id="console-status-text">Workspace pronto. Selecione um arquivo e execute uma leitura.</p></section>
+          <section class="console-command-panel" aria-label="Comandos administrativos somente leitura">
+            <div class="console-command-label"><span>COMMAND LINE</span><span>ALLOWLIST · READ OPERATIONS</span></div>
+            <div class="console-command-row">
+              <span class="console-prompt" aria-hidden="true">›</span>
+              <div class="console-command-input-wrap">
+                <pre class="console-command-highlight" id="console-command-highlight" aria-hidden="true"></pre>
+                <input id="console-command-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Comando administrativo" placeholder="admin.system.overview">
+              </div>
+              <button class="console-command-run" id="console-command-run" type="button" disabled>RUN</button>
+            </div>
+            <div class="console-command-suggestions" id="console-command-suggestions" hidden></div>
+            <p class="console-command-feedback" id="console-command-feedback" aria-live="polite">Somente comandos conhecidos. Nenhum JavaScript ou comando arbitrário é executado.</p>
+          </section>
         </section>
       </div>
 
