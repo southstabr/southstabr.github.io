@@ -1062,6 +1062,19 @@ try {
     assert.ok(compactRegister.unavailablePlanCount>=1,"Unavailable plans remain discoverable in the collapsed section.");
     assert.equal(await registerPage.locator("#auth-plan-options .auth-plan-choice.is-unavailable input").first().isDisabled(),true,"Unavailable plans cannot be selected.");
     assert.equal(compactRegister.storyCount,0,"Registration does not render the removed black brand panel");
+    for (const width of [360,375,390,414,420]) {
+      await registerPage.setViewportSize({width,height:780});
+      await registerPage.waitForTimeout(80);
+      const dimensions = await registerPage.evaluate(() => ({
+        width: window.innerWidth,
+        pageHeight: document.documentElement.scrollHeight,
+        viewportHeight: window.innerHeight,
+        horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 2,
+        verticalOverflow: document.documentElement.scrollHeight > window.innerHeight + 2
+      }));
+      assert.equal(dimensions.horizontalOverflow,false,"Registration keeps its content inside the viewport at " + width + "px: " + JSON.stringify(dimensions));
+      assert.equal(dimensions.verticalOverflow,false,"Compact registration avoids a phantom vertical scroll at " + width + "px: " + JSON.stringify(dimensions));
+    }
     await registerPage.setViewportSize({width:1280,height:800});
     await registerPage.waitForFunction(()=>document.documentElement.dataset.authPresentationProfile==="wide");
     await registerPage.waitForTimeout(100);
