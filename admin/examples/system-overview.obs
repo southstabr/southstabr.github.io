@@ -1,0 +1,8 @@
+// A leitura combinada devolve apenas o que cada endpoint confirmou.
+const system = await obsidian.system.monitoring();
+
+view.panel(system, {
+  title: "Estado operacional do Southstabr"
+});
+
+console.log("Resumo recebido do Obsidian", system);
