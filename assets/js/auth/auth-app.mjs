@@ -158,6 +158,139 @@ function navigate(destination, replace = false) {
   else location.assign(destination);
 }
 
+function adminEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function adminMfaCopy() {
+  const locale = String(document.documentElement.lang || "en-CA").toLowerCase();
+  if (locale.startsWith("pt")) return {
+    setupTitle: "Proteja o acesso do Administrador.",
+    setupIntro: "Adicione esta chave a um aplicativo autenticador. A chave aparece apenas durante esta configuração. Guarde-a em local privado.",
+    setupLabel: "Chave de configuração",
+    loginTitle: "Confirme sua identidade.",
+    loginIntro: "Digite o código de seis dígitos do seu aplicativo autenticador.",
+    codeLabel: "Código do autenticador",
+    submitSetup: "Ativar autenticação",
+    submitLogin: "Verificar e entrar",
+    checking: "Verificando…",
+    invalid: "Digite o código atual de seis dígitos.",
+    copy: "Copiar chave",
+    copied: "Chave copiada. Guarde-a em local privado.",
+    copyFailed: "Não foi possível copiar. Selecione e copie a chave manualmente.",
+    setupHelp: "Se o aplicativo oferecer leitura por QR, você também pode abrir o link de configuração abaixo.",
+    cancel: "Voltar para a conta"
+  };
+  if (locale.startsWith("es")) return {
+    setupTitle: "Protegé el acceso del Administrador.",
+    setupIntro: "Agregá esta clave a una aplicación autenticadora. La clave se muestra solo durante esta configuración. Guardala en un lugar privado.",
+    setupLabel: "Clave de configuración",
+    loginTitle: "Confirmá tu identidad.",
+    loginIntro: "Ingresá el código de seis dígitos de tu aplicación autenticadora.",
+    codeLabel: "Código del autenticador",
+    submitSetup: "Activar autenticación",
+    submitLogin: "Verificar e ingresar",
+    checking: "Verificando…",
+    invalid: "Ingresá el código actual de seis dígitos.",
+    copy: "Copiar clave",
+    copied: "Clave copiada. Guardala en un lugar privado.",
+    copyFailed: "No se pudo copiar. Seleccioná y copiá la clave manualmente.",
+    setupHelp: "Si tu aplicación permite importar enlaces, también podés abrir el enlace de configuración.",
+    cancel: "Volver a la cuenta"
+  };
+  return {
+    setupTitle: "Protect Administrator access.",
+    setupIntro: "Add this key to an authenticator app. The key is shown only during this setup. Keep it somewhere private.",
+    setupLabel: "Setup key",
+    loginTitle: "Verify your identity.",
+    loginIntro: "Enter the six-digit code from your authenticator app.",
+    codeLabel: "Authenticator code",
+    submitSetup: "Enable authentication",
+    submitLogin: "Verify and sign in",
+    checking: "Verifying…",
+    invalid: "Enter the current six-digit code.",
+    copy: "Copy setup key",
+    copied: "Setup key copied. Store it somewhere private.",
+    copyFailed: "Copy failed. Select and copy the key manually.",
+    setupHelp: "If your authenticator supports import links, you can also open the setup link below.",
+    cancel: "Return to account sign-in"
+  };
+}
+
+function collectAdminMfa(username, password, setup = null) {
+  const copy = adminMfaCopy();
+  const enrolling = Boolean(setup?.secret && setup?.otpauthUri);
+  const secretMarkup = enrolling
+    ? '<div class="auth-mfa-setup">' +
+        '<p class="auth-intro">' + adminEscape(copy.setupIntro) + '</p>' +
+        '<label for="admin-mfa-secret">' + adminEscape(copy.setupLabel) + '</label>' +
+        '<input id="admin-mfa-secret" type="text" readonly spellcheck="false" autocomplete="off" value="' + adminEscape(setup.secret) + '">' +
+        '<button class="auth-secondary" id="admin-mfa-copy" type="button">' + adminEscape(copy.copy) + '</button>' +
+        '<p class="auth-footnote">' + adminEscape(copy.setupHelp) + ' <a href="' + adminEscape(setup.otpauthUri) + '">Open authenticator setup</a></p>' +
+      '</div>'
+    : '';
+  shell(
+    '<section class="auth-card auth-card--login auth-card--admin-mfa">' +
+      '<div class="auth-kicker">SOUTHSTABR CONTROL / SECURITY</div>' +
+      '<h1>' + adminEscape(enrolling ? copy.setupTitle : copy.loginTitle) + '</h1>' +
+      (!enrolling ? '<p class="auth-intro">' + adminEscape(copy.loginIntro) + '</p>' : '') +
+      secretMarkup +
+      '<form id="admin-mfa-form" novalidate>' +
+        '<label for="admin-mfa-code">' + adminEscape(copy.codeLabel) + '</label>' +
+        '<input id="admin-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required aria-describedby="admin-mfa-message" placeholder="000000">' +
+        '<button class="auth-primary" type="submit"><span data-button-label>' + adminEscape(enrolling ? copy.submitSetup : copy.submitLogin) + '</span><span aria-hidden="true">→</span></button>' +
+        '<p class="auth-message" id="admin-mfa-message" data-message role="status" aria-live="polite"></p>' +
+      '</form>' +
+      '<div class="auth-switch-row"><a class="auth-text-button" href="/account/">' + adminEscape(copy.cancel) + '</a></div>' +
+    '</section>'
+  );
+
+  const form = el("#admin-mfa-form");
+  const codeField = form.elements.code;
+  if (enrolling) {
+    el("#admin-mfa-copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(setup.secret);
+        setMessage(copy.copied, "success");
+      } catch {
+        el("#admin-mfa-secret").select();
+        setMessage(copy.copyFailed, "error");
+      }
+    });
+  }
+  codeField.focus();
+  return new Promise(resolve => {
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const code = String(codeField.value || "").replace(/\s/g, "");
+      if (!/^\d{6}$/.test(code)) {
+        setMessage(copy.invalid, "error");
+        codeField.focus();
+        return;
+      }
+      setSubmitting(form, true, copy.checking);
+      try {
+        const result = await api(
+          enrolling ? "/admin/auth/mfa/activate" : "/admin/auth/login",
+          { method: "POST", body: JSON.stringify({ username, password, code }) }
+        );
+        if (result?.user?.role !== "admin") {
+          throw new Error("The Obsidian service did not confirm a verified ADMIN session.");
+        }
+        resolve(result);
+      } catch (error) {
+        codeField.value = "";
+        setMessage(error.message || "The authenticator code could not be verified.", "error");
+        codeField.focus();
+      } finally {
+        setSubmitting(form, false, enrolling ? copy.submitSetup : copy.submitLogin);
+      }
+    });
+  });
+}
+
 async function establishAdminSession(username, password) {
   const state = await api("/admin/auth/status");
   if (state.ownerIdentityReady !== true) {
@@ -167,22 +300,16 @@ async function establishAdminSession(username, password) {
     if (state.setupAvailable !== true) {
       throw new Error("A configuração ADMIN ainda não está disponível. Nenhuma sessão foi criada.");
     }
-    const configured = await api("/admin/auth/bootstrap", {
+    const setup = await api("/admin/auth/bootstrap", {
       method: "POST",
       body: JSON.stringify({ username, password })
     });
-    if (configured.ownerConfigured !== true) {
-      throw new Error("O Obsidian não confirmou o vínculo da conta ADMIN.");
+    if (setup.mfaSetupRequired !== true || typeof setup.secret !== "string" || typeof setup.otpauthUri !== "string") {
+      throw new Error("O Obsidian não confirmou uma configuração segura de MFA.");
     }
+    return collectAdminMfa(username, password, setup);
   }
-  const session = await api("/admin/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ username, password })
-  });
-  if (session?.user?.role !== "admin") {
-    throw new Error("O Obsidian não confirmou uma sessão administrativa válida.");
-  }
-  return session;
+  return collectAdminMfa(username, password);
 }
 
 function login() {
@@ -242,8 +369,8 @@ function login() {
         // the separate ADMIN verification at /admin/. Keep the customer session
         // intact so the private admin session can be confirmed server-side.
         if (result.user.role === "admin") {
-          await establishAdminSession(username, password);
           passwordField.value = "";
+          await establishAdminSession(username, password);
           navigate("/admin/", true);
           return;
         }
@@ -262,8 +389,8 @@ function login() {
     } catch (error) {
       if (error.code === "admin_auth_required" || error.code === "owner_auth_required") {
         try {
-          await establishAdminSession(username, password);
           passwordField.value = "";
+          await establishAdminSession(username, password);
           navigate("/admin/", true);
           return;
         } catch (adminError) {
