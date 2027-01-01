@@ -1436,8 +1436,19 @@ function renderContestQueue(data) {
     const reason = item.reason || t("Sem descrição adicional.");
     const occurrence = item.occurrence_number ? "#" + item.occurrence_number : "—";
     const sourceEventId = item.source_session_event_id || "—";
+    const evidence = item.source_event_context && typeof item.source_event_context === "object" ? item.source_event_context : {};
+    const deviceCount = Number(evidence.distinctDeviceCount ?? evidence.deviceCount ?? (evidence.deviceEvidence?.distinctDevices ? 2 : 0));
+    const browserCount = Number(evidence.distinctBrowserCount ?? evidence.browserCount ?? (evidence.deviceEvidence?.distinctBrowsers ? 2 : 0));
+    const signalCount = Number(item.signal_count || 1);
+    const evidenceSummary = "Evidência protegida · " + signalCount + " observação(ões) · " +
+      deviceCount + " dispositivo(s) distinto(s) · " + browserCount + " navegador(es) · " +
+      String(item.source_event_review_status || "estado indisponível");
     const stageText = awaitingObsidian ? "Obsidian · reavaliação independente" :
       awaitingAdmin ? "Aguardando parecer administrativo" : String(item.review_stage || item.status || "—");
+    const administratorProposal = awaitingObsidian && item.admin_proposal
+      ? '<p class="queue-proposal"><strong>Parecer administrativo enviado ao Obsidian</strong><br>' + escapeHtml(item.admin_proposal) + '</p>' : "";
+    const obsidianOutcome = item.obsidian_note
+      ? '<p class="queue-proposal"><strong>Decisão independente do Obsidian</strong><br>' + escapeHtml(item.obsidian_note) + '</p>' : "";
     const selector = awaitingAdmin
       ? '<input type="checkbox" class="contest-select" data-contest-key="' + escapeHtml(key) + '" ' +
         (checked ? "checked" : "") + ' aria-label="' + escapeHtml(t("Selecionar para o carrinho")) + '">'
@@ -1445,7 +1456,7 @@ function renderContestQueue(data) {
     return '<article class="queue-item" data-contest-case="' + escapeHtml(key) + '">' +
       '<div class="queue-item-main"><div class="queue-item-top"><strong>' + escapeHtml(account) + '</strong><time>' +
       escapeHtml(formatDate(item.submitted_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) +
-      '</time></div><p>' + escapeHtml(reason) + '</p><span class="queue-meta">' +
+      '</time></div><p>' + escapeHtml(reason) + '</p>' + administratorProposal + obsidianOutcome + '<span class="queue-meta">' +
       '<span>' + escapeHtml(t("Solicitação")) + ' <code>' + escapeHtml(String(item.id || "")) + '</code></span>' +
       '<span>' + escapeHtml(t("Ocorrência")) + ' ' + escapeHtml(occurrence) + '</span>' +
       '<span>' + escapeHtml(t("Tipo")) + ' ' + escapeHtml(item.occurrence_type || "—") + '</span>' +
@@ -1453,6 +1464,7 @@ function renderContestQueue(data) {
       '<span>' + escapeHtml(t("Detectada em")) + ' ' + escapeHtml(formatDate(item.detected_at,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</span>' +
       '<span>' + escapeHtml(t("ID da ocorrência")) + ' <code>' + escapeHtml(item.occurrence_id || "—") + '</code></span>' +
       '<span>' + escapeHtml(t("Evento de origem")) + ' <code>' + escapeHtml(sourceEventId) + '</code></span>' +
+      '<span>' + escapeHtml(evidenceSummary) + '</span>' +
       '<span>' + escapeHtml(t("Estado")) + ' ' + escapeHtml(stageText) + '</span>' +
       (awaitingObsidian && item.obsidian_review_after ? '<span>Revisão prevista · ' +
         escapeHtml(formatDate(item.obsidian_review_after,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</span>' : '') +
