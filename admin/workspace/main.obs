@@ -1,0 +1,9 @@
+// Southstabr Control · Obsidian Script
+// Edite este arquivo e pressione RUN para consultar o serviço.
+
+const overview = await obsidian.system.overview();
+view.panel(overview, {
+  title: "Visão geral"
+});
+
+console.log("Leitura concluída", overview);
