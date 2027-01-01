@@ -146,16 +146,18 @@ async function renderStorageOverview(profile){
   if(statusNode)statusNode.textContent=status;
   if(detailNode)detailNode.textContent=detail;
  };
- setState("account","partial","Checking","Account identity, sessions and access routing across Neon.");
+ setState("account","partial","Checking","Identity and session services are being verified by Obsidian.");
  try{
   const health=await api("/health");
-  const db=health.databases||{};
-  const complete=health.ok===true&&db.accountsA?.state==="connected"&&db.accountsB?.state==="connected"&&db.accountsC?.state==="connected"&&db.directory?.state==="connected"&&db.directory?.activeShards===3&&db.accountsA?.accountIntegrityMigration===true&&db.accountsB?.accountIntegrityMigration===true&&db.accountsC?.accountIntegrityMigration===true&&db.accountsA?.familyMembershipRequired===true&&db.accountsB?.familyMembershipRequired===true&&db.accountsC?.familyMembershipRequired===true&&db.accountsA?.guestPermissionsConstrained===true&&db.accountsB?.guestPermissionsConstrained===true&&db.accountsC?.guestPermissionsConstrained===true;
+  const identityReady=health.ok===true&&health.scope==="d1_identity_and_session_ingress"&&health.providers?.accounts==="ready";
+  const customerRoutesReady=health.status==="ready"&&health.providers?.legacyCoreRoutes==="ready";
   setState(
    "account",
-   complete?"complete":"partial",
-   complete?"Complete":"Partially verified",
-   complete?"Account identity, sessions and routing are available across Neon A, B, C and DIRECTORY.":"The account session is working, but the complete A/B/C and DIRECTORY route has not yet been confirmed."
+   customerRoutesReady?"complete":"partial",
+   identityReady?"Identity & sessions ready":"Not fully verified",
+   identityReady
+    ?"Obsidian confirms D1 #7 for migrated identity and session operations. Family management, billing and remaining customer routes are still marked as migration pending and are not yet fully verified."
+    :"Obsidian could not confirm the D1 #7 identity and session provider. Customer access remains unverified."
   );
  }catch{
   setState("account","partial","Not fully verified","The current session is available, but the account-shard health check could not confirm every database.");
