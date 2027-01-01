@@ -1071,96 +1071,27 @@ function recover() {
   });
 }
 
-function payment() {
+function payment(state = "pending") {
   stopPaymentPolling();
-  paymentDone = false;
+  paymentDone = true;
+  const cancelled = state === "cancelled";
+  const returned = state === "returned";
+  const title = cancelled ? "Checkout cancelled." : returned ? "Payment confirmation in progress." : "Payment status.";
+  const message = cancelled
+    ? "No membership access was activated by cancelling Checkout. Return to registration and use the same account details to resume the pending payment."
+    : returned
+      ? "Stripe returned you to Southstabr. This redirect is not proof of payment. Access is activated only after the backend verifies Stripe’s signed webhook. Try signing in after confirmation; if activation has not arrived yet, wait briefly and try again. Do not pay a second time."
+      : "A pending payment is not an active membership. Sign in after Southstabr confirms the payment. Do not submit another payment while the first one may still be processing.";
   shell(
     '<section class="auth-card auth-card--payment">' +
       '<div class="auth-kicker">SECURE CHECKOUT / MEMBERSHIP</div>' +
-      '<h1 id="payment-title">Complete your payment.</h1>' +
-      '<p class="auth-intro" id="payment-copy">Your one-time ' + escapeHTML(plan?.name || "membership") + ' payment grants ' + (Number(plan?.access_days) > 0 ? Number(plan.access_days) : 30) + ' days of access.</p>' +
-      '<div class="auth-plan">' +
-        '<span>AMOUNT DUE</span>' +
-        '<strong id="payment-amount">R$ 15,00</strong>' +
-        '<small>30 days · manual renewal</small>' +
-      '</div>' +
-      '<a id="checkout-link" class="auth-primary auth-checkout" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Stripe checkout <span aria-hidden="true">↗</span></a>' +
-      '<button class="auth-secondary" type="button" id="check-payment">Check payment status</button>' +
-      '<p class="auth-message" data-message role="status" aria-live="polite">Waiting for Stripe confirmation…</p>' +
-      '<p class="auth-footnote">Southstabr activates access only after its backend verifies Stripe’s signed payment confirmation. Opening Checkout is not proof of payment.</p>' +
-      '<div class="auth-switch-row"><a class="auth-text-button" href="/account/">Return to sign in</a></div>' +
+      '<h1 id="payment-title">' + title + '</h1>' +
+      '<p class="auth-intro" id="payment-copy">' + message + '</p>' +
+      '<p class="auth-footnote">Only the signed Stripe webhook can activate an account. A browser redirect, URL parameter or screenshot never confirms a payment.</p>' +
+      '<div class="auth-switch-row"><a class="auth-primary" href="/account/">Go to sign in</a></div>' +
+      (cancelled ? '<div class="auth-secondary-links"><a class="auth-text-button" href="/register/">Return to registration</a></div>' : '') +
     '</section>'
   );
-
-  pollDelay = 5000;
-  el("#check-payment").addEventListener("click", () => {
-    stopPaymentPolling();
-    pollDelay = 5000;
-    void checkPayment();
-  });
-  void checkPayment();
-}
-
-async function checkPayment() {
-  if (polling || paymentDone || document.visibilityState === "hidden") return;
-  polling = true;
-  try {
-    const result = await api("/payments/current");
-    if (el("#payment-amount")) {
-      el("#payment-amount").textContent = money(result.amountCents, result.currency);
-    }
-
-    if (result.status === "approved") {
-      paymentDone = true;
-      stopPaymentPolling();
-      el("#payment-title").textContent = "Payment confirmed.";
-      el("#payment-copy").textContent = "Your " + (plan?.name || "membership") + " membership is active for " + (Number(plan?.access_days) > 0 ? Number(plan.access_days) : 30) + " days.";
-      try {
-        const recovery = await api("/auth/recovery/create", { method: "POST", body: "{}" });
-        if (recovery.recoveryCode) {
-          revealRecoveryCode(recovery.recoveryCode, () => navigate("/dashboard/", true));
-          return;
-        }
-      } catch {
-        // Recovery codes are optional to successful payment activation.
-      }
-      navigate("/dashboard/", true);
-      return;
-    }
-
-    if (result.status === "pending" && safeLink(result.checkoutUrl)) {
-      const link = el("#checkout-link");
-      link.href = result.checkoutUrl;
-      link.hidden = false;
-      setMessage("Stripe checkout is ready. Complete payment in the secure Stripe window.");
-    } else if (result.status === "preparing") {
-      setMessage("Your Stripe checkout is being prepared. This page will keep checking.");
-    } else if (result.status === "expired" || result.status === "unavailable") {
-      paymentDone = true;
-      stopPaymentPolling();
-      setMessage("This payment is no longer awaiting confirmation. Return to membership registration.", "error");
-    } else if (result.status === "pending") {
-      setMessage("The checkout address could not be validated. Do not enter payment details on an unverified page.", "error");
-    }
-  } catch (error) {
-    if (error.status === 401) {
-      paymentDone = true;
-      stopPaymentPolling();
-      setMessage("Your payment session expired. Sign in to check your account.", "error");
-    } else if (error.status === 404) {
-      paymentDone = true;
-      stopPaymentPolling();
-      setMessage("No pending payment could be found for this registration. Return to account creation.", "error");
-    } else {
-      setMessage("Connection interrupted. Southstabr will keep checking.", "error");
-    }
-  } finally {
-    polling = false;
-    if (!paymentDone && el("#payment-title") && document.visibilityState !== "hidden") {
-      pollDelay = Math.min(Math.round(pollDelay * 1.7), 60000);
-      schedulePaymentCheck(pollDelay);
-    }
-  }
 }
 
 function revealRecoveryCode(code, next) {
@@ -1313,8 +1244,16 @@ async function boot() {
   if (await redirectActiveAdminSession()) return;
   if (forwardLegacyRoutes()) return;
 
-  if (["pending", "return"].includes(params.get("payment"))) {
-    payment();
+  if (params.get("payment") === "cancelled" || params.get("billing") === "cancelled") {
+    payment("cancelled");
+    return;
+  }
+  if (params.get("payment") === "return" || params.get("billing") === "success") {
+    payment("returned");
+    return;
+  }
+  if (params.get("payment") === "pending") {
+    payment("pending");
     return;
   }
 
