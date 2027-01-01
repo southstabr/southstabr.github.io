@@ -1,6 +1,6 @@
 import { initialiseLanguage, resolveInitialLanguage } from "./shared/language-runtime.js?v=southstabr-first-paint-r2";
 import { readSharedPreferences } from "./shared/preferences-cookie.js?v=southstabr-first-paint-r1";
-import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v4";
+import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v5";
 import "./shared/studio-api.js?v=southstabr-studio-ingress-v3";
 import { guardPublicRoute, guardOwnerRoute, isGuardedPublicRoute, isOwnerRedirectRoute } from "./shared/auth-routing.js?v=southstabr-owner-route-guard-v9";
 
