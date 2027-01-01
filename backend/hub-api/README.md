@@ -1,6 +1,6 @@
 # Southstabr Core provider and migration reference
 
-**Production backend boundary is now Obsidian.** The old Neon Function `hubapi` was deleted after the Core ingress was deployed and its live health and plan-catalogue checks passed. This repository's `backend/hub-api` directory is retained as a historical source, schema-migration and test reference; it is not a live endpoint and must not be redeployed as a Neon Function.
+**Production backend boundary is now Obsidian.** The old Neon Function `hubapi` was deleted after the Core ingress was deployed and its live health and plan-catalogue checks passed. This repository's `backend/hub-api` directory is retained as a historical source, schema-migration and test reference; it is not a live endpoint and must not be redeployed as a Neon Function. The sections below preserve historical implementation context and are not a live runtime, cookie, payment or deployment contract unless independently confirmed by the current Obsidian and ingress configuration.
 
 ## Production request path
 
@@ -16,7 +16,7 @@ Stripe's live webhook now targets `https://southstabr-core-ingress.southstabr-ap
 
 ## Runtime and data boundaries
 
-- Runtime: Node.js 24 on Neon Functions.
+- Runtime: historical Node.js source and tests only. Production request handling runs on the deployed Cloudflare Core/Finance ingress Workers and Obsidian; no Neon Function is deployed.
 - Account identity, credentials, sessions, memberships, subscriptions, payments and product permissions live in four Neon projects: `DIRECTORY`, `ACCOUNTS A`, `ACCOUNTS B` and `ACCOUNTS C`.
 - `DIRECTORY_DATABASE_URL`, `ACCOUNTS_A_DATABASE_URL`, `ACCOUNTS_B_DATABASE_URL` and `ACCOUNTS_C_DATABASE_URL` remain server-side secrets.
 - DIRECTORY assigns each account to a shard. Southstabr Core routes each account request to that shard; A, B and C share the same schema, indexes, functions and plan catalogue. Registration allocation locks only the relevant username and selected shard row; live reservation counts are calculated without locking every shard or recounting every account. Optional max-account and max-pending-reservation caps are enforced when configured; unset caps remain unlimited rather than inventing a capacity number. Each account pool is limited to five PostgreSQL connections per function instance, and DIRECTORY has its own five-connection pool.
@@ -74,7 +74,7 @@ The browser return URL is not proof of payment. The webhook is the authority for
 
 Sessions are opaque random values. Only their SHA-256 digests are stored in PostgreSQL. The browser receives a host-only, Secure, HttpOnly, SameSite=None, Partitioned cookie from the API origin. A pending registration receives a short-lived 48-hour session bound to the account that created its checkout. Session records also contain a SHA-256 digest of a random, browser-persistent device identifier sent in `X-Device-ID`. The raw identifier is stored only in browser local storage and is not an authentication credential. User-agent and client IP are separately hashed as review context, not used as device identity. If browser storage is unavailable, device identity remains unset rather than falling back to IP and user-agent. Once the webhook confirms payment, the customer session uses a persistent 400-day rolling idle window. Successful sign-in also creates a persistent 400-day session cookie. Authenticated activity renews the server-side expiry when fewer than 30 days remain; customer sessions have no absolute-age cutoff, so returning customers remain signed in across browser restarts and repeated use. Browser cookie limits and prolonged inactivity beyond the 400-day window can still require sign-in again. Logout revokes the database session and expires the cookie. Account deletion/status changes and targeted security actions can also revoke sessions. This customer policy is separate from the administrator's 30-minute idle and 12-hour absolute session limits.
 
-The cookie uses CHIPS partitioning because the Pages origin and Neon Function origin differ. A browser that blocks the session cookie can still have its payment confirmed by the server, but must sign in manually afterwards.
+Historical note: the CHIPS behaviour described here applied to the retired Neon Function origin. Do not use it to infer the current Core ingress cookie behaviour; verify the deployed ingress response and browser policy.
 
 ## Security and operational notes
 
@@ -102,7 +102,7 @@ The dashboard's commercial section reads the account catalogue, current membersh
 
 ### Deployment requirements and remaining gates
 
-The live API currently has the fixed Essential Payment Link and webhook signing secret configured, but does not have STRIPE_SECRET_KEY. New dynamic Checkout Sessions, plan changes and additional-charge checkout therefore remain unavailable until the key is set as a server-side Neon Function secret. Never put it in GitHub Pages, browser code, source control, or chat.
+The old Neon Function secret configuration is retired. This historical source file cannot establish which Stripe secrets are currently configured in Obsidian. Verify the live Obsidian secret inventory and payment-provider checks before changing payment availability. Never put secret values in GitHub Pages, browser code, source control, or chat.
 
 No plan-change or penalty amount was invented. The two policies remain disabled until an approved policy URL and amount are published by an administrator. Tax collection, receipt/invoice obligations, chargeback handling, cancellation/refund wording and consumer disclosures must be verified for the intended business model before opening more plans for sale.
 
@@ -135,7 +135,7 @@ Apply database migrations in ascending order to ACCOUNTS A and B, and apply the 
 From `backend/hub-api`:
 
 - `npm test` runs backend contract and unit tests.
-- `npm run build` produces the deployable bundle in `dist/index.mjs`.
+- No deployment bundle is produced from this historical source. Neon Function bundling and publication have been retired.
 
 Never test a live checkout with a real customer account unless the purchase is intentionally authorised.
 
