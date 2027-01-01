@@ -226,6 +226,10 @@ test("administrator session failure renders a dedicated accessible recovery scre
   assert.match(script, /retry\.addEventListener\("click"/);
   assert.match(script, /startInProgress/);
   assert.match(script, /accessError\.replaceChildren\(panel\)/);
+  assert.match(script, /assuranceDetail\.textContent/);
+  assert.match(script, /The workspace is locked until the administrator session can be confirmed/);
+  assert.doesNotMatch(script, /assurance\.innerHTML/);
+  assert.doesNotMatch(script, /No administrative content was opened or exposed/);
   assert.match(css, /\.access-error\{[\s\S]*min-height:100dvh/);
   assert.match(css, /\.access-error__panel/);
   assert.match(css, /\.access-error__assurance/);
