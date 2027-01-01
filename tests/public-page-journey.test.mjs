@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { normaliseProduct } from "../assets/js/shared/language-runtime.js";
 
 const publicPages = ["index.html", "privacy/index.html", "terms/index.html"];
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -307,4 +308,13 @@ test("the star loader takes precedence over the destination page entrance", asyn
     "Destination animation is gated while the star is active");
   assert.ok(styles.includes("animation-play-state: paused !important;"),
     "The page entrance resumes only after the star layer is released");
+});
+
+test("the shared language runtime preserves canonical independent product identities", () => {
+  assert.equal(normaliseProduct("hub"), "hub");
+  assert.equal(normaliseProduct("dictionary"), "dictionary");
+  assert.equal(normaliseProduct("moneta"), "moneta");
+  assert.equal(normaliseProduct("personal_dictionary"), "dictionary");
+  assert.equal(normaliseProduct("finance"), "moneta");
+  assert.equal(normaliseProduct("unknown-product"), "hub");
 });
