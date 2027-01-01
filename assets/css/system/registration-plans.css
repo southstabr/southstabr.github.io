@@ -660,11 +660,10 @@
     line-height:1.02;
     letter-spacing:-.065em;
   }
-  .auth-plan-intro p {
-    max-width:48ch;
-    margin-top:4px;
-    font-size:8px;
-    line-height:1.2;
+  /* The heading carries the needed context on narrow phones; keep the
+     secondary marketing paragraph for wider layouts to avoid forced scrolling. */
+  .auth-unified-page .auth-register-panel--plan-picker .auth-plan-intro p {
+    display:none;
   }
   .auth-plan-emblem {
     right:11px;
@@ -750,6 +749,12 @@
   .auth-plan-selection {
     grid-template-columns:minmax(0,1fr) max-content;
     gap:3px 6px;
+  }
+  .auth-unified-page .auth-register-panel--plan-picker .auth-plan-selection [data-selection-hint] {
+    display:none;
+  }
+  .auth-unified-page .auth-register-panel--plan-picker .auth-plan-selection:has([data-selected-name]:not(:empty)) [data-selection-hint] {
+    display:block;
   }
   .auth-plan-selection-label {
     grid-column:1/-1;
