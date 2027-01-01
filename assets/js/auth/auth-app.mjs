@@ -172,6 +172,7 @@ function adminMfaCopy() {
     recoveryTitle: "Códigos de recuperação de uso único",
     recoveryIntro: "Guarde estes dez códigos separadamente. Cada código só pode ser usado uma vez para recuperar o acesso.",
     recoverySaved: "Salvei os códigos em um local seguro.",
+    recoveryRequired: "Confirme que salvou os códigos antes de ativar o autenticador.",
     recoveryCopy: "Copiar códigos de recuperação",
     recoveryCopied: "Códigos copiados. Guarde-os em local privado.",
     setupLabel: "Chave de configuração",
@@ -181,7 +182,7 @@ function adminMfaCopy() {
     submitSetup: "Ativar autenticação",
     submitLogin: "Verificar e entrar",
     checking: "Verificando…",
-    invalid: "Digite o código atual de seis dígitos.",
+    invalid: "Digite um código válido do autenticador ou de recuperação.",
     copy: "Copiar chave",
     copied: "Chave copiada. Guarde-a em local privado.",
     copyFailed: "Não foi possível copiar. Selecione e copie a chave manualmente.",
@@ -195,6 +196,7 @@ function adminMfaCopy() {
     recoveryTitle: "Códigos de recuperación de un solo uso",
     recoveryIntro: "Guardá estos diez códigos por separado. Cada código puede usarse una sola vez para recuperar el acceso.",
     recoverySaved: "Guardé los códigos en un lugar seguro.",
+    recoveryRequired: "Confirmá que guardaste los códigos antes de activar el autenticador.",
     recoveryCopy: "Copiar códigos de recuperación",
     recoveryCopied: "Códigos copiados. Guardalos en un lugar privado.",
     setupLabel: "Clave de configuración",
@@ -204,7 +206,7 @@ function adminMfaCopy() {
     submitSetup: "Activar autenticación",
     submitLogin: "Verificar e ingresar",
     checking: "Verificando…",
-    invalid: "Ingresá el código actual de seis dígitos.",
+    invalid: "Ingresá un código válido del autenticador o de recuperación.",
     copy: "Copiar clave",
     copied: "Clave copiada. Guardala en un lugar privado.",
     copyFailed: "No se pudo copiar. Seleccioná y copiá la clave manualmente.",
@@ -218,6 +220,7 @@ function adminMfaCopy() {
     recoveryTitle: "One-time recovery codes",
     recoveryIntro: "Store these ten codes separately. Each code can be used once to recover access.",
     recoverySaved: "I saved these codes somewhere secure.",
+    recoveryRequired: "Confirm that you saved the codes before enabling the authenticator.",
     recoveryCopy: "Copy recovery codes",
     recoveryCopied: "Recovery codes copied. Store them somewhere private.",
     setupLabel: "Setup key",
@@ -227,7 +230,7 @@ function adminMfaCopy() {
     submitSetup: "Enable authentication",
     submitLogin: "Verify and sign in",
     checking: "Verifying…",
-    invalid: "Enter the current six-digit code.",
+    invalid: "Enter a valid authenticator or recovery code.",
     copy: "Copy setup key",
     copied: "Setup key copied. Store it somewhere private.",
     copyFailed: "Copy failed. Select and copy the key manually.",
@@ -307,7 +310,7 @@ function collectAdminMfa(username, password, setup = null) {
         return;
       }
       if (enrolling && !el("#admin-mfa-recovery-saved").checked) {
-        setMessage(copy.recoverySaved, "error");
+        setMessage(copy.recoveryRequired, "error");
         return;
       }
       setSubmitting(form, true, copy.checking);
