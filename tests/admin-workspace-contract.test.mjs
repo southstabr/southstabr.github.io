@@ -10,7 +10,7 @@ const [html, script, css] = await Promise.all([
 
 test("administrator workspace uses a lateral folder menu instead of bottom navigation", () => {
   const views = [...html.matchAll(/data-view="(overview|monitoring|settings)"/g)].map(match => match[1]);
-  assert.deepEqual(views, ["overview", "monitoring", "settings"]);
+  assert.deepEqual(views, ["overview", "monitoring"]);
   assert.match(html, /id="admin-sidebar"/);
   assert.match(html, /id="menu-toggle"/);
   assert.match(html, /class="archive-folder-list"/);
@@ -26,6 +26,9 @@ test("administrator workspace uses a lateral folder menu instead of bottom navig
   assert.match(script, /function openSidebar\(\)/);
   assert.match(script, /function setSelectedArchiveTool\(tool\)/);
   assert.match(script, /async function endAdministratorSession\(\)/);
+  assert.match(script, /accountConfirmLogout.addEventListener/);
+  assert.match(html, /nenhum cadastro ou dado será apagado/i);
+  assert.match(script, /api\("\/admin\/auth\/logout"/);
   assert.match(script, /function closeSidebar\(\)/);
   assert.doesNotMatch(html, /Configurações/);
 });
