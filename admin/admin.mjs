@@ -421,18 +421,53 @@ function renderMonitoring(metrics, overview) {
     escapeHtml(t("O Obsidian mantém avaliações e medições internas restritas. Esta área mostra apenas o estado operacional e as providências necessárias.")) +
     '</p>';
 }
+const QUARANTINE_COPY = {
+  "pt-BR": {
+    title:"Revisão de segurança", description:"Classificar registros em quarentena. Nenhum conteúdo é reexecutado.",
+    empty:"Nenhum registro em quarentena.", unavailable:"Alguns recursos não puderam ser consultados.",
+    threat:"Confirmar ameaça", falsePositive:"Falso positivo", followUp:"Requer acompanhamento",
+    pending:"Pendente de revisão", confirmed:"Ameaça confirmada", followUpState:"Acompanhamento necessário",
+    replay:"Um falso positivo não reenvia a solicitação. O cliente deverá enviá-la novamente.",
+    saved:"A classificação foi registrada. O conteúdo original não foi reexecutado.",
+    resource:"Recurso", status:"Estado", digest:"Resumo criptográfico", signals:"Sinais e evidências",
+    reviewed:"Revisado", occurred:"Ocorrido", unavailableTitle:"Recursos sem leitura"
+  },
+  "en-CA": {
+    title:"Security review", description:"Classify quarantined records. No stored content is replayed.",
+    empty:"No quarantined records.", unavailable:"Some resources could not be queried.",
+    threat:"Confirm threat", falsePositive:"False positive", followUp:"Needs follow-up",
+    pending:"Pending review", confirmed:"Threat confirmed", followUpState:"Follow-up required",
+    replay:"A false-positive decision does not resubmit the request. The customer must submit it again.",
+    saved:"The classification was recorded. The original content was not replayed.",
+    resource:"Resource", status:"Status", digest:"Content digest", signals:"Signals and evidence",
+    reviewed:"Reviewed", occurred:"Occurred", unavailableTitle:"Resources not queried"
+  },
+  "es-AR": {
+    title:"Revisión de seguridad", description:"Clasificar registros en cuarentena. No se vuelve a ejecutar contenido.",
+    empty:"No hay registros en cuarentena.", unavailable:"No se pudieron consultar algunos recursos.",
+    threat:"Confirmar amenaza", falsePositive:"Falso positivo", followUp:"Requiere seguimiento",
+    pending:"Pendiente de revisión", confirmed:"Amenaza confirmada", followUpState:"Seguimiento requerido",
+    replay:"Un falso positivo no vuelve a enviar la solicitud. El cliente deberá enviarla nuevamente.",
+    saved:"La clasificación quedó registrada. El contenido original no se volvió a ejecutar.",
+    resource:"Recurso", status:"Estado", digest:"Resumen criptográfico", signals:"Señales y evidencias",
+    reviewed:"Revisado", occurred:"Ocurrido", unavailableTitle:"Recursos sin consulta"
+  }
+};
+const qt = key => QUARANTINE_COPY[locale]?.[key] || QUARANTINE_COPY["en-CA"][key] || key;
+
 function renderSettingsHome() {
   const tools = [
     ["contests","Contestações","Fila de contestações","Revisar solicitações de contestação, sem executar decisões finais nesta interface.",'<path d="M5 3h10l4 4v14H5V3Zm9 1.8V8h3.2L14 4.8ZM8 12h8v1.6H8V12Zm0 3.5h8v1.6H8v-1.6Z"/>'],
     ["audit","Histórico administrativo","Histórico administrativo","Eventos e decisões em ordem cronológica.",'<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 4v5.4l3.6 2.1-.9 1.5-4.5-2.7V6H13Z"/>'],
     ["plans","Planos e catálogo","Planos e catálogo","Consulta de planos, disponibilidade e condições publicadas.",'<path d="m12 2 9 5-9 5-9-5 9-5Zm-7.5 8.1L12 14.3l7.5-4.2L21 11l-9 5-9-5 1.5-.9Zm0 4L12 18.3l7.5-4.2L21 15l-9 5-9-5 1.5-.9Z"/>'],
-    ["areas","Áreas e capacidade","Áreas e capacidade","Estado operacional das áreas e políticas de capacidade.",'<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 3a7 7 0 0 1 6.9 6H5.1A7 7 0 0 1 12 5Zm0 14a7 7 0 0 1-6.9-6h13.8a7 7 0 0 1-6.9 6Zm0-7 3.8-3.8 1.4 1.4-5.2 5.2-2.7-2.7 1.4-1.4L12 12Z"/>']
+    ["areas","Áreas e capacidade","Áreas e capacidade","Estado operacional das áreas e políticas de capacidade.",'<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 3a7 7 0 0 1 6.9 6H5.1A7 7 0 0 1 12 5Zm0 14a7 7 0 0 1-6.9-6h13.8a7 7 0 0 1-6.9 6Zm0-7 3.8-3.8 1.4 1.4-5.2 5.2-2.7-2.7 1.4-1.4L12 12Z"/>'],
+    ["quarantine","Revisão de segurança","Revisão de segurança","Classificar registros em quarentena. Nenhum conteúdo é reexecutado.",'<path d="M12 2 3.5 5.4v5.7c0 5.2 3.6 9.5 8.5 10.9 4.9-1.4 8.5-5.7 8.5-10.9V5.4L12 2Zm0 2.3 6.2 2.5v4.3c0 4-2.5 7.5-6.2 8.8-3.7-1.3-6.2-4.8-6.2-8.8V6.8L12 4.3Zm-.9 3.2v5.1h1.8V7.5h-1.8Zm0 6.7v1.8h1.8v-1.8h-1.8Z"/>']
   ];
   return '<div class="section-intro"><span class="section-kicker">' + escapeHtml(t("Ferramentas")) + '</span><span class="read-state">' +
     escapeHtml(t("Leitura autorizada")) + '</span></div><div class="tool-index">' +
     tools.map(item => '<button class="tool-entry" type="button" data-tool="' + item[0] + '">' +
       '<span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + item[4] + '</svg></span><span><strong>' +
-      escapeHtml(t(item[1])) + '</strong><small>' + escapeHtml(t(item[3])) + '</small></span><span class="tool-arrow" aria-hidden="true">›</span></button>').join("") +
+      escapeHtml(item[0] === "quarantine" ? qt("title") : t(item[1])) + '</strong><small>' + escapeHtml(item[0] === "quarantine" ? qt("description") : t(item[3])) + '</small></span><span class="tool-arrow" aria-hidden="true">›</span></button>').join("") +
     '</div><p class="data-note">' + escapeHtml(t("A interface não estima, completa ou inventa valores ausentes.")) + '</p>';
 }
 function toolHeader(title, description) {
@@ -489,6 +524,39 @@ function renderCartReview() {
     '</div><p class="data-note">' + escapeHtml(t("Nenhum dado pessoal é necessário para esta etapa de preparação.")) + '</p>' +
     '<div class="section-intro"><button class="secondary-button" type="button" data-action="clear-cart">' + escapeHtml(t("Limpar seleção")) +
     '</button><button class="action-button" type="button" disabled aria-disabled="true">' + escapeHtml(t("Enviar para reavaliação")) + '</button></div>';
+}
+function renderQuarantine(data) {
+  const records = Array.isArray(data?.records) ? data.records : [];
+  const unavailable = Array.isArray(data?.unavailable) ? data.unavailable : [];
+  const rows = records.map(record => {
+    const state = record.reviewState === "pending_review" ? qt("pending") :
+      record.reviewState === "confirmed_threat" ? qt("confirmed") :
+      record.reviewState === "false_positive" ? qt("falsePositive") :
+      record.reviewState === "requires_followup" ? qt("followUpState") : String(record.reviewState || "—");
+    const actions = record.reviewState === "pending_review"
+      ? '<div class="quarantine-actions">' +
+        '<button class="secondary-button" type="button" data-action="review-quarantine" data-resource-key="' + escapeHtml(record.resourceKey) + '" data-request-id="' + escapeHtml(record.requestId) + '" data-decision="confirmed_threat">' + escapeHtml(qt("threat")) + '</button>' +
+        '<button class="secondary-button" type="button" data-action="review-quarantine" data-resource-key="' + escapeHtml(record.resourceKey) + '" data-request-id="' + escapeHtml(record.requestId) + '" data-decision="false_positive">' + escapeHtml(qt("falsePositive")) + '</button>' +
+        '<button class="secondary-button" type="button" data-action="review-quarantine" data-resource-key="' + escapeHtml(record.resourceKey) + '" data-request-id="' + escapeHtml(record.requestId) + '" data-decision="requires_followup">' + escapeHtml(qt("followUp")) + '</button>' +
+      '</div>'
+      : '<span class="state-text">' + escapeHtml(qt("reviewed")) + '</span>';
+    return '<article class="quarantine-item">' +
+      '<div class="quarantine-head"><strong>' + escapeHtml(record.requestId || record.caseId || "—") + '</strong><span class="state-text">' + escapeHtml(state) + '</span></div>' +
+      '<div class="quarantine-meta"><span>' + escapeHtml(qt("resource")) + ': ' + escapeHtml(record.resourceKey || "—") + '</span><span>' + escapeHtml(qt("status")) + ': ' + escapeHtml(record.status || "—") + '</span><span>' + escapeHtml(qt("occurred")) + ': ' + escapeHtml(formatDate(record.occurredAt,{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})) + '</span></div>' +
+      '<p class="quarantine-digest">' + escapeHtml(qt("digest")) + ': <code>' + escapeHtml(String(record.contentDigest || "—").slice(0,20)) + '…</code></p>' +
+      '<p class="quarantine-signals">' + escapeHtml(qt("signals")) + ': ' + escapeHtml([...(record.labels || []), ...(record.evidence || [])].join(" · ") || "—") + '</p>' +
+      actions +
+    '</article>';
+  }).join("");
+  const unavailableMarkup = unavailable.length
+    ? '<p class="quiet-note">' + escapeHtml(qt("unavailable")) + ' ' + escapeHtml(unavailable.join(", ")) + '</p>'
+    : "";
+  return toolHeader(qt("title"),qt("description")) + unavailableMarkup +
+    (rows ? '<div class="quarantine-list">' + rows + '</div>' :
+      '<p class="quiet-note">' + escapeHtml(qt("empty")) + '</p>') +
+    (records.length >= 100 ? '<p class="data-note">Showing the latest 100 records per resource.</p>' : "") +
+    (records.some(record => record.reviewState === "false_positive")
+      ? '<p class="data-note">' + escapeHtml(qt("replay")) + '</p>' : "");
 }
 function renderAudit(data) {
   const rows = Array.isArray(data?.events) ? data.events : [];
@@ -642,6 +710,23 @@ async function loadTool(tool) {
       const items = Array.isArray(data?.contests) ? data.contests : [];
       selectedContests = new Map([...selectedContests].filter(([key]) => items.some(item => contestKey(item) === key)));
       animateRender(renderContestQueue(data), 1);
+    } else if (tool === "quarantine") {
+      const resourceKeys = ["finance_d1","obsidian_metrics_d1","neon_directory","neon_accounts_a","neon_accounts_b","neon_accounts_c","core_ingress","studio_policy"];
+      const settled = await Promise.allSettled(resourceKeys.map(async resourceKey => ({
+        resourceKey,
+        ...(await api("/admin/security/quarantine?resourceKey=" + encodeURIComponent(resourceKey) + "&limit=100", {
+          headers: { "Accept": "application/json" }, cache: "no-store"
+        }))
+      })));
+      const records = [];
+      const unavailable = [];
+      for (let index = 0; index < settled.length; index++) {
+        const item = settled[index];
+        if (item.status === "fulfilled") records.push(...(Array.isArray(item.value.records) ? item.value.records : []));
+        else unavailable.push(resourceKeys[index]);
+      }
+      data = { records: records.sort((a,b) => Number(b.occurredAt || 0) - Number(a.occurredAt || 0)), unavailable };
+      if (activeTool === tool) animateRender(renderQuarantine(data), 1);
     } else if (tool === "audit") {
       data = await api("/admin/audit", { headers: { "Accept": "application/json" }, cache: "no-store" });
       if (activeTool === tool) animateRender(renderAudit(data), 1);
@@ -696,6 +781,33 @@ dashboardContent.addEventListener("click", event => {
   if (action === "back-tools") { activeTool = ""; animateRender(renderSettingsHome(),-1); }
   if (action === "review-cart") { activeTool = "cart"; animateRender(renderCartReview(),1); }
   if (action === "clear-cart") { selectedContests.clear(); activeTool = "contests"; void loadTool("contests"); }
+  if (action === "review-quarantine") {
+    const button = event.target.closest('[data-action="review-quarantine"]');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    void (async () => {
+      try {
+        const result = await api("/admin/security/quarantine/review", {
+          method: "POST",
+          body: JSON.stringify({
+            resourceKey: button.dataset.resourceKey,
+            requestId: button.dataset.requestId,
+            decision: button.dataset.decision
+          })
+        });
+        if (result?.ok !== true || result?.reviewed !== true || result?.replay !== "not_performed") {
+          throw new Error("The server did not confirm a safe quarantine review.");
+        }
+        setDashboardMessage(qt("saved"), "success");
+        await loadTool("quarantine");
+      } catch (error) {
+        setDashboardMessage(requestErrorMessage(error,"The quarantine review could not be recorded."), "error");
+      } finally {
+        button.disabled = false;
+      }
+    })();
+    return;
+  }
 });
 dashboardContent.addEventListener("change", event => {
   const checkbox = event.target.closest(".contest-select");
