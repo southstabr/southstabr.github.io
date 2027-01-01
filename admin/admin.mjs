@@ -230,6 +230,18 @@ const sidebar = document.querySelector("#admin-sidebar");
 const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
 const menuToggle = document.querySelector("#menu-toggle");
 const sidebarClose = document.querySelector("#sidebar-close");
+const returnConsole = document.querySelector("#return-console");
+const consoleRun = document.querySelector("#console-run");
+const consoleCrumb = document.querySelector("#console-crumb");
+const consoleTabName = document.querySelector("#console-tab-name");
+const consoleFileKind = document.querySelector("#console-file-kind");
+const consoleFileTitle = document.querySelector("#console-file-title");
+const consoleFileDescription = document.querySelector("#console-file-description");
+const consoleFileStatus = document.querySelector("#console-file-status");
+const consoleCode = document.querySelector("#console-code");
+const consoleCodeGutter = document.querySelector("#console-code-gutter");
+const consoleFileExtension = document.querySelector("#console-file-extension");
+const consoleStatusText = document.querySelector("#console-status-text");
 const accountToggle=document.querySelector("#account-toggle"),accountActions=document.querySelector("#account-actions"),accountDelete=document.querySelector("#account-delete"),accountConfirm=document.querySelector("#account-confirm"),accountCancel=document.querySelector("#account-cancel"),accountConfirmLogout=document.querySelector("#account-confirm-logout");
 const sampleTime = document.querySelector("#sample-time");
 const systemState = document.querySelector("#system-state");
@@ -259,12 +271,165 @@ let selectedContests = new Map();
 let contestCache = null;
 let contestCacheAt = 0;
 let activeDirection = 1;
+let selectedConsoleFile = "overview";
+
+const CONSOLE_FILES = Object.freeze({
+  overview: {
+    name:"overview.view", folder:["system"], kind:"VIEW FILE", title:"Visão geral do sistema",
+    description:"Leitura autorizada do estado resumido do Obsidian.",
+    extension:".view", runnable:true, view:"overview",
+    source:["export view admin.system.overview","source: GET \"/admin/metrics\"","cache: 30s","permission: ADMIN","run: authorized-read"]
+  },
+  monitoring: {
+    name:"monitoring.view", folder:["system"], kind:"VIEW FILE", title:"Monitoramento operacional",
+    description:"Consulta agregada de métricas e estado geral, sem abrir conexões diretas com bancos.",
+    extension:".view", runnable:true, view:"monitoring",
+    source:["export view admin.system.monitoring","source: GET \"/admin/metrics\" + \"/admin/overview\"","strategy: Promise.allSettled","permission: ADMIN","run: authorized-read"]
+  },
+  contests: {
+    name:"queue.view", folder:["operations","contests"], kind:"QUEUE VIEW", title:"Fila de contestações",
+    description:"Carrega solicitações pendentes para revisão. Decisões finais não são executadas por esta interface.",
+    extension:".view", runnable:true, tool:"contests",
+    source:["export view admin.operations.contests.queue","source: GET \"/admin/contests?status=pending\"","cache: 30s","decision: disabled-in-ui","run: authorized-read"]
+  },
+  quarantine: {
+    name:"quarantine.log", folder:["operations","security"], kind:"SECURITY LOG", title:"Registros em quarentena",
+    description:"Consulta registros de quarentena e permite revisão protegida, conforme confirmação do servidor.",
+    extension:".log", runnable:true, tool:"quarantine",
+    source:["export log admin.operations.security.quarantine","source: GET \"/admin/security/quarantine\"","scope: approved-resource-keys","replay: never","run: authorized-read"]
+  },
+  audit: {
+    name:"events.index", folder:["operations","history"], kind:"EVENT INDEX", title:"Histórico administrativo",
+    description:"Eventos e decisões em ordem cronológica, conforme os dados liberados pelo endpoint administrativo.",
+    extension:".index", runnable:true, tool:"audit",
+    source:["export index admin.operations.history.events","source: GET \"/admin/audit\"","ordering: chronological","permission: ADMIN","run: authorized-read"]
+  },
+  plans: {
+    name:"catalogue.view", folder:["commerce","plans"], kind:"CATALOGUE VIEW", title:"Catálogo comercial",
+    description:"Consulta os planos e condições publicados. Esta tela não altera contratos nem preços.",
+    extension:".view", runnable:true, tool:"plans",
+    source:["export view admin.commerce.plans.catalogue","source: GET \"/admin/plans\"","mode: read-only","contract-mutations: disabled","run: authorized-read"]
+  },
+  areas: {
+    name:"capacity.view", folder:["infrastructure","areas"], kind:"CAPACITY VIEW", title:"Mapa de áreas e capacidade",
+    description:"Consulta o estado operacional das áreas e as políticas de capacidade retornadas pelo serviço.",
+    extension:".view", runnable:true, tool:"areas",
+    source:["export view admin.infrastructure.areas.capacity","source: GET \"/admin/areas\"","metrics: source-defined-only","permission: ADMIN","run: authorized-read"]
+  },
+  "customers-readme": {
+    name:"README.md", folder:["clientes"], kind:"MARKDOWN FILE", title:"Diretório de clientes",
+    description:"Arquivo informativo. O explorador não disponibiliza acesso individual a cadastros de clientes.",
+    extension:".md", runnable:false,
+    source:["# clientes/","Acesso individual: não habilitado","Fonte autorizada: indicadores agregados","Privacidade: identificadores individuais não são exibidos","run: unavailable"]
+  }
+});
+
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
   })[char]);
 }
+
+function consolePathMarkup(parts) {
+  return parts.map((part,index) => (index ? '<span aria-hidden="true">/</span>' : '') +
+    (index === parts.length-1 ? '<strong>' + escapeHtml(part) + '</strong>' : '<span>' + escapeHtml(part) + '</span>')
+  ).join("");
+}
+function highlightConsoleLine(line) {
+  const pattern = /("(?:[^"\\]|\\.)*"|\/admin\/[A-Za-z0-9_/?=&.-]+|\b(?:export|view|log|index|source|cache|permission|strategy|decision|replay|scope|ordering|mode|metrics|run|contract-mutations|privacy|access|individual|authorized-read|read-only|disabled-in-ui|never|unavailable|ADMIN|GET|Promise\.allSettled|30s|true|false)\b|admin(?:\.[A-Za-z0-9_-]+)+|\b\d+\b)/g;
+  let html = "";
+  let cursor = 0;
+  for (const match of line.matchAll(pattern)) {
+    const token = match[0];
+    html += escapeHtml(line.slice(cursor,match.index));
+    let kind = "plain";
+    if (token.startsWith('"')) kind = "string";
+    else if (token.startsWith("/admin/")) kind = "endpoint";
+    else if (token.startsWith("admin.")) kind = "namespace";
+    else if (/^\d/.test(token)) kind = "number";
+    else if (["export","view","log","index","GET"].includes(token)) kind = "keyword";
+    else if (["ADMIN","Promise.allSettled"].includes(token)) kind = "constant";
+    else if (["true","false","authorized-read","read-only","disabled-in-ui","never","unavailable"].includes(token)) kind = "value";
+    else kind = "property";
+    html += '<span class="syntax-' + kind + '">' + escapeHtml(token) + '</span>';
+    cursor = match.index + token.length;
+  }
+  return html + escapeHtml(line.slice(cursor));
+}
+function expandConsoleFolder(folderPath) {
+  const parts = String(folderPath || "").split("/").filter(Boolean);
+  for (let index=1; index<=parts.length; index++) {
+    const key = parts.slice(0,index).join("/");
+    const trigger = sidebar.querySelector('[data-folder-toggle="' + CSS.escape(key) + '"]');
+    const panel = sidebar.querySelector('[data-folder-content="' + CSS.escape(key) + '"]');
+    if (trigger) trigger.setAttribute("aria-expanded","true");
+    if (panel) panel.hidden = false;
+  }
+}
+function updateConsoleSelection(fileId) {
+  const file = CONSOLE_FILES[fileId];
+  if (!file) return false;
+  selectedConsoleFile = fileId;
+  sidebar.querySelectorAll("[data-file]").forEach(button => {
+    const active = button.dataset.file === fileId;
+    button.classList.toggle("is-selected",active);
+    if (active) button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  });
+  expandConsoleFolder(file.folder.join("/"));
+  const path = ["admin",...file.folder,file.name];
+  if (consoleCrumb) consoleCrumb.innerHTML = consolePathMarkup(path);
+  if (consoleTabName) consoleTabName.textContent = file.name;
+  if (consoleFileKind) consoleFileKind.textContent = file.kind;
+  if (consoleFileTitle) consoleFileTitle.textContent = t(file.title);
+  if (consoleFileDescription) consoleFileDescription.textContent = t(file.description);
+  if (consoleFileStatus) {
+    consoleFileStatus.textContent = file.runnable ? "EXECUTÁVEL" : "SOMENTE LEITURA";
+    consoleFileStatus.dataset.state = file.runnable ? "ready" : "static";
+  }
+  if (consoleFileExtension) consoleFileExtension.textContent = file.extension;
+  if (consoleRun) {
+    consoleRun.disabled = !file.runnable;
+    consoleRun.setAttribute("aria-label",file.runnable ? "Executar " + file.name : "Arquivo somente leitura");
+  }
+  if (consoleCode) {
+    consoleCode.innerHTML = file.source.map(highlightConsoleLine).join("\\n");
+    if (consoleCodeGutter) consoleCodeGutter.innerHTML = file.source.map((_,index) => String(index+1).padStart(2,"0")).join("<br>");
+  }
+  if (consoleStatusText) consoleStatusText.textContent = file.runnable
+    ? "Arquivo selecionado. RUN executa apenas a leitura administrativa associada."
+    : "Arquivo informativo. Não existe operação RUN para este documento.";
+  return true;
+}
+function currentConsoleFileId() {
+  if (activeTool === "contests" || activeTool === "cart") return "contests";
+  if (activeTool === "quarantine") return "quarantine";
+  if (activeTool === "audit") return "audit";
+  if (activeTool === "plans") return "plans";
+  if (activeTool === "areas") return "areas";
+  return activeView === "monitoring" ? "monitoring" : "overview";
+}
+function updateDashboardPath(fileId = currentConsoleFileId()) {
+  const file = CONSOLE_FILES[fileId] || CONSOLE_FILES.overview;
+  if (workspacePath) workspacePath.innerHTML = consolePathMarkup(["admin",...file.folder,file.name]);
+  if (returnConsole) returnConsole.hidden = false;
+}
+async function runSelectedConsoleFile() {
+  const file = CONSOLE_FILES[selectedConsoleFile];
+  if (!file?.runnable || consoleRun?.disabled) return;
+  if (consoleStatusText) consoleStatusText.textContent = "Executando leitura autorizada…";
+  consoleRun.disabled = true;
+  closeSidebar();
+  try {
+    if (file.view) await loadView(file.view,1,false);
+    else if (file.tool) await loadTool(file.tool);
+    if (consoleStatusText) consoleStatusText.textContent = "Leitura solicitada. O resultado permanece na área de trabalho.";
+  } finally {
+    consoleRun.disabled = false;
+  }
+}
+
 function formatDate(value, options = {}) {
   const date = new Date(value);
   return Number.isFinite(date.getTime())
@@ -624,6 +789,7 @@ function setViewHeader(view) {
   dashboardSubtitle.textContent = t(meta.subtitle);
   contextLabel.textContent = meta.eyebrow;
   setActiveNav(view);
+  updateDashboardPath();
 }
 function animateRender(markup, direction = 1) {
   dashboardContent.style.setProperty("--view-direction", (direction >= 0 ? 1 : -1) * 12 + "px");
@@ -832,27 +998,43 @@ dashboardContent.addEventListener("change", event => {
   else selectedContests.delete(key);
   refreshCartDock();
 });
-document.querySelectorAll(".sidebar-entry[data-view]").forEach(button=>button.addEventListener("click",()=>{const next=button.dataset.view;if(!next)return;closeSidebar();void loadView(next,next==="monitoring"?1:-1);}));
-function setSelectedArchiveTool(tool){const map={contests:"contests",quarantine:"security",audit:"history",plans:"catalogue",areas:"capacity"},folder=map[tool];document.querySelectorAll(".archive-folder").forEach(section=>{const selected=section.dataset.folderGroup===folder;section.classList.toggle("is-selected",selected);const trigger=section.querySelector(".archive-folder-trigger"),panel=section.querySelector(".archive-file-list");if(trigger){trigger.setAttribute("aria-expanded",String(selected));}if(panel)panel.hidden=!selected;section.classList.toggle("is-expanded",selected);});document.querySelectorAll(".archive-file").forEach(button=>{const selected=button.dataset.tool===tool;button.classList.toggle("is-selected",selected);if(selected)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});}
-sidebar.addEventListener("click",event=>{const entry=event.target.closest("[data-tool]");if(!entry)return;setSelectedArchiveTool(entry.dataset.tool);closeSidebar();void loadTool(entry.dataset.tool);});
-document.querySelectorAll(".archive-folder-trigger").forEach(trigger=>trigger.addEventListener("click",()=>{const group=trigger.closest(".archive-folder"),expanded=trigger.getAttribute("aria-expanded")==="true";document.querySelectorAll(".archive-folder-trigger").forEach(other=>{if(other===trigger)return;other.setAttribute("aria-expanded","false");other.closest(".archive-folder")?.classList.remove("is-expanded");const panel=document.getElementById(other.getAttribute("aria-controls"));if(panel)panel.hidden=true;});trigger.setAttribute("aria-expanded",String(!expanded));group?.classList.toggle("is-expanded",!expanded);const panel=document.getElementById(trigger.getAttribute("aria-controls"));if(panel)panel.hidden=expanded;if(activeView!=="settings")void loadView("settings",1);}));
+sidebar.addEventListener("click",event=>{
+  const folderTrigger=event.target.closest("[data-folder-toggle]");
+  if(folderTrigger){
+    const key=folderTrigger.dataset.folderToggle;
+    const panel=sidebar.querySelector('[data-folder-content="'+CSS.escape(key)+'"]');
+    const expanded=folderTrigger.getAttribute("aria-expanded")==="true";
+    folderTrigger.setAttribute("aria-expanded",String(!expanded));
+    if(panel)panel.hidden=expanded;
+    if(!expanded)expandConsoleFolder(key.split("/").slice(0,-1).join("/"));
+    if(consoleCrumb)consoleCrumb.innerHTML=consolePathMarkup(["admin",...key.split("/")]);
+    if(consoleStatusText)consoleStatusText.textContent="Diretório aberto. Selecione um arquivo para inspecionar.";
+    return;
+  }
+  const fileButton=event.target.closest("[data-file]");
+  if(fileButton) updateConsoleSelection(fileButton.dataset.file);
+});
+consoleRun?.addEventListener("click",()=>void runSelectedConsoleFile());
+returnConsole?.addEventListener("click",openSidebar);
+
 accountToggle.addEventListener("click",()=>{const expanded=accountToggle.getAttribute("aria-expanded")==="true";accountToggle.setAttribute("aria-expanded",String(!expanded));accountActions.hidden=expanded;accountToggle.closest(".account-drawer")?.classList.toggle("is-expanded",!expanded);if(!expanded)accountConfirm.hidden=true;});
 accountDelete.addEventListener("click",()=>{accountActions.hidden=true;accountToggle.setAttribute("aria-expanded","false");accountToggle.closest(".account-drawer")?.classList.remove("is-expanded");accountConfirm.hidden=false;accountConfirmLogout.focus();});
 accountCancel.addEventListener("click",()=>{accountConfirm.hidden=true;accountToggle.focus();});
 function openSidebar() {
   if (sidebar.hidden) return;
+  updateConsoleSelection(selectedConsoleFile || currentConsoleFileId());
   sidebar.classList.add("is-open");
   sidebarBackdrop.hidden = false;
   sidebar.setAttribute("aria-hidden","false");
   menuToggle.setAttribute("aria-expanded","true");
-  menuToggle.setAttribute("aria-label","Fechar menu lateral");
+  menuToggle.setAttribute("aria-label","Fechar console de arquivos");
 }
 function closeSidebar() {
   sidebar.classList.remove("is-open");
   sidebarBackdrop.hidden = true;
   sidebar.setAttribute("aria-hidden","true");
   menuToggle.setAttribute("aria-expanded","false");
-  menuToggle.setAttribute("aria-label","Abrir menu lateral");
+  menuToggle.setAttribute("aria-label","Abrir console de arquivos");
 }
 menuToggle.addEventListener("click",() => sidebar.classList.contains("is-open") ? closeSidebar() : openSidebar());
 sidebarClose.addEventListener("click",closeSidebar);
