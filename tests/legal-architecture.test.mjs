@@ -28,8 +28,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
     const intro = introStart >= 0 && introEnd >= 0 ? html.slice(introStart, introEnd) : "";
     assert.equal([...intro.matchAll(/<p class="lede">/g)].length, 1, path + " has one complete introductory paragraph");
     assert.doesNotMatch(intro, /class="legal-note"|class="legal-meta"/, path + " has no detached intro notes or metadata");
-    assert.match(intro, /fifth revision/);
-    assert.match(intro, /last updated on 30 December 2026/);
+    assert.match(intro, /second revision/);
+    assert.match(intro, /last updated on 29 December 2026/);
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
@@ -49,7 +49,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal([...html.matchAll(/<h2>/g)].length, expectedSections, path + " has one heading per consolidated section");
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
-    assert.match(html, /data-publication-revision="legal-20261230-r5"/);
+    assert.match(html, /data-publication-revision="legal-20261229-r2"/);
     assert.ok(html.includes("legal-first-paint.js?v=southstabr-first-paint-r1"), path + " loads the deferred first-paint locale bootstrap");
 assert.ok(html.includes('<script defer src="/assets/js/shared/legal-first-paint.js?'), path + " defers the legal first-paint script");
     assert.match(html, /data-first-paint-controls/);
@@ -118,17 +118,17 @@ test("registration records the exact revisions published by both legal documents
   const submit = await read("assets/js/auth/auth-app.mjs");
   const registration = await read("backend/hub-api/modules/registration-flow.mjs");
   const core = await read("backend/hub-api/index.mjs");
-  const revision = "legal-20261230-r5";
+  const revision = "legal-20261229-r2";
   assert.match(terms, new RegExp('data-publication-revision="' + revision + '"'));
   assert.match(privacy, new RegExp('data-publication-revision="' + revision + '"'));
-  assert.match(submit, /termsVersion:\s*"legal-20261230-r5"/);
-  assert.match(submit, /privacyVersion:\s*"legal-20261230-r5"/);
-  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261230-r5/);
+  assert.match(submit, /termsVersion:\s*"legal-20261229-r2"/);
+  assert.match(submit, /privacyVersion:\s*"legal-20261229-r2"/);
+  assert.match(registration, /terms_acceptances[\s\S]*?legal-20261229-r2/);
   assert.match(registration, /accepted_at,acceptance_source/);
   assert.match(registration, /NOW\(\),'registration'/);
-  assert.match(core, /terms_acceptances[\s\S]*?legal-20261230-r5[\s\S]*?legal-20261230-r5[\s\S]*?family_invitation/);
+  assert.match(core, /terms_acceptances[\s\S]*?legal-20261229-r2[\s\S]*?legal-20261229-r2[\s\S]*?family_invitation/);
   assert.doesNotMatch(submit + registration + core, /2026-12-26/);
-  assert.doesNotMatch(submit + registration + core, /2026-12-28-r2/);
+  assert.doesNotMatch(submit + registration + core, /legal-20261230-r5/);
 });
 
 test("legal light and dark theme text and focus colours meet contrast thresholds", async () => {
