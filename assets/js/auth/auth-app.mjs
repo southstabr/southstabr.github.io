@@ -139,8 +139,8 @@ function consentFields() {
 }
 
 function credentialFields(confirmPassword, familyGuest = false) {
-  const maxUsername = familyGuest || !confirmPassword ? 50 : 24;
-  const maxPassword = familyGuest || !confirmPassword ? 128 : 64;
+  const maxUsername = 50;
+  const maxPassword = 128;
   return '' +
     '<label for="auth-username">Username</label>' +
     '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="' + maxUsername + '" required placeholder="3–' + maxUsername + ' letters, numbers, . _ -">' +
@@ -393,8 +393,8 @@ async function register() {
       familyDescription:"Shared access to {areas} areas for the paying owner plus up to {guests} additional invited {guestWord}.",
       friendsDescription:"Includes friend requests and favourites, with up to 10 friends.",
       already:"Already have an account?", signIn:"Sign in", familyPrompt:"Joining a Family account?", invitation:"I have a Family invitation",
-      createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–24 letters, numbers, . _ -",
-      password:"Password", passwordHint:"10–64 characters", confirm:"Confirm password",
+      createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
+      password:"Password", passwordHint:"10–128 characters", confirm:"Confirm password",
       confirmHint:"Re-enter your password", terms:"I have read and agree to the", termsLink:"Terms of Service",
       privacy:"I have read and understand the", privacyLink:"Privacy Notice",
       consentHeading:"Review & accept",
@@ -420,8 +420,8 @@ async function register() {
       familyDescription:"Acesso compartilhado a {areas} áreas para a pessoa titular pagante e até {guests} {guestWord} adicionais.",
       friendsDescription:"Inclui solicitações de amizade e favoritos, com limite de 10 amigos.",
       already:"Já possui uma conta?", signIn:"Entrar", familyPrompt:"Vai entrar em uma Família?", invitation:"Tenho um convite Família",
-      createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–24 letras, números, . _ -",
-      password:"Senha", passwordHint:"De 10 a 64 caracteres", confirm:"Confirmar senha",
+      createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
+      password:"Senha", passwordHint:"De 10 a 128 caracteres", confirm:"Confirmar senha",
       confirmHint:"Digite sua senha novamente", terms:"Li e concordo com os", termsLink:"Termos de Serviço",
       privacy:"Li e compreendo o", privacyLink:"Aviso de Privacidade",
       consentHeading:"Leia e aceite",
@@ -447,8 +447,8 @@ async function register() {
       familyDescription:"Acceso compartido a {areas} áreas para la persona titular que paga y hasta {guests} {guestWord} adicionales.",
       friendsDescription:"Incluye solicitudes de amistad y favoritos, con un límite de 10 amigos.",
       already:"¿Ya tenés una cuenta?", signIn:"Iniciar sesión", familyPrompt:"¿Te sumás a una Familia?", invitation:"Tengo una invitación familiar",
-      createTitle:"Creá tu cuenta.", change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–24 letras, números, . _ -",
-      password:"Contraseña", passwordHint:"De 10 a 64 caracteres", confirm:"Confirmar contraseña",
+      createTitle:"Creá tu cuenta.", change:"Cambiar plan", username:"Nombre de usuario", usernameHint:"3–50 letras, números, . _ -",
+      password:"Contraseña", passwordHint:"De 10 a 128 caracteres", confirm:"Confirmar contraseña",
       confirmHint:"Volvé a ingresar tu contraseña", terms:"Leí y acepto los", termsLink:"Términos del Servicio",
       privacy:"Leí y comprendo el", privacyLink:"Aviso de Privacidad",
       consentHeading:"Leé y aceptá",
@@ -683,15 +683,15 @@ async function register() {
   function registrationCredentials() {
     return '<div class="auth-field">' +
       '<label for="auth-username">' + escapeHTML(t("username")) + '</label>' +
-      '<input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="24" pattern="[A-Za-z0-9._-]{3,24}" required placeholder="' + escapeHTML(t("usernameHint")) + '">' +
+      '<input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="50" pattern="[A-Za-z0-9._-]{3,50}" required placeholder="' + escapeHTML(t("usernameHint")) + '">' +
       '</div>' +
       '<div class="auth-field">' +
       '<label for="auth-password">' + escapeHTML(t("password")) + '</label>' +
-      '<input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="64" required placeholder="' + escapeHTML(t("passwordHint")) + '">' +
+      '<input id="auth-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("passwordHint")) + '">' +
       '</div>' +
       '<div class="auth-field">' +
       '<label for="auth-confirmation">' + escapeHTML(t("confirm")) + '</label>' +
-      '<input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="64" required placeholder="' + escapeHTML(t("confirmHint")) + '">' +
+      '<input id="auth-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128" required placeholder="' + escapeHTML(t("confirmHint")) + '">' +
       '</div>';
   }
 
@@ -770,8 +770,8 @@ async function register() {
         setMessage(t("planError"), "error");
         return;
       }
-      if (!/^[A-Za-z0-9._-]{3,24}$/.test(username) ||
-          password.length < 10 || password.length > 64 || password !== confirmation) {
+      if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
+          password.length < 10 || password.length > 128 || password !== confirmation) {
         setMessage(password !== confirmation ? t("mismatch") : t("credentialsError"), "error");
         return;
       }
