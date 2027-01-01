@@ -2173,12 +2173,14 @@ try {
     await page.waitForFunction(expected => document.querySelector(".legal-content > section > h2")?.textContent.trim() === expected, ptFirstSection);
     await page.waitForFunction(expected => document.querySelector(".legal-subheading")?.textContent.trim() === expected, ptFirstSubheading);
     const sourceLead = path === "/terms/"
-      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is in its fifth revision and was last updated on 30 December 2026."
-      : "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its fifth revision and was last updated on 30 December 2026.";
+      ? "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is part of the second legal revision group and was last updated on 1 January 2027."
+      : "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is part of the third legal revision group and was last updated on 1 January 2027.";
+    const revisionPattern = path === "/terms/" ? /segundo grupo de revisão jurídica/i : /terceiro grupo de revisão jurídica/i;
+    const spanishRevisionPattern = path === "/terms/" ? /segundo grupo de revisión legal/i : /tercer grupo de revisión legal/i;
     const portugueseIntro = await page.locator(".lede").textContent();
     assert.notEqual(portugueseIntro,sourceLead,"Legal body copy follows the selected locale");
-    assert.match(portugueseIntro,/quinta revisão/i,"The full Portuguese introduction retains the revision detail");
-    assert.match(portugueseIntro,/30 de dezembro de 2026/,"The full Portuguese introduction retains the update date");
+    assert.match(portugueseIntro,revisionPattern,"The full Portuguese introduction retains the current revision group");
+    assert.match(portugueseIntro,/1º de janeiro de 2027/,"The full Portuguese introduction retains the update date");
     await selector.evaluate(element => element.shadowRoot.querySelector(".trigger").click());
     await selector.evaluate(element => element.shadowRoot.querySelector('[data-language="es-AR"]').click());
     await page.waitForFunction(() => document.documentElement.lang === "es-AR");
@@ -2189,8 +2191,8 @@ try {
     await page.waitForFunction(expected => document.title === expected, expectedTitle.replace("Termos de Serviço","Términos del Servicio").replace("Aviso de Privacidade","Aviso de Privacidad"));
     const spanishIntro = await page.locator(".lede").textContent();
     assert.notEqual(spanishIntro,sourceLead,"Legal body copy updates when the locale changes again");
-    assert.match(spanishIntro,/quinta revisión/i,"The full Spanish introduction retains the revision detail");
-    assert.match(spanishIntro,/30 de diciembre de 2026/,"The full Spanish introduction retains the update date");
+    assert.match(spanishIntro,spanishRevisionPattern,"The full Spanish introduction retains the current revision group");
+    assert.match(spanishIntro,/1 de enero de 2027/,"The full Spanish introduction retains the update date");
     assert.deepEqual(page.preferenceCalls,[],"Legal pages read the shared cookie and never call retired account preference endpoints");
 
     const crossDocumentLink=path==="/terms/"?"/privacy/":"/terms/";
