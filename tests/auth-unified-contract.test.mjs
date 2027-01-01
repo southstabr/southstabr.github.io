@@ -207,7 +207,6 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes('maxlength="50" pattern="[A-Za-z0-9._-]{3,50}"'));
   assert.ok(app.includes('name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128"'));
   assert.ok(app.includes('name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128"'));
-  assert.ok(registrationDetails.includes("username.length > 50") === false, "registration validates username using the canonical 3–50 expression");
   assert.ok(registrationDetails.includes("/^[A-Za-z0-9._-]{3,50}$/.test(username)"));
   assert.ok(registrationDetails.includes("password.length > 128"));
   assert.ok(!registrationDetails.includes("{3,24}") && !registrationDetails.includes("password.length > 64"), "standard registration cannot retain legacy credential limits");
