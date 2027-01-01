@@ -70,13 +70,13 @@
   </script>
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
-  <link rel="stylesheet" href="./admin.css?v=archive-explorer-r4">
+  <link rel="stylesheet" href="./admin.css?v=console-workspace-r1">
   <script type="module" src="./admin.mjs?v=archive-explorer-r4"></script>
 </head>
 <body class="workspace-page">
   <main class="page-shell">
     <header class="topbar">
-      <button class="brand menu-trigger" id="menu-toggle" type="button" aria-label="Abrir menu lateral" aria-controls="admin-sidebar" aria-expanded="false">
+      <button class="brand menu-trigger" id="menu-toggle" type="button" aria-label="Abrir console de arquivos" aria-controls="admin-sidebar" aria-expanded="false">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><rect x="3" y="3" width="11" height="11" rx="3" /><rect x="18" y="3" width="11" height="11" rx="3" /><rect x="3" y="18" width="11" height="11" rx="3" /><rect x="18" y="18" width="11" height="11" rx="3" /></svg></span>
         <span class="brand-copy"><strong>Southstabr</strong><small>Control</small></span>
       </button>
@@ -103,11 +103,13 @@
       <section class="dashboard-main">
         <header class="dashboard-heading">
           <div class="dashboard-heading-copy">
+            <nav class="workspace-breadcrumb" id="workspace-path" aria-label="Localização atual"><span>admin</span><span aria-hidden="true">/</span><span>system</span><span aria-hidden="true">/</span><strong>overview.view</strong></nav>
             <p class="eyebrow"><span id="context-label">VISÃO GERAL</span><span aria-hidden="true"> / </span><span>ADMINISTRADOR</span></p>
             <h1 id="dashboard-title">Visão geral</h1>
             <p class="dashboard-subtitle" id="dashboard-subtitle">Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.</p>
           </div>
           <div class="dashboard-heading-meta">
+            <button class="return-console" id="return-console" type="button" hidden><span aria-hidden="true">‹</span> Console</button>
             <span class="system-state" id="system-state" data-state="unknown"><i aria-hidden="true"></i><span id="system-state-label">Aguardando leitura</span></span>
             <span class="sample-time" id="sample-time">SEM AMOSTRA</span>
           </div>
@@ -121,19 +123,123 @@
   </main>
 
   <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
-  <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu administrativo" aria-hidden="true" hidden>
-    <div class="sidebar-head"><div><span class="section-kicker">SOUTHSTABR / CONTROL</span><h2>Menu</h2></div><button class="sidebar-close" id="sidebar-close" type="button" aria-label="Fechar menu">×</button></div>
-    <div class="archive-intro"><span class="archive-path">LOCAL / 00</span><p>Arquivo central</p><small>Escolha uma pasta para revelar seus documentos.</small></div>
-<nav class="sidebar-navigation archive-navigation" aria-label="Explorador de arquivos">
-<button class="archive-root sidebar-entry is-active" type="button" data-view="overview" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3V10.5Z"/></svg><span><strong>Área principal</strong><small>Visão geral do sistema</small></span><span class="archive-index">00</span></button>
-<button class="archive-root sidebar-entry" type="button" data-view="monitoring"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.2-7 4.1 14 2.2-7H21"/></svg><span><strong>Leituras do sistema</strong><small>Monitoramento operacional</small></span><span class="archive-index">01</span></button>
-<div class="archive-divider"><span>Diretório administrativo</span><span>05 PASTAS</span></div><div class="archive-folder-list">
-<section class="archive-folder" data-folder-group="contests"><button class="archive-folder-trigger" type="button" data-folder="contests" aria-expanded="false" aria-controls="archive-files-contests"><span class="archive-folder-glyph">▱</span><span class="archive-folder-copy"><strong>Contestações</strong><small>Fila e solicitações</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-contests" hidden><button class="archive-file" type="button" data-tool="contests"><span class="file-type">DOC</span><span><strong>Fila de contestações</strong><small>Solicitações pendentes</small></span><span class="file-arrow">↗</span></button></div></section>
-<section class="archive-folder" data-folder-group="security"><button class="archive-folder-trigger" type="button" data-folder="security" aria-expanded="false" aria-controls="archive-files-security"><span class="archive-folder-glyph">⬡</span><span class="archive-folder-copy"><strong>Segurança</strong><small>Quarentena e revisão</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-security" hidden><button class="archive-file" type="button" data-tool="quarantine"><span class="file-type">LOG</span><span><strong>Registros em quarentena</strong><small>Revisão de segurança</small></span><span class="file-arrow">↗</span></button></div></section>
-<section class="archive-folder" data-folder-group="history"><button class="archive-folder-trigger" type="button" data-folder="history" aria-expanded="false" aria-controls="archive-files-history"><span class="archive-folder-glyph">▤</span><span class="archive-folder-copy"><strong>Histórico</strong><small>Eventos administrativos</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-history" hidden><button class="archive-file" type="button" data-tool="audit"><span class="file-type">IDX</span><span><strong>Registro de eventos</strong><small>Linha do tempo administrativa</small></span><span class="file-arrow">↗</span></button></div></section>
-<section class="archive-folder" data-folder-group="catalogue"><button class="archive-folder-trigger" type="button" data-folder="catalogue" aria-expanded="false" aria-controls="archive-files-catalogue"><span class="archive-folder-glyph">◇</span><span class="archive-folder-copy"><strong>Catálogo</strong><small>Planos e condições</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-catalogue" hidden><button class="archive-file" type="button" data-tool="plans"><span class="file-type">CAT</span><span><strong>Catálogo comercial</strong><small>Planos e disponibilidade</small></span><span class="file-arrow">↗</span></button></div></section>
-<section class="archive-folder" data-folder-group="capacity"><button class="archive-folder-trigger" type="button" data-folder="capacity" aria-expanded="false" aria-controls="archive-files-capacity"><span class="archive-folder-glyph">▦</span><span class="archive-folder-copy"><strong>Áreas e capacidade</strong><small>Recursos e limites</small></span><span class="archive-folder-count">01</span><span class="archive-chevron">⌄</span></button><div class="archive-file-list" id="archive-files-capacity" hidden><button class="archive-file" type="button" data-tool="areas"><span class="file-type">SYS</span><span><strong>Mapa de capacidade</strong><small>Estado das áreas</small></span><span class="file-arrow">↗</span></button></div></section>
-</div></nav>    <div class="sidebar-footer"><div class="account-drawer" id="admin-account"><button class="account-drawer-trigger" id="account-toggle" type="button" aria-expanded="false" aria-controls="account-actions"><span class="account-avatar">A</span><span class="account-copy"><strong>Conta do administrador</strong><small>Proprietário · Obsidian</small></span><span class="account-chevron">⌄</span></button><div class="account-actions" id="account-actions" hidden><p>Área reservada à sessão atual.</p><button class="account-delete" id="account-delete" type="button"><span>⌫</span> Apagar conta</button></div></div><div class="account-confirm" id="account-confirm" hidden role="group" aria-label="Confirmar encerramento da sessão"><span class="confirm-kicker">AÇÃO DE ARQUIVO</span><strong>Apagar esta conta?</strong><p>É só uma brincadeira: nenhum cadastro ou dado será apagado. Vamos apenas encerrar sua sessão.</p><div><button id="account-cancel" type="button">Voltar</button><button id="account-confirm-logout" type="button">Apagar sessão</button></div></div></div>
-  </aside>
+  <aside class="admin-sidebar" id="admin-sidebar" aria-label="Console de arquivos do administrador" aria-hidden="true" hidden>
+    <section class="console-window" aria-label="Ambiente de arquivos Southstabr Control">
+      <header class="console-topline">
+        <div class="console-identity">
+          <span class="console-live-dot" aria-hidden="true"></span>
+          <div><strong>southstabr-control</strong><small>WORKSPACE PRIVADO · MAIN</small></div>
+        </div>
+        <div class="console-top-actions">
+          <span class="console-protection"><span aria-hidden="true">⌑</span> FILESYSTEM PROTEGIDO</span>
+          <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Fechar console">×</button>
+        </div>
+      </header>
+
+      <div class="console-body">
+        <nav class="console-tree" aria-label="Árvore de arquivos">
+          <div class="console-tree-heading"><span>EXPLORER</span><span>LOCAL</span></div>
+          <div class="console-root-label"><span class="tree-root-glyph">◆</span><strong>admin/</strong><span class="tree-root-lock" aria-label="Diretório protegido">LOCK</span></div>
+
+          <section class="tree-folder">
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="system" aria-expanded="true" aria-controls="tree-system"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>system/</span><span class="tree-count">02</span></button>
+            <div class="tree-children" id="tree-system" data-folder-content="system">
+              <button class="tree-file is-selected" type="button" data-file="overview"><span class="tree-file-glyph">◫</span><span>overview.view</span><span class="tree-run-mark" aria-hidden="true">▶</span></button>
+              <button class="tree-file" type="button" data-file="monitoring"><span class="tree-file-glyph">⌁</span><span>monitoring.view</span><span class="tree-run-mark" aria-hidden="true">▶</span></button>
+            </div>
+          </section>
+
+          <section class="tree-folder">
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="operations" aria-expanded="false" aria-controls="tree-operations"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>operations/</span><span class="tree-count">03</span></button>
+            <div class="tree-children" id="tree-operations" data-folder-content="operations" hidden>
+              <section class="tree-folder tree-folder-nested">
+                <button class="tree-folder-trigger" type="button" data-folder-toggle="operations/contests" aria-expanded="false" aria-controls="tree-contests"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>contests/</span></button>
+                <div class="tree-children" id="tree-contests" data-folder-content="operations/contests" hidden>
+                  <button class="tree-file" type="button" data-file="contests"><span class="tree-file-glyph">▤</span><span>queue.view</span><span class="tree-run-mark" aria-hidden="true">▶</span></button>
+                </div>
+              </section>
+              <section class="tree-folder tree-folder-nested">
+                <button class="tree-folder-trigger" type="button" data-folder-toggle="operations/security" aria-expanded="false" aria-controls="tree-security"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>security/</span></button>
+                <div class="tree-children" id="tree-security" data-folder-content="operations/security" hidden>
+                  <button class="tree-file" type="button" data-file="quarantine"><span class="tree-file-glyph">⬡</span><span>quarantine.log</span><span class="tree-run-mark" aria-hidden="true">▶</span></button>
+                </div>
+              </section>
+              <section class="tree-folder tree-folder-nested">
+                <button class="tree-folder-trigger" type="button" data-folder-toggle="operations/history" aria-expanded="false" aria-controls="tree-history"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>history/</span></button>
+                <div class="tree-children" id="tree-history" data-folder-content="operations/history" hidden>
+                  <button class="tree-file" type="button" data-file="audit"><span class="tree-file-glyph">▤</span><span>events.index</span><span class="tree-run-mark" aria-hidden="true">▶</span></button>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="tree-folder">
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="commerce" aria-expanded="false" aria-controls="tree-commerce"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>commerce/</span><span class="tree-count">01</span></button>
+            <div class="tree-children" id="tree-commerce" data-folder-content="commerce" hidden>
+              <section class="tree-folder tree-folder-nested">
+                <button class="tree-folder-trigger" type="button" data-folder-toggle="commerce/plans" aria-expanded="false" aria-controls="tree-plans"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>plans/</span></button>
+                <div class="tree-children" id="tree-plans" data-folder-content="commerce/plans" hidden>
+                  <button class="tree-file" type="button" data-file="plans"><span class="tree-file-glyph">◇</span><span>catalogue.view</span><span class="tree-run-mark" aria-hidden="true">▶</span></button>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="tree-folder">
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="infrastructure" aria-expanded="false" aria-controls="tree-infrastructure"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>infrastructure/</span><span class="tree-count">01</span></button>
+            <div class="tree-children" id="tree-infrastructure" data-folder-content="infrastructure" hidden>
+              <section class="tree-folder tree-folder-nested">
+                <button class="tree-folder-trigger" type="button" data-folder-toggle="infrastructure/areas" aria-expanded="false" aria-controls="tree-areas"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>areas/</span></button>
+                <div class="tree-children" id="tree-areas" data-folder-content="infrastructure/areas" hidden>
+                  <button class="tree-file" type="button" data-file="areas"><span class="tree-file-glyph">▦</span><span>capacity.view</span><span class="tree-run-mark" aria-hidden="true">▶</span></button>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <section class="tree-folder">
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="customers" aria-expanded="false" aria-controls="tree-customers"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>clientes/</span><span class="tree-count">01</span></button>
+            <div class="tree-children" id="tree-customers" data-folder-content="customers" hidden>
+              <button class="tree-file tree-file-static" type="button" data-file="customers-readme"><span class="tree-file-glyph">MD</span><span>README.md</span><span class="tree-static-mark" aria-label="Somente leitura">RO</span></button>
+            </div>
+          </section>
+
+          <div class="tree-divider"></div>
+          <p class="tree-note">Pastas estruturais não podem ser removidas. Este explorador não oferece operações de exclusão.</p>
+        </nav>
+
+        <section class="console-editor" aria-label="Arquivo selecionado">
+          <div class="console-editor-toolbar">
+            <div class="console-editor-tab"><span class="tab-file-icon">◫</span><span id="console-tab-name">overview.view</span><span class="tab-dot" aria-hidden="true"></span></div>
+            <div class="console-editor-actions">
+              <span class="console-readonly">READ ONLY</span>
+              <button class="console-run" id="console-run" type="button" disabled><span aria-hidden="true">▶</span> RUN</button>
+            </div>
+          </div>
+          <nav class="console-crumb" id="console-crumb" aria-label="Caminho do arquivo"><span>admin</span><span>/</span><span>system</span><span>/</span><strong>overview.view</strong></nav>
+          <div class="console-file-heading">
+            <div><span class="console-file-kind" id="console-file-kind">VIEW FILE</span><h2 id="console-file-title">Visão geral do sistema</h2><p id="console-file-description">Leitura autorizada do estado resumido do Obsidian.</p></div>
+            <span class="console-file-status" id="console-file-status">EXECUTÁVEL</span>
+          </div>
+          <div class="console-code-frame">
+            <div class="console-code-gutter" id="console-code-gutter" aria-hidden="true">01<br>02<br>03<br>04<br>05</div>
+            <pre class="console-code" id="console-code" data-no-translate><code><span class="syntax-keyword">export</span> <span class="syntax-type">view</span> <span class="syntax-name">admin.system.overview</span>
+<span class="syntax-property">source</span>: <span class="syntax-string">GET /admin/metrics</span>
+<span class="syntax-property">cache</span>: <span class="syntax-number">30s</span>
+<span class="syntax-property">permission</span>: <span class="syntax-constant">ADMIN</span>
+<span class="syntax-property">run</span>: <span class="syntax-value">authorized-read</span></code></pre>
+          </div>
+          <div class="console-editor-footer"><span><i aria-hidden="true"></i> Nenhum arquivo será alterado por uma leitura.</span><span id="console-file-extension">.view</span></div>
+          <section class="console-command-status" aria-live="polite"><span class="console-status-glyph">›_</span><p id="console-status-text">Workspace pronto. Selecione um arquivo e execute uma leitura.</p></section>
+        </section>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="console-owner-status"><span class="console-owner-mark">A</span><span><strong>Administrador / Proprietário</strong><small>SESSÃO PRIVADA · ADMIN</small></span><span class="console-owner-live">● ACTIVE</span></div>
+        <div class="account-drawer" id="admin-account"><button class="account-drawer-trigger" id="account-toggle" type="button" aria-expanded="false" aria-controls="account-actions"><span class="account-avatar">A</span><span class="account-copy"><strong>Conta do administrador</strong><small>Proprietário · Obsidian</small></span><span class="account-chevron">⌄</span></button><div class="account-actions" id="account-actions" hidden><p>Área reservada à sessão atual.</p><button class="account-delete" id="account-delete" type="button"><span>⌫</span> Encerrar sessão</button></div></div>
+        <div class="account-confirm" id="account-confirm" hidden role="group" aria-label="Confirmar encerramento da sessão"><span class="confirm-kicker">AÇÃO DE SESSÃO</span><strong>Encerrar esta sessão?</strong><p>Nenhum cadastro ou dado será apagado. Apenas a sessão administrativa será encerrada.</p><div><button id="account-cancel" type="button">Voltar</button><button id="account-confirm-logout" type="button">Encerrar sessão</button></div></div>
+      </div>
+    </section>
+  </aside>e>
 </body>
 </html>
