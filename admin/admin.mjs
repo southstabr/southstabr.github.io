@@ -880,6 +880,67 @@ function renderConsoleChart(event) {
   }
   return figure;
 }
+function terminalDisplayValue(value) {
+  if (value == null) return "—";
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "object") {
+    if (Array.isArray(value)) return value.length + " registos";
+    return Object.keys(value).length + " propriedades";
+  }
+  return String(value);
+}
+function renderConsolePanel(event) {
+  const article = document.createElement("article");
+  article.className = "terminal-panel";
+  const heading = document.createElement("div");
+  heading.className = "terminal-event-head";
+  const title = document.createElement("strong");
+  title.textContent = event.title || "PANEL";
+  const sample = document.createElement("time");
+  sample.textContent = "LEITURA";
+  heading.append(title,sample);
+  article.append(heading);
+  const value = event.value;
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const grid = document.createElement("dl");
+    grid.className = "terminal-panel-grid";
+    const entries = Object.entries(value).filter(([key])=>!["__proto__","constructor","prototype"].includes(key)).slice(0,12);
+    for (const [key,item] of entries) {
+      const cell = document.createElement("div");
+      cell.className = "terminal-panel-cell";
+      const term = document.createElement("dt");
+      term.textContent = key.replace(/([A-Z])/g," $1").replaceAll("_"," ");
+      const detail = document.createElement("dd");
+      detail.textContent = terminalDisplayValue(item);
+      cell.append(term,detail);
+      grid.append(cell);
+    }
+    article.append(grid);
+    if (Object.keys(value).length > entries.length) {
+      const note = document.createElement("p");
+      note.className = "terminal-footnote";
+      note.textContent = "Exibindo " + entries.length + " de " + Object.keys(value).length + " propriedades.";
+      article.append(note);
+    }
+  } else {
+    const body = document.createElement("pre");
+    body.textContent = formatConsoleValue(value);
+    article.append(body);
+  }
+  return article;
+}
+function renderConsoleMetric(event) {
+  const article = document.createElement("article");
+  article.className = "terminal-metric";
+  const label = document.createElement("span");
+  label.textContent = event.title || "METRIC";
+  const value = document.createElement("strong");
+  value.textContent = Number(event.value).toLocaleString(locale);
+  const unit = document.createElement("small");
+  unit.textContent = event.unit || "VALOR CONFIRMADO";
+  article.append(label,value,unit);
+  return article;
+}
 function renderConsoleEvent(event) {
   if (!consoleOutput || !event) return;
   if (event.type === "table") {
@@ -887,9 +948,9 @@ function renderConsoleEvent(event) {
   } else if (event.type === "chart") {
     consoleOutput.append(renderConsoleChart(event));
   } else if (event.type === "metric") {
-    appendTerminalText("metric",String(event.value.toLocaleString(locale))+(event.unit?" "+event.unit:""),event.title || "METRIC");
+    consoleOutput.append(renderConsoleMetric(event));
   } else if (event.type === "panel") {
-    appendTerminalText("panel",formatConsoleValue(event.value),event.title || "PANEL");
+    consoleOutput.append(renderConsolePanel(event));
   } else {
     appendTerminalText(event.type || "log",(event.values || []).map(formatConsoleValue).join("\n"),event.type === "error" ? "ERROR" : event.type === "warn" ? "WARNING" : "console.log");
   }
