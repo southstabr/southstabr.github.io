@@ -1264,8 +1264,8 @@ try {
     assert.equal(checkoutRequest.planId,"browser-smoke-essential");
     assert.equal(checkoutRequest.termsAccepted,true);
     assert.equal(checkoutRequest.privacyAccepted,true);
-    assert.equal(checkoutRequest.termsVersion,"legal-20261230-r5");
-    assert.equal(checkoutRequest.privacyVersion,"legal-20261230-r5");
+    assert.equal(checkoutRequest.termsVersion,"legal-20270101-r3");
+    assert.equal(checkoutRequest.privacyVersion,"legal-20270101-r4");
     assert.equal(await registerPage.locator("#checkout-link").getAttribute("href"),"https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02");
     await registerPage.close();
   }
