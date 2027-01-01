@@ -69,7 +69,7 @@ for (const file of ["index.html", "terms/index.html", "privacy/index.html"]) {
   }
 }
 const terms = await readFile("terms/index.html", "utf8");
-const normalisedTerms = terms.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ");
+const normalisedTerms = terms.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 if (!required.slice(0, 3).every(value => normalisedTerms.includes(value))) failures.push("Terms: critical checkout source text changed without updating this audit.");
 const privacy = await readFile("privacy/index.html", "utf8");
 if (!privacy.includes(required[3])) failures.push("Privacy: controller disclosure source text changed without updating this audit.");
