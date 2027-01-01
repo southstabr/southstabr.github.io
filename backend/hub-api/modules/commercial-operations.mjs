@@ -136,7 +136,7 @@ export function createCommercialHandlers(deps) {
         }))).flat().sort((a,b)=>new Date(b.detected_at)-new Date(a.detected_at)).slice(0,200),
         contestReviews: (await Promise.all(Object.entries(accountPools).map(async ([shardId,shardPool])=>{
           const result=await shardPool.query(
-            "SELECT c.id,c.occurrence_id,c.owner_user_id,c.reason,c.status,c.review_stage,c.available_to_admin_at,c.admin_decision,c.admin_proposal_digest,c.obsidian_decision,c.obsidian_note,c.submitted_at,o.occurrence_number,o.status AS occurrence_status,o.source_session_event_id,COALESCE(u.username,'Account') AS account_username FROM public.account_occurrence_contests c JOIN public.account_occurrences o ON o.id=c.occurrence_id LEFT JOIN public.users u ON u.id=c.owner_user_id WHERE c.status='pending' ORDER BY c.submitted_at DESC LIMIT 100"
+            "SELECT c.id,c.occurrence_id,c.owner_user_id,c.reason,c.status,c.review_stage,c.available_to_admin_at,c.admin_decision,c.admin_proposal_digest,c.obsidian_decision,c.obsidian_note,c.submitted_at,o.occurrence_number,o.status AS occurrence_status,o.source_session_event_id,COALESCE(u.username,'Account') AS account_username FROM public.account_occurrence_contests c JOIN public.account_occurrences o ON o.id=c.occurrence_id LEFT JOIN public.users u ON u.id=c.owner_user_id WHERE c.status='pending' AND (c.review_stage='awaiting_obsidian' OR (c.review_stage='awaiting_admin' AND c.available_to_admin_at<=NOW())) ORDER BY c.submitted_at DESC LIMIT 100"
           );
           return result.rows.map(row=>({...row,shardId}));
         }))).flat().sort((a,b)=>new Date(b.submitted_at)-new Date(a.submitted_at)).slice(0,200),
