@@ -237,7 +237,7 @@ test("Family dependent identities retain separate evidence, restrictions and own
   assert.match(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
   assert.match(review, /DELETE FROM public\.finance_access_tokens/);
   assert.match(review, /signal\.session_id/);
-  assert.match(review, /restrictionType=n===2\?"temporary_24h"/);
+  assert.match(review, /restriction:n===2\?"temporary_24h"/);
   assert.match(review, /dependentGuest\?"family_guest_review":"penalty_pending"/);
   assert.match(review, /guestExempt:dependentGuest/);
 });
