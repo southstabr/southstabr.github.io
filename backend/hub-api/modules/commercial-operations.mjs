@@ -19,38 +19,6 @@ export function buildConcurrencySignal(conflict) {
   return { fingerprint: hash(canonical), sessionIds: [conflict.activeSessionId, conflict.requestingSessionId], operationIds: operations };
 }
 
-export function selectSessionsForRevocation(activeSessions, confirmedEvents) {
-  const sessions = Array.isArray(activeSessions) ? activeSessions.filter(row => row && typeof row.id === "string") : [];
-  if (sessions.length <= 1) {
-    return { keptSessionId: sessions[0]?.id || null, revokedSessionIds: [], reauthenticationRequired: false, confidence: "single-session" };
-  }
-  const scores = new Map(sessions.map(row => [row.id, 0]));
-  for (const item of Array.isArray(confirmedEvents) ? confirmedEvents : []) {
-    const context = item?.context || {};
-    if (context.requestingSessionId && scores.has(context.requestingSessionId)) {
-      scores.set(context.requestingSessionId, scores.get(context.requestingSessionId) + 3);
-    }
-    if (context.activeSessionId && scores.has(context.activeSessionId)) {
-      scores.set(context.activeSessionId, scores.get(context.activeSessionId) + 1);
-    }
-    if (Array.isArray(context.sessionIds)) {
-      for (const id of context.sessionIds) {
-        if (scores.has(id)) scores.set(id, scores.get(id) + 1);
-      }
-    }
-  }
-  const ranked = [...sessions].sort((a, b) => (scores.get(a.id) - scores.get(b.id)) ||
-    (new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
-  const confidenceGap = scores.get(ranked[1].id) - scores.get(ranked[0].id);
-  if (confidenceGap < 3) {
-    return { keptSessionId: null, revokedSessionIds: sessions.map(row => row.id),
-      reauthenticationRequired: true, confidence: "ambiguous" };
-  }
-  return { keptSessionId: ranked[0].id,
-    revokedSessionIds: sessions.filter(row => row.id !== ranked[0].id).map(row => row.id),
-    reauthenticationRequired: false, confidence: "corroborated-session-history" };
-}
-
 export function createCommercialHandlers(deps) {
   const { pool, directoryPool, identity, adminIdentity = identity, bodyOf, json, randomUUID, currentShardId,
     STRIPE_SECRET_KEY = "", stripeFetch = globalThis.fetch, commitDirectoryPayment, accountPools = null } = deps;
@@ -165,7 +133,7 @@ export function createCommercialHandlers(deps) {
         }))).flat().sort((a,b)=>new Date(b.last_seen_at)-new Date(a.last_seen_at)).slice(0,200),
         penaltyReviews: (await Promise.all(Object.entries(accountPools).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
-            "SELECT o.id,o.owner_user_id,o.occurrence_number,o.status,o.detected_at,o.review_note,COALESCE(u.username,'Account') AS account_username,c.id AS charge_id,c.status AS charge_status,c.checkout_url FROM public.account_occurrences o LEFT JOIN public.users u ON u.id=o.owner_user_id LEFT JOIN LATERAL (SELECT id,status,checkout_url FROM public.account_charges WHERE related_occurrence_id=o.id AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1) c ON TRUE WHERE o.occurrence_type IN ('simultaneous_profile_use','sequential_account_handoff') AND o.status='penalty_pending' AND NOT EXISTS(SELECT 1 FROM public.account_memberships m WHERE m.member_user_id=o.owner_user_id AND m.status='active') ORDER BY o.detected_at DESC LIMIT 100"
+            "SELECT o.id,o.owner_user_id,o.occurrence_number,o.status,o.detected_at,o.review_note,COALESCE(u.username,'Account') AS account_username,c.id AS charge_id,c.status AS charge_status,c.checkout_url FROM public.account_occurrences o LEFT JOIN public.users u ON u.id=o.owner_user_id LEFT JOIN LATERAL (SELECT id,status,checkout_url FROM public.account_charges WHERE related_occurrence_id=o.id AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1) c ON TRUE WHERE o.occurrence_type='simultaneous_profile_use' AND o.status='penalty_pending' AND NOT EXISTS(SELECT 1 FROM public.account_memberships m WHERE m.member_user_id=o.owner_user_id AND m.status='active') ORDER BY o.detected_at DESC LIMIT 100"
           );
           return result.rows.map(row=>({...row,shardId}));
         }))).flat().sort((a,b)=>new Date(b.detected_at)-new Date(a.detected_at)).slice(0,200),
@@ -410,8 +378,7 @@ async function reviewOccurrence(req,origin){
     if(!UUID.test(eventId)||!decision||reason.length<8)
       return json({error:"invalid_review",message:"A valid occurrence signal, decision and review note of at least eight characters are required."},400,origin);
     const client=await targetPool.connect();
-    let charge=null,responseBody=null,revokedTokenHashes=[],revokedSessionIds=[],directorySyncComplete=true;
-    const sessionEnforcement={activeSessionCount:0,keptSessionId:null,revokedSessionCount:0,reauthenticationRequired:false,confidence:"not_applicable"};
+    let charge=null,responseBody=null;
     try{
       await client.query("BEGIN");
       const found=await client.query(
@@ -423,17 +390,18 @@ async function reviewOccurrence(req,origin){
         await client.query("ROLLBACK");
         return json({error:"signal_not_reviewable",message:"Only a new, unreviewed account-sharing signal can be confirmed."},409,origin);
       }
+      if(decision==="confirmed"&&signal.event_type==="account_handoff_suspected"){
+        await client.query("ROLLBACK");
+        return json({error:"sequential_handoff_not_enforcement_evidence",message:"Sequential session changes are review signals only and cannot create an account-sharing occurrence or warning."},409,origin);
+      }
       const evidenceContext=signal.context||{};
-      const evidenceReady=signal.event_type==="account_handoff_suspected"
-        ?evidenceContext.sequentialPattern===true&&Number(evidenceContext.transitionCount)>=4&&
-          Number(evidenceContext.deviceCount)>=5&&Number(evidenceContext.browserCount)>=3
-        :signal.event_type==="concurrent_use_detected"
-          ?Number(signal.signal_count)>=3&&Number(evidenceContext.distinctDeviceCount)>=2&&
-            Number(evidenceContext.distinctBrowserCount)>=1&&evidenceContext.activeSessionId&&
-            evidenceContext.requestingSessionId&&evidenceContext.activeSessionId!==evidenceContext.requestingSessionId
-          :evidenceContext.deviceEvidence?.distinctDevices===true&&
-            evidenceContext.activeSessionId&&evidenceContext.requestingSessionId&&
-            evidenceContext.activeOperationId!==evidenceContext.operationId;
+      const evidenceReady=signal.event_type==="concurrent_use_detected"
+        ?Number(signal.signal_count)>=3&&Number(evidenceContext.distinctDeviceCount)>=2&&
+          Number(evidenceContext.distinctBrowserCount)>=1&&evidenceContext.activeSessionId&&
+          evidenceContext.requestingSessionId&&evidenceContext.activeSessionId!==evidenceContext.requestingSessionId
+        :evidenceContext.deviceEvidence?.distinctDevices===true&&
+          evidenceContext.activeSessionId&&evidenceContext.requestingSessionId&&
+          evidenceContext.activeOperationId!==evidenceContext.operationId;
       if(decision==="confirmed"&&!evidenceReady){
         await client.query("ROLLBACK");
         return json({error:"insufficient_distinct_session_evidence",message:"The signal does not contain the minimum distinct-session evidence required for a warning. Dismiss it or wait for stronger corroboration."},409,origin);
@@ -525,14 +493,13 @@ async function reviewOccurrence(req,origin){
       }
 
       const occurrenceStatus=n>=4&&!dependentGuest?"penalty_pending":"warning_issued";
-      const occurrenceType=signal.event_type==="account_handoff_suspected"
-        ?"sequential_account_handoff":"simultaneous_profile_use";
+      const occurrenceType="simultaneous_profile_use";
       const occurrence=await client.query(
         "INSERT INTO public.account_occurrences(owner_user_id,related_user_id,occurrence_number,occurrence_type,status,context,source_session_event_id,reviewed_by,review_note,policy_version) " +
         "VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10) RETURNING id,occurrence_number,status,detected_at",
         [signal.owner_user_id,signal.user_id,Math.min(n,4),occurrenceType,occurrenceStatus,
           JSON.stringify({...signal.context,reviewDecision:"confirmed",occurrenceType,
-            confidence:signal.event_type==="account_handoff_suspected"?"corroborated_sequential_handoff":"verified_concurrent_database_write",
+            confidence:"verified_concurrent_database_write",
             reviewReason:reason,dependentGuest,reviewActor:{adminShardId:currentShardId(),adminUserId:user.id}}),
           eventId,reviewerId,reason,POLICY_VERSION]);
       const occurrenceId=occurrence.rows[0].id;
@@ -545,59 +512,6 @@ async function reviewOccurrence(req,origin){
           "VALUES($1,$2,$3,$4,'issued') ON CONFLICT(occurrence_id) DO NOTHING",
           [occurrenceId,signal.owner_user_id,n,POLICY_VERSION]);
       }
-      if(n===2){
-        await client.query(
-          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at,expires_at) " +
-          "VALUES($1,$2,'temporary_24h','active',NOW(),NOW()+INTERVAL '24 hours') ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",
-          [signal.owner_user_id,occurrenceId]);
-      }
-      if(n===3){
-        const active=await client.query(
-          "SELECT id,token_hash,created_at,device_key_hash,user_agent_hash FROM public.sessions " +
-          "WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() ORDER BY created_at ASC FOR UPDATE",
-          [signal.owner_user_id]);
-        sessionEnforcement.activeSessionCount=active.rows.length;
-        if(active.rows.length>1){
-          const history=await client.query(
-            "SELECT event_type,context,created_at FROM public.account_session_events " +
-            "WHERE owner_user_id=$1 AND review_status='confirmed' AND event_type IN ('concurrent_write_detected','account_handoff_suspected') " +
-            "ORDER BY created_at DESC LIMIT 100",[signal.owner_user_id]);
-          const selection=selectSessionsForRevocation(active.rows,history.rows);
-          sessionEnforcement.keptSessionId=selection.keptSessionId;
-          sessionEnforcement.reauthenticationRequired=selection.reauthenticationRequired;
-          sessionEnforcement.confidence=selection.confidence;
-          revokedSessionIds=selection.revokedSessionIds;
-          sessionEnforcement.revokedSessionCount=revokedSessionIds.length;
-          const tokens=await client.query(
-            "DELETE FROM public.finance_access_tokens WHERE session_id=ANY($1::uuid[]) RETURNING token_hash",
-            [revokedSessionIds]);
-          revokedTokenHashes=tokens.rows.map(row=>row.token_hash);
-          await client.query(
-            "UPDATE public.sessions SET revoked_at=NOW() WHERE id=ANY($1::uuid[]) AND revoked_at IS NULL",
-            [revokedSessionIds]);
-          for(const revokedId of revokedSessionIds){
-            await client.query(
-              "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) " +
-              "VALUES($1,$1,$2,'session_revoked',$3::jsonb,'not_applicable')",
-              [signal.owner_user_id,revokedId,JSON.stringify({sourceOccurrenceId:occurrenceId,stage:3,reason:"progressive_account_sharing_enforcement"})]);
-          }
-        }
-      }
-      if(n===3){
-        if(!sessionEnforcement.keptSessionId&&sessionEnforcement.activeSessionCount===1){
-          const remaining=await client.query("SELECT id FROM public.sessions WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() ORDER BY created_at ASC LIMIT 1",[signal.owner_user_id]);
-          sessionEnforcement.keptSessionId=remaining.rows[0]?.id||null;
-        }
-        await client.query("UPDATE public.account_occurrences SET context=context||$2::jsonb WHERE id=$1",
-          [occurrenceId,JSON.stringify({sessionEnforcement})]);
-      }
-      if(n>=4){
-        const restrictionType=dependentGuest?"family_guest_review":"penalty_pending";
-        await client.query(
-          "INSERT INTO public.account_access_restrictions(owner_user_id,source_occurrence_id,restriction_type,state,applied_at) " +
-          "VALUES($1,$2,$3,'active',NOW()) ON CONFLICT(source_occurrence_id,restriction_type) DO NOTHING",
-          [signal.owner_user_id,occurrenceId,restrictionType]);
-      }
       if(charge){
         await client.query(
           "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,review_status) " +
@@ -607,14 +521,12 @@ async function reviewOccurrence(req,origin){
       }
       await recordCommercialAudit(client,reviewerId,"commercial_occurrence_confirmed","account_occurrence",occurrenceId,{
         adminUserId:user.id,adminShardId:currentShardId(),sourceEventId:eventId,stage:n,reason,dependentGuest,
-        restrictionType:n===2?"temporary_24h":n>=4?(dependentGuest?"family_guest_review":"penalty_pending"):null,
-        revokedSessionCount:revokedSessionIds.length,keptSessionId:sessionEnforcement.keptSessionId,penaltyChargeCreated:Boolean(charge)
+        restrictionType:null,revokedSessionCount:0,penaltyChargeCreated:Boolean(charge)
       });
       responseBody={
         ok:true,decision:"confirmed",occurrence:occurrence.rows[0],stage:n,dependentGuest,
         warning:n<=3?{level:n,policyVersion:POLICY_VERSION}:null,
-        restriction:n===2?"temporary_24h":n>=4?(dependentGuest?"family_guest_review":"penalty_pending"):null,
-        revokedSessionCount:revokedSessionIds.length,
+        restriction:null,revokedSessionCount:0,
         penalty:n>=4?{pending:Boolean(charge),chargeCreated:Boolean(charge),guestExempt:dependentGuest,
           policyConfigured:Boolean(penaltyPolicy),checkoutConfigured:stripeReady(),
           amountCents:charge?Number(charge.amount_cents):null}:null
@@ -625,16 +537,6 @@ async function reviewOccurrence(req,origin){
       console.error("Concurrency review failed",error.message);
       return json({error:"review_failed",message:"The occurrence could not be reviewed safely."},503,origin);
     }finally{client.release();}
-    try{
-      if(revokedSessionIds.length){
-        await directoryPool.query("UPDATE public.session_directory SET revoked_at=NOW() WHERE session_id=ANY($1::uuid[]) AND revoked_at IS NULL",[revokedSessionIds]);
-        if(revokedTokenHashes.length){
-          await directoryPool.query("UPDATE public.finance_token_directory SET revoked_at=NOW() WHERE token_hash=ANY($1::text[]) AND revoked_at IS NULL",[revokedTokenHashes]);
-        }
-      }
-    }catch{
-      directorySyncComplete=false;
-    }
     if(charge){
       try{
         const session=await createChargeCheckout(charge,{occurrence_id:responseBody.occurrence.id},targetPool,targetShardId);
@@ -646,7 +548,7 @@ async function reviewOccurrence(req,origin){
         responseBody.penalty.checkoutError=error.code||"checkout_failed";
       }
     }
-    return json({...responseBody,directorySyncComplete,sessionRevocationReconciliationRequired:!directorySyncComplete},200,origin);
+    return json(responseBody,200,origin);
   }
 
     async function createPenaltyCheckout(req,origin){
@@ -661,7 +563,7 @@ async function reviewOccurrence(req,origin){
     try{
       await client.query("BEGIN");
       const occurrenceResult=await client.query(
-        "SELECT id,owner_user_id,occurrence_number,status,reviewed_by,review_note,context FROM public.account_occurrences WHERE id=$1 AND occurrence_type IN ('simultaneous_profile_use','sequential_account_handoff') FOR UPDATE",
+        "SELECT id,owner_user_id,occurrence_number,status,reviewed_by,review_note,context FROM public.account_occurrences WHERE id=$1 AND occurrence_type='simultaneous_profile_use' FOR UPDATE",
         [occurrenceId]
       );
       const occurrence=occurrenceResult.rows[0];
@@ -769,7 +671,7 @@ async function reviewOccurrence(req,origin){
         return json({error:"penalty_charge_not_found",message:"This penalty charge is not available for this account."},404,origin);
       }
       const occurrenceResult=await client.query(
-        "SELECT id,status FROM public.account_occurrences WHERE id=$1 AND owner_user_id=$2 FOR UPDATE",
+        "SELECT id,status,occurrence_type FROM public.account_occurrences WHERE id=$1 AND owner_user_id=$2 AND occurrence_type='simultaneous_profile_use' FOR UPDATE",
         [current.related_occurrence_id,owner]
       );
       if(!occurrenceResult.rowCount||occurrenceResult.rows[0].status!=="penalty_pending"){
@@ -1004,7 +906,7 @@ async function reviewOccurrence(req,origin){
             const dependentGuest=membership.rowCount>0;
             const allEvents=occurrence?await client.query(
               "SELECT id,event_type,review_status,signal_fingerprint,context,created_at FROM public.account_session_events " +
-              "WHERE owner_user_id=$1 AND event_type IN ('concurrent_write_detected','account_handoff_suspected') " +
+              "WHERE owner_user_id=$1 AND event_type IN ('concurrent_write_detected','concurrent_use_detected') " +
               "AND review_status='confirmed' ORDER BY created_at DESC LIMIT 20",
               [contest.owner_user_id]):{rows:[]};
             const sessionIds=[...new Set(allEvents.rows.flatMap(row=>[
@@ -1017,9 +919,6 @@ async function reviewOccurrence(req,origin){
             const deviceSet=new Set(sessionResult.rows.map(row=>row.device_key_hash).filter(Boolean));
             const agentSet=new Set(sessionResult.rows.map(row=>row.user_agent_hash).filter(Boolean));
             const pairEvents=allEvents.rows.filter(row=>{
-              if(row.event_type==="account_handoff_suspected"){
-                return row.context?.sequentialPattern===true&&Number(row.context?.transitionCount)>=4&&Number(row.context?.deviceCount)>=5;
-              }
               const a=sessionResult.rows.find(item=>item.id===row.context?.activeSessionId);
               const b=sessionResult.rows.find(item=>item.id===row.context?.requestingSessionId);
               return Boolean(a&&b&&a.id!==b.id&&a.device_key_hash&&b.device_key_hash&&
@@ -1028,11 +927,11 @@ async function reviewOccurrence(req,origin){
             const evidenceHistoryValid=Boolean(sourceEvent&&sourceEvent.review_status==="confirmed"&&
               sourceEvent.owner_user_id===occurrence?.owner_user_id&&sourceEvent.user_id===occurrence?.related_user_id&&
               sourceEvent.signal_fingerprint&&
-              (sourceEvent.event_type==="account_handoff_suspected"
-                ?sourceEvent.context?.sequentialPattern===true
-                :sourceEvent.event_type==="concurrent_write_detected"&&
-                  sourceEvent.context?.activeSessionId&&sourceEvent.context?.requestingSessionId&&
-                  sourceEvent.context?.activeOperationId!==sourceEvent.context?.operationId));
+              ["concurrent_write_detected","concurrent_use_detected"].includes(sourceEvent.event_type)&&
+              sourceEvent.context?.activeSessionId&&sourceEvent.context?.requestingSessionId&&
+              sourceEvent.context.activeSessionId!==sourceEvent.context.requestingSessionId&&
+              (sourceEvent.event_type!=="concurrent_write_detected"||
+                sourceEvent.context.activeOperationId!==sourceEvent.context.operationId));
             const corroborationRequired=Math.min(3,Math.max(1,stage));
             const independentSignals=allEvents.rows.length>=corroborationRequired&&
               pairEvents.length>=corroborationRequired&&deviceSet.size>=2;
@@ -1051,22 +950,11 @@ async function reviewOccurrence(req,origin){
                 policy.rows[0].currency===plan.rows[0].currency&&
                 ["draft","awaiting_payment","failed","paid"].includes(charge.rows[0].status));
             }
-            const restrictions=occurrence?await client.query(
-              "SELECT restriction_type,state,applied_at,expires_at FROM public.account_access_restrictions WHERE source_occurrence_id=$1",
-              [occurrence.id]):{rows:[]};
-            const restrictionValid=stage===2
-              ?restrictions.rows.some(row=>row.restriction_type==="temporary_24h"&&row.applied_at)
-              :stage>=4?restrictions.rows.some(row=>(dependentGuest?row.restriction_type==="family_guest_review":row.restriction_type==="penalty_pending")&&
-                (row.state==="active"||(row.state==="lifted"&&row.restriction_type==="penalty_pending"&&chargePaidForOccurrence)))
-              :true;
-            const sessionEnforcement=occurrence?.context?.sessionEnforcement||null;
-            const sessionRevocationValid=stage<3||Boolean(sessionEnforcement&&
-              (Number(sessionEnforcement.activeSessionCount)<=1||Number(sessionEnforcement.revokedSessionCount)>=1));
-            const supported=proposalValid&&chainValid&&warningsValid&&intervalsValid&&evidenceHistoryValid&&independentSignals&&penaltyValid&&restrictionValid&&sessionRevocationValid;
+            const supported=proposalValid&&chainValid&&warningsValid&&intervalsValid&&evidenceHistoryValid&&independentSignals&&penaltyValid;
             const decision=supported?"rejected":"accepted";
             const note=supported
-              ?"The independent review verified the cited occurrence and source event, the published stage intervals, the required warning sequence, repeated distinct-device server evidence, the applicable plan-priced policy, the required restriction and the stage-three session action. The customer's contest is not supported by the protected record."
-              :"The independent review could not establish every required element of a repeated account-sharing pattern from the protected record. The customer's contest is accepted and the occurrence is withdrawn.";
+              ?"The independent review verified the cited occurrence and source event, the published stage intervals, the required warning sequence, repeated distinct-session server evidence and the applicable published penalty policy. No temporary access restriction or session revocation is part of the warning sequence. The customer's contest is not supported by the protected record."
+              :"The independent review could not establish every required element of a repeated simultaneous principal-profile use pattern from the protected record. The customer's contest is accepted and the occurrence is withdrawn.";
             if(decision==="accepted"){
               await client.query(
                 "UPDATE public.account_occurrences SET status='void',resolved_at=NOW(),review_note=left(concat_ws(E'\\n',NULLIF(review_note,''),'Obsidian accepted contest: '||$2),2000) WHERE id=$1 AND owner_user_id=$3",
@@ -1087,14 +975,14 @@ async function reviewOccurrence(req,origin){
               "INSERT INTO public.account_contest_decision_events(contest_id,actor_type,event_type,reason,evidence_digest,details) VALUES($1,'obsidian',$2,$3,$4,$5::jsonb)",
               [contest.id,decision==="accepted"?"obsidian_accepted":"obsidian_rejected",note,digest,JSON.stringify({
                 occurrenceId:occurrence?.id||null,sourceEventId:occurrence?.source_session_event_id||null,
-                proposalValid,chainValid,warningsValid,intervalsValid,evidenceHistoryValid,independentSignals,sessionRevocationValid,
+                proposalValid,chainValid,warningsValid,intervalsValid,evidenceHistoryValid,independentSignals,
                 corroboratingEvents:allEvents.rows.length,corroboratingSessionPairs:pairEvents.length,
                 distinctDeviceIdentifiers:deviceSet.size,distinctBrowserFingerprints:agentSet.size,
-                penaltyValid,restrictionValid,chargePaidForOccurrence,dependentGuest
+                penaltyValid,chargePaidForOccurrence,dependentGuest
               })]);
             await recordCommercialAudit(client,null,"obsidian_contest_"+decision,"account_occurrence_contest",contest.id,{
               occurrenceId:occurrence?.id||null,decision,note,
-              evidence:{proposalValid,chainValid,warningsValid,evidenceHistoryValid,independentSignals,penaltyValid,restrictionValid}
+              evidence:{proposalValid,chainValid,warningsValid,evidenceHistoryValid,independentSignals,penaltyValid}
             });
             await client.query("COMMIT");
             shardSummary.processed+=1;shardSummary[decision]+=1;
