@@ -1292,13 +1292,12 @@ async function redirectActiveAdminSession() {
       navigate("/admin/", true);
       return true;
     }
-    authUnavailable();
-    return true;
-  } catch (error) {
-    if (Number(error?.status) === 401) return false;
-    authUnavailable();
-    return true;
+  } catch {
+    // This lookup only controls the convenience redirect to the separate
+    // ADMIN application. It must never block customer login or registration.
+    // The ADMIN application still validates its own session server-side.
   }
+  return false;
 }
 
 async function boot() {
