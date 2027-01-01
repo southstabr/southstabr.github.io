@@ -1,4 +1,5 @@
 import { getOrCreateBrowserDeviceId } from "./device-id.mjs";
+import { showAvailabilityGate, clearAvailabilityGate } from "./availability-gate.js?v=availability-gate-r1";
 export const CORE_API_BASE = "https://southstabr-core-ingress.southstabr-api.workers.dev";
 export class CoreRequestError extends Error {
   constructor(message,status,code,data={}) {
@@ -101,7 +102,9 @@ export async function coreRequest(path, options = {}) {
       let data = {};
       try { data = await response.json(); } catch {}
       if (!response.ok) {
-        const code=data.error||"hub_request_failed";
+        const code=data.error||data.reason||"hub_request_failed";
+        const capacityCodes = new Set(["AUTHORIZATION_UNAVAILABLE","DECISION_TIMEOUT","COORDINATOR_TIMEOUT","COORDINATOR_UNAVAILABLE","GLOBAL_CAPACITY_LIMIT","SERVICE_CAPACITY_LIMIT","SERVICE_RATE_LIMIT","PRINCIPAL_RATE_LIMIT","QUEUE_FULL","QUEUE_WAIT_EXPIRED","P0_RATE_LIMIT","P1_RATE_LIMIT","central_gateway_unavailable","database_unavailable","database_connection_unavailable","neon_unavailable","provider_unavailable","service_capacity_limited"]);
+        if (data.availability?.status === "unavailable" || capacityCodes.has(code)) showAvailabilityGate({code,availability:data.availability||null,status:response.status});
         const genericServerFailure=response.status>=500&&(!data.message||/could not complete this request/i.test(data.message));
         const message=genericServerFailure
           ? "Southstabr Core returned a temporary service error (HTTP "+response.status+", "+code+"). Your sign-in was not confirmed; retry after the service recovers."
@@ -120,6 +123,7 @@ export async function coreRequest(path, options = {}) {
         pathname==="/access/check"||pathname==="/finance/token";
       const approvedObsidianOperation=response.headers?.get("x-obsidian-decision")==="APPROVED";
       if(directAuthenticationEvidence||approvedObsidianOperation){
+        clearAvailabilityGate();
         publishRequestSignal("southstar:auth-verified");
       }
       return data;
