@@ -17,7 +17,7 @@ function validateCredentials() {
   setInvalid(elements.passwordConfirmation, !confirmationValid);
 
   if (!planValid) {
-    setFormMessage("Only Essential is currently available for purchase. Choose Essential to continue.", "error");
+    setFormMessage("This membership is not currently available for purchase. Choose a plan marked as available.", "error");
     elements.planGrid.querySelector(".plan-select")?.focus();
     return null;
   }
