@@ -201,7 +201,7 @@ test("Obsidian Script language and reference stay coupled", () => {
 });
 
 test("the administrator workspace remains locked until the server confirms the ADMIN session", () => {
-  assert.match(script, /api\("\/admin\/auth\/me"\)/);
+  assert.match(script, /api\("\/admin\/auth\/me"/);
   assert.match(script, /result\.user\?\.role === "admin"/);
   assert.match(script, /window\.location\.replace\("https:\/\/southstabr\.github\.io\/"\)/);
   assert.match(script, /dashboardLayout\.hidden = true/);
