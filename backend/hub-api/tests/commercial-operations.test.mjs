@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   buildConcurrencySignal,
-  progressiveOccurrenceAction
+  progressiveOccurrenceAction,
+  selectSessionsForRevocation
 } from "../modules/commercial-operations.mjs";
 import {
   calculateFirstRecurringDate,
@@ -69,20 +70,23 @@ test("progressive stages match the four requested actions", () => {
   assert.deepEqual(progressiveOccurrenceAction(9), {kind:"penalty",level:4});
 });
 
-test("warning stages never revoke sessions or apply automatic access restrictions", async () => {
-  assert.deepEqual(progressiveOccurrenceAction(1), {kind:"warning",level:1});
-  assert.deepEqual(progressiveOccurrenceAction(2), {kind:"warning",level:2});
-  assert.deepEqual(progressiveOccurrenceAction(3), {kind:"warning",level:3});
-  assert.deepEqual(progressiveOccurrenceAction(4), {kind:"penalty",level:4});
-  const source = await read("../modules/commercial-operations.mjs");
-  const start = source.indexOf("async function reviewOccurrence");
-  const end = source.indexOf("async function createPenaltyCheckout", start);
-  const review = source.slice(start, end);
-  assert.doesNotMatch(review, /INSERT INTO public\.account_access_restrictions/);
-  assert.doesNotMatch(review, /UPDATE public\.sessions SET revoked_at/);
-  assert.doesNotMatch(review, /DELETE FROM public\.finance_access_tokens/);
-  assert.doesNotMatch(review, /session_revoked/);
-  assert.match(review, /restriction:null,revokedSessionCount:0/);
+test("third-stage session revocation never guesses when the evidence is ambiguous", () => {
+  const sessions = [
+    { id: "session-a", created_at: "2027-01-01T00:00:00Z" },
+    { id: "session-b", created_at: "2027-01-01T00:01:00Z" }
+  ];
+  const ambiguous = selectSessionsForRevocation(sessions, [
+    { context: { activeSessionId: "session-a", requestingSessionId: "session-b" } }
+  ]);
+  assert.equal(ambiguous.keptSessionId, null);
+  assert.deepEqual(ambiguous.revokedSessionIds, ["session-a", "session-b"]);
+  assert.equal(ambiguous.reauthenticationRequired, true);
+  const corroborated = selectSessionsForRevocation(sessions, [
+    { context: { requestingSessionId: "session-b" } }
+  ]);
+  assert.equal(corroborated.keptSessionId, "session-a");
+  assert.deepEqual(corroborated.revokedSessionIds, ["session-b"]);
+  assert.equal(corroborated.reauthenticationRequired, false);
 });
 
 test("authenticated devices no longer create an automatic occurrence", async () => {
@@ -128,22 +132,28 @@ test("penalties use the current monthly subscription and do not automatically re
   assert.match(block, /recordCommercialAudit/);
 });
 
-test("progression issues three warnings and only permits a fourth-stage published fine", async () => {
+test("progression applies the four staged actions only after distinct corroborated evidence and published intervals", async () => {
   const source = await read("../modules/commercial-operations.mjs");
   const start = source.indexOf("async function reviewOccurrence");
   const end = source.indexOf("async function createPenaltyCheckout", start);
   const block = source.slice(start, end);
-  assert.match(block, /event_type IN \('concurrent_write_detected','concurrent_use_detected','account_handoff_suspected'\)/);
-  assert.match(block, /sequential_handoff_not_enforcement_evidence/);
+  assert.match(block, /event_type IN \('concurrent_write_detected','account_handoff_suspected'\)/);
   assert.match(block, /deviceEvidence\?\.distinctDevices===true/);
   assert.match(block, /evidenceReady/);
   assert.match(block, /commercial_enforcement_config/);
-  assert.match(block, /stage_"\+n\+"_gap_seconds/);
+  assert.match(block, /stage_\"\+n\+\"_gap_seconds/);
   assert.match(block, /progression_interval_not_elapsed/);
-  assert.match(block, /penalty_policy_unavailable/);
+  assert.match(block, /temporary_24h/);
+  assert.match(block, /NOW\(\)\+INTERVAL '24 hours'/);
+  assert.match(block, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
+  assert.match(block, /DELETE FROM public\.finance_access_tokens WHERE session_id/);
+  assert.match(block, /session_revoked/);
+  assert.match(block, /INSERT INTO public\.account_access_restrictions/);
   assert.match(block, /penalty_pending/);
-  assert.match(block, /restriction:null,revokedSessionCount:0/);
-  assert.doesNotMatch(block, /temporary_24h|session_revoked|INSERT INTO public\.account_access_restrictions|UPDATE public\.sessions SET revoked_at/);
+  assert.match(block, /restriction:n===2\?"temporary_24h"/);
+  assert.match(block, /sessionEnforcement/);
+  assert.match(block, /revokedSessionCount/);
+  assert.match(block, /family_guest_review/);
   assert.match(block, /recordCommercialAudit/);
 });
 
@@ -207,7 +217,7 @@ test("cross-shard plan and policy administration remains mirrored", async () => 
   assert.match(source, /plan_area_entitlements/);
 });
 
-test("Family dependent identities retain separate evidence and owner-level billing without automatic restrictions", async () => {
+test("Family dependent identities retain separate evidence, restrictions and owner-level billing", async () => {
   const source = await read("../index.mjs");
   const commercial = await read("../modules/commercial-operations.mjs");
   assert.match(source, /r\.owner_user_id=\$1 OR r\.owner_user_id=\(SELECT owner_user_id FROM public\.account_memberships/);
@@ -221,9 +231,15 @@ test("Family dependent identities retain separate evidence and owner-level billi
   const reviewEnd = commercial.indexOf("async function createPenaltyCheckout", reviewStart);
   const review = commercial.slice(reviewStart, reviewEnd);
   assert.match(review, /VALUES\(\$1,\$2,\$3,'penalty_created'/);
-  assert.doesNotMatch(review, /temporary_24h|session_revoked|INSERT INTO public\.account_access_restrictions|UPDATE public\.sessions SET revoked_at/);
-  assert.match(review, /restriction:null,revokedSessionCount:0/);
-  assert.match(review, /dependentGuest/);
+  assert.match(review, /temporary_24h/);
+  assert.match(review, /session_revoked/);
+  assert.match(review, /INSERT INTO public\.account_access_restrictions/);
+  assert.match(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
+  assert.match(review, /DELETE FROM public\.finance_access_tokens/);
+  assert.match(review, /signal\.session_id/);
+  assert.match(review, /restriction:n===2\?"temporary_24h"/);
+  assert.match(review, /dependentGuest\?"family_guest_review":"penalty_pending"/);
+  assert.match(review, /guestExempt:dependentGuest/);
 });
 
 test("plan-change charge records the full initial payment and exposes its breakdown and next billing date", async () => {
@@ -302,14 +318,18 @@ test("Plan Control reads the existing payment ledger and renders historical plan
   assert.match(dashboard, /Automatic recurring collection is not currently configured/);
 });
 
-test("warning progression does not impose automatic restrictions or revoke sessions", async () => {
+test("enforcement progression applies reversible area restrictions and selectively revokes suspicious sessions", async () => {
   const commercial = await read("../modules/commercial-operations.mjs");
   const index = await read("../index.mjs");
   const start = commercial.indexOf("async function reviewOccurrence");
   const end = commercial.indexOf("async function createPenaltyCheckout", start);
   const review = commercial.slice(start, end);
-  assert.doesNotMatch(review, /temporary_24h|family_guest_review|INSERT INTO public\.account_access_restrictions|UPDATE public\.sessions SET revoked_at/);
-  assert.match(review, /restriction:null,revokedSessionCount:0/);
+  assert.match(review, /temporary_24h/);
+  assert.match(review, /penalty_pending/);
+  assert.match(review, /INSERT INTO public\.account_access_restrictions/);
+  assert.match(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
+  assert.match(commercial, /SET state='lifted',lifted_at=NOW\(\) WHERE source_occurrence_id=\$1 AND state='active'/);
+  assert.match(commercial, /SET state='lifted',lifted_at=NOW\(\) WHERE source_occurrence_id=\$1 AND restriction_type='penalty_pending'/);
   assert.match(index, /getActiveAccountRestriction/);
 });
 
@@ -350,7 +370,7 @@ test("contest review is a reasoned administrator proposal followed by independen
   assert.match(judge,/obsidian_rejected/);
 });
 
-test("sequential account hand-offs remain review signals and cannot create occurrences", async () => {
+test("sequential account hand-offs are delayed signals, never immediate violations", async () => {
   const source=await read("../modules/commercial-operations.mjs");
   const detector=source.slice(source.indexOf("async function detectSequentialHandoffSignals"),source.indexOf("async function publishEnforcementConfig"));
   assert.match(detector,/INTERVAL '7 days'/);
@@ -360,9 +380,6 @@ test("sequential account hand-offs remain review signals and cannot create occur
   assert.match(detector,/account_handoff_suspected/);
   assert.match(detector,/review_status='pending'/);
   assert.match(detector,/This is a review signal only/);
-  const review=source.slice(source.indexOf("async function reviewOccurrence"),source.indexOf("async function createPenaltyCheckout"));
-  assert.match(review,/sequential_handoff_not_enforcement_evidence/);
-  assert.doesNotMatch(review,/occurrenceType=signal\.event_type/);
 });
 
 test("contest and handoff schema migrations preserve auditable queue states", async () => {
@@ -377,17 +394,11 @@ test("contest and handoff schema migrations preserve auditable queue states", as
 });
 
 
-test("only simultaneous profile use can become an occurrence or penalty", async () => {
+test("simultaneous and sequential sharing remain separate occurrence types across penalty and correction paths", async () => {
   const commercial=await read("../modules/commercial-operations.mjs");
   const migration=await read("../migrations/2027_01_01_003_account_handoff_occurrence_type.sql");
-  const review=commercial.slice(commercial.indexOf("async function reviewOccurrence"),commercial.indexOf("async function createPenaltyCheckout"));
-  const issue=commercial.slice(commercial.indexOf("async function createPenaltyCheckout"),commercial.indexOf("async function retryPenaltyCheckout"));
-  const correction=commercial.slice(commercial.indexOf("async function voidOccurrence"),commercial.indexOf("async function publishEnforcementConfig"));
-  assert.match(review,/const occurrenceType="simultaneous_profile_use"/);
-  assert.match(review,/sequential_handoff_not_enforcement_evidence/);
-  assert.match(issue,/occurrence_type='simultaneous_profile_use'/);
-  assert.match(commercial,/occurrence_type='simultaneous_profile_use' FOR UPDATE/);
-  assert.match(correction,/occurrence_type IN \('simultaneous_profile_use','sequential_account_handoff'\)/);
+  assert.match(commercial,/occurrenceType=signal\.event_type==="account_handoff_suspected"\s*\?\s*"sequential_account_handoff"\s*:\s*"simultaneous_profile_use"/);
+  assert.match(commercial,/occurrence_type IN \('simultaneous_profile_use','sequential_account_handoff'\)/);
   assert.match(migration,/sequential_account_handoff/);
   assert.match(migration,/account_occurrences_sharing_type_progress_idx/);
 });
