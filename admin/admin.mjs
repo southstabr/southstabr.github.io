@@ -325,6 +325,11 @@ const CONSOLE_COPY = Object.freeze({
     plans:["Catálogo comercial","Consulta os planos e condições publicados. Esta tela não altera contratos nem preços."],
     areas:["Mapa de áreas e capacidade","Consulta o estado operacional das áreas e as políticas de capacidade retornadas pelo serviço."],
     "customers-readme":["Diretório de clientes","Arquivo informativo. O explorador não disponibiliza acesso individual a cadastros de clientes."],
+    "main-script":["Obsidian Script · principal","Arquivo executável para consultar dados, combiná-los e construir visualizações."],
+    "language-reference":["Documentação Obsidian Script","Referência dos 40 comandos, da sintaxe, dos exemplos e dos limites de execução."],
+    "system-example":["Exemplo · visão geral","Consulta combinada e painel de situação operacional."],
+    "plans-example":["Exemplo · gráfico comercial","Filtra planos publicados e desenha um gráfico com preços retornados pelo catálogo."],
+    "areas-example":["Exemplo · estados das áreas","Agrupa estados operacionais e constrói um gráfico de contagem."],
     commandRecognized:"Comando reconhecido. RUN executará somente a ação documentada.",
     commandPrompt:"Digite um comando conhecido ou use as sugestões.",
     commandIncomplete:"Comando incompleto. Continue digitando ou escolha uma sugestão.",
@@ -344,6 +349,11 @@ const CONSOLE_COPY = Object.freeze({
     plans:["Catálogo comercial","Consulta los planes y condiciones publicados. Esta pantalla no modifica contratos ni precios."],
     areas:["Mapa de áreas y capacidad","Consulta el estado operativo de las áreas y las políticas de capacidad devueltas por el servicio."],
     "customers-readme":["Directorio de clientes","Archivo informativo. El explorador no habilita el acceso individual a los registros de clientes."],
+    "main-script":["Obsidian Script · principal","Archivo ejecutable para consultar datos, combinarlos y crear visualizaciones."],
+    "language-reference":["Documentación Obsidian Script","Referencia de los 40 comandos, la sintaxis, los ejemplos y los límites de ejecución."],
+    "system-example":["Ejemplo · vista general","Consulta combinada y panel del estado operativo."],
+    "plans-example":["Ejemplo · gráfico comercial","Filtra planes publicados y dibuja un gráfico con precios devueltos por el catálogo."],
+    "areas-example":["Ejemplo · estados de las áreas","Agrupa estados operativos y crea un gráfico de recuento."],
     commandRecognized:"Comando reconocido. RUN ejecutará únicamente la acción documentada.",
     commandPrompt:"Escribí un comando conocido o usá las sugerencias.",
     commandIncomplete:"Comando incompleto. Seguí escribiendo o elegí una sugerencia.",
@@ -363,6 +373,11 @@ const CONSOLE_COPY = Object.freeze({
     plans:["Commercial catalogue","Reads published plans and terms. This screen does not alter contracts or prices."],
     areas:["Area and capacity map","Reads operational area states and capacity policies returned by the service."],
     "customers-readme":["Customer directory","Informational file. Individual customer records are not exposed by this explorer."],
+    "main-script":["Obsidian Script · main","Executable file for querying data, combining results and creating visualisations."],
+    "language-reference":["Obsidian Script documentation","Reference for the 40 commands, syntax, examples and execution limits."],
+    "system-example":["Example · system overview","Combined read and operational status panel."],
+    "plans-example":["Example · commercial chart","Filters published plans and charts prices returned by the catalogue."],
+    "areas-example":["Example · area states","Groups operational states and builds a count chart."],
     commandRecognized:"Command recognised. RUN will perform only the documented action.",
     commandPrompt:"Enter a known command or choose a suggestion.",
     commandIncomplete:"Incomplete command. Keep typing or choose a suggestion.",
@@ -418,8 +433,33 @@ const CONSOLE_FILES = Object.freeze({
   "customers-readme": {
     name:"README.md", folder:["clientes"], kind:"MARKDOWN FILE", title:"Diretório de clientes",
     description:"Arquivo informativo. O explorador não disponibiliza acesso individual a cadastros de clientes.",
-    extension:".md", runnable:false,
+    extension:".md", runnable:false, editorType:"manifest",
     source:["# clientes/","Acesso individual: não habilitado","Fonte autorizada: indicadores agregados","Privacidade: identificadores individuais não são exibidos","run: unavailable"]
+  },
+  "main-script": {
+    name:"main.obs", folder:["workspace"], kind:"OBSIDIAN SCRIPT", title:"Obsidian Script · principal",
+    description:"Arquivo executável para consultar dados, combiná-los e construir visualizações.",
+    extension:".obs", runnable:true, editorType:"script", scriptKey:"main-script"
+  },
+  "language-reference": {
+    name:"LANGUAGE.md", folder:["docs"], kind:"LANGUAGE REFERENCE", title:"Documentação Obsidian Script",
+    description:"Referência oficial dos 40 comandos, da sintaxe, dos exemplos e dos limites de execução.",
+    extension:".md", runnable:false, editorType:"docs"
+  },
+  "system-example": {
+    name:"system-overview.obs", folder:["examples"], kind:"SCRIPT EXAMPLE", title:"Exemplo · visão geral",
+    description:"Consulta combinada e painel de situação operacional.",
+    extension:".obs", runnable:true, editorType:"script", scriptKey:"system-example"
+  },
+  "plans-example": {
+    name:"plans-price-chart.obs", folder:["examples"], kind:"SCRIPT EXAMPLE", title:"Exemplo · gráfico comercial",
+    description:"Filtra planos publicados e desenha um gráfico com preços retornados pelo catálogo.",
+    extension:".obs", runnable:true, editorType:"script", scriptKey:"plans-example"
+  },
+  "areas-example": {
+    name:"area-state-chart.obs", folder:["examples"], kind:"SCRIPT EXAMPLE", title:"Exemplo · estados das áreas",
+    description:"Agrupa estados operacionais e constrói um gráfico de contagem.",
+    extension:".obs", runnable:true, editorType:"script", scriptKey:"areas-example"
   }
 });
 
