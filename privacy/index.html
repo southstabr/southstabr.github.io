@@ -346,7 +346,7 @@
 <h3 class="legal-subheading">A. How long information is kept</h3>
 <p>Different records have different lifetimes. The periods below describe current Southstabr Core settings, not a promise that every product stores its content for the same period. The current technical settings include:</p>
 <ol type="a">
-<li><strong>Authenticated sessions:</strong> a session expires after 30 days without authenticated activity and has an absolute maximum lifetime of 90 days from creation. Signing out immediately revokes the current session.</li>
+<li><strong>Authenticated sessions:</strong> a customer session expires after 400 days without authenticated activity and has no fixed absolute-age cutoff. Explicit sign-out, account deletion or status changes, password recovery and targeted security revocation can end a session sooner. Administrator sessions use a separate, shorter security policy.</li>
 <li><strong>Pending registration sessions:</strong> the temporary session used while a registration awaits payment is limited to 48 hours.</li>
 <li><strong>Sign-in failure counters:</strong> old rate-limit records are cleaned up after two days when the cleanup routine runs. The counter is a security control, not a profile field.</li>
 <li><strong>Account, subscription and payment records:</strong> these remain while needed to operate the account, establish payment history, resolve disputes, prevent fraud and meet legal or accounting duties. A fixed deletion schedule for each record category has not yet been published.</li>
