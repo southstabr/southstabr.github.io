@@ -2680,6 +2680,7 @@ try {
   {
     const legal = await openPage({ authenticated:true });
     await legal.goto(origin + "/terms/#accounts");
+    await legal.locator("#accounts").waitFor({ state: "visible" });
     assert.equal(new URL(legal.url()).pathname, "/terms/");
     assert.equal(new URL(legal.url()).hash, "#accounts");
     assert.equal(await legal.locator("#accounts").isVisible(), true);
