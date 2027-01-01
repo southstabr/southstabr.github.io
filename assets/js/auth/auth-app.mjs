@@ -1361,6 +1361,9 @@ async function boot() {
   }
 }
 
+window.addEventListener("southstabr:availability-restored", () => {
+  if (el(".auth-card--unavailable")) void boot();
+});
 void boot().finally(() => {
   if (window.__southstabrNavigationPending !== true) {
     window.__southstabrReleasePreloader?.();
