@@ -687,7 +687,7 @@ async function loadView(view, direction = 1, force = false) {
     if (error?.status === 401) {
       dashboardLayout.hidden = true;
       bottomNav.hidden = true;
-      window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
+      window.location.replace("https://southstabr.github.io/");
     }
   }
 }
@@ -738,6 +738,12 @@ async function loadTool(tool) {
       if (activeTool === tool) animateRender(renderAreas(data), 1);
     }
   } catch (error) {
+    if (error?.status === 401) {
+      dashboardLayout.hidden = true;
+      bottomNav.hidden = true;
+      window.location.replace("https://southstabr.github.io/");
+      return;
+    }
     if (activeTool !== tool) return;
     const message = requestErrorMessage(error,"Não foi possível carregar esta ferramenta.");
     setDashboardMessage(message, "error");
@@ -801,6 +807,10 @@ dashboardContent.addEventListener("click", event => {
         setDashboardMessage(qt("saved"), "success");
         await loadTool("quarantine");
       } catch (error) {
+        if (error?.status === 401) {
+          window.location.replace("https://southstabr.github.io/");
+          return;
+        }
         setDashboardMessage(requestErrorMessage(error,"The quarantine review could not be recorded."), "error");
       } finally {
         button.disabled = false;
@@ -842,7 +852,7 @@ logoutButton.addEventListener("click", async () => {
     logoutButton.hidden = true;
     dashboardLayout.hidden = true;
     bottomNav.hidden = true;
-    window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
+    window.location.replace("https://southstabr.github.io/");
   } catch (error) {
     setDashboardMessage(error.message || "Administrator sign-out could not be confirmed. The session may still be active.", "error");
   } finally {
@@ -868,6 +878,12 @@ async function refreshActiveView() {
     renderAlerts();
     setDashboardMessage("");
   } catch (error) {
+    if (error?.status === 401) {
+      dashboardLayout.hidden = true;
+      bottomNav.hidden = true;
+      window.location.replace("https://southstabr.github.io/");
+      return;
+    }
     setDashboardMessage(requestErrorMessage(error,"Não foi possível atualizar os indicadores."),"error");
   } finally {
     refreshing = false;
@@ -902,7 +918,7 @@ async function start() {
       refreshTimer = setInterval(() => void refreshActiveView(),60000);
       return;
     }
-    window.location.replace("/account/?mode=login&next=%2Fadmin%2F");
+    window.location.replace("https://southstabr.github.io/");
   } catch (error) {
     dashboardLayout.hidden = true;
     bottomNav.hidden = true;
