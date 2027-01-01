@@ -290,7 +290,7 @@ function collectAdminMfa(username, password, setup = null) {
     });
     el("#admin-mfa-copy-recovery").addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(recoveryCodes.join("\\n"));
+        await navigator.clipboard.writeText(recoveryCodes.join("\n"));
         setMessage(copy.recoveryCopied, "success");
       } catch {
         setMessage(copy.copyFailed, "error");
