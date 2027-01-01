@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 
 const origin = "https://southstabr.github.io";
-const revision = "legal-20261230-r5";
+const revision = "legal-20261229-r2";
 const documents = [
   {
     name: "privacy",
@@ -302,8 +302,8 @@ try {
     assert.equal(await page.locator(".legal-intro .legal-note").count(), 0, "The introduction has no detached note");
     assert.equal(await page.locator(".legal-intro .legal-meta").count(), 0, "Revision details are part of the paragraph, not separate metadata");
     const englishIntro = await intro.textContent();
-    assert.match(englishIntro, /fifth revision/i, "The English introduction includes the revised publication number");
-    assert.match(englishIntro, /30 December 2026/, "The English introduction includes its last-update date");
+    assert.match(englishIntro, /second revision/i, "The English introduction includes the revised publication number");
+    assert.match(englishIntro, /29 December 2026/, "The English introduction includes its last-update date");
     const desktopTitleRhythm=await page.evaluate(()=>{
       const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
       const title=document.querySelector(".legal-intro h1").getBoundingClientRect();
