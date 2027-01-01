@@ -34,6 +34,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
     if(path==="terms/index.html")assert.match(html,/The checkout does not authorise recurring charges or automatic renewal/,"Terms distinguish a one-time 30-day payment from recurring charges");
+    if(path==="terms/index.html")assert.match(html,/temporary restriction of contracted product areas for up to 24 hours[\s\S]*?sessions that the server-side evidence can reliably associate/,"Terms disclose the conditional second- and third-stage enforcement actions");
     if(path==="privacy/index.html")assert.match(html,/Each checkout is a one-time payment for 30 days of access at the BRL price returned by the live catalogue/,"Privacy notice describes plan-specific one-time checkouts");
     assert.doesNotMatch(html, /<ul\b/, "Legal documents use ordered lists only");
     assert.equal([...html.matchAll(/<ol type="I">/g)].length, 1, path + " presents official legal references as one Roman-numeral list");
