@@ -53,3 +53,11 @@ test("customer authentication and public route guards resume after recovery", ()
   assert.match(auth, /addEventListener\("southstabr:availability-restored"/);
   assert.match(globalCompatibility, /addEventListener\("southstabr:availability-restored"/);
 });
+
+test("the outage screen is informational only and never asks customers to click or confirm", () => {
+  assert.doesNotMatch(gate, /data-availability-retry|<button/);
+  assert.match(gate, /A temporary pause in service/);
+  assert.match(gate, /não significa que sua conta ou seus dados foram perdidos/);
+  assert.match(styles, /html\[data-theme="light"\] \.availability-gate/);
+  assert.match(styles, /availability-breathe/);
+});
