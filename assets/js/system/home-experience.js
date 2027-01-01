@@ -95,6 +95,12 @@ if (page) {
   const registerAction = authActions?.querySelector('[data-home-auth-action="register"]');
   const signInAction = authActions?.querySelector('[data-home-auth-action="signin"]');
   const dashboardAction = authActions?.querySelector('[data-home-auth-action="dashboard"]');
+  const authStatus = authActions?.querySelector("[data-home-auth-status]");
+  const unavailableCopy = {
+    "pt-BR": "O acesso à conta está temporariamente indisponível. Tente novamente em instantes.",
+    "es-AR": "El acceso a la cuenta no está disponible temporalmente. Inténtalo de nuevo en unos minutos.",
+    "en-CA": "Account access is temporarily unavailable. Please try again shortly."
+  };
   let identityRequest = null;
   let identityRefreshQueued = false;
   let identityRefreshNeedsFresh = false;
@@ -108,11 +114,28 @@ if (page) {
     if (state === "pending") authActions.setAttribute("aria-busy", "true");
     else authActions.removeAttribute("aria-busy");
 
-    // Keep the last stable presentation while identity is pending or unavailable.
-    // On first load the static HTML already exposes the public entry points.
-    // Only a definitive Core response may change which actions are shown.
-    if (!["authenticated", "unauthenticated", "expired"].includes(state)) return;
+    // Keep the last stable presentation while identity is pending. Once Core
+    // definitively reports an outage, hide links that cannot work and announce
+    // the reason. A later successful response restores the appropriate actions.
+    if (state === "pending") return;
+    if (state === "unavailable") {
+      if (registerAction) registerAction.hidden = true;
+      if (signInAction) signInAction.hidden = true;
+      if (dashboardAction) dashboardAction.hidden = true;
+      const message = unavailableCopy[document.documentElement.lang] || unavailableCopy["en-CA"];
+      if (authStatus) {
+        authStatus.textContent = message;
+        authStatus.hidden = false;
+      }
+      authActions.setAttribute("aria-label", message);
+      return;
+    }
 
+    if (authStatus) {
+      authStatus.hidden = true;
+      authStatus.textContent = "";
+    }
+    authActions.setAttribute("aria-label", "Account access");
     if (registerAction) registerAction.hidden = authenticated || expired;
     if (signInAction) signInAction.hidden = authenticated;
     if (dashboardAction) dashboardAction.hidden = !authenticated;
@@ -157,6 +180,9 @@ if (page) {
   // Only actual session changes invalidate the shared identity snapshot.
   // Focus/visibility checks may reuse Core's short-lived cache instead of
   // repeatedly generating network requests that can stall for 25 seconds.
+  window.addEventListener("southstar:languagechange", () => {
+    if (authActions?.dataset.authState === "unavailable") applyHomeAuthState("unavailable");
+  });
   window.addEventListener("southstar:auth-change", () => requestHomeAuthRefresh(true));
   window.addEventListener("pageshow", event => {
     if (event.persisted) requestHomeAuthRefresh(true);
