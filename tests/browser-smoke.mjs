@@ -2431,11 +2431,11 @@ try {
   {
     const page=await openPage({viewport:{width:1440,height:900}});
     await page.goto(origin+"/register/");
-    await waitForLanguage(page);
+    await page.waitForFunction(()=>location.pathname==="/account/"&&new URLSearchParams(location.search).get("mode")==="register");
     await page.locator("#plan-select-form").waitFor();
     await page.locator('input[name="planChoice"][value="browser-smoke-essential"]').waitFor();
 
-    assert.equal(await page.locator('[data-plan-group="individual"]').getAttribute("aria-selected"),"true");
+    assert.equal(await page.locator('[data-plan-group="individual"]').getAttribute("aria-pressed"),"true");
     assert.equal(await page.locator("#auth-plan-options .auth-plan-choice").count(),3,
       "The Individual catalogue contains Essential, Plus and Premium");
     assert.equal(await page.locator("#auth-plan-options .auth-plan-choice.is-available").count(),1,
@@ -2448,7 +2448,7 @@ try {
     await moreFamilyPlans.waitFor({state:"visible"});
     await moreFamilyPlans.click();
     await page.locator("#auth-plan-options .auth-plan-choice").first().waitFor({state:"visible"});
-    assert.equal(await page.locator('[data-plan-group="family"]').getAttribute("aria-selected"),"true");
+    assert.equal(await page.locator('[data-plan-group="family"]').getAttribute("aria-pressed"),"true");
     assert.equal(await page.locator("#auth-plan-options .auth-plan-choice").count(),2,
       "Both Family plans are listed in the Family category");
     assert.equal(await page.locator("#auth-plan-options .auth-plan-choice.is-available").count(),0,
@@ -2459,7 +2459,6 @@ try {
     assert.equal(page.checkoutRequests.length,0,"Browsing the Family catalogue never initiates payment");
 
     await page.locator('[data-plan-group="individual"]').click();
-    const essential=page.locator('input[name="planChoice"][value="browser-smoke-essential"]');
     await page.locator('label.auth-plan-choice:has(input[name="planChoice"][value="browser-smoke-essential"])').click();
     assert.equal(await page.locator('#plan-select-form button[type="submit"]').isEnabled(),true);
     assert.equal(page.checkoutRequests.length,0,"Selecting a plan does not initiate payment");
