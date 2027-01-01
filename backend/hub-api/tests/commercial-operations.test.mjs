@@ -112,21 +112,28 @@ test("penalties use the current monthly subscription and do not automatically re
   assert.match(block, /recordCommercialAudit/);
 });
 
-test("progression only accepts distinct reviewed database write conflicts, approved intervals and staged effects", async () => {
+test("progression applies the four staged actions only after distinct corroborated evidence and published intervals", async () => {
   const source = await read("../modules/commercial-operations.mjs");
   const start = source.indexOf("async function reviewOccurrence");
   const end = source.indexOf("async function createPenaltyCheckout", start);
   const block = source.slice(start, end);
-  assert.match(block, /event_type='concurrent_write_detected'/);
+  assert.match(block, /event_type IN \('concurrent_write_detected','account_handoff_suspected'\)/);
+  assert.match(block, /deviceEvidence\?\.distinctDevices===true/);
+  assert.match(block, /evidenceReady/);
   assert.match(block, /commercial_enforcement_config/);
   assert.match(block, /stage_\"\+n\+\"_gap_seconds/);
   assert.match(block, /progression_interval_not_elapsed/);
-  assert.doesNotMatch(block, /temporary_24h|NOW\(\)\+INTERVAL '24 hours'/);
-  assert.doesNotMatch(block, /UPDATE public\.sessions SET revoked_at=NOW\(\)|DELETE FROM public\.finance_access_tokens WHERE session_id|session_revoked/);
-  assert.doesNotMatch(block, /INSERT INTO public\.account_access_restrictions/);
+  assert.match(block, /temporary_24h/);
+  assert.match(block, /NOW\(\)\+INTERVAL '24 hours'/);
+  assert.match(block, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
+  assert.match(block, /DELETE FROM public\.finance_access_tokens WHERE session_id/);
+  assert.match(block, /session_revoked/);
+  assert.match(block, /INSERT INTO public\.account_access_restrictions/);
   assert.match(block, /penalty_pending/);
-  assert.match(block, /automaticAccessRestrictionApplied:false/);
-  assert.match(block, /automaticSessionRevocation:false/);
+  assert.match(block, /restriction:n===2\?"temporary_24h"/);
+  assert.match(block, /sessionEnforcement/);
+  assert.match(block, /revokedSessionCount/);
+  assert.match(block, /family_guest_review/);
   assert.match(block, /recordCommercialAudit/);
 });
 
@@ -190,12 +197,13 @@ test("cross-shard plan and policy administration remains mirrored", async () => 
   assert.match(source, /plan_area_entitlements/);
 });
 
-test("family ownership remains isolated and staged enforcement follows independently confirmed occurrences", async () => {
+test("Family dependent identities retain separate evidence, restrictions and owner-level billing", async () => {
   const source = await read("../index.mjs");
   const commercial = await read("../modules/commercial-operations.mjs");
-  assert.match(source, /WHERE owner_user_id=COALESCE\(\(SELECT owner_user_id FROM public\.account_memberships WHERE member_user_id=\$1 AND status='active' LIMIT 1\),\$1\)/);
+  assert.match(source, /r\.owner_user_id=\$1 OR r\.owner_user_id=\(SELECT owner_user_id FROM public\.account_memberships/);
   assert.match(source, /SELECT owner_user_id FROM public\.account_memberships WHERE member_user_id=\$1 AND status='active'/);
-  assert.match(source, /if\(membership\.rowCount\)return json\(\{ok:true,recorded:false,reason:"family_guest_identity_independent"\}/);
+  assert.match(source, /const accountOwnerId=body\.userId/);
+  assert.match(commercial, /const dependentGuest=membership\.rowCount>0/);
   assert.match(source, /const accountOwnerId=body\.userId/);
   assert.match(source, /VALUES\(\$1,\$2,\$3,'concurrent_write_detected'/);
   assert.match(commercial, /WHERE o\.owner_user_id=\$1 AND o\.related_user_id=\$2/);
@@ -203,11 +211,15 @@ test("family ownership remains isolated and staged enforcement follows independe
   const reviewEnd = commercial.indexOf("async function createPenaltyCheckout", reviewStart);
   const review = commercial.slice(reviewStart, reviewEnd);
   assert.match(review, /VALUES\(\$1,\$2,\$3,'penalty_created'/);
-  assert.doesNotMatch(review, /temporary_24h|session_revoked|INSERT INTO public\.account_access_restrictions/);
-  assert.doesNotMatch(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)|DELETE FROM public\.finance_access_tokens/);
+  assert.match(review, /temporary_24h/);
+  assert.match(review, /session_revoked/);
+  assert.match(review, /INSERT INTO public\.account_access_restrictions/);
+  assert.match(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
+  assert.match(review, /DELETE FROM public\.finance_access_tokens/);
   assert.match(review, /signal\.session_id/);
-  assert.match(review, /automaticAccessRestrictionApplied:false/);
-  assert.match(review, /automaticSessionRevocation:false/);
+  assert.match(review, /restrictionType=n===2\?"temporary_24h"/);
+  assert.match(review, /dependentGuest\?"family_guest_review":"penalty_pending"/);
+  assert.match(review, /guestExempt:dependentGuest/);
 });
 
 test("plan-change charge records the full initial payment and exposes its breakdown and next billing date", async () => {
@@ -286,15 +298,16 @@ test("Plan Control reads the existing payment ledger and renders historical plan
   assert.match(dashboard, /Automatic recurring collection is not currently configured/);
 });
 
-test("enforcement progression does not automatically restrict accounts or revoke sessions; admin cancellation lifts legacy restrictions", async () => {
+test("enforcement progression applies reversible area restrictions and selectively revokes suspicious sessions", async () => {
   const commercial = await read("../modules/commercial-operations.mjs");
   const index = await read("../index.mjs");
   const start = commercial.indexOf("async function reviewOccurrence");
   const end = commercial.indexOf("async function createPenaltyCheckout", start);
   const review = commercial.slice(start, end);
-  assert.doesNotMatch(review, /temporary_24h|penalty_pending.*account_access_restrictions/);
-  assert.doesNotMatch(review, /INSERT INTO public\.account_access_restrictions/);
-  assert.doesNotMatch(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
+  assert.match(review, /temporary_24h/);
+  assert.match(review, /penalty_pending/);
+  assert.match(review, /INSERT INTO public\.account_access_restrictions/);
+  assert.match(review, /UPDATE public\.sessions SET revoked_at=NOW\(\)/);
   assert.match(commercial, /SET state='lifted',lifted_at=NOW\(\) WHERE source_occurrence_id=\$1 AND state='active'/);
   assert.match(commercial, /SET state='lifted',lifted_at=NOW\(\) WHERE source_occurrence_id=\$1 AND restriction_type='penalty_pending'/);
   assert.match(index, /getActiveAccountRestriction/);
@@ -313,4 +326,49 @@ test("commercial Stripe event claims reject concurrent duplicates and reclaim on
   assert.ok(source.includes("public.account_charge_events.processing_status='failed' OR (public.account_charge_events.processing_status='received' AND public.account_charge_events.received_at < NOW()-INTERVAL '15 minutes')"));
   assert.ok(source.includes("public.account_charge_events.payload_sha256=EXCLUDED.payload_sha256"));
   assert.equal(source.includes("public.account_charge_events.processing_status IN ('received','failed')"), false);
+});
+
+test("contest review is a reasoned administrator proposal followed by independent Obsidian adjudication", async () => {
+  const source=await read("../modules/commercial-operations.mjs");
+  const submit=source.slice(source.indexOf("async function submitOccurrenceContest"),source.indexOf("async function reviewContest"));
+  const review=source.slice(source.indexOf("async function reviewContest"),source.indexOf("async function adjudicatePendingContests"));
+  const judge=source.slice(source.indexOf("async function adjudicatePendingContests"),source.indexOf("async function detectSequentialHandoffSignals"));
+  assert.match(submit,/available_to_admin_at/);
+  assert.match(submit,/account_contest_decision_events/);
+  assert.match(review,/lines\.length<10/);
+  assert.match(review,/proposal_missing_evidence_references/);
+  assert.match(review,/admin_proposal_digest/);
+  assert.match(review,/NOW\(\)\+INTERVAL '90 seconds'/);
+  assert.match(review,/decision==="reject_customer"/);
+  assert.match(review,/review_stage='awaiting_obsidian'/);
+  assert.doesNotMatch(review,/UPDATE public\.account_occurrences SET status='void'/);
+  assert.match(judge,/FOR UPDATE SKIP LOCKED/);
+  assert.match(judge,/admin_proposal_digest===digest/);
+  assert.match(judge,/const supported=/);
+  assert.match(judge,/Obsidian accepted contest/);
+  assert.match(judge,/obsidian_accepted/);
+  assert.match(judge,/obsidian_rejected/);
+});
+
+test("sequential account hand-offs are delayed signals, never immediate violations", async () => {
+  const source=await read("../modules/commercial-operations.mjs");
+  const detector=source.slice(source.indexOf("async function detectSequentialHandoffSignals"),source.indexOf("async function createPenaltyCheckout"));
+  assert.match(detector,/INTERVAL '7 days'/);
+  assert.match(detector,/devices\.size<5/);
+  assert.match(detector,/agents\.size<3/);
+  assert.match(detector,/transitions<4/);
+  assert.match(detector,/account_handoff_suspected/);
+  assert.match(detector,/review_status='pending'/);
+  assert.match(detector,/This is a review signal only/);
+});
+
+test("contest and handoff schema migrations preserve auditable queue states", async () => {
+  const first=await read("../migrations/2027_01_01_001_contest_adjudication.sql");
+  const second=await read("../migrations/2027_01_01_002_progressive_enforcement.sql");
+  assert.match(first,/available_to_admin_at timestamptz NOT NULL DEFAULT \(NOW\(\) \+ random\(\) \* INTERVAL '24 hours'\)/);
+  assert.match(first,/admin_proposal_digest/);
+  assert.match(first,/obsidian_decision/);
+  assert.match(first,/account_contest_decision_events/);
+  assert.match(second,/family_guest_review/);
+  assert.match(second,/account_session_events_handoff_signal_unique/);
 });
