@@ -28,8 +28,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
     const intro = introStart >= 0 && introEnd >= 0 ? html.slice(introStart, introEnd) : "";
     assert.equal([...intro.matchAll(/<p class="lede">/g)].length, 1, path + " has one complete introductory paragraph");
     assert.doesNotMatch(intro, /class="legal-note"|class="legal-meta"/, path + " has no detached intro notes or metadata");
-    assert.match(intro, /second revision/);
-    assert.match(intro, /last updated on 29 December 2026/);
+    assert.match(intro, /third revision/);
+    assert.match(intro, /last updated on 1 January 2027/);
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
@@ -128,7 +128,8 @@ test("registration records the exact revisions published by both legal documents
   assert.match(registration, /NOW\(\),'registration'/);
   assert.match(core, /terms_acceptances[\s\S]*?legal-20270101-r3[\s\S]*?legal-20270101-r3[\s\S]*?family_invitation/);
   assert.doesNotMatch(submit + registration + core, /2026-12-26/);
-  assert.doesNotMatch(submit + registration + core, /legal-20270101-r3/);
+  assert.doesNotMatch(submit + registration + core, /legal-20261229-r2|legal-20261230-r5/);
+  assert.match(submit + registration + core, /legal-20270101-r3/);
 });
 
 test("legal light and dark theme text and focus colours meet contrast thresholds", async () => {
