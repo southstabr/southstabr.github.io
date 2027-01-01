@@ -288,6 +288,7 @@ try {
     assert.equal(view.directoryColumns, 1);
     assert.equal(view.essentialVisible, true);
     assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 30, "Desktop-site mode must keep the hero title close to the header: " + JSON.stringify({gap:view.headingHeaderGap,layout:view.layoutDiagnostics}));
+    assert.equal(view.layoutDiagnostics.hero.paddingTop, "10px", "Desktop-site phone mode must use the compact handheld hero inset");
     assert.ok(view.footerGap >= 0 && view.footerGap < 180, "Desktop-site mode must not retain a blank region: " + view.footerGap);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
     assert.equal(pageErrors.length, 0, "Desktop-site phone mode must not emit uncaught JavaScript errors: " + pageErrors.join(" | "));
