@@ -2,7 +2,7 @@ import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr
 import { initialiseLanguage, resolveInitialLanguage } from "../assets/js/shared/language-runtime.js?v=southstabr-first-paint-r2";
 import { readSharedPreferences, writeSharedPreferences } from "../assets/js/shared/preferences-cookie.js?v=southstabr-cookie-preferences-v3";
 import { executeObsidianScript, parseObsidianScript, LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r4";
-import { SCRIPT_EXAMPLES, LANGUAGE_REFERENCE } from "./obsidian-reference.mjs?v=obsidian-reference-r3";
+import { SCRIPT_EXAMPLES, LANGUAGE_REFERENCE } from "./obsidian-reference.mjs?v=obsidian-reference-r4";
 
 const ADMIN_CATALOGS = {
   "pt-BR": "../assets/js/shared/language-catalog.pt-BR.js?v=southstabr-home-copy-r4",
@@ -328,10 +328,12 @@ const CONSOLE_COPY = Object.freeze({
     areas:["Mapa de áreas e capacidade","Consulta o estado operacional das áreas e as políticas de capacidade retornadas pelo serviço."],
     "customers-readme":["Diretório de clientes","Arquivo informativo. O explorador não disponibiliza acesso individual a cadastros de clientes."],
     "main-script":["Obsidian Script · principal","Arquivo executável para consultar dados, combiná-los e construir visualizações."],
-    "language-reference":["Documentação Obsidian Script","Referência dos 40 comandos, da sintaxe, dos exemplos e dos limites de execução."],
+    "language-reference":["Documentação Obsidian Script","Referência dos 42 comandos, incluindo preferências de tema e idioma."],
+    "interface-example":["Exemplo · preferências da interface","Altera o tema dark/light e o idioma global com duas linhas."],
     "system-example":["Exemplo · visão geral","Consulta combinada e painel de situação operacional."],
     "plans-example":["Exemplo · gráfico comercial","Filtra planos publicados e desenha um gráfico com preços retornados pelo catálogo."],
     "areas-example":["Exemplo · estados das áreas","Agrupa estados operacionais e constrói um gráfico de contagem."],
+    "interface-example":["Exemplo · preferências da interface","Altera o tema dark/light e o idioma global com duas linhas."],
     commandRecognized:"Comando reconhecido. RUN executará somente a ação documentada.",
     commandPrompt:"Digite um comando conhecido ou use as sugestões.",
     commandIncomplete:"Comando incompleto. Continue digitando ou escolha uma sugestão.",
@@ -352,10 +354,12 @@ const CONSOLE_COPY = Object.freeze({
     areas:["Mapa de áreas y capacidad","Consulta el estado operativo de las áreas y las políticas de capacidad devueltas por el servicio."],
     "customers-readme":["Directorio de clientes","Archivo informativo. El explorador no habilita el acceso individual a los registros de clientes."],
     "main-script":["Obsidian Script · principal","Archivo ejecutable para consultar datos, combinarlos y crear visualizaciones."],
-    "language-reference":["Documentación Obsidian Script","Referencia de los 40 comandos, la sintaxis, los ejemplos y los límites de ejecución."],
+    "language-reference":["Documentación Obsidian Script","Referencia de los 42 comandos, incluidos los ajustes de tema e idioma."],
+    "interface-example":["Ejemplo · preferencias de interfaz","Cambia el tema dark/light y el idioma global con dos líneas."],
     "system-example":["Ejemplo · vista general","Consulta combinada y panel del estado operativo."],
     "plans-example":["Ejemplo · gráfico comercial","Filtra planes publicados y dibuja un gráfico con precios devueltos por el catálogo."],
     "areas-example":["Ejemplo · estados de las áreas","Agrupa estados operativos y crea un gráfico de recuento."],
+    "interface-example":["Ejemplo · preferencias de interfaz","Cambia el tema dark/light y el idioma global con dos líneas."],
     commandRecognized:"Comando reconocido. RUN ejecutará únicamente la acción documentada.",
     commandPrompt:"Escribí un comando conocido o usá las sugerencias.",
     commandIncomplete:"Comando incompleto. Seguí escribiendo o elegí una sugerencia.",
@@ -376,10 +380,12 @@ const CONSOLE_COPY = Object.freeze({
     areas:["Area and capacity map","Reads operational area states and capacity policies returned by the service."],
     "customers-readme":["Customer directory","Informational file. Individual customer records are not exposed by this explorer."],
     "main-script":["Obsidian Script · main","Executable file for querying data, combining results and creating visualisations."],
-    "language-reference":["Obsidian Script documentation","Reference for the 40 commands, syntax, examples and execution limits."],
+    "language-reference":["Obsidian Script documentation","Reference for all 42 commands, including theme and language preferences."],
+    "interface-example":["Example · interface preferences","Changes the global dark/light theme and interface language with two lines."],
     "system-example":["Example · system overview","Combined read and operational status panel."],
     "plans-example":["Example · commercial chart","Filters published plans and charts prices returned by the catalogue."],
     "areas-example":["Example · area states","Groups operational states and builds a count chart."],
+    "interface-example":["Example · interface preferences","Changes the global dark/light theme and interface language with two lines."],
     commandRecognized:"Command recognised. RUN will perform only the documented action.",
     commandPrompt:"Enter a known command or choose a suggestion.",
     commandIncomplete:"Incomplete command. Keep typing or choose a suggestion.",
@@ -462,6 +468,11 @@ const CONSOLE_FILES = Object.freeze({
     name:"area-state-chart.obs", folder:["examples"], kind:"SCRIPT EXAMPLE", title:"Exemplo · estados das áreas",
     description:"Agrupa estados operacionais e constrói um gráfico de contagem.",
     extension:".obs", runnable:true, editorType:"script", scriptKey:"areas-example"
+  },
+  "interface-example": {
+    name:"interface-preferences.obs", folder:["examples"], kind:"CONFIG SCRIPT", title:"Exemplo · preferências da interface",
+    description:"Duas instruções documentadas alteram o tema e o idioma por meio das preferências compartilhadas.",
+    extension:".obs", runnable:true, editorType:"script", scriptKey:"interface-example"
   }
 });
 
