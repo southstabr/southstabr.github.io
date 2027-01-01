@@ -2,48 +2,72 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, script, css] = await Promise.all([
+const [html, script, css, language, reference] = await Promise.all([
   readFile(new URL("../admin/index.html", import.meta.url), "utf8"),
   readFile(new URL("../admin/admin.mjs", import.meta.url), "utf8"),
-  readFile(new URL("../admin/admin.css", import.meta.url), "utf8")
+  readFile(new URL("../admin/admin.css", import.meta.url), "utf8"),
+  readFile(new URL("../admin/obsidian-language.mjs", import.meta.url), "utf8"),
+  readFile(new URL("../admin/obsidian-reference.mjs", import.meta.url), "utf8")
 ]);
 
-test("administrator workspace uses a lateral folder menu instead of bottom navigation", () => {
-  const views = [...html.matchAll(/data-view="(overview|monitoring|settings)"/g)].map(match => match[1]);
-  assert.deepEqual(views, ["overview", "monitoring"]);
+test("administrator workspace is a protected file explorer with an editable Obsidian Script IDE", () => {
   assert.match(html, /id="admin-sidebar"/);
   assert.match(html, /id="menu-toggle"/);
-  assert.match(html, /class="archive-folder-list"/);
-  assert.match(html, /data-tool="contests"/);
-  assert.match(html, /data-tool="quarantine"/);
-  assert.match(html, /id="account-toggle"/);
-  assert.match(html, /id="account-delete"/);
-  assert.match(html, /id="account-confirm-logout"/);
+  assert.match(html, /data-folder-toggle="workspace"/);
+  assert.match(html, /data-file="main-script"/);
+  assert.match(html, /data-file="language-reference"/);
+  assert.match(html, /data-file="system-example"/);
+  assert.match(html, /data-file="plans-example"/);
+  assert.match(html, /data-file="areas-example"/);
+  assert.match(html, /id="obsidian-editor"/);
+  assert.match(html, /id="console-run"/);
+  assert.match(html, /id="console-output"/);
+  assert.match(html, /id="console-problems"/);
+  assert.match(html, /data-console-pane="explorer"/);
+  assert.match(html, /data-console-pane="editor"/);
+  assert.match(html, /data-console-pane="terminal"/);
+  assert.match(html, /data-active-pane="explorer"/);
   assert.doesNotMatch(html, /class="bottom-nav"/);
-  assert.match(css, /\.admin-sidebar\{position:fixed/);
-  assert.match(css, /\.archive-folder-trigger/);
-  assert.match(css, /\.account-delete/);
-  assert.match(script, /function openSidebar\(\)/);
-  assert.match(script, /function setSelectedArchiveTool\(tool\)/);
+  assert.doesNotMatch(html, /class="archive-folder-list"/);
+  assert.match(script, /function updateConsoleSelection\(fileId\)/);
+  assert.match(script, /async function runObsidianScript\(file\)/);
+  assert.match(script, /executeObsidianScript\(source/);
+  assert.match(script, /function renderScriptEditor\(\)/);
+  assert.match(script, /function renderScriptSuggestions\(\)/);
+  assert.match(script, /function renderConsoleChart\(event\)/);
   assert.match(script, /async function endAdministratorSession\(\)/);
   assert.match(script, /accountConfirmLogout.addEventListener/);
-  assert.match(html, /nenhum cadastro ou dado será apagado/i);
+  assert.match(html, /Nenhum cadastro ou dado será apagado/i);
   assert.match(script, /api\("\/admin\/auth\/logout"/);
-  assert.match(script, /function closeSidebar\(\)/);
-  assert.doesNotMatch(html, /Configurações/);
 });
 
-test("the workspace preserves the shared header, theme, language and handheld layout", () => {
+test("the mobile workspace has dedicated Explorer, Editor and Terminal panes", () => {
+  assert.match(html, /class="console-mobile-tabs"/);
+  assert.match(css, /\.console-body\[data-active-pane="explorer"\]/);
+  assert.match(css, /\.console-body\[data-active-pane="editor"\]/);
+  assert.match(css, /\.console-body\[data-active-pane="terminal"\]/);
+  assert.match(css, /\.script-editor-shell/);
+  assert.match(css, /\.script-editor-highlight/);
+  assert.match(css, /\.script-suggestions/);
+  assert.match(css, /\.console-terminal/);
+  assert.match(css, /\.console-statusbar/);
+  assert.match(css, /@media\(max-width:760px\)/);
+  assert.match(css, /@media\(max-width:380px\)/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+});
+
+test("the workspace preserves the shared header, theme, language and handheld guards", () => {
   assert.match(html, /tv-access-guard\.js/);
   assert.match(html, /public-page-motion-boot\.js/);
   assert.match(html, /adaptive-layout\.css/);
   assert.match(html, /foundation\.css/);
   assert.match(html, /root\.dataset\.deviceClass = "handheld"/);
   assert.match(html, /id="alerts-toggle"/);
-  assert.match(html, /id="account-toggle"/);
+  assert.match(html, /class="topbar-right"/);
   assert.match(css, /html\[data-theme="light"\]/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /\.topbar\{\s*position:sticky/);
+  assert.match(script, /southstar:languagechange/);
+  assert.match(script, /SouthstarLanguage/);
 });
 
 test("the overview consumes only the server-approved Obsidian projection", () => {
@@ -104,11 +128,7 @@ test("the browser uses only the authenticated Core ingress client and no direct 
   assert.doesNotMatch(script, /\/admin\/(?:accounts|commercial)(?:["?])/);
 });
 
-test("settings retains dedicated workflows and its review cart cannot execute a final contest decision", () => {
-  assert.match(script, /\["contests","Contestações"/);
-  assert.match(script, /\["audit","Histórico administrativo"/);
-  assert.match(script, /\["plans","Planos e catálogo"/);
-  assert.match(script, /\["areas","Áreas e capacidade"/);
+test("the contest review cart cannot execute a final decision", () => {
   assert.match(script, /function renderCartReview/);
   assert.match(script, /occurrence_number/);
   assert.match(script, /occurrence_type/);
@@ -117,16 +137,19 @@ test("settings retains dedicated workflows and its review cart cannot execute a 
   assert.doesNotMatch(script, /api\("\/admin\/contests\/review"/);
 });
 
-test("the visual system remains flat, responsive and accessible", () => {
-  assert.match(css, /--line:/);
-  assert.match(css, /\.database-list/);
-  assert.match(css, /\.tool-index/);
-  assert.match(css, /@media\(max-width:760px\)/);
-  assert.match(css, /@media\(max-width:380px\)/);
-  assert.match(css, /overflow-x:hidden/);
-  assert.match(css, /prefers-reduced-motion:reduce/);
-  assert.doesNotMatch(css, /box-shadow:0 18px 50px/);
-  assert.doesNotMatch(html, /class="card|class="dashboard-card/);
+test("Obsidian Script language and reference stay coupled", () => {
+  assert.match(language, /export const LANGUAGE_COMMANDS/);
+  assert.match(language, /export async function executeObsidianScript/);
+  assert.match(language, /export function parseObsidianScript/);
+  assert.match(language, /MAX_SOURCE_LENGTH = 12000/);
+  assert.match(language, /MAX_STATEMENTS = 60/);
+  assert.match(language, /MAX_CALLS = 24/);
+  assert.match(language, /MAX_ROWS = 500/);
+  assert.match(reference, /LANGUAGE_COMMANDS\.map/);
+  assert.match(reference, /OBSIDIAN SCRIPT · REFERÊNCIA DA LINGUAGEM/);
+  assert.doesNotMatch(language, /\beval\s*\(|new Function\s*\(/);
+  assert.doesNotMatch(language, /\bfetch\s*\(/);
+  assert.doesNotMatch(language, /DATABASE_URL|postgres:\/\/|\.prepare\(/i);
 });
 
 test("the administrator workspace remains locked until the server confirms the ADMIN session", () => {
