@@ -71,7 +71,7 @@
   <link rel="stylesheet" href="/assets/css/system/foundation.css?v=20261229-foundation-neutral-r5">
   <link rel="stylesheet" href="/assets/css/adaptive-layout.css?v=southstabr-adaptive-v9">
   <link rel="stylesheet" href="./admin.css?v=console-workspace-r3">
-  <script type="module" src="./admin.mjs?v=console-workspace-r4"></script>
+  <script type="module" src="./admin.mjs?v=console-workspace-r5"></script>
 </head>
 <body class="workspace-page">
   <main class="page-shell">
@@ -136,7 +136,12 @@
         </div>
       </header>
 
-      <div class="console-body">
+      <div class="console-mobile-tabs" role="tablist" aria-label="Painéis do workspace">
+        <button type="button" class="is-active" data-console-pane="explorer" aria-selected="true">EXPLORER</button>
+        <button type="button" data-console-pane="editor" aria-selected="false">EDITOR</button>
+        <button type="button" data-console-pane="terminal" aria-selected="false">TERMINAL</button>
+      </div>
+      <div class="console-body" data-active-pane="editor">
         <nav class="console-tree" aria-label="Árvore de arquivos">
           <div class="console-tree-heading"><span>EXPLORER</span><span>LOCAL</span></div>
           <div class="console-root-label"><span class="tree-root-glyph">◆</span><strong>admin/</strong><span class="tree-root-lock" aria-label="Diretório protegido">LOCK</span></div>
@@ -204,46 +209,71 @@
             </div>
           </section>
 
+          <section class="tree-folder">
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="workspace" aria-expanded="true" aria-controls="tree-workspace"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>workspace/</span><span class="tree-count">01</span></button>
+            <div class="tree-children" id="tree-workspace" data-folder-content="workspace">
+              <button class="tree-file is-selected" type="button" data-file="main-script"><span class="tree-file-glyph">JS</span><span>main.obs</span><span class="tree-run-mark" aria-hidden="true">▶</span></button>
+            </div>
+          </section>
+          <section class="tree-folder">
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="docs" aria-expanded="false" aria-controls="tree-docs"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>docs/</span><span class="tree-count">01</span></button>
+            <div class="tree-children" id="tree-docs" data-folder-content="docs" hidden>
+              <button class="tree-file" type="button" data-file="language-reference"><span class="tree-file-glyph">MD</span><span>LANGUAGE.md</span><span class="tree-static-mark">RO</span></button>
+            </div>
+          </section>
+          <section class="tree-folder">
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="examples" aria-expanded="false" aria-controls="tree-examples"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>examples/</span><span class="tree-count">03</span></button>
+            <div class="tree-children" id="tree-examples" data-folder-content="examples" hidden>
+              <button class="tree-file" type="button" data-file="system-example"><span class="tree-file-glyph">JS</span><span>system-overview.obs</span><span class="tree-run-mark">▶</span></button>
+              <button class="tree-file" type="button" data-file="plans-example"><span class="tree-file-glyph">JS</span><span>plans-price-chart.obs</span><span class="tree-run-mark">▶</span></button>
+              <button class="tree-file" type="button" data-file="areas-example"><span class="tree-file-glyph">JS</span><span>area-state-chart.obs</span><span class="tree-run-mark">▶</span></button>
+            </div>
+          </section>
           <div class="tree-divider"></div>
           <p class="tree-note">Pastas estruturais não podem ser removidas. Este explorador não oferece operações de exclusão.</p>
         </nav>
 
-        <section class="console-editor" aria-label="Arquivo selecionado">
-          <div class="console-editor-toolbar">
-            <div class="console-editor-tab"><span class="tab-file-icon">◫</span><span id="console-tab-name">overview.view</span><span class="tab-dot" aria-hidden="true"></span></div>
-            <div class="console-editor-actions">
-              <span class="console-readonly">READ ONLY</span>
-              <button class="console-run" id="console-run" type="button" disabled><span aria-hidden="true">▶</span> RUN</button>
-            </div>
-          </div>
-          <nav class="console-crumb" id="console-crumb" aria-label="Caminho do arquivo"><span>admin</span><span>/</span><span>system</span><span>/</span><strong>overview.view</strong></nav>
-          <div class="console-file-heading">
-            <div><span class="console-file-kind" id="console-file-kind">VIEW FILE</span><h2 id="console-file-title">Visão geral do sistema</h2><p id="console-file-description">Leitura autorizada do estado resumido do Obsidian.</p></div>
-            <span class="console-file-status" id="console-file-status">EXECUTÁVEL</span>
-          </div>
-          <div class="console-code-frame">
-            <div class="console-code-gutter" id="console-code-gutter" aria-hidden="true">01<br>02<br>03<br>04<br>05</div>
-            <pre class="console-code" id="console-code" data-no-translate><code><span class="syntax-keyword">export</span> <span class="syntax-type">view</span> <span class="syntax-name">admin.system.overview</span>
-<span class="syntax-property">source</span>: <span class="syntax-string">GET /admin/metrics</span>
-<span class="syntax-property">cache</span>: <span class="syntax-number">30s</span>
-<span class="syntax-property">permission</span>: <span class="syntax-constant">ADMIN</span>
-<span class="syntax-property">run</span>: <span class="syntax-value">authorized-read</span></code></pre>
-          </div>
-          <div class="console-editor-footer"><span><i aria-hidden="true"></i> Nenhum arquivo será alterado por uma leitura.</span><span id="console-file-extension">.view</span></div>
-          <section class="console-command-status" aria-live="polite"><span class="console-status-glyph">›_</span><p id="console-status-text">Workspace pronto. Selecione um arquivo e execute uma leitura.</p></section>
-          <section class="console-command-panel" aria-label="Comandos administrativos somente leitura">
-            <div class="console-command-label"><span>COMMAND LINE</span><span>ALLOWLIST · READ OPERATIONS</span></div>
-            <div class="console-command-row">
-              <span class="console-prompt" aria-hidden="true">›</span>
-              <div class="console-command-input-wrap">
-                <pre class="console-command-highlight" id="console-command-highlight" aria-hidden="true"></pre>
-                <input id="console-command-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Comando administrativo" placeholder="admin.system.overview">
+        <section class="console-workspace" aria-label="Editor e terminal Obsidian Script">
+          <section class="console-editor" id="console-editor-pane" aria-label="Editor de arquivo">
+            <div class="console-editor-toolbar">
+              <div class="console-editor-tab"><span class="tab-file-icon">JS</span><span id="console-tab-name">main.obs</span><span class="tab-dot" aria-hidden="true"></span></div>
+              <div class="console-editor-actions">
+                <span class="console-readonly" id="console-readonly">OBSIDIAN SCRIPT</span>
+                <button class="console-run" id="console-run" type="button"><span aria-hidden="true">▶</span> RUN</button>
               </div>
-              <button class="console-command-run" id="console-command-run" type="button" disabled>RUN</button>
             </div>
-            <div class="console-command-suggestions" id="console-command-suggestions" hidden></div>
-            <p class="console-command-feedback" id="console-command-feedback" aria-live="polite">Somente comandos conhecidos. Nenhum JavaScript ou comando arbitrário é executado.</p>
+            <nav class="console-crumb" id="console-crumb" aria-label="Caminho do arquivo"><span>admin</span><span>/</span><span>workspace</span><span>/</span><strong>main.obs</strong></nav>
+            <div class="console-file-heading">
+              <div><span class="console-file-kind" id="console-file-kind">SCRIPT FILE</span><h2 id="console-file-title">Obsidian Script · principal</h2><p id="console-file-description">Arquivo executável para consultar dados e construir visualizações.</p></div>
+              <span class="console-file-status" id="console-file-status">EXECUTÁVEL</span>
+            </div>
+            <div class="script-editor-shell" id="script-editor-shell">
+              <pre class="script-editor-gutter" id="script-editor-gutter" aria-hidden="true">01</pre>
+              <pre class="script-editor-highlight" id="script-editor-highlight" aria-hidden="true"></pre>
+              <textarea id="obsidian-editor" aria-label="Editor Obsidian Script" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">const overview = await obsidian.system.overview();
+view.panel(overview, {
+  title: "Visão geral"
+});
+
+console.log("Leitura concluída", overview);</textarea>
+            </div>
+            <div class="script-suggestions" id="script-suggestions" hidden role="listbox" aria-label="Sugestões de código"></div>
+            <pre class="console-code" id="console-code" data-no-translate hidden></pre>
+            <div class="console-editor-footer"><span><i aria-hidden="true"></i><span id="console-editor-mode">Edição local · sem escrita no servidor</span></span><span id="console-file-extension">.obs</span></div>
+            <section class="console-command-status" aria-live="polite"><span class="console-status-glyph">›_</span><p id="console-status-text">Arquivo pronto. Pressione RUN para executar a leitura.</p></section>
+            <p class="script-diagnostic" id="script-diagnostic" aria-live="polite">Sintaxe pronta · Obsidian Script</p>
           </section>
+          <section class="console-terminal" id="console-terminal-pane" aria-label="Saída do terminal">
+            <header class="console-terminal-toolbar">
+              <div class="terminal-tabs"><button type="button" class="is-active" data-terminal-tab="output">OUTPUT</button><button type="button" data-terminal-tab="problems">PROBLEMS <span id="problem-count">0</span></button></div>
+              <div class="terminal-actions"><span id="terminal-run-state">IDLE</span><button type="button" id="console-clear-output" aria-label="Limpar saída">⌫</button></div>
+            </header>
+            <div class="console-terminal-output" id="console-output" role="log" aria-live="polite">
+              <p class="terminal-empty">Southstabr Control · Obsidian Script v1<br>Pronto para receber instruções.</p>
+            </div>
+            <div class="console-terminal-status"><span><i></i> CORE LINK · AUTHENTICATED</span><span id="terminal-duration">—</span></div>
+          </section>
+          <footer class="console-statusbar"><span>●</span><strong>main</strong><span>Ln <b id="editor-line">1</b>, Col <b id="editor-column">1</b></span><span>UTF-8</span><span>Obsidian Script</span><span id="editor-language">PT-BR</span></footer>
         </section>
       </div>
 
@@ -253,6 +283,6 @@
         <div class="account-confirm" id="account-confirm" hidden role="group" aria-label="Confirmar encerramento da sessão"><span class="confirm-kicker">AÇÃO DE SESSÃO</span><strong>Encerrar esta sessão?</strong><p>Nenhum cadastro ou dado será apagado. Apenas a sessão administrativa será encerrada.</p><div><button id="account-cancel" type="button">Voltar</button><button id="account-confirm-logout" type="button">Encerrar sessão</button></div></div>
       </div>
     </section>
-  </aside>e>
+  </aside>
 </body>
 </html>
