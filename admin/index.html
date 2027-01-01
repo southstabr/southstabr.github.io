@@ -73,77 +73,45 @@
   <link rel="stylesheet" href="./admin.css?v=console-workspace-r8">
   <script type="module" src="./admin.mjs?v=console-workspace-r12"></script>
 </head>
-<body class="workspace-page">
-  <main class="page-shell">
-    <header class="topbar">
-      <button class="brand menu-trigger" id="menu-toggle" type="button" aria-label="Abrir console de arquivos" aria-controls="admin-sidebar" aria-expanded="false">
-        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" focusable="false"><rect x="3" y="3" width="11" height="11" rx="3" /><rect x="18" y="3" width="11" height="11" rx="3" /><rect x="3" y="18" width="11" height="11" rx="3" /><rect x="18" y="18" width="11" height="11" rx="3" /></svg></span>
-        <span class="brand-copy"><strong>Southstabr</strong><small>Control</small></span>
-      </button>
-      <div class="topbar-right">
-        <span class="workspace-presence">ADMIN / OBSIDIAN</span>
-        <button class="icon-action alerts-toggle" id="alerts-toggle" type="button" aria-label="Notificações" aria-controls="alerts-panel" aria-expanded="false" title="Notificações">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.35 2.35 0 0 0 2.25-1.7h-4.5A2.35 2.35 0 0 0 12 22Zm7-5.1-1.55-1.7V10a5.46 5.46 0 0 0-4.45-5.37V4a1 1 0 1 0-2 0v.63A5.46 5.46 0 0 0 6.55 10v5.2L5 16.9a.9.9 0 0 0 .66 1.5h12.68a.9.9 0 0 0 .66-1.5Z"/></svg>
-          <span class="alert-dot" id="alert-dot" hidden></span>
-        </button>
+<body class="ide-page">
+  <main class="ide-app">
+    <section class="access-error" id="access-error" role="status" aria-live="polite" hidden></section>
+    <section class="ide-root" id="admin-sidebar" aria-label="Southstabr Control IDE" aria-hidden="true" hidden>
+      <div class="ide-titlebar">
+        <div class="ide-title-brand">
+          <span class="ide-brand-symbol" aria-hidden="true">✦</span>
+          <span class="ide-brand-name">SOUTHSTABR</span>
+          <span class="ide-title-divider">/</span>
+          <span class="ide-title-project">control</span>
+          <span class="ide-title-branch">main</span>
+        </div>
+        <div class="ide-title-center"><span class="ide-live-indicator"></span> PRIVATE WORKSPACE <span class="ide-title-separator">·</span> OBSIDIAN SCRIPT</div>
+        <div class="ide-title-actions">
+          <button class="ide-icon-button alerts-toggle" id="alerts-toggle" type="button" aria-label="Notificações" aria-controls="alerts-panel" aria-expanded="false" title="Notificações">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.35 2.35 0 0 0 2.25-1.7h-4.5A2.35 2.35 0 0 0 12 22Zm7-5.1-1.55-1.7V10a5.46 5.46 0 0 0-4.45-5.37V4a1 1 0 1 0-2 0v.63A5.46 5.46 0 0 0 6.55 10v5.2L5 16.9a.9.9 0 0 0 .66 1.5h12.68a.9.9 0 0 0 .66-1.5Z"/></svg>
+            <span class="alert-dot" id="alert-dot" hidden></span>
+          </button>
+          <div class="account-drawer" id="admin-account"><button class="account-drawer-trigger" id="account-toggle" type="button" aria-expanded="false" aria-controls="account-actions"><span class="account-avatar">A</span><span class="account-copy"><strong>Conta do administrador</strong><small>Proprietário · Obsidian</small></span><span class="account-chevron">⌄</span></button><div class="account-actions" id="account-actions" hidden><p>Área reservada à sessão atual.</p><button class="account-delete" id="account-delete" type="button"><span>⌫</span> Encerrar sessão</button></div></div>
+        </div>
       </div>
-    </header>
-
-    <section class="alerts-panel" id="alerts-panel" aria-label="Notificações" hidden>
+      <section class="alerts-panel" id="alerts-panel" aria-label="Notificações" hidden>
       <div class="alerts-panel-head">
         <div><span class="section-kicker">OBSIDIAN / EVENTOS</span><h2>Notificações</h2></div>
         <button class="text-action" id="alerts-close" type="button">Fechar</button>
       </div>
       <div id="alerts-content" class="alerts-content"><p class="quiet-note">Aguardando uma leitura autorizada.</p></div>
     </section>
-
-    <section class="access-error" id="access-error" role="status" aria-live="polite" hidden></section>
-
-    <section class="dashboard-layout" id="dashboard-layout" hidden aria-label="Southstabr Control">
-      <section class="dashboard-main">
-        <header class="dashboard-heading">
-          <div class="dashboard-heading-copy">
-            <nav class="workspace-breadcrumb" id="workspace-path" aria-label="Localização atual"><span>admin</span><span aria-hidden="true">/</span><span>system</span><span aria-hidden="true">/</span><strong>overview.view</strong></nav>
-            <p class="eyebrow"><span id="context-label">VISÃO GERAL</span><span aria-hidden="true"> / </span><span>ADMINISTRADOR</span></p>
-            <h1 id="dashboard-title">Visão geral</h1>
-            <p class="dashboard-subtitle" id="dashboard-subtitle">Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.</p>
-          </div>
-          <div class="dashboard-heading-meta">
-            <button class="return-console" id="return-console" type="button" hidden><span aria-hidden="true">‹</span> Console</button>
-            <span class="system-state" id="system-state" data-state="unknown"><i aria-hidden="true"></i><span id="system-state-label">Aguardando leitura</span></span>
-            <span class="sample-time" id="sample-time">SEM AMOSTRA</span>
-          </div>
-        </header>
-        <p class="dashboard-message" id="dashboard-message" role="status" aria-live="polite" hidden></p>
-        <div class="dashboard-content" id="dashboard-content" aria-live="polite" aria-busy="true"></div>
-      </section>
-    </section>
-
-    <section class="access-error" id="access-error-secondary" role="status" aria-live="polite" hidden></section>
-  </main>
-
-  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
-  <aside class="admin-sidebar" id="admin-sidebar" aria-label="Console de arquivos do administrador" aria-hidden="true" hidden>
-    <section class="console-window" aria-label="Ambiente de arquivos Southstabr Control">
-      <header class="console-topline">
-        <div class="console-identity">
-          <span class="console-live-dot" aria-hidden="true"></span>
-          <div><strong>southstabr-control</strong><small>WORKSPACE PRIVADO · MAIN</small></div>
-        </div>
-        <div class="console-top-actions">
-          <span class="console-protection"><span aria-hidden="true">⌑</span> FILESYSTEM PROTEGIDO</span>
-          <button class="sidebar-close" id="sidebar-close" type="button" aria-label="Fechar console">×</button>
-        </div>
-      </header>
-
-      <div class="console-mobile-tabs" role="tablist" aria-label="Painéis do workspace">
-        <button type="button" role="tab" class="is-active" data-console-pane="explorer" aria-controls="console-tree" aria-selected="true">EXPLORER</button>
-        <button type="button" role="tab" data-console-pane="editor" aria-controls="console-editor-pane" aria-selected="false">EDITOR</button>
-        <button type="button" role="tab" data-console-pane="terminal" aria-controls="console-terminal-pane" aria-selected="false">TERMINAL</button>
-      </div>
-      <div class="console-body" data-active-pane="explorer">
+      <div class="console-body" data-active-pane="editor">
+        <nav class="console-mobile-tabs" role="tablist" aria-label="Painéis do workspace">
+          <button id="menu-toggle" type="button" role="tab" data-console-pane="explorer" aria-controls="console-tree" aria-selected="false" title="Explorer" aria-label="Explorer"><span aria-hidden="true">▤</span><small>EXPLORER</small></button>
+          <button type="button" role="tab" class="is-active" data-console-pane="editor" aria-controls="console-editor-pane" aria-selected="true" title="Editor" aria-label="Editor"><span aria-hidden="true">‹›</span><small>EDITOR</small></button>
+          <button type="button" role="tab" data-console-pane="preview" aria-controls="console-preview-pane" aria-selected="false" title="Preview" aria-label="Preview"><span aria-hidden="true">◫</span><small>PREVIEW</small></button>
+          <button type="button" role="tab" data-console-pane="terminal" aria-controls="console-terminal-pane" aria-selected="false" title="Terminal" aria-label="Terminal"><span aria-hidden="true">›_</span><small>TERMINAL</small></button>
+          <div class="ide-activity-spacer"></div>
+          <div class="ide-activity-account" aria-hidden="true">A</div>
+        </nav>
         <nav class="console-tree" id="console-tree" aria-label="Árvore de arquivos">
-          <div class="console-tree-heading"><span>EXPLORER</span><span>LOCAL</span></div>
+          <div class="console-tree-heading"><span>EXPLORER</span><button class="ide-icon-button" id="sidebar-close" type="button" aria-label="Recolher explorador" title="Recolher explorador">×</button></div>
           <div class="console-root-label"><span class="tree-root-glyph">◆</span><strong>admin/</strong><span class="tree-root-lock" aria-label="Diretório protegido">LOCK</span></div>
 
           <section class="tree-folder">
@@ -232,8 +200,13 @@
           <div class="tree-divider"></div>
           <p class="tree-note">Pastas estruturais não podem ser removidas. Este explorador não oferece operações de exclusão.</p>
         </nav>
-
-        <section class="console-workspace" aria-label="Editor e terminal Obsidian Script">
+        <section class="console-workspace" aria-label="Editor, preview e terminal">
+          <div class="ide-editor-tabs">
+            <div class="ide-editor-tab is-active" id="ide-active-file-tab"><span class="tab-file-icon">JS</span><span id="ide-tab-file-label">main.obs</span><span class="ide-tab-unsaved" aria-hidden="true"></span><span class="ide-tab-close" aria-hidden="true">×</span></div>
+            <div class="ide-tabs-spacer"></div>
+            <span class="ide-editor-group-label">EDITOR GROUP 1</span>
+            <button class="ide-icon-button ide-split-button" type="button" aria-label="Editor principal" title="Editor principal"><span aria-hidden="true">▣</span></button>
+          </div>
           <section class="console-editor" id="console-editor-pane" aria-label="Editor de arquivo">
             <div class="console-editor-toolbar">
               <div class="console-editor-tab"><span class="tab-file-icon">JS</span><span id="console-tab-name">main.obs</span><span class="tab-dot" aria-hidden="true"></span></div>
@@ -262,11 +235,33 @@ console.log("Leitura concluída", overview);</textarea>
             <section class="console-command-status" aria-live="polite"><span class="console-status-glyph">›_</span><p id="console-status-text">Arquivo pronto. Pressione RUN para executar a leitura.</p></section>
             <p class="script-diagnostic" id="script-diagnostic" aria-live="polite">Sintaxe pronta · Obsidian Script</p>
           </section>
+          <section class="console-preview" id="console-preview-pane" hidden aria-label="Pré-visualização administrativa">
+            <div class="ide-preview-toolbar"><span class="ide-preview-label">◫ PREVIEW</span><span class="ide-preview-path">admin / preview.view</span><button class="return-console" id="return-console" type="button"><span aria-hidden="true">‹</span> VOLTAR AO EDITOR</button></div>
+            <section class="dashboard-layout" id="dashboard-layout" hidden aria-label="Southstabr Control">
+      <section class="dashboard-main">
+        <header class="dashboard-heading">
+          <div class="dashboard-heading-copy">
+            <nav class="workspace-breadcrumb" id="workspace-path" aria-label="Localização atual"><span>admin</span><span aria-hidden="true">/</span><span>system</span><span aria-hidden="true">/</span><strong>overview.view</strong></nav>
+            <p class="eyebrow"><span id="context-label">VISÃO GERAL</span><span aria-hidden="true"> / </span><span>ADMINISTRADOR</span></p>
+            <h1 id="dashboard-title">Visão geral</h1>
+            <p class="dashboard-subtitle" id="dashboard-subtitle">Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian.</p>
+          </div>
+          <div class="dashboard-heading-meta">
+            <button class="return-console" id="return-console" type="button" hidden><span aria-hidden="true">‹</span> Console</button>
+            <span class="system-state" id="system-state" data-state="unknown"><i aria-hidden="true"></i><span id="system-state-label">Aguardando leitura</span></span>
+            <span class="sample-time" id="sample-time">SEM AMOSTRA</span>
+          </div>
+        </header>
+        <p class="dashboard-message" id="dashboard-message" role="status" aria-live="polite" hidden></p>
+        <div class="dashboard-content" id="dashboard-content" aria-live="polite" aria-busy="true"></div>
+      </section>
+    </section>
+          </section>
           <section class="console-terminal" id="console-terminal-pane" aria-label="Saída do terminal">
-            <header class="console-terminal-toolbar">
+            <div class="console-terminal-toolbar">
               <div class="terminal-tabs" role="tablist" aria-label="Saída e histórico de execução"><button type="button" role="tab" aria-controls="console-output" class="is-active" data-terminal-tab="output" aria-selected="true">OUTPUT</button><button type="button" role="tab" aria-controls="console-problems" data-terminal-tab="problems" aria-selected="false">PROBLEMS <span id="problem-count">0</span></button><button type="button" role="tab" aria-controls="console-history" data-terminal-tab="history" aria-selected="false">HISTORY</button></div>
               <div class="terminal-actions"><span id="terminal-run-state">IDLE</span><button type="button" id="console-clear-output" aria-label="Limpar saída">⌫</button></div>
-            </header>
+            </div>
             <div class="console-terminal-output" id="console-output" role="log" aria-live="polite">
               <p class="terminal-empty">Southstabr Control · Obsidian Script v1<br>Pronto para receber instruções.</p>
             </div>
@@ -274,16 +269,12 @@ console.log("Leitura concluída", overview);</textarea>
             <div class="console-terminal-history" id="console-history" hidden></div>
             <div class="console-terminal-status"><span><i></i> CORE LINK · AUTHENTICATED</span><span id="terminal-duration">—</span></div>
           </section>
-          <footer class="console-statusbar"><span>●</span><strong>main</strong><span>Ln <b id="editor-line">1</b>, Col <b id="editor-column">1</b></span><span>UTF-8</span><span>Obsidian Script</span><span id="editor-language">PT-BR</span></footer>
+          <div class="console-statusbar" role="status"><span>●</span><strong>main</strong><span>Ln <b id="editor-line">1</b>, Col <b id="editor-column">1</b></span><span>UTF-8</span><span>Obsidian Script</span><span id="editor-language">PT-BR</span></div>
         </section>
       </div>
-
-      <div class="sidebar-footer">
-        <div class="console-owner-status"><span class="console-owner-mark">A</span><span><strong>Administrador / Proprietário</strong><small>SESSÃO PRIVADA · ADMIN</small></span><span class="console-owner-live">● ACTIVE</span></div>
-        <div class="account-drawer" id="admin-account"><button class="account-drawer-trigger" id="account-toggle" type="button" aria-expanded="false" aria-controls="account-actions"><span class="account-avatar">A</span><span class="account-copy"><strong>Conta do administrador</strong><small>Proprietário · Obsidian</small></span><span class="account-chevron">⌄</span></button><div class="account-actions" id="account-actions" hidden><p>Área reservada à sessão atual.</p><button class="account-delete" id="account-delete" type="button"><span>⌫</span> Encerrar sessão</button></div></div>
-        <div class="account-confirm" id="account-confirm" hidden role="group" aria-label="Confirmar encerramento da sessão"><span class="confirm-kicker">AÇÃO DE SESSÃO</span><strong>Encerrar esta sessão?</strong><p>Nenhum cadastro ou dado será apagado. Apenas a sessão administrativa será encerrada.</p><div><button id="account-cancel" type="button">Voltar</button><button id="account-confirm-logout" type="button">Encerrar sessão</button></div></div>
-      </div>
+      <div class="ide-account-confirm-layer"><div class="account-confirm" id="account-confirm" hidden role="group" aria-label="Confirmar encerramento da sessão"><span class="confirm-kicker">AÇÃO DE SESSÃO</span><strong>Encerrar esta sessão?</strong><p>Nenhum cadastro ou dado será apagado. Apenas a sessão administrativa será encerrada.</p><div><button id="account-cancel" type="button">Voltar</button><button id="account-confirm-logout" type="button">Encerrar sessão</button></div></div></div>
     </section>
-  </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+  </main>
 </body>
 </html>
