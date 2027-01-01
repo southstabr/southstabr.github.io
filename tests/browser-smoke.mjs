@@ -2681,12 +2681,15 @@ try {
     const legal = await openPage({ authenticated:true });
     await legal.goto(origin + "/terms/#accounts");
     await legal.locator("#accounts").waitFor({ state: "visible" });
-    await legal.locator(".journey-indicator").waitFor({ state: "attached" });
+    await legal.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
     assert.equal(new URL(legal.url()).pathname, "/terms/");
     assert.equal(new URL(legal.url()).hash, "#accounts");
     assert.equal(await legal.locator("#accounts").isVisible(), true);
+    assert.equal(await legal.locator(".journey-indicator").count(), 0, "The next-page indicator is not created before the document boundary");
+    await legal.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await legal.locator(".journey-indicator").waitFor({ state: "visible" });
     assert.equal(await legal.locator(".journey-indicator").count(), 1);
-    assert.equal(await legal.locator(".journey-indicator").isVisible(), false);
+    assert.equal(await legal.locator(".journey-indicator").isVisible(), true);
     assert.equal(await legal.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
     assert.equal(await legal.locator("footer a[href='/privacy/']").count(), 1, "The direct Privacy link remains available");
     await legal.locator("footer a[href='/privacy/']").click();
@@ -2697,8 +2700,11 @@ try {
 
     const visitor = await openPage();
     await visitor.goto(origin + "/privacy/");
-    await visitor.locator(".journey-indicator").waitFor({ state: "attached" });
+    await visitor.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
+    await visitor.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await visitor.locator(".journey-indicator").waitFor({ state: "visible" });
     assert.equal(await visitor.locator(".journey-indicator").count(), 1);
+    assert.equal(await visitor.locator(".journey-indicator").isVisible(), true);
     assert.equal(await visitor.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
     await visitor.close();
   }
