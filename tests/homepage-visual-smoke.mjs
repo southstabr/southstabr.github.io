@@ -156,6 +156,27 @@ async function snapshot(page) {
       essentialVisible,
       heroHeaderGap: heroTop - headerBottom,
       headingHeaderGap: h1Top - headerBottom,
+      layoutDiagnostics: {
+        header: header ? {
+          top: header.getBoundingClientRect().top,
+          bottom: header.getBoundingClientRect().bottom,
+          height: header.getBoundingClientRect().height,
+          marginBottom: getComputedStyle(header).marginBottom
+        } : null,
+        hero: hero ? {
+          top: hero.getBoundingClientRect().top,
+          paddingTop: getComputedStyle(hero).paddingTop,
+          marginTop: getComputedStyle(hero).marginTop,
+          position: getComputedStyle(hero).position
+        } : null,
+        heading: h1 ? {
+          top: h1.getBoundingClientRect().top,
+          marginTop: getComputedStyle(h1).marginTop,
+          lineHeight: getComputedStyle(h1).lineHeight
+        } : null,
+        mainPaddingTop: getComputedStyle(document.querySelector(".home-page main")).paddingTop,
+        deviceClass: document.documentElement.dataset.deviceClass
+      },
       actions: actions.map(link => ({
         text: link.textContent.trim().replace(/\s+/g," "),
         href: link.getAttribute("href"),
@@ -266,7 +287,7 @@ try {
     assert.equal(view.directoryVisible, true);
     assert.equal(view.directoryColumns, 1);
     assert.equal(view.essentialVisible, true);
-    assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 30, "Desktop-site mode must keep the hero title close to the header: " + view.headingHeaderGap);
+    assert.ok(view.headingHeaderGap >= 0 && view.headingHeaderGap < 30, "Desktop-site mode must keep the hero title close to the header: " + JSON.stringify({gap:view.headingHeaderGap,layout:view.layoutDiagnostics}));
     assert.ok(view.footerGap >= 0 && view.footerGap < 180, "Desktop-site mode must not retain a blank region: " + view.footerGap);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
     assert.equal(pageErrors.length, 0, "Desktop-site phone mode must not emit uncaught JavaScript errors: " + pageErrors.join(" | "));
