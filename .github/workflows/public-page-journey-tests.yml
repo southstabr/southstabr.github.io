@@ -23,6 +23,7 @@ on:
       - "assets/js/centralizer/auth-centralizer.mjs"
       - "assets/js/centralizer/auth-catalogue.mjs"
       - "assets/js/global-compatibility.js"
+      - "assets/js/renewal.js"
       - "assets/js/shared/language-runtime.js"
       - "assets/css/system/auth-unified.css"
       - "assets/css/extensions/auth-handheld.css"
