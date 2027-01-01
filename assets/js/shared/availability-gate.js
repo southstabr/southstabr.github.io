@@ -1,4 +1,4 @@
-const EXEMPT_PATHS = new Set(["/terms", "/privacy"]);
+const EXEMPT_PATHS = new Set(["/terms", "/terms/index.html", "/privacy", "/privacy/index.html"]);
 const RETRY_INTERVAL_MS = 180000;
 let retryAttempt = 0;
 let gate = null;
