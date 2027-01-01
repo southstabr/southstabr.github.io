@@ -601,6 +601,52 @@ function validateObsidianSource(source) {
     ...LANGUAGE_COMMANDS.map(item=>item.name),
     "console.log","console.warn","console.error"
   ]);
+  const roots = new Set(["obsidian","data","view","console"]);
+  const arity = Object.freeze({
+    "obsidian.system.overview":[0,0],
+    "obsidian.system.metrics":[0,0],
+    "obsidian.system.monitoring":[0,0],
+    "obsidian.system.alerts":[0,0],
+    "obsidian.system.refresh":[0,0],
+    "obsidian.system.status":[0,0],
+    "obsidian.system.sample":[0,0],
+    "obsidian.infrastructure.areas":[0,0],
+    "obsidian.infrastructure.capacity":[0,0],
+    "obsidian.infrastructure.areaStates":[0,0],
+    "obsidian.infrastructure.systems":[0,0],
+    "obsidian.infrastructure.summary":[0,0],
+    "obsidian.operations.contests":[0,0],
+    "obsidian.operations.contestSummary":[0,0],
+    "obsidian.operations.quarantine":[0,0],
+    "obsidian.operations.quarantineSummary":[0,0],
+    "obsidian.operations.audit":[0,0],
+    "obsidian.operations.auditSummary":[0,0],
+    "obsidian.commerce.plans":[0,0],
+    "obsidian.commerce.activePlans":[0,0],
+    "obsidian.commerce.inactivePlans":[0,0],
+    "obsidian.commerce.planByCode":[1,1],
+    "obsidian.commerce.planAreas":[1,1],
+    "obsidian.commerce.planPricing":[0,0],
+    "obsidian.commerce.summary":[0,0],
+    "data.select":[2,2],
+    "data.filter":[3,4],
+    "data.sort":[2,3],
+    "data.group":[2,2],
+    "data.count":[1,2],
+    "data.sum":[2,2],
+    "data.average":[2,2],
+    "data.first":[1,2],
+    "data.limit":[1,2],
+    "data.unique":[2,2],
+    "data.search":[3,3],
+    "view.panel":[1,2],
+    "view.table":[1,2],
+    "view.metric":[2,3],
+    "view.chart":[1,2],
+    "console.log":[0,24],
+    "console.warn":[0,24],
+    "console.error":[0,24]
+  });
   const staticPath = node => {
     if (node?.type === "Identifier") return node.name;
     if (node?.type === "MemberExpression") {
@@ -609,24 +655,57 @@ function validateObsidianSource(source) {
     }
     return null;
   };
+  const rootName = node => {
+    let current = node;
+    while (current?.type === "MemberExpression") current = current.object;
+    return current?.type === "Identifier" ? current.name : null;
+  };
+  const declared = new Set();
   let diagnostic = null;
+  const fail = (node,message) => {
+    diagnostic = {line:node?.token?.line || 1,column:node?.token?.column || 1,message};
+  };
   const visit = node => {
     if (!node || diagnostic) return;
+    if (node.type === "Identifier") {
+      if (!declared.has(node.name) && !roots.has(node.name)) fail(node,"Variável não declarada: " + node.name);
+      return;
+    }
     if (node.type === "CallExpression") {
       const command = staticPath(node.callee);
-      if (command && !allowed.has(command)) {
-        diagnostic = {line:node.token?.line || 1,column:node.token?.column || 1,message:"Comando desconhecido: " + command};
+      if (!command || !allowed.has(command)) {
+        fail(node,"Comando desconhecido: " + (command || "chamada não documentada"));
+        return;
+      }
+      const bounds = arity[command];
+      if (bounds && node.arguments.length < bounds[0]) {
+        fail(node,"Argumento obrigatório ausente em " + command + "().");
+        return;
+      }
+      if (bounds && node.arguments.length > bounds[1]) {
+        fail(node,"Argumentos em excesso em " + command + "().");
         return;
       }
       for (const argument of node.arguments) visit(argument);
       return;
     }
-    if (node.type === "VariableDeclaration") visit(node.init);
-    else if (node.type === "ExpressionStatement") visit(node.expression);
-    else if (node.type === "AwaitExpression") visit(node.argument);
-    else if (node.type === "MemberExpression") visit(node.object);
-    else if (node.type === "ArrayExpression") node.elements.forEach(visit);
-    else if (node.type === "ObjectExpression") node.properties.forEach(property=>visit(property.value));
+    if (node.type === "VariableDeclaration") {
+      if (declared.has(node.name)) { fail(node,"Variável já declarada: " + node.name); return; }
+      visit(node.init);
+      if (!diagnostic) declared.add(node.name);
+      return;
+    }
+    if (node.type === "ExpressionStatement") { visit(node.expression); return; }
+    if (node.type === "AwaitExpression") { visit(node.argument); return; }
+    if (node.type === "MemberExpression") {
+      const root = rootName(node);
+      if (!root || (!roots.has(root) && !declared.has(root))) {
+        fail(node,"Variável não declarada: " + (root || "referência"));
+      }
+      return;
+    }
+    if (node.type === "ArrayExpression") { node.elements.forEach(visit); return; }
+    if (node.type === "ObjectExpression") { node.properties.forEach(property=>visit(property.value)); }
   };
   for (const statement of ast.body) visit(statement);
   if (diagnostic) {
