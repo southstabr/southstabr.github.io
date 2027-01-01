@@ -18,8 +18,8 @@ const centralizer = await readFile(new URL("../assets/js/centralizer/auth-centra
 const catalogue = await readFile(new URL("../assets/js/centralizer/auth-catalogue.mjs", import.meta.url), "utf8");
 const globalCompatibility = await readFile(new URL("../assets/js/global-compatibility.js", import.meta.url), "utf8");
 
-test("homepage account actions survive pending, unavailable, network errors and timeouts", () => {
-  const visibilityFunction = homeExperience.match(/function applyHomeAuthState\(state\) \{[\s\S]*?\n  \}/)?.[0];
+test("homepage account actions hide during a confirmed Core outage and recover safely", () => {
+  const visibilityFunction = homeExperience.match(/function applyHomeAuthState\\(state\\) \\{[\\s\\S]*?\\n  \\}/)?.[0];
   assert.ok(visibilityFunction, "the homepage exposes a testable auth visibility controller");
 
   const ui = vm.runInNewContext(`(() => {
@@ -32,8 +32,15 @@ test("homepage account actions survive pending, unavailable, network errors and 
     const registerAction = { hidden: false };
     const signInAction = { hidden: false };
     const dashboardAction = { hidden: true };
+    const authStatus = { hidden: true, textContent: "" };
+    const unavailableCopy = {
+      "pt-BR": "O acesso à conta está temporariamente indisponível. Tente novamente em instantes.",
+      "es-AR": "El acceso a la cuenta no está disponible temporalmente. Inténtalo de nuevo en unos minutos.",
+      "en-CA": "Account access is temporarily unavailable. Please try again shortly."
+    };
+    const document = { documentElement: { lang: "pt-BR" } };
     ${visibilityFunction}
-    return { apply: applyHomeAuthState, authActions, registerAction, signInAction, dashboardAction };
+    return { apply: applyHomeAuthState, authActions, registerAction, signInAction, dashboardAction, authStatus };
   })()`);
 
   const visible = () => ({
@@ -41,27 +48,26 @@ test("homepage account actions survive pending, unavailable, network errors and 
     signin: !ui.signInAction.hidden,
     dashboard: !ui.dashboardAction.hidden
   });
-  const assertVisible = expected => {
-    const actual = visible();
-    assert.equal(actual.register, expected.register);
-    assert.equal(actual.signin, expected.signin);
-    assert.equal(actual.dashboard, expected.dashboard);
-  };
+  const assertVisible = expected => assert.deepEqual(visible(), expected);
 
   ui.apply("pending");
   assertVisible({ register: true, signin: true, dashboard: false });
   ui.apply("unavailable");
-  assertVisible({ register: true, signin: true, dashboard: false });
+  assertVisible({ register: false, signin: false, dashboard: false });
+  assert.equal(ui.authStatus.hidden, false);
+  assert.match(ui.authStatus.textContent, /temporariamente indisponível/);
   ui.apply("network-error");
-  assertVisible({ register: true, signin: true, dashboard: false });
   ui.apply("timeout");
-  assertVisible({ register: true, signin: true, dashboard: false });
+  assertVisible({ register: false, signin: false, dashboard: false });
 
   ui.apply("authenticated");
   assertVisible({ register: false, signin: false, dashboard: true });
+  assert.equal(ui.authStatus.hidden, true);
   ui.apply("pending");
-  ui.apply("unavailable");
+  ui.apply("network-error");
   assertVisible({ register: false, signin: false, dashboard: true });
+  ui.apply("unavailable");
+  assertVisible({ register: false, signin: false, dashboard: false });
 
   ui.apply("unauthenticated");
   assertVisible({ register: true, signin: true, dashboard: false });
@@ -71,6 +77,7 @@ test("homepage account actions survive pending, unavailable, network errors and 
   assert.match(homeExperience, /if \(refreshIdentity\) clearCoreIdentitySnapshot\(\);/);
   assert.match(homeExperience, /addEventListener\("focus", \(\) => requestHomeAuthRefresh\(\)\)/);
   assert.match(homeExperience, /addEventListener\("southstar:auth-change", \(\) => requestHomeAuthRefresh\(true\)\)/);
+  assert.match(homeExperience, /addEventListener\("southstar:languagechange"/);
 });
 
 test("all authentication views are rendered in place on the account page", () => {
