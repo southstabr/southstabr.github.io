@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const shared = new URL("../../../assets/js/shared/", import.meta.url);
+const api = await readFile(new URL("core-api.js", shared), "utf8");
+const gate = await readFile(new URL("availability-gate.js", shared), "utf8");
+const styles = await readFile(new URL("../../../assets/css/availability-gate.css", import.meta.url), "utf8");
+
+test("Core API opens the shared gate only for an explicit infrastructure availability signal", () => {
+  assert.match(api, /data\.availability\?\.status === "unavailable"/);
+  assert.match(api, /showAvailabilityGate/);
+  assert.match(api, /clearAvailabilityGate/);
+});
+
+test("the shared gate protects all product routes but exempts both legal documents", () => {
+  assert.match(gate, /new Set\(\["\/terms", "\/privacy"\]\)/);
+  assert.match(gate, /aria-modal/);
+  assert.match(gate, /setTimeout\(checkRecovery, RETRY_INTERVAL_MS\)/);
+  assert.match(gate, /SouthstabrAvailabilityGate/);
+});
+
+test("availability screen has responsive, accessible and reduced-motion styling", () => {
+  assert.match(styles, /\.availability-gate\[hidden\]/);
+  assert.match(styles, /@media \(max-width: 560px\)/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+});
