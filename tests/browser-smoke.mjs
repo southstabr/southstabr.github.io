@@ -2681,6 +2681,7 @@ try {
     const legal = await openPage({ authenticated:true });
     await legal.goto(origin + "/terms/#accounts");
     await legal.locator("#accounts").waitFor({ state: "visible" });
+    await legal.locator(".journey-indicator").waitFor({ state: "attached" });
     assert.equal(new URL(legal.url()).pathname, "/terms/");
     assert.equal(new URL(legal.url()).hash, "#accounts");
     assert.equal(await legal.locator("#accounts").isVisible(), true);
@@ -2696,6 +2697,7 @@ try {
 
     const visitor = await openPage();
     await visitor.goto(origin + "/privacy/");
+    await visitor.locator(".journey-indicator").waitFor({ state: "attached" });
     assert.equal(await visitor.locator(".journey-indicator").count(), 1);
     assert.equal(await visitor.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
     await visitor.close();
