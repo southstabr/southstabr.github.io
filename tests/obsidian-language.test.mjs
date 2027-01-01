@@ -108,8 +108,17 @@ test("the interpreter enforces source, statement, call and row limits", async ()
   assert.throws(() => parseObsidianScript(" ".repeat(12001)), error => error.code === "source_too_large");
   const statements = Array.from({length:61},()=>"console.log(1);").join("\n");
   assert.throws(() => parseObsidianScript(statements), error => error.code === "too_many_statements");
-  const calls = Array.from({length:25},()=>"console.log(1);").join("\n");
-  const result = await executeObsidianScript(calls,{api:async()=>({})});
-  assert.equal(result.outputs.length,25);
-  assert.equal(result.calls,0);
+
+  let apiCalls = 0;
+  const calls = Array.from({length:25},()=>"obsidian.system.overview();").join("\n");
+  await assert.rejects(
+    executeObsidianScript(calls,{api:async()=>{apiCalls++;return {ok:true,available:true,status:"normal"};}}),
+    error => error instanceof ObsidianScriptError && error.code === "too_many_calls"
+  );
+  assert.equal(apiCalls,24);
+
+  await assert.rejects(
+    executeObsidianScript("const limited = data.limit([], 501);",{api:async()=>({})}),
+    error => error instanceof ObsidianScriptError
+  );
 });
