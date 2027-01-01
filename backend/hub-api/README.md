@@ -2,32 +2,27 @@
 
 **Production backend boundary is now Obsidian.** The old Neon Function `hubapi` was deleted after the Core ingress was deployed and its live health and plan-catalogue checks passed. This repository's `backend/hub-api` directory is retained as a historical source, schema-migration and test reference; it is not a live endpoint and must not be redeployed as a Neon Function. The sections below preserve historical implementation context and are not a live runtime, cookie, payment or deployment contract unless independently confirmed by the current Obsidian and ingress configuration.
 
-## Production request path
+## Current production request path
 
-Core browser → `southstabr-core-ingress` → signed private Cloudflare Service Binding → `southstabr-obsidian` → Core provider → DIRECTORY / ACCOUNTS A/B/C through the four dedicated Neon roles. No Hyperdrive is used.
+- **Customer identity and account operations:** Southstabr web applications → `southstabr-core-ingress` → signed private Cloudflare Service Binding → `southstabr-obsidian` → Cloudflare D1 #7 (`southstabr_accounts`).
+- **Finance:** Engine Finance → `southstabr-finance-ingress` → signed private Service Binding → Obsidian Finance provider → Finance D1 #1 (`southstabr_finance_clean`).
+- **Personal Dictionary:** dictionary content remains in browser `localStorage`; account identity and area permissions are checked through the central Core ingress and Obsidian.
+- Consumer applications do not receive D1 bindings, database credentials or an independent authentication authority.
+- The Obsidian Worker owns the account and Finance D1 bindings, encryption key, service-signing secrets, session-assertion secret and Stripe webhook verification secret.
+- Stripe webhook requests enter through the Core ingress and are forwarded privately to Obsidian for signature verification and idempotent processing. Payment availability and commercial state must be read from the current Obsidian-backed catalogue and account endpoints, not from the historical examples below.
 
-Finance browser → `southstabr-finance-ingress` → signed private Service Binding → Obsidian Finance provider → `southstabr_finance_clean` (D1). The old direct-D1 Worker and old D1 database were deleted.
-
-Personal Dictionary stores its content in browser `localStorage`; account identity and area access checks use the shared Core ingress. It does not need its own database.
-
-Only Obsidian owns Neon connection strings, the Finance D1 binding, Finance encryption key, service-signing secrets, Core session assertion secret and Stripe webhook signing secret. The Obsidian Worker is not publicly exposed; the Core and Finance ingress Workers are the public API boundaries.
-
-Stripe's live webhook now targets `https://southstabr-core-ingress.southstabr-api.workers.dev/webhooks/stripe` and is forwarded privately to Obsidian for signature verification and payment-event processing. The old Neon webhook endpoint is disabled. Five existing live Payment Links are configured in Obsidian. Dynamic Stripe API operations requiring `STRIPE_SECRET_KEY` remain unavailable until that secret is installed through a protected channel; the static Payment Link flow does not require exposing it to the browser.
+No Neon project, PostgreSQL pool, Neon connection string or Neon fallback is part of the current production architecture.
 
 ## Runtime and data boundaries
 
-- Runtime: historical Node.js source and tests only. Production request handling runs on the deployed Cloudflare Core/Finance ingress Workers and Obsidian; no Neon Function is deployed.
-- Account identity, credentials, sessions, memberships, subscriptions, payments and product permissions live in four Neon projects: `DIRECTORY`, `ACCOUNTS A`, `ACCOUNTS B` and `ACCOUNTS C`.
-- `DIRECTORY_DATABASE_URL`, `ACCOUNTS_A_DATABASE_URL`, `ACCOUNTS_B_DATABASE_URL` and `ACCOUNTS_C_DATABASE_URL` remain server-side secrets.
-- DIRECTORY assigns each account to a shard. Southstabr Core routes each account request to that shard; A, B and C share the same schema, indexes, functions and plan catalogue. Registration allocation locks only the relevant username and selected shard row; live reservation counts are calculated without locking every shard or recounting every account. Optional max-account and max-pending-reservation caps are enforced when configured; unset caps remain unlimited rather than inventing a capacity number. Each account pool is limited to five PostgreSQL connections per function instance, and DIRECTORY has its own five-connection pool.
-- Finance records and encrypted recovery backups live in Cloudflare D1 through the Obsidian Finance provider. Neither Core nor Engine connects directly to D1.
-- Personal Dictionary is browser-local only. Its library is stored in the browser's `localStorage`, with user-controlled import and export.
-- The fixed Stripe Payment Link URL and ID are non-secret configuration. The Stripe webhook signing secret is a server-side secret. The webhook does not require a Stripe API secret: it verifies the signed event snapshot against the exact live Payment Link, BRL 15.00 amount, payment state and pending Essential order.
-- Public Core API ingress: `https://southstabr-core-ingress.southstabr-api.workers.dev/`
-- Public Finance API ingress: `https://southstabr-finance-ingress.southstabr-api.workers.dev/`
-- Stripe webhook ingress: `https://southstabr-core-ingress.southstabr-api.workers.dev/webhooks/stripe`
+- **Production runtime:** Cloudflare Workers. Obsidian is the central authority; the public Core and Finance ingress Workers are transport and request-shaping boundaries.
+- **D1 #7:** account identities, credentials, customer sessions, families, memberships, commercial state and account permissions. The logical A/B/C/D namespaces are contained in the same central D1 database.
+- **Finance D1 #1:** encrypted Finance profiles, records, backups and Finance operation state, accessed only through Obsidian.
+- **Personal Dictionary:** browser-local content storage. Account identity and area access are centralised through Obsidian.
+- **Historical source:** `backend/hub-api` is retained only for migration history and legacy test reference. It contains old PostgreSQL/Neon modules and a package dependency for those historical tests. It is not a live endpoint and must not be deployed or reconnected. The Cloudflare Worker inventory inspected on 2027-01-01 contained no legacy `hubapi` Worker.
+- **Migration rule:** future persistence or authentication changes must target Obsidian's D1 contracts. Do not restore the historical Hub API, direct database access, duplicate identity stores or Neon credentials.
 
-Never place environment values in the Pages repository or browser code.
+The historical implementation, route, migration and payment sections that follow are retained as archival context only. They are not current production instructions.
 
 ## Payment model
 
