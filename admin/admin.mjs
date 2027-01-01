@@ -2013,6 +2013,18 @@ async function endAdministratorSession(){if(accountConfirmLogout.disabled)return
 accountConfirmLogout.addEventListener("click",()=>void endAdministratorSession());
 async function refreshActiveView() {
   if (refreshing || document.visibilityState === "hidden" || dashboardLayout.hidden || consolePreviewPane?.hidden) return;
+  if (activeView === "settings" && activeTool === "contests") {
+    refreshing = true;
+    try {
+      contestCache = null;
+      contestCacheAt = 0;
+      contestCacheStatus = "";
+      await loadTool("contests");
+    } finally {
+      refreshing = false;
+    }
+    return;
+  }
   if (activeView !== "overview" && activeView !== "monitoring") return;
   refreshing = true;
   try {
