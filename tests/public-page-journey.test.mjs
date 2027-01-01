@@ -318,3 +318,12 @@ test("the shared language runtime preserves canonical independent product identi
   assert.equal(normaliseProduct("finance"), "moneta");
   assert.equal(normaliseProduct("unknown-product"), "hub");
 });
+
+test("renewal return verifies signed payment status before offering a pending checkout", async () => {
+  const source = await read("assets/js/renewal.js");
+  const returnCheck = source.indexOf('if (params.get("payment") === "return")');
+  const pendingCheckout = source.indexOf("if (profile.pendingCheckout?.checkout_url)");
+  assert.ok(returnCheck >= 0 && pendingCheckout > returnCheck, "Payment return must query Core before rendering a resumable checkout.");
+  assert.ok(source.includes('await refreshPayment();'));
+  assert.ok(source.includes('const result = await api("/payments/current");'));
+});
