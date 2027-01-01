@@ -1047,7 +1047,7 @@ try {
         stylesheets:Array.from(document.styleSheets).map(sheet=>({href:sheet.href,owner:sheet.ownerNode?.outerHTML?.slice(0,240)||null})),
         activeAuthExtensions:Array.from(document.querySelectorAll("link[data-auth-centralizer]")).map(link=>({id:link.dataset.authCentralizer,state:link.dataset.state,href:link.href})),
         centralizerState:window.__SOUTHSTABR_AUTH_CENTRALIZER__?.getState?.()||null,
-        measurements:["#auth-app",".auth-experience",".auth-stage",".auth-register-layout",".auth-register-panel--plan-picker",".auth-plan-masthead",".auth-plan-tabs",".auth-plan-choice",".auth-plan-actions",".auth-register-panel--alternatives"].map(selector=>{
+        measurements:["#auth-app",".auth-experience",".auth-stage",".auth-register-layout",".auth-register-panel--plan-picker",".auth-plan-masthead",".auth-plan-index",".auth-plan-intro",".auth-plan-intro h1",".auth-plan-intro p",".auth-plan-switcher",".auth-plan-tabs",".auth-plan-choice",".auth-plan-actions",".auth-plan-selection",".auth-plan-selection-label","[data-selected-name]","[data-selection-hint]","[data-selected-price]",".auth-plan-action-side",".auth-billing-note",".auth-plan-actions button",".auth-register-panel--alternatives"].map(selector=>{
           const element=document.querySelector(selector);
           if(!element)return {selector,present:false};
           const rect=element.getBoundingClientRect(),style=getComputedStyle(element);
