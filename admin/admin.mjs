@@ -227,7 +227,12 @@ const contextLabel = document.querySelector("#context-label");
 const dashboardMessage = document.querySelector("#dashboard-message");
 const accessError = document.querySelector("#access-error");
 const logoutButton = document.querySelector("#logout-button");
-const bottomNav = document.querySelector("#bottom-nav");
+const sidebar = document.querySelector("#admin-sidebar");
+const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
+const menuToggle = document.querySelector("#menu-toggle");
+const sidebarClose = document.querySelector("#sidebar-close");
+const foldersToggle = document.querySelector("#folders-toggle");
+const sidebarFolders = document.querySelector("#sidebar-folders");
 const sampleTime = document.querySelector("#sample-time");
 const systemState = document.querySelector("#system-state");
 const systemStateLabel = document.querySelector("#system-state-label");
@@ -240,7 +245,7 @@ const alertDot = document.querySelector("#alert-dot");
 const VIEW_META = {
   overview: { title: "Visão geral", eyebrow: "VISÃO GERAL", subtitle: "Indicadores gerais da plataforma, apresentados a partir das leituras autorizadas pelo Obsidian." },
   monitoring: { title: "Monitoramento", eyebrow: "MONITORAMENTO", subtitle: "Saúde da infraestrutura, atividade dos clientes e tendências agregadas." },
-  settings: { title: "Configurações", eyebrow: "CONFIGURAÇÕES", subtitle: "Ferramentas administrativas, solicitações e histórico de decisões." }
+  settings: { title: "Pastas", eyebrow: "PASTAS", subtitle: "Arquivos e ferramentas de administração organizados por pasta." }
 };
 let activeView = "overview";
 let activeTool = "";
@@ -463,7 +468,7 @@ function renderSettingsHome() {
     ["areas","Áreas e capacidade","Áreas e capacidade","Estado operacional das áreas e políticas de capacidade.",'<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 3a7 7 0 0 1 6.9 6H5.1A7 7 0 0 1 12 5Zm0 14a7 7 0 0 1-6.9-6h13.8a7 7 0 0 1-6.9 6Zm0-7 3.8-3.8 1.4 1.4-5.2 5.2-2.7-2.7 1.4-1.4L12 12Z"/>'],
     ["quarantine","Revisão de segurança","Revisão de segurança","Classificar registros em quarentena. Nenhum conteúdo é reexecutado.",'<path d="M12 2 3.5 5.4v5.7c0 5.2 3.6 9.5 8.5 10.9 4.9-1.4 8.5-5.7 8.5-10.9V5.4L12 2Zm0 2.3 6.2 2.5v4.3c0 4-2.5 7.5-6.2 8.8-3.7-1.3-6.2-4.8-6.2-8.8V6.8L12 4.3Zm-.9 3.2v5.1h1.8V7.5h-1.8Zm0 6.7v1.8h1.8v-1.8h-1.8Z"/>']
   ];
-  return '<div class="section-intro"><span class="section-kicker">' + escapeHtml(t("Ferramentas")) + '</span><span class="read-state">' +
+  return '<div class="section-intro"><span class="section-kicker">' + escapeHtml(t("Pastas")) + '</span><span class="read-state">' +
     escapeHtml(t("Leitura autorizada")) + '</span></div><div class="tool-index">' +
     tools.map(item => '<button class="tool-entry" type="button" data-tool="' + item[0] + '">' +
       '<span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + item[4] + '</svg></span><span><strong>' +
@@ -472,7 +477,7 @@ function renderSettingsHome() {
 }
 function toolHeader(title, description) {
   return '<header class="tool-header"><button class="back-button" type="button" data-action="back-tools" aria-label="' +
-    escapeHtml(t("Voltar às ferramentas")) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11H7.83l4.88-4.88L11.3 4.7 4 12l7.3 7.3 1.41-1.42L7.83 13H19v-2Z"/></svg></button>' +
+    escapeHtml(t("Voltar às pastas")) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11H7.83l4.88-4.88L11.3 4.7 4 12l7.3 7.3 1.41-1.42L7.83 13H19v-2Z"/></svg></button>' +
     '<div><h2>' + escapeHtml(t(title)) + '</h2><p>' + escapeHtml(t(description)) + '</p></div></header>';
 }
 function contestKey(item) { return String(item?.shardId || "") + ":" + String(item?.id || ""); }
@@ -608,7 +613,7 @@ function renderAreas(data) {
     '</tbody></table></div>';
 }
 function setActiveNav(view) {
-  document.querySelectorAll(".nav-item").forEach(button => {
+  document.querySelectorAll(".sidebar-entry[data-view]").forEach(button => {
     const active = button.dataset.view === view;
     button.classList.toggle("is-active", active);
     if (active) button.setAttribute("aria-current","page");
@@ -686,7 +691,7 @@ async function loadView(view, direction = 1, force = false) {
     animateRender('<p class="quiet-note">' + escapeHtml(message) + '</p>', direction);
     if (error?.status === 401) {
       dashboardLayout.hidden = true;
-      bottomNav.hidden = true;
+      sidebar.hidden = true; closeSidebar();
       window.location.replace("https://southstabr.github.io/");
     }
   }
@@ -740,7 +745,7 @@ async function loadTool(tool) {
   } catch (error) {
     if (error?.status === 401) {
       dashboardLayout.hidden = true;
-      bottomNav.hidden = true;
+      sidebar.hidden = true; closeSidebar();
       window.location.replace("https://southstabr.github.io/");
       return;
     }
@@ -829,13 +834,50 @@ dashboardContent.addEventListener("change", event => {
   else selectedContests.delete(key);
   refreshCartDock();
 });
-document.querySelectorAll(".nav-item").forEach(button => {
+document.querySelectorAll(".sidebar-entry[data-view]").forEach(button => {
   button.addEventListener("click", () => {
     const next = button.dataset.view;
-    if (!next || next === activeView) return;
+    if (!next || next === activeView) { closeSidebar(); return; }
     const order = ["overview","monitoring","settings"];
+    closeSidebar();
     void loadView(next,order.indexOf(next) > order.indexOf(activeView) ? 1 : -1);
   });
+});
+sidebar.addEventListener("click", event => {
+  const entry = event.target.closest("[data-tool]");
+  if (!entry) return;
+  closeSidebar();
+  void loadTool(entry.dataset.tool);
+});
+function openSidebar() {
+  if (sidebar.hidden) return;
+  sidebar.classList.add("is-open");
+  sidebarBackdrop.hidden = false;
+  sidebar.setAttribute("aria-hidden","false");
+  menuToggle.setAttribute("aria-expanded","true");
+  menuToggle.setAttribute("aria-label","Fechar menu lateral");
+}
+function closeSidebar() {
+  sidebar.classList.remove("is-open");
+  sidebarBackdrop.hidden = true;
+  sidebar.setAttribute("aria-hidden","true");
+  menuToggle.setAttribute("aria-expanded","false");
+  menuToggle.setAttribute("aria-label","Abrir menu lateral");
+}
+menuToggle.addEventListener("click",() => sidebar.classList.contains("is-open") ? closeSidebar() : openSidebar());
+sidebarClose.addEventListener("click",closeSidebar);
+sidebarBackdrop.addEventListener("click",closeSidebar);
+foldersToggle.addEventListener("click",() => {
+  const expanded = foldersToggle.getAttribute("aria-expanded") === "true";
+  foldersToggle.setAttribute("aria-expanded",String(!expanded));
+  foldersToggle.classList.toggle("is-open",!expanded);
+  sidebarFolders.hidden = expanded;
+});
+document.addEventListener("keydown",event => {
+  if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
+    closeSidebar();
+    menuToggle.focus();
+  }
 });
 alertsToggle.addEventListener("click",() => openAlerts(alertsPanel.hidden));
 alertsClose.addEventListener("click",() => openAlerts(false));
@@ -851,7 +893,7 @@ logoutButton.addEventListener("click", async () => {
     if (result?.ok !== true) throw new Error("The server did not confirm administrator sign-out.");
     logoutButton.hidden = true;
     dashboardLayout.hidden = true;
-    bottomNav.hidden = true;
+    sidebar.hidden = true; closeSidebar();
     window.location.replace("https://southstabr.github.io/");
   } catch (error) {
     setDashboardMessage(error.message || "Administrator sign-out could not be confirmed. The session may still be active.", "error");
@@ -880,7 +922,7 @@ async function refreshActiveView() {
   } catch (error) {
     if (error?.status === 401) {
       dashboardLayout.hidden = true;
-      bottomNav.hidden = true;
+      sidebar.hidden = true; closeSidebar();
       window.location.replace("https://southstabr.github.io/");
       return;
     }
@@ -911,7 +953,7 @@ async function start() {
     const result = await api("/admin/auth/me");
     if (result?.ok === true && result.user?.role === "admin") {
       dashboardLayout.hidden = false;
-      bottomNav.hidden = false;
+      sidebar.hidden = false;
       logoutButton.hidden = false;
       dashboardContent.innerHTML = '<p class="quiet-note">' + escapeHtml(t("Carregando leitura autorizada…")) + '</p>';
       await loadView("overview",1,true);
@@ -921,7 +963,7 @@ async function start() {
     window.location.replace("https://southstabr.github.io/");
   } catch (error) {
     dashboardLayout.hidden = true;
-    bottomNav.hidden = true;
+    sidebar.hidden = true; closeSidebar();
     logoutButton.hidden = true;
     if (error?.status === 401) {
       window.location.replace("https://southstabr.github.io/");

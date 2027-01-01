@@ -76,17 +76,16 @@
 <body class="workspace-page">
   <main class="page-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="Southstabr, página inicial">
-        <span class="brand-mark"><img src="/assets/brand/star.svg" alt=""></span>
+      <button class="brand menu-trigger" id="menu-toggle" type="button" aria-label="Abrir menu lateral" aria-controls="admin-sidebar" aria-expanded="false">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/></svg></span>
         <span class="brand-copy"><strong>Southstabr</strong><small>Control</small></span>
-      </a>
+      </button>
       <div class="topbar-right">
         <span class="workspace-presence">ADMIN / OBSIDIAN</span>
         <button class="icon-action alerts-toggle" id="alerts-toggle" type="button" aria-label="Notificações" aria-controls="alerts-panel" aria-expanded="false" title="Notificações">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.35 2.35 0 0 0 2.25-1.7h-4.5A2.35 2.35 0 0 0 12 22Zm7-5.1-1.55-1.7V10a5.46 5.46 0 0 0-4.45-5.37V4a1 1 0 1 0-2 0v.63A5.46 5.46 0 0 0 6.55 10v5.2L5 16.9a.9.9 0 0 0 .66 1.5h12.68a.9.9 0 0 0 .66-1.5Z"/></svg>
           <span class="alert-dot" id="alert-dot" hidden></span>
         </button>
-        <button class="toolbar-logout" id="logout-button" type="button" hidden>Sair <span aria-hidden="true">↗</span></button>
       </div>
     </header>
 
@@ -121,19 +120,26 @@
     <section class="access-error" id="access-error-secondary" role="status" aria-live="polite" hidden></section>
   </main>
 
-  <nav class="bottom-nav" id="bottom-nav" aria-label="Navegação administrativa" hidden>
-    <button class="nav-item is-active" type="button" data-view="overview" aria-label="Visão geral" aria-current="page" title="Visão geral">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.2V12a1.2 1.2 0 0 1 2.4 0v7.2H4Zm6.8 0V5.8a1.2 1.2 0 0 1 2.4 0v13.4h-2.4Zm6.8 0v-9a1.2 1.2 0 0 1 2.4 0v9h-2.4Z"/></svg>
-      <span class="sr-only">Visão geral</span>
-    </button>
-    <button class="nav-item" type="button" data-view="monitoring" aria-label="Monitoramento" title="Monitoramento">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 1 0 9.8 9.8A9.81 9.81 0 0 0 12 2.2Zm0 2.2a7.6 7.6 0 0 1 7.57 6.9h-3.05a4.55 4.55 0 0 0-4.52-3.85V4.4Zm-1.1 0v3.05a4.55 4.55 0 0 0-3.85 3.85H4.4a7.6 7.6 0 0 1 6.5-6.9Zm-6.5 9.1h3.05a4.55 4.55 0 0 0 3.85 3.85v3.05a7.6 7.6 0 0 1-6.9-6.9Zm9.1 6.9v-3.05a4.55 4.55 0 0 0 3.85-3.85h3.05a7.6 7.6 0 0 1-6.9 6.9Z"/></svg>
-      <span class="sr-only">Monitoramento</span>
-    </button>
-    <button class="nav-item" type="button" data-view="settings" aria-label="Configurações" title="Configurações">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.2a1.2 1.2 0 0 1 0-2.4h7.1a1.2 1.2 0 0 1 0 2.4H4Zm10.5 0a1.2 1.2 0 0 1 0-2.4H20a1.2 1.2 0 0 1 0 2.4h-5.5ZM4 13.2a1.2 1.2 0 0 1 0-2.4h2.8a1.2 1.2 0 0 1 0 2.4H4Zm6.2 0a1.2 1.2 0 0 1 0-2.4H20a1.2 1.2 0 0 1 0 2.4H10.2ZM4 20.2a1.2 1.2 0 0 1 0-2.4h7.1a1.2 1.2 0 0 1 0 2.4H4Zm10.5 0a1.2 1.2 0 0 1 0-2.4H20a1.2 1.2 0 0 1 0 2.4h-5.5Z"/></svg>
-      <span class="sr-only">Configurações</span>
-    </button>
-  </nav>
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+  <aside class="admin-sidebar" id="admin-sidebar" aria-label="Menu administrativo" aria-hidden="true" hidden>
+    <div class="sidebar-head"><div><span class="section-kicker">SOUTHSTABR / CONTROL</span><h2>Menu</h2></div><button class="sidebar-close" id="sidebar-close" type="button" aria-label="Fechar menu">×</button></div>
+    <nav class="sidebar-navigation" aria-label="Pastas administrativas">
+      <button class="sidebar-entry is-active" type="button" data-view="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3V10.5Z"/></svg><span>Visão geral</span></button>
+      <button class="sidebar-entry" type="button" data-view="monitoring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.2-7 4.1 14 2.2-7H21"/></svg><span>Monitoramento</span></button>
+      <div class="sidebar-folder-group">
+        <button class="sidebar-entry sidebar-folder is-open" id="folders-toggle" type="button" aria-expanded="true" aria-controls="sidebar-folders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h7l2 2H21v10.8H3V6.5Z"/></svg><span>Pastas</span><span class="folder-chevron" aria-hidden="true">⌄</span></button>
+        <div class="sidebar-folder-list" id="sidebar-folders">
+          <button class="sidebar-subentry" type="button" data-tool="contests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5h7l2 2H21v10.8H3V6.5Z"/></svg><span>Contestações</span></button>
+          <button class="sidebar-subentry" type="button" data-tool="quarantine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5.5v5.7c0 5.2 3.6 9.4 8.5 10.8 4.9-1.4 8.5-5.6 8.5-10.8V5.5L12 2Z"/></svg><span>Segurança</span></button>
+          <button class="sidebar-subentry" type="button" data-tool="audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Histórico</span></button>
+          <button class="sidebar-subentry" type="button" data-tool="plans"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Zm-7.5 8.1L12 14.3l7.5-4.2L21 11l-9 5-9-5 1.5-.9Z"/></svg><span>Catálogo</span></button>
+          <button class="sidebar-subentry" type="button" data-tool="areas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM7 8h10M7 12h10M7 16h6"/></svg><span>Áreas e capacidade</span></button>
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-footer"><div class="sidebar-owner"><span class="owner-indicator"></span><span><strong>Administrador</strong><small>Proprietário / Obsidian</small></span></div>
+      <button class="sidebar-logout" id="logout-button" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6v-2H6V6h4V4Zm4 3-1.4 1.4 2.6 2.6H9v2h6.2l-2.6 2.6L14 17l5-5-5-5Z"/></svg><span>Sair da sessão</span></button>
+    </div>
+  </aside>
 </body>
 </html>
