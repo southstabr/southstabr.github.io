@@ -540,7 +540,7 @@ export function createAdminControlHandlers(deps) {
     const auth = await requireAdmin(req, origin);
     if (auth.response) return auth.response;
     const statusParam = new URL(req.url).searchParams.get("status") || "pending";
-    const statuses = ["pending", "accepted", "rejected", "withdrawn"];
+    const statuses = ["pending", "accepted", "rejected", "withdrawn", "all"];
     const status = statuses.includes(statusParam) ? statusParam : "pending";
     const rows = await Promise.all(Object.entries(accountPools).map(async ([shardId, database]) => {
       const result = await database.query(
@@ -559,7 +559,7 @@ export function createAdminControlHandlers(deps) {
         "LEFT JOIN public.users u ON u.id=c.owner_user_id "+
         "LEFT JOIN public.account_profiles p ON p.user_id=u.id "+
         "LEFT JOIN public.users su ON su.id=c.submitted_by_user_id "+
-        "WHERE c.status=$1 AND ($1<>'pending' OR c.review_stage='awaiting_obsidian' OR "+
+        "WHERE ($1='all' OR c.status=$1) AND ($1<>'pending' OR c.review_stage='awaiting_obsidian' OR "+
         "(c.review_stage='awaiting_admin' AND c.available_to_admin_at<=NOW())) "+
         "ORDER BY c.submitted_at DESC LIMIT 100",
         [status]
