@@ -220,7 +220,7 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(app.includes('payment("returned")'));
   assert.ok(app.includes('payment("cancelled")'));
   assert.ok(app.includes("safeLink"));
-  assert.ok(app.includes("signed payment confirmation"));
+  assert.ok(app.includes("signed Stripe webhook"));
   assert.ok(app.includes("Only the signed Stripe webhook can activate an account."));
   assert.ok(app.includes("Do not pay a second time."));
   assert.ok(app.includes("paymentDone"));
