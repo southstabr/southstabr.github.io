@@ -923,6 +923,10 @@ async function start() {
     dashboardLayout.hidden = true;
     bottomNav.hidden = true;
     logoutButton.hidden = true;
+    if (error?.status === 401) {
+      window.location.replace("https://southstabr.github.io/");
+      return;
+    }
     accessError.textContent = isCapacityDenial(error)
       ? requestErrorMessage(error,"A sessão administrativa não pôde ser confirmada.")
       : t("A sessão administrativa não pôde ser confirmada.") + " " + t("O painel permanece bloqueado até a autenticação ser confirmada.");
