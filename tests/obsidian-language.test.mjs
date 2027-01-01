@@ -7,11 +7,11 @@ import {
   executeObsidianScript
 } from "../admin/obsidian-language.mjs";
 
-test("the Obsidian command catalogue contains exactly 40 documented commands", () => {
-  assert.equal(LANGUAGE_COMMANDS.length, 40);
+test("the Obsidian command catalogue contains exactly 42 documented commands", () => {
+  assert.equal(LANGUAGE_COMMANDS.length, 42);
   assert.equal(new Set(LANGUAGE_COMMANDS.map(item => item.name)).size, 40);
   for (const command of LANGUAGE_COMMANDS) {
-    assert.match(command.name, /^(obsidian\.(system|infrastructure|operations|commerce)|data|view)\.[A-Za-z][A-Za-z0-9]*$/);
+    assert.match(command.name, /^(obsidian\.(system|infrastructure|operations|commerce|config)|data|view)\.[A-Za-z][A-Za-z0-9]*$/);
     assert.ok(command.description.length > 8);
   }
 });
@@ -28,6 +28,42 @@ test("the parser accepts local variables, awaited commands, objects, arrays and 
   assert.equal(ast.type, "Program");
   assert.equal(ast.body.length, 5);
   assert.equal(ast.body[2].name, "fields");
+});
+
+test("one-line interface commands update only the shared theme and language preference APIs", async () => {
+  const changes = [];
+  const output = [];
+  const result = await executeObsidianScript([
+    'obsidian.config.theme("dark");',
+    'obsidian.config.language("es-AR");'
+  ].join("\n"), {
+    api: async () => { throw new Error("configuration commands must not call data endpoints"); },
+    config: {
+      setTheme: async value => { changes.push({type:"theme",value}); return true; },
+      setLanguage: async value => { changes.push({type:"language",value}); return true; }
+    },
+    onOutput: event => output.push(event)
+  });
+  assert.deepEqual(changes, [
+    {type:"theme",value:"dark"},
+    {type:"language",value:"es-AR"}
+  ]);
+  assert.equal(result.calls, 2);
+  assert.deepEqual(output.map(event=>event.type),["log","log"]);
+  await assert.rejects(
+    executeObsidianScript('obsidian.config.theme("purple");', {
+      api: async () => ({}),
+      config: {setTheme:async()=>true}
+    }),
+    /Tema inválido/
+  );
+  await assert.rejects(
+    executeObsidianScript('obsidian.config.language("fr-FR");', {
+      api: async () => ({}),
+      config: {setLanguage:async()=>true}
+    }),
+    /Idioma inválido/
+  );
 });
 
 test("script results can communicate between commands and produce terminal charts and tables", async () => {
