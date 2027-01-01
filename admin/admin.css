@@ -1319,3 +1319,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @media(prefers-reduced-motion:reduce){
   .console-mobile-tabs button,.tree-folder-trigger,.tree-file,.console-run,.script-suggestions button{transition:none}
 }
+
+.script-suggestions button{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:3px;
+  min-height:37px;
+  padding:6px 8px;
+}
+.script-suggestion-name{color:var(--blue);font:750 8px ui-monospace,monospace;overflow-wrap:anywhere}
+.script-suggestions button small{color:var(--quiet);font:7px/1.35 system-ui,sans-serif}
+.script-suggestions button:hover small{color:var(--muted)}
+@media(max-width:760px){
+  .script-suggestions{margin-left:34px}
+  .script-suggestions button{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}
+  .script-suggestions button small{max-width:42vw;text-align:right}
+}
