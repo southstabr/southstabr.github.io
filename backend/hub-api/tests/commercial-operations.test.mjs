@@ -372,3 +372,13 @@ test("contest and handoff schema migrations preserve auditable queue states", as
   assert.match(second,/family_guest_review/);
   assert.match(second,/account_session_events_handoff_signal_unique/);
 });
+
+
+test("simultaneous and sequential sharing remain separate occurrence types across penalty and correction paths", async () => {
+  const commercial=await read("../modules/commercial-operations.mjs");
+  const migration=await read("../migrations/2027_01_01_003_account_handoff_occurrence_type.sql");
+  assert.match(commercial,/occurrenceType=signal\.event_type==="account_handoff_suspected"\s*\?\s*"sequential_account_handoff"\s*:\s*"simultaneous_profile_use"/);
+  assert.match(commercial,/occurrence_type IN \('simultaneous_profile_use','sequential_account_handoff'\)/);
+  assert.match(migration,/sequential_account_handoff/);
+  assert.match(migration,/account_occurrences_sharing_type_progress_idx/);
+});
