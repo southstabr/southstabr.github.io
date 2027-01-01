@@ -6,6 +6,7 @@ const shared = new URL("../../../assets/js/shared/", import.meta.url);
 const api = await readFile(new URL("core-api.js", shared), "utf8");
 const gate = await readFile(new URL("availability-gate.js", shared), "utf8");
 const styles = await readFile(new URL("../../../assets/css/availability-gate.css", import.meta.url), "utf8");
+const backend = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 
 test("Core API opens the shared gate only for an explicit infrastructure availability signal", () => {
   assert.match(api, /data\.availability\?\.status === "unavailable"/);
@@ -24,4 +25,10 @@ test("availability screen has responsive, accessible and reduced-motion styling"
   assert.match(styles, /\.availability-gate\[hidden\]/);
   assert.match(styles, /@media \(max-width: 560px\)/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
+});
+
+test("Neon connection failures are surfaced as service unavailability, not ordinary login denial", () => {
+  assert.match(backend, /function isDatabaseUnavailable\(error\)/);
+  assert.match(backend, /databaseUnavailable\?503/);
+  assert.match(backend, /error:databaseUnavailable\?"database_unavailable"/);
 });
