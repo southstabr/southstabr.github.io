@@ -56,5 +56,5 @@ test("published legal revision and account acceptance use the same revision", as
   assert.match(terms, /Sequential hand-off is assessed separately/);
   assert.match(terms, /administrator/);
   assert.match(terms, /Obsidian/);
-  assert.match(privacy, /Contest and enforcement records/);
+  assert.match(privacy, /Contests and enforcement records/);
 });
