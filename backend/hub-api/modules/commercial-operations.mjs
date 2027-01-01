@@ -462,7 +462,7 @@ async function reviewOccurrence(req,origin){
         charge=savedCharge.rows[0];
       }
 
-      const occurrenceStatus=n>=4?"penalty_pending":"warning_issued";
+      const occurrenceStatus=n>=4&&!dependentGuest?"penalty_pending":"warning_issued";
       const occurrence=await client.query(
         "INSERT INTO public.account_occurrences(owner_user_id,related_user_id,occurrence_number,occurrence_type,status,context,source_session_event_id,reviewed_by,review_note,policy_version) " +
         "VALUES($1,$2,$3,'simultaneous_profile_use',$4,$5::jsonb,$6,$7,$8,$9) RETURNING id,occurrence_number,status,detected_at",
