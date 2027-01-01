@@ -5,9 +5,9 @@ import { SESSION_COOKIE_NAME, readSessionCookie, buildSessionCookie, clearSessio
 const token = "A".repeat(43);
 
 test("session cookie is HttpOnly, Secure, partitioned and persistent",()=>{
-  const cookie=buildSessionCookie(token,2592000);
+  const cookie=buildSessionCookie(token,34560000);
   assert.match(cookie,new RegExp("^"+SESSION_COOKIE_NAME+"="));
-  for(const flag of ["Path=/","Max-Age=2592000","Secure","HttpOnly","SameSite=None","Partitioned"]) assert.ok(cookie.includes(flag));
+  for(const flag of ["Path=/","Max-Age=34560000","Secure","HttpOnly","SameSite=None","Partitioned"]) assert.ok(cookie.includes(flag));
 });
 
 test("cookie reader extracts only a valid opaque token",()=>{
