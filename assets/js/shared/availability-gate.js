@@ -66,7 +66,7 @@ function makeGate() {
   gate = document.createElement("section");
   gate.id = "southstabr-availability-gate";
   gate.className = "availability-gate";
-  gate.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow-y:auto;padding:clamp(1rem,4vw,3rem);color:#edf1f2;background:#070a0b";
+  gate.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none;place-items:center;overflow-y:auto;padding:clamp(1rem,4vw,3rem);color:#edf1f2;background:#070a0b";
   gate.hidden = true;
   gate.tabIndex = -1;
   gate.setAttribute("role", "alertdialog");
@@ -133,6 +133,8 @@ function lockBackground() {
     child.inert = true;
   }
   gate.hidden = false;
+  gate.style.display = "grid";
+  gate.style.pointerEvents = "auto";
   document.documentElement.dataset.serviceUnavailable = "true";
   renderCopy();
   requestAnimationFrame(() => { if (gate && !gate.hidden) gate.focus({ preventScroll: true }); });
@@ -141,6 +143,8 @@ function lockBackground() {
 function unlockBackground() {
   if (!gate || gate.hidden) return;
   gate.hidden = true;
+  gate.style.display = "none";
+  gate.style.pointerEvents = "none";
   document.documentElement.removeAttribute("data-service-unavailable");
   for (const [element, wasInert] of inertSnapshot) {
     if (element.isConnected) element.inert = wasInert;
