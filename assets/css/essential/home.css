@@ -627,7 +627,7 @@ html[data-device-class="handheld"] .home-page .product-tile {
 /* Physical-device profile wins over viewport width, including desktop-site mode. */
 html[data-device-class="handheld"] .home-page .home-hero {
   min-height:0 !important;
-  padding-top:13px !important;
+  padding-top:10px !important;
   padding-bottom:22px !important;
   gap:22px !important;
   grid-template-columns:minmax(0,1fr) !important;
