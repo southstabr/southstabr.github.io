@@ -352,7 +352,7 @@ test("contest review is a reasoned administrator proposal followed by independen
 
 test("sequential account hand-offs are delayed signals, never immediate violations", async () => {
   const source=await read("../modules/commercial-operations.mjs");
-  const detector=source.slice(source.indexOf("async function detectSequentialHandoffSignals"),source.indexOf("async function createPenaltyCheckout"));
+  const detector=source.slice(source.indexOf("async function detectSequentialHandoffSignals"),source.indexOf("async function publishEnforcementConfig"));
   assert.match(detector,/INTERVAL '7 days'/);
   assert.match(detector,/devices\.size<5/);
   assert.match(detector,/agents\.size<3/);
