@@ -139,8 +139,11 @@ function consentFields() {
 }
 
 function credentialFields(confirmPassword, familyGuest = false) {
-  const maxUsername = 24;
-  const maxPassword = 64;
+  // New registrations use the current public form limits. Existing accounts
+  // may have been created under the broader Core contract, so login must not
+  // truncate or reject credentials that the server still supports.
+  const maxUsername = confirmPassword ? 24 : 50;
+  const maxPassword = confirmPassword ? 64 : 128;
   return '' +
     '<label for="auth-username">Username</label>' +
     '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="' + maxUsername + '" required placeholder="3–' + maxUsername + ' letters, numbers, . _ -">' +
