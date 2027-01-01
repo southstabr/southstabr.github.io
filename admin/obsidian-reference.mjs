@@ -1,4 +1,4 @@
-import { LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r3";
+import { LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r4";
 
 export const SCRIPT_EXAMPLES = Object.freeze({
   "main-script": [
