@@ -259,7 +259,7 @@
 <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-language-copy-20261231-r1"></script>
 <script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261229-legal-centralizer-r6"></script>
 </head>
-<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20270101-r1">
+<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20261229-r2">
 <header class="sitebar"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="27" height="27"></a><div class="legal-header-actions" aria-label="Language and display settings">
   <div class="legal-controls-placeholder" data-first-paint-controls aria-hidden="true">
     <span class="legal-controls-placeholder__theme"></span>
@@ -267,7 +267,7 @@
   </div>
 </div></header>
 <main id="policy-main" class="legal-document">
-<header class="legal-intro"><div class="legal-intro-copy"><h1>Privacy Notice.</h1><p class="lede">A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its sixth revision and was last updated on 1 January 2027.</p></div></header>
+<header class="legal-intro"><div class="legal-intro-copy"><h1>Privacy Notice.</h1><p class="lede">A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its second revision and was last updated on 29 December 2026.</p></div></header>
 <div class="legal-layout">
 
 <article id="policy-content" class="legal-content" aria-label="Privacy notice">
@@ -282,11 +282,9 @@
 <p>The information depends on what you do. The account and checkout service currently processes the following categories:</p>
 <ol type="a">
 <li><strong>Account details:</strong> username, internal account identifier, account status and role. The registration form does not ask for your full name, home address or date of birth.</li>
-<li><strong>Profile identity:</strong> <span data-profile-privacy-disclosure>A separate public profile identifier is generated for each account. An optional display name may be stored separately from the login username. The public identifier is safe to share for profile lookup, but it is not a password, session token or authentication credential. Profile discovery and friend requests are not currently available.</span></li>
 <li><strong>Password security:</strong> a one-way password hash created with scrypt. <strong class="legal-critical">Southstabr Core does not store the password as readable text.</strong> Never send your password to support or enter it into an unrelated form.</li>
-<li><strong>Session and device-security records:</strong> a random session token is placed in an essential browser cookie, while the database stores a hash of that token, its account association, expiry and revocation status. Security telemetry may include pseudonymous device identifiers, hashes derived from browser user-agent and network information, session start/end times, session continuity, product-area access events and verified server-side operation-conflict metadata. These signals are used to assess account security and possible account sharing. Raw session tokens are not stored as readable account records, and device/network signals are not treated individually as proof that different people used an account.</li>
-<li><strong>Abuse prevention:</strong> failed sign-in attempts are counted using a SHA-256 identifier derived from the submitted username and the connecting network address. The raw address is not stored in that rate-limit key. Security systems may also compare pseudonymous session and device signals over time to identify simultaneous use or repeated hand-offs of one login. Multiple devices, browsers, IP addresses or network changes alone are not sufficient to establish a violation.</li>
-<li><strong>Contest and enforcement records:</strong> a customer contest may include the affected occurrence identifier, the customer's explanation, timestamps, related warning and session-event history, the administrator's written proposal, Obsidian's independent decision and the reasons recorded for each stage. A contest may remain in a delayed review queue for up to 24 hours before it becomes visible in the administrator console. The queue delay does not change the original submission time or remove the customer's ability to submit a contest.</li>
+<li><strong>Session records:</strong> a random session token is placed in an essential browser cookie. The database stores a hash of that token, its account association, expiry and revocation status.</li>
+<li><strong>Abuse prevention:</strong> failed sign-in attempts are counted using a SHA-256 identifier derived from the submitted username and the connecting network address. The raw address is not stored in that rate-limit key. The counter is used to slow repeated guessing; after eight failures in a 15-minute window, sign-in attempts may be blocked for 15 minutes.</li>
 <li><strong>Membership and payment records:</strong> selected plan, amount, currency, payment status, Stripe Checkout Session, Payment Intent and Payment Link references, checkout/order reference, timestamps and receipt URL when returned. Southstabr Core does not request or store your full card number or card security code.</li>
 <li><strong>Preference settings:</strong> chosen interface language and light/dark theme. These display preferences are stored together in a first-party cookie on this browser for up to 12 months. The cookie contains only the selected language and theme, not account credentials or session tokens. It is not saved to localStorage or the account database.</li>
 <li><strong>Product information:</strong> content you choose to enter into an available Southstabr product. The exact storage and synchronisation behaviour can differ by product; do not assume every product uses the same database or backup process. Product-specific notices must explain those details before the relevant feature is offered.</li>
@@ -298,8 +296,7 @@
 <ol type="a">
 <li><strong>Account creation and access:</strong> to create pending registrations, verify credentials, maintain sessions and provide the account features you request.</li>
 <li><strong>Payment and membership:</strong> to create a checkout, verify the transaction with the payment provider, record the result and activate the correct plan only after confirmation.</li>
-<li><strong>Security and account integrity:</strong> to maintain and revoke sessions, identify credible patterns of simultaneous or sequential account sharing, investigate abuse, apply published and proportionate account restrictions, and preserve an auditable record of the evidence and decisions.</li>
-<li><strong>Contest processing:</strong> to receive and assess customer objections, allow the administrator to submit a reasoned proposal, and let Obsidian independently validate the proposal against the occurrence history, applicable policy and protected evidence before a final outcome.</li>
+<li><strong>Security:</strong> to detect repeated sign-in failures, prevent unauthorised access, investigate abuse and protect service integrity.</li>
 <li><strong>Preferences:</strong> to apply the language and theme you selected on supported Southstabr pages in this browser.</li>
 <li><strong>Operations:</strong> to diagnose errors, maintain the service, respond to requests and meet applicable legal obligations.</li>
 </ol>
@@ -310,18 +307,18 @@
 <h2>Storage, providers and sharing</h2>
 <div class="legal-subsection">
 <h3 class="legal-subheading">A. Where information is stored and who provides infrastructure</h3>
-<p>Account identity, credentials, sessions, membership and payment records are stored in the Southstabr Neon account architecture, comprising DIRECTORY and the ACCOUNTS A, B and C shards. Display preferences are stored separately in a first-party browser cookie. Product workspaces may use a separate content service. Separating account authority from product content does not mean that every product has identical storage or synchronisation features.</p>
-<p>The current Neon database projects, including DIRECTORY and ACCOUNTS A, B and C, are hosted on AWS in the US East (N. Virginia) region. Information in those databases is therefore stored outside Brazil. Stripe may also process payment and fraud-prevention data outside Brazil. The operator must identify and document the international-transfer mechanism and safeguards applicable to Neon and Stripe under the LGPD and ANPD rules; this notice does not claim that this legal assessment has already been completed.</p>
+<p>Account identity, credentials, sessions, membership and payment records are stored in the Southstabr Accounts database. Display preferences are stored separately in a first-party browser cookie. Product workspaces may use a separate content service. Separating account authority from product content does not mean that every product has identical storage or synchronisation features.</p>
+<p>The current Neon database projects are hosted on AWS in the US East (N. Virginia) region. Information in those databases is therefore stored outside Brazil. Stripe may also process payment and fraud-prevention data outside Brazil. The operator must identify and document the international-transfer mechanism and safeguards applicable to Neon and Stripe under the LGPD and ANPD rules; this notice does not claim that this legal assessment has already been completed.</p>
 <ol type="a">
 <li><strong>GitHub Pages:</strong> delivers the public website files.</li>
 <li><strong>Neon:</strong> provides the database and serverless backend infrastructure used by Southstabr Core.</li>
-<li><strong>Stripe:</strong> <span data-privacy-checkout-disclosure></span></li>
+<li><strong>Stripe:</strong> is the current checkout provider for Essential. It processes payment credentials in its own checkout and supplies the session, transaction, amount, currency and status references Southstabr Core uses to reconcile an order.</li>
 <li><strong>Google Fonts:</strong> supplies the typefaces requested by the website. A browser connection to its font services may disclose technical request information to Google.</li>
 
 </ol>
 <p>Initial interface-language selection uses the language settings and time zone supplied by your browser. Southstabr does not request an IP-based country lookup for this purpose.</p>
 
-<p data-privacy-provider-disclosure></p><p class="legal-note"><strong>How to read this list</strong> Providers operate their own infrastructure and privacy terms. They may process technical data to deliver their services; this does not mean Southstabr stores all data in its own account database.</p>
+<p>Stripe is the current checkout provider for Essential. Neon hosts Southstabr Core account database and backend. GitHub Pages delivers the public site. Cloudflare D1 stores Finance records and encrypted recovery backups. Personal Dictionary content remains in the browser's local storage. Each provider processes data only as needed for the relevant service, subject to its own contractual and privacy terms.</p><p class="legal-note"><strong>How to read this list</strong> Providers operate their own infrastructure and privacy terms. They may process technical data to deliver their services; this does not mean Southstabr stores all data in its own account database.</p>
 </div>
 <div class="legal-subsection">
 <h3 class="legal-subheading">B. Browser preferences, local content and cloud storage</h3>
@@ -336,21 +333,9 @@
 </div>
 <div class="legal-subsection">
 <h3 class="legal-subheading">D. Payments and financial information</h3>
-<p data-privacy-plan-disclosure></p><div class="plan-reference-grid" aria-label="Current five-plan catalogue" data-public-plan-catalogue>
-<article class="plan-reference-card" data-plan-code="essential-monthly"><span></span><h3></h3><strong></strong><p></p></article>
-<article class="plan-reference-card" data-plan-code="plus-monthly"><span></span><h3></h3><strong></strong><p></p></article>
-<article class="plan-reference-card" data-plan-code="premium-monthly"><span></span><h3></h3><strong></strong><p></p></article>
-<article class="plan-reference-card" data-plan-code="family-premium-monthly"><span></span><h3></h3><strong></strong><p></p></article>
-<article class="plan-reference-card" data-plan-code="family-advanced-monthly"><span></span><h3></h3><strong></strong><p></p></article>
-</div>
+<p>Stripe is the current checkout provider for Essential. The Stripe Payment Link currently accepts the one-time R$ 15.00 payment for 30 days of access. Southstabr Core associates the checkout with a pending account using a unique client reference and verifies a signed webhook before granting access. The browser return URL or a screenshot is not used as proof of payment. The other four plans are listed but cannot currently be purchased. The checkout accepts Brazilian reais (BRL) only.</p>
 <p>The provider may process additional payment, device or fraud-prevention information under its own privacy notice. Read the provider's terms before completing payment. Do not send card numbers, security codes or banking passwords to Southstabr.</p>
 </div>
-
-<h3 class="legal-subheading-extra">Financial data boundaries and payment records</h3>
-<p>Southstabr Core stores account membership and commercial records in Neon, including plan identifiers, subscription state, payment references, independent charge records and webhook reconciliation data. The personal financial records of the separate Finance product remain in Cloudflare D1 through the Finance Worker. Finance workspace content is not moved into Neon merely because the same Southstabr account grants access to both services.</p>
-<p data-privacy-payment-detail data-payment-boundary="Southstabr does not initiate direct debits from bank accounts"></p>
-<p>The current plan catalogue is priced in BRL. Support for another currency requires a separately configured product/price and payment flow. A browser display preference or a user-selected locale does not change the commercial currency of a payment.</p>
-
 </section>
 <section id="retention-security">
 <h2>Retention and security</h2>
@@ -371,31 +356,30 @@
 <p>Southstabr Core uses password hashing, authenticated sessions, access checks, payment verification and sign-in rate limiting. Account records and product content are held in separate database services. These controls reduce risk; they do not guarantee that an incident, outage, unauthorised disclosure or data loss can never occur.</p>
 <p>Use a unique password, keep your device and browser updated, sign out on shared devices and report suspicious account activity through the official contact channel once it is published. Never share a session cookie or authentication token.</p>
 </div>
-
-<h3 class="legal-subheading-extra">Account relationships, device signals and recovery</h3>
-<h3 class="legal-subheading-extra">A. Account types and Family relationships</h3>
-<p>Southstabr Core distinguishes individual accounts, Family owners and Family guest accounts. A Family guest account is linked to a Family owner through an account-membership record and is not treated as an independent paid membership while that relationship is active. The service stores internal user and family identifiers, the owner/guest relationship, the guest's role and permission scope, invitation state, join or removal timestamps, and a history of relationship changes.</p>
-<p>Guest permissions are separate from the owner's administrative and billing permissions. A guest does not automatically receive the owner's authority to manage a plan, payment method, invitations or other guests. Family relationship information is used to verify eligibility, apply plan limits and present the correct account context in the Dashboard.</p>
-<p>To operate Family relationships, Southstabr Core processes the owner and guest account identifiers, family and membership identifiers, invitation-code digests rather than the raw code stored in the account database, invitation status and expiry, permission changes, membership dates, and relationship-history events. These records are used to validate invitations, enforce the plan's guest limit, authorise access, administer the Family and investigate or recover failed operations. The owner can see the guest's account name, membership status, join date and permission state, but not the guest's private product records merely because of the Family relationship.</p>
-<p>When a guest is removed or chooses to leave, the membership and Family-derived permissions are ended. The guest's own user identity and personally owned records are not automatically deleted. A confirmed conversion changes the same identity to an individual account, removes the former Family membership and does not transfer the owner's subscription or disclose another member's data. Operational security logs and relationship-history entries may be retained for integrity, fraud prevention, support and legal compliance under the applicable retention rules.</p>
-<h3 class="legal-subheading-extra">B. Session and device-related information</h3>
-<p>For each authenticated session, Southstabr Core stores a hash of the opaque session token, the associated user and shard, creation and expiry timestamps, revocation state and last-seen time. The current session implementation also stores SHA-256 digests of the browser user-agent, a connection-address signal and a combined device key. These values are used to distinguish sessions and support account-security checks. The raw user-agent string and raw connection address are not stored in those session metadata fields. Hosting and network providers may still process connection information to deliver and protect requests.</p>
-<p>These device-related hashes are not biometric identifiers and do not establish a person's real-world identity or precise location. They may be affected by browser updates, shared networks, mobile carrier routing or changes in connectivity. A future simultaneous-use decision must not rely on a device hash alone.</p>
-<p>Southstabr Core also records session creation, revocation and security-related audit events where required for account protection and incident review. When two distinct authenticated sessions submit conflicting write operations, the service may record the session identifiers, operation identifiers, timestamps, a protected event fingerprint and a limited security context for owner review. The event is a review signal, not an automatic finding that two different people used the account. Session and device signals must not be used alone to impose a penalty. The precise retention period for device signals and session event history remains subject to the published retention schedule.</p>
-<h3 class="legal-subheading-extra">C. Recovery codes</h3>
-<p>Southstabr Core supports one-time account recovery codes. The full code is generated for the account holder and shown once. The database stores only a SHA-256 digest of the code, its account association and whether it has been used or revoked. A successful recovery changes the password, marks the code as used and revokes the account's active sessions. The account holder is responsible for keeping the displayed recovery code private. A replacement code revokes the previous unused code.</p>
-<h3 class="legal-subheading-extra">D. Warnings, occurrences and additional charges</h3>
-<p>Southstabr Core records reviewed account-use occurrences, warning levels, related account and session identifiers, timestamps, protected decision context and any associated charge. It also records independent plan-change fees and penalties, including provider references, payment status, webhook reconciliation events and contest decisions. Access to protected evidence is limited to the authorised owner-review process and relevant security operations.</p>
-<p>Two authenticated sessions or device signals alone do not establish simultaneous use by different people. A qualifying signal requires distinct sessions and conflicting write operations; an occurrence must then be reviewed and confirmed. Family guests use their own account identities and are not counted as sessions of the Family owner's primary account. The progressive enforcement policy, tolerance intervals and penalty schedule remain inactive until the applicable public policy is published with an effective date. No penalty or restriction is inferred merely from the existence of a security event or database record.</p>
-<p>Plan-change fee requests and penalty charges are separate categories. A plan-change fee is 50% of the destination plan's monthly price and is collected with the destination plan's initial payment; the customer is shown the total and schedule before confirmation. If the customer declines or does not pay, the requested plan change is not completed and the existing plan remains in place. A penalty, if validly applied under a published policy, is a separate Southstabr payment obligation, is paid through a separate checkout and is never a direct debit from a bank account. Payment and restoration of access are recorded only after the provider's signed event is verified.</p>
-
 </section>
 <section id="privacy-rights">
 <h2>Your privacy rights</h2>
 <div class="legal-subsection">
 <h3 class="legal-subheading">A. Your rights under the LGPD</h3>
+<p class="legal-note"><strong>Official references:</strong> <a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm" target="_blank" rel="noopener noreferrer">LGPD, Law No. 13,709/2018</a>; <a href="https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares" target="_blank" rel="noopener noreferrer">ANPD guidance on data-subject rights</a>; and <a href="https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd/resolucao-cd-anpd-no-19-de-23-de-agosto-de-2024" target="_blank" rel="noopener noreferrer">ANPD Resolution No. 19/2024 on international data transfers</a>.</p>
 <p>Subject to the conditions and limits in Brazilian law, you may ask whether your data is processed, request access, correction of incomplete or inaccurate data, anonymisation, blocking or deletion of unnecessary or excessive data, portability where applicable, information about public and private entities with which data is shared, and information about the possibility of refusing consent and the consequences of refusal. You may also request review of decisions made solely through automated processing where the LGPD provides that right.</p>
 <p>You may withdraw consent when consent is the legal basis. Withdrawal does not make earlier lawful processing unlawful and does not erase information that must be retained on another legal basis. We may ask for proportionate identity verification before disclosing or changing account data. A request is not automatically granted where a legal retention duty or another lawful restriction applies; the reason should be explained.</p>
+<p><strong>How to make a request:</strong> an official privacy contact has not yet been published. This is an unresolved operational requirement, not a claim that no request channel is legally necessary. The operator must publish a monitored contact channel and a procedure for handling data-subject requests.</p>
+</div>
+</section>
+<section id="notice-changes">
+<h2>Notice administration</h2>
+<div class="legal-subsection">
+<h3 class="legal-subheading">A. Changes to this notice</h3>
+<p>We will update the version and effective date when this notice changes. If a change materially affects the purposes, categories of data, sharing or rights described here, the operator should provide a clear notice and obtain consent again where the law requires it. Southstabr Core records the policy version accepted during registration; a new version does not rewrite the historical acceptance record.</p>
+</div>
+</section>
+</article>
+</div>
+</main>
+<footer><span>© 2026 Southstabr</span><span><a href="/terms/">Terms of Service</a> · <a href="/account/">Account access</a></span></footer>
+</body>
+</html> explained.</p>
 <p><strong>How to make a request:</strong> an official privacy contact has not yet been published. This is an unresolved operational requirement, not a claim that no request channel is legally necessary. The operator must publish a monitored contact channel and a procedure for handling data-subject requests.</p>
 <p><strong>Legal sources</strong></p>
 <ol type="I">
