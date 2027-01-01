@@ -319,7 +319,7 @@ function collectAdminMfa(username, password, setup = null) {
           enrolling ? "/admin/auth/mfa/activate" : "/admin/auth/login",
           { method: "POST", body: JSON.stringify({ username, password, code }) }
         );
-        if (result?.user?.role !== "admin") {
+        if (result?.mfaVerified !== true || result?.user?.role !== "admin") {
           throw new Error("The Obsidian service did not confirm a verified ADMIN session.");
         }
         resolve(result);
