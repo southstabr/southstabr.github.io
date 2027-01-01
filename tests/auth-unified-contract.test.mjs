@@ -104,8 +104,8 @@ test("all authentication views are rendered in place on the account page", () =>
   assert.ok(app.includes('data-mode="register"'));
   assert.ok(app.includes("core-api.js?v=southstabr-core-api-v10"));
   assert.ok(app.includes("function credentialFields(confirmPassword, familyGuest = false)"));
-  assert.ok(app.includes("const maxUsername = 24;"));
-  assert.ok(app.includes("const maxPassword = 64;"));
+  assert.ok(app.includes("const maxUsername = 50;"));
+  assert.ok(app.includes("const maxPassword = 128;"));
   assert.ok(app.includes("credentialFields(true, true)"));
   assert.ok(app.includes('data-mode="login"'));
   assert.ok(app.includes('data-mode="guest"'));
@@ -202,9 +202,14 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(registrationDetails.indexOf('class="auth-register-heading"') < registrationDetails.indexOf('id="register-form"'));
   assert.ok(registrationDetails.indexOf('class="auth-selected-plan-heading"') < registrationDetails.indexOf('class="auth-selected-plan-copy"'));
   assert.ok(!registrationDetails.slice(registrationDetails.indexOf('id="register-form"')).includes('<h1>'));
-  assert.ok(app.includes('maxlength="24" pattern="[A-Za-z0-9._-]{3,24}"'));
-  assert.ok(app.includes('name="password" type="password" autocomplete="new-password" minlength="10" maxlength="64"'));
-  assert.ok(app.includes('name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="64"'));
+  assert.ok(app.includes('maxlength="50" pattern="[A-Za-z0-9._-]{3,50}"'));
+  assert.ok(app.includes('name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128"'));
+  assert.ok(app.includes('name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128"'));
+  assert.ok(app.includes('usernameHint:"3–50 letters, numbers, . _ -"'));
+  assert.ok(app.includes('usernameHint:"3–50 letras, números, . _ -"'));
+  assert.ok(app.includes('usernameHint:"3–50 letras, números, . _ -"'));
+  assert.ok(app.includes('passwordHint:"10–128 characters"'));
+  assert.ok(app.includes('passwordHint:"De 10 a 128 caracteres"'));
   assert.ok(app.includes('<nav class="auth-access-links" aria-label="Account access">'));
   assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
   assert.ok(css.includes(".auth-register-panel--form .auth-access-item + .auth-access-item"));
