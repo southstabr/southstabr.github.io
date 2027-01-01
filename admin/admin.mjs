@@ -271,6 +271,7 @@ const editorLanguage = document.querySelector("#editor-language");
 let activeConsolePane = "explorer";
 let terminalEvents = [];
 let scriptHistory = [];
+const scriptDrafts = new Map(Object.entries(SCRIPT_EXAMPLES));
 let activeTerminalTab = "output";
 const accountToggle=document.querySelector("#account-toggle"),accountActions=document.querySelector("#account-actions"),accountDelete=document.querySelector("#account-delete"),accountConfirm=document.querySelector("#account-confirm"),accountCancel=document.querySelector("#account-cancel"),accountConfirmLogout=document.querySelector("#account-confirm-logout");
 const sampleTime = document.querySelector("#sample-time");
@@ -555,21 +556,34 @@ function currentCompletionPrefix() {
 function renderScriptSuggestions() {
   if (!scriptSuggestions || !obsidianEditor) return;
   const token = currentCompletionPrefix();
-  const candidates = [
-    ...LANGUAGE_COMMANDS.map(item => item.name),
-    "console.log","console.warn","console.error"
+  const commandItems = LANGUAGE_COMMANDS.map(item => ({ name:item.name, description:item.description }));
+  const prefixes = [
+    {name:"obsidian.system.",description:"Leituras e estado da plataforma"},
+    {name:"obsidian.infrastructure.",description:"Áreas, recursos e capacidade"},
+    {name:"obsidian.operations.",description:"Contestações, segurança e histórico"},
+    {name:"obsidian.commerce.",description:"Catálogo e preços publicados"},
+    {name:"data.",description:"Transformação local dos resultados"},
+    {name:"view.",description:"Painéis, tabelas, métricas e gráficos"},
+    {name:"console.",description:"Saída de mensagens no terminal"}
   ];
-  const matches = token && token.value.includes(".")
-    ? candidates.filter(name => name.startsWith(token.value) && name !== token.value).slice(0,7)
+  const builtins = ["console.log","console.warn","console.error"].map(name=>({name,description:"Mensagem na saída do terminal."}));
+  const candidates = [...prefixes,...commandItems,...builtins];
+  const matches = token
+    ? candidates.filter(item => item.name.startsWith(token.value) && item.name !== token.value).slice(0,8)
     : [];
   scriptSuggestions.replaceChildren();
   scriptSuggestions.hidden = matches.length === 0;
-  for (const name of matches) {
+  for (const item of matches) {
     const button = document.createElement("button");
     button.type = "button";
-    button.dataset.completion = name;
+    button.dataset.completion = item.name;
     button.setAttribute("role","option");
-    button.textContent = name;
+    const name = document.createElement("span");
+    name.className = "script-suggestion-name";
+    name.textContent = item.name;
+    const description = document.createElement("small");
+    description.textContent = item.description;
+    button.append(name,description);
     scriptSuggestions.append(button);
   }
 }
@@ -587,24 +601,67 @@ function applyScriptCompletion(name) {
   renderScriptEditor();
   obsidianEditor.focus();
 }
+function validateObsidianSource(source) {
+  const ast = parseObsidianScript(source);
+  const allowed = new Set([
+    ...LANGUAGE_COMMANDS.map(item=>item.name),
+    "console.log","console.warn","console.error"
+  ]);
+  const staticPath = node => {
+    if (node?.type === "Identifier") return node.name;
+    if (node?.type === "MemberExpression") {
+      const base = staticPath(node.object);
+      return base ? base + "." + node.property : null;
+    }
+    return null;
+  };
+  let diagnostic = null;
+  const visit = node => {
+    if (!node || diagnostic) return;
+    if (node.type === "CallExpression") {
+      const command = staticPath(node.callee);
+      if (command && !allowed.has(command)) {
+        diagnostic = {line:node.token?.line || 1,column:node.token?.column || 1,message:"Comando desconhecido: " + command};
+        return;
+      }
+      for (const argument of node.arguments) visit(argument);
+      return;
+    }
+    if (node.type === "VariableDeclaration") visit(node.init);
+    else if (node.type === "ExpressionStatement") visit(node.expression);
+    else if (node.type === "AwaitExpression") visit(node.argument);
+    else if (node.type === "MemberExpression") visit(node.object);
+    else if (node.type === "ArrayExpression") node.elements.forEach(visit);
+    else if (node.type === "ObjectExpression") node.properties.forEach(property=>visit(property.value));
+  };
+  for (const statement of ast.body) visit(statement);
+  if (diagnostic) {
+    const error = new Error(diagnostic.message);
+    error.line = diagnostic.line;
+    error.column = diagnostic.column;
+    throw error;
+  }
+  return ast;
+}
 function renderScriptEditor() {
   if (!obsidianEditor) return;
   const value = obsidianEditor.value;
+  const file = CONSOLE_FILES[selectedConsoleFile];
+  if (file?.editorType === "script" && file.scriptKey) scriptDrafts.set(file.scriptKey,value);
   if (scriptEditorHighlight) scriptEditorHighlight.innerHTML = highlightObsidianSource(value || " ");
   if (scriptEditorGutter) {
     const count = Math.max(1,value.split("\n").length);
     scriptEditorGutter.textContent = Array.from({length:count},(_,index)=>String(index+1).padStart(2,"0")).join("\n");
   }
   if (scriptDiagnostic) {
-    const file = CONSOLE_FILES[selectedConsoleFile];
     if (file?.editorType !== "script") {
       scriptDiagnostic.textContent = "Arquivo somente leitura";
       scriptDiagnostic.dataset.state = "readonly";
       if (problemCount) problemCount.textContent = "0";
     } else {
       try {
-        parseObsidianScript(value);
-        scriptDiagnostic.textContent = "Sintaxe válida · Obsidian Script";
+        validateObsidianSource(value);
+        scriptDiagnostic.textContent = "Sintaxe válida · comandos reconhecidos";
         scriptDiagnostic.dataset.state = "valid";
         if (problemCount) problemCount.textContent = "0";
       } catch (error) {
@@ -811,7 +868,7 @@ function updateConsoleSelection(fileId) {
   if (consoleReadonly) consoleReadonly.textContent = file.editorType === "script" ? "OBSIDIAN SCRIPT" : "READ ONLY";
   if (obsidianEditor) {
     let source = "";
-    if (file.editorType === "script") source = SCRIPT_EXAMPLES[file.scriptKey] || "";
+    if (file.editorType === "script") source = scriptDrafts.get(file.scriptKey) ?? SCRIPT_EXAMPLES[file.scriptKey] ?? "";
     else if (file.editorType === "docs") source = LANGUAGE_REFERENCE;
     else source = (file.source || []).join("\n");
     obsidianEditor.value = source;
@@ -1563,6 +1620,8 @@ consoleMobileTabs?.addEventListener("click",event=>{
   if(button)setConsolePane(button.dataset.consolePane);
 });
 obsidianEditor?.addEventListener("input",renderScriptEditor);
+obsidianEditor?.addEventListener("focus",()=>{renderScriptSuggestions();});
+
 obsidianEditor?.addEventListener("click",updateEditorCursor);
 obsidianEditor?.addEventListener("keyup",updateEditorCursor);
 obsidianEditor?.addEventListener("scroll",()=>{
@@ -1604,6 +1663,7 @@ function openSidebar() {
   menuToggle.setAttribute("aria-expanded","true");
   menuToggle.setAttribute("aria-label","Fechar console de arquivos");
   sidebarClose?.focus();
+  setConsolePane("explorer");
 }
 function closeSidebar() {
   const restoreFocus = sidebar.contains(document.activeElement);
