@@ -2080,7 +2080,11 @@ window.addEventListener("southstar:languagechange",event => {
   }
 });
 document.addEventListener("visibilitychange",() => {
-  if (document.visibilityState === "visible") void refreshActiveView();
+  if (document.visibilityState === "visible" && !dashboardLayout.hidden) {
+    void verifyAdminSession().then(valid => {
+      if (valid) void refreshActiveView();
+    });
+  }
 });
 window.addEventListener("pagehide",() => { if (refreshTimer) clearInterval(refreshTimer); });
 function renderAdminAccessError(error) {
@@ -2136,13 +2140,46 @@ function renderAdminAccessError(error) {
 }
 
 let startInProgress = false;
+let sessionCheckInFlight = null;
+function lockAdminWorkspace(error) {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = null;
+  dashboardLayout.hidden = true;
+  sidebar.hidden = true;
+  sidebar.setAttribute("aria-hidden","true");
+  closeSidebar();
+  renderAdminAccessError(error);
+}
+async function verifyAdminSession() {
+  if (sessionCheckInFlight) return sessionCheckInFlight;
+  sessionCheckInFlight = (async () => {
+    try {
+      const result = await api("/admin/auth/me", {
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
+      if (result?.ok === true && result.user?.role === "admin") return true;
+      const error = Object.assign(new Error(t("A sessão administrativa não pôde ser confirmada.")), { status: 401 });
+      lockAdminWorkspace(error);
+      window.location.replace("https://southstabr.github.io/");
+      return false;
+    } catch (error) {
+      lockAdminWorkspace(error);
+      if (error?.status === 401 || error?.status === 403) {
+        window.location.replace("https://southstabr.github.io/");
+      }
+      return false;
+    }
+  })().finally(() => { sessionCheckInFlight = null; });
+  return sessionCheckInFlight;
+}
 async function start() {
   if (startInProgress) return;
   startInProgress = true;
   const retry = accessError.querySelector(".access-error__retry");
   if (retry) retry.disabled = true;
   try {
-    const result = await api("/admin/auth/me");
+    const result = await api("/admin/auth/me", { cache: "no-store" });
     if (result?.ok === true && result.user?.role === "admin") {
       accessError.hidden = true;
       dashboardLayout.hidden = false;
@@ -2151,19 +2188,22 @@ async function start() {
       dashboardContent.replaceChildren();
       updateConsoleSelection("main-script");
       setConsolePane("editor");
-      refreshTimer = setInterval(() => void refreshActiveView(),60000);
+      if (refreshTimer) clearInterval(refreshTimer);
+      refreshTimer = setInterval(() => {
+        void verifyAdminSession().then(valid => {
+          if (valid) void refreshActiveView();
+        });
+      },60000);
       return;
     }
+    const error = Object.assign(new Error(t("A sessão administrativa não pôde ser confirmada.")), { status: 401 });
+    lockAdminWorkspace(error);
     window.location.replace("https://southstabr.github.io/");
   } catch (error) {
-    dashboardLayout.hidden = true;
-    sidebar.hidden = true;
-    sidebar.setAttribute("aria-hidden","true");
-    if (error?.status === 401) {
+    lockAdminWorkspace(error);
+    if (error?.status === 401 || error?.status === 403) {
       window.location.replace("https://southstabr.github.io/");
-      return;
     }
-    renderAdminAccessError(error);
   } finally {
     startInProgress = false;
     const retryButton = accessError.querySelector(".access-error__retry");
@@ -2176,7 +2216,9 @@ window.addEventListener("southstabr:availability-restored", () => {
     accessError.hidden = true;
     void start();
   } else if (!dashboardLayout.hidden) {
-    void refreshActiveView();
+    void verifyAdminSession().then(valid => {
+      if (valid) void refreshActiveView();
+    });
   }
 });
 void start();
