@@ -222,9 +222,9 @@ test("Family dependent identities retain separate evidence, restrictions and own
   const commercial = await read("../modules/commercial-operations.mjs");
   assert.match(source, /r\.owner_user_id=\$1 OR r\.owner_user_id=\(SELECT owner_user_id FROM public\.account_memberships/);
   assert.match(source, /SELECT owner_user_id FROM public\.account_memberships WHERE member_user_id=\$1 AND status='active'/);
-  assert.match(source, /const accountOwnerId=body\.userId/);
+  assert.match(source, /const sessions=await pool\.query\(/);
+  assert.match(source, /\[body\.userId,\[body\.activeSessionId,body\.requestingSessionId\]\]/);
   assert.match(commercial, /const dependentGuest=membership\.rowCount>0/);
-  assert.match(source, /const accountOwnerId=body\.userId/);
   assert.match(source, /VALUES\(\$1,\$2,\$3,'concurrent_write_detected'/);
   assert.match(commercial, /WHERE o\.owner_user_id=\$1 AND o\.related_user_id=\$2/);
   const reviewStart = commercial.indexOf("async function reviewOccurrence");
