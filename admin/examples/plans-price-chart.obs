@@ -1,0 +1,16 @@
+// Consulta o catálogo publicado e transforma a cópia em memória.
+const plans = await obsidian.commerce.activePlans();
+const brazilPlans = data.filter(plans, "currency", "eq", "BRL");
+const ordered = data.sort(brazilPlans, "price_cents", "desc");
+
+view.chart(ordered, {
+  type: "bar",
+  label: "name",
+  value: "price_cents",
+  title: "Preço publicado por plano",
+  unit: "centavos"
+});
+
+view.table(ordered, {
+  title: "Planos ativos"
+});
