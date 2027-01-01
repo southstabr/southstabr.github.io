@@ -122,11 +122,14 @@ export function createCommercialHandlers(deps) {
       adminQueue: user.role === "admin" && accountPools ? {
         signals: (await Promise.all(Object.entries(accountPools).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
-            "SELECT e.id,e.owner_user_id,e.user_id,e.session_id,e.review_status,e.signal_count,e.last_seen_at,e.created_at,e.context,COALESCE(u.username,'Account') AS account_username FROM public.account_session_events e LEFT JOIN public.users u ON u.id=e.owner_user_id WHERE e.event_type IN ('concurrent_write_detected','account_handoff_suspected') AND e.review_status='pending' ORDER BY e.last_seen_at DESC LIMIT 100"
+            "SELECT e.id,e.owner_user_id,e.user_id,e.session_id,e.event_type,e.review_status,e.signal_count,e.last_seen_at,e.created_at,e.context,COALESCE(u.username,'Account') AS account_username FROM public.account_session_events e LEFT JOIN public.users u ON u.id=e.owner_user_id WHERE e.event_type IN ('concurrent_write_detected','concurrent_use_detected','account_handoff_suspected') AND e.review_status='pending' ORDER BY e.last_seen_at DESC LIMIT 100"
           );
-          return result.rows.map(row => ({...row,shardId,signalCount:Number(row.signal_count||1),deviceCount:Number(row.context?.deviceCount??(row.context?.deviceEvidence?.distinctDevices?2:0)),
-            browserCount:Number(row.context?.browserCount??(row.context?.deviceEvidence?.distinctBrowsers?2:0)),
-            description:row.event_type==="account_handoff_suspected"?"Sequential session changes are a review signal, not proof of profile sharing.":"Overlapping server-side writes are a review signal, not proof of profile sharing."}));
+          return result.rows.map(row => ({...row,shardId,signalCount:Number(row.signal_count||1),
+            deviceCount:Number(row.context?.distinctDeviceCount??row.context?.deviceCount??(row.context?.deviceEvidence?.distinctDevices?2:0)),
+            browserCount:Number(row.context?.distinctBrowserCount??row.context?.browserCount??(row.context?.deviceEvidence?.distinctBrowsers?2:0)),
+            description:row.event_type==="account_handoff_suspected"?"Sequential session changes are a review signal, not proof of profile sharing.":
+              row.event_type==="concurrent_use_detected"?"Repeated overlapping device sessions are a review signal, not proof of profile sharing.":
+              "Overlapping server-side writes are a review signal, not proof of profile sharing."}));
         }))).flat().sort((a,b)=>new Date(b.last_seen_at)-new Date(a.last_seen_at)).slice(0,200),
         penaltyReviews: (await Promise.all(Object.entries(accountPools).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
@@ -402,6 +405,17 @@ async function reviewOccurrence(req,origin){
       if(decision==="confirmed"&&!evidenceReady){
         await client.query("ROLLBACK");
         return json({error:"insufficient_distinct_session_evidence",message:"The signal does not contain the minimum distinct-session evidence required for a warning. Dismiss it or wait for stronger corroboration."},409,origin);
+      }
+      if(decision==="confirmed"&&signal.event_type==="concurrent_use_detected"){
+        const ids=[signal.context?.activeSessionId,signal.context?.requestingSessionId].filter(value=>UUID.test(String(value||"")));
+        const verified=ids.length===2?await client.query(
+          "SELECT id,device_key_hash,user_agent_hash FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[]) AND created_at>NOW()-INTERVAL '90 days' FOR SHARE",
+          [signal.user_id,ids]):{rows:[]};
+        const distinctVerifiedDevices=new Set(verified.rows.map(row=>row.device_key_hash).filter(Boolean));
+        if(verified.rowCount!==2||distinctVerifiedDevices.size<2){
+          await client.query("ROLLBACK");
+          return json({error:"session_evidence_not_verified",message:"The active-session observation could not be matched to two distinct server-recorded devices. No warning or restriction was created."},409,origin);
+        }
       }
       if(decision==="dismissed"){
         await client.query("UPDATE public.account_session_events SET review_status='dismissed',review_reason=$2,reviewed_by=$3,reviewed_at=NOW() WHERE id=$1",
