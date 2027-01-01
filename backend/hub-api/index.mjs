@@ -554,6 +554,8 @@ async function effectiveEntitlementUserId(userId) {
 }
 
 async function getAreaAccessDecision(userId, areaIdentifier) {
+  const activeRestriction=await getActiveAccountRestriction(userId);
+  if(activeRestriction)return {allowed:false,reason:"account_restricted",restriction:activeRestriction,dashboardAvailable:true};
   const identifier=String(areaIdentifier||"").trim();
   const canonical=identifier.toUpperCase()==="MONETA"?"FINANCE":identifier.toUpperCase();
   const system=await pool.query(
@@ -731,17 +733,24 @@ async function createFinanceToken(req,origin) {
 
 async function getActiveAccountRestriction(userId) {
   const result=await pool.query(
-    "SELECT id,restriction_type,source_occurrence_id,applied_at,expires_at FROM public.account_access_restrictions WHERE owner_user_id=COALESCE((SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1),$1) AND state='active' AND applied_at<=NOW() AND (expires_at IS NULL OR expires_at>NOW()) ORDER BY CASE restriction_type WHEN 'penalty_pending' THEN 0 ELSE 1 END,applied_at DESC LIMIT 1",
+    "SELECT r.id,r.owner_user_id,r.restriction_type,r.source_occurrence_id,r.applied_at,r.expires_at,"+
+    "CASE WHEN r.restriction_type='penalty_pending' THEN 0 WHEN r.owner_user_id=$1 THEN 1 ELSE 2 END AS priority "+
+    "FROM public.account_access_restrictions r "+
+    "WHERE r.owner_user_id=$1 OR r.owner_user_id=(SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1) "+
+    "AND r.state='active' AND r.applied_at<=NOW() AND (r.expires_at IS NULL OR r.expires_at>NOW()) "+
+    "ORDER BY priority,r.applied_at DESC LIMIT 1",
     [userId]
   );
   const row=result.rows[0];
-  return row?{id:row.id,type:row.restriction_type,sourceOccurrenceId:row.source_occurrence_id,appliedAt:row.applied_at,expiresAt:row.expires_at,dashboardAvailable:true,modulesRestricted:true}:null;
+  return row?{id:row.id,ownerUserId:row.owner_user_id,type:row.restriction_type,
+    sourceOccurrenceId:row.source_occurrence_id,appliedAt:row.applied_at,expiresAt:row.expires_at,
+    dashboardAvailable:true,modulesRestricted:true}:null;
 }
 
 async function recordFinanceWriteConflict(req,origin) {
   const timestamp=req.headers.get("x-southstabr-timestamp")||"";
   const signature=req.headers.get("x-southstabr-signature")||"";
-  if(!/^\d{13}$/.test(timestamp)||!/^[a-f0-9]{64}$/i.test(signature)||Math.abs(Date.now()-Number(timestamp))>5*60*1000)
+  if(!/^\\d{13}$/.test(timestamp)||!/^[a-f0-9]{64}$/i.test(signature)||Math.abs(Date.now()-Number(timestamp))>5*60*1000)
     return json({error:"invalid_service_signature"},401,origin);
   const raw=await req.text();
   const expected=createHmac("sha256",AUTH_TOKEN_SECRET).update(timestamp+"."+raw).digest();
@@ -751,7 +760,7 @@ async function recordFinanceWriteConflict(req,origin) {
   let body;
   try{body=JSON.parse(raw);}catch{return json({error:"invalid_service_payload"},400,origin);}
   const uuid=value=>typeof value==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-  const operationId=value=>typeof value==="string"&&value.length>=16&&value.length<=160&&!/[\u0000-\u001f]/.test(value);
+  const operationId=value=>typeof value==="string"&&value.length>=16&&value.length<=160&&!/[\\u0000-\\u001f]/.test(value);
   if(!uuid(body.userId)||!uuid(body.activeSessionId)||!uuid(body.requestingSessionId)||
      body.activeSessionId===body.requestingSessionId||!operationId(body.activeOperationId)||
      !operationId(body.operationId)||body.activeOperationId===body.operationId||
@@ -759,33 +768,38 @@ async function recordFinanceWriteConflict(req,origin) {
      !["BRL","CAD","USD"].includes(body.currency))
     return json({error:"invalid_service_payload"},400,origin);
   const sessions=await pool.query(
-    "SELECT id FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at>NOW() ",
+    "SELECT id,device_key_hash,user_agent_hash,client_ip_hash FROM public.sessions "+
+    "WHERE user_id=$1 AND id=ANY($2::uuid[]) AND revoked_at IS NULL AND expires_at>NOW() AND created_at>NOW()-INTERVAL '90 days'",
     [body.userId,[body.activeSessionId,body.requestingSessionId]]
   );
   if(sessions.rowCount!==2)return json({error:"sessions_not_active_or_not_same_account"},409,origin);
-  const membership=await pool.query(
-    "SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",
-    [body.userId]
-  );
-  // A Family guest is a separate identity. Keep the Finance write lease, but never
-  // escalate that guest's concurrent writes into warnings or charges against the owner.
-  if(membership.rowCount)return json({ok:true,recorded:false,reason:"family_guest_identity_independent"},202,origin);
-  const accountOwnerId=body.userId;
+  const evidenceById=new Map(sessions.rows.map(row=>[row.id,row]));
+  const active=evidenceById.get(body.activeSessionId),requesting=evidenceById.get(body.requestingSessionId);
+  const distinctDevices=Boolean(active.device_key_hash&&requesting.device_key_hash&&active.device_key_hash!==requesting.device_key_hash);
+  const distinctBrowsers=Boolean(active.user_agent_hash&&requesting.user_agent_hash&&active.user_agent_hash!==requesting.user_agent_hash);
   const fingerprint=digest([body.userId,...[body.activeSessionId,body.requestingSessionId].sort(),...[body.activeOperationId,body.operationId].sort()].join("|"));
   const context={
-    confidence:"confirmed_write_lock_conflict",operationType:body.operationType,currency:body.currency,
+    confidence:"concurrent_server_write_conflict",
+    operationType:body.operationType,currency:body.currency,
     activeSessionId:body.activeSessionId,requestingSessionId:body.requestingSessionId,
+    sessionIds:[body.activeSessionId,body.requestingSessionId].sort(),
     activeOperationId:body.activeOperationId,operationId:body.operationId,
+    deviceEvidence:{distinctDevices,distinctBrowsers,
+      activeDeviceKeyHash:active.device_key_hash||null,requestingDeviceKeyHash:requesting.device_key_hash||null,
+      activeBrowserHash:active.user_agent_hash||null,requestingBrowserHash:requesting.user_agent_hash||null},
     detectedAt:new Date(Number(timestamp)).toISOString(),
-    explanation:"Two distinct active sessions attempted overlapping server-side database writes. Device count, open tabs and read-only requests were not used as evidence."
+    explanation:"Two distinct active sessions attempted overlapping server-side writes. Device and browser fingerprints are corroborating signals only; they do not independently prove that different people were using the account."
   };
   const saved=await pool.query(
-    "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) VALUES($1,$2,$3,'concurrent_write_detected',$4::jsonb,$5,NOW(),1,'pending') ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='concurrent_write_detected' AND signal_fingerprint IS NOT NULL DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context RETURNING id,review_status,signal_count",
-    [accountOwnerId,body.userId,body.requestingSessionId,JSON.stringify(context),fingerprint]
+    "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) "+
+    "VALUES($1,$2,$3,'concurrent_write_detected',$4::jsonb,$5,NOW(),1,'pending') "+
+    "ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='concurrent_write_detected' AND signal_fingerprint IS NOT NULL "+
+    "DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context "+
+    "RETURNING id,review_status,signal_count",
+    [body.userId,body.userId,body.requestingSessionId,JSON.stringify(context),fingerprint]
   );
-  return json({ok:true,recorded:true,event:saved.rows[0]},202,origin);
+  return json({ok:true,recorded:true,event:saved.rows[0],evidence:{distinctDevices,distinctBrowsers}},202,origin);
 }
-
 async function verifyFinanceToken(req,origin) {
   const token=bearer(req);
   if(!token)return json({authenticated:false,error:"unauthorized"},401,origin);
