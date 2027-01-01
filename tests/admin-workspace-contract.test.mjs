@@ -207,3 +207,20 @@ test("the administrator workspace remains locked until the server confirms the A
   assert.match(script, /dashboardLayout\.hidden = true/);
   assert.match(script, /sidebar\.hidden = true/);
 });
+
+test("administrator session failure renders a dedicated accessible recovery screen", () => {
+  assert.match(script, /function renderAdminAccessError\(error\)/);
+  assert.match(script, /access-error__panel/);
+  assert.match(script, /access-error__mark/);
+  assert.match(script, /access-error__assurance/);
+  assert.match(script, /access-error__retry/);
+  assert.match(script, /retry\.addEventListener\("click"/);
+  assert.match(script, /startInProgress/);
+  assert.match(script, /accessError\.replaceChildren\(panel\)/);
+  assert.match(css, /\.access-error\{[\s\S]*min-height:100dvh/);
+  assert.match(css, /\.access-error__panel/);
+  assert.match(css, /\.access-error__assurance/);
+  assert.match(css, /\.access-error__retry:focus-visible/);
+  assert.match(css, /prefers-reduced-motion:reduce/);
+  assert.doesNotMatch(script, /accessError\.textContent = isCapacityDenial/);
+});
