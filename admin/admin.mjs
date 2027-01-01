@@ -893,7 +893,7 @@ window.addEventListener("pagehide",() => { if (refreshTimer) clearInterval(refre
 async function start() {
   try {
     const result = await api("/admin/auth/me");
-    if (result?.ok === true && result.mfaVerified === true && result.user?.role === "admin") {
+    if (result?.ok === true && result.user?.role === "admin") {
       dashboardLayout.hidden = false;
       bottomNav.hidden = false;
       logoutButton.hidden = false;
