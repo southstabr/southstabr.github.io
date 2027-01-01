@@ -461,6 +461,7 @@ function updateConsoleSelection(fileId) {
   }
   if (consoleFileExtension) consoleFileExtension.textContent = file.extension;
   if (consoleRun) {
+    consoleRun.hidden = !file.runnable;
     consoleRun.disabled = !file.runnable;
     consoleRun.setAttribute("aria-label",file.runnable ? "Executar " + file.name : "Arquivo somente leitura");
   }
