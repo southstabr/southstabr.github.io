@@ -27,7 +27,7 @@ Selecione o arquivo, pressione **Run** e consulte o painel **TERMINAL**. O resul
 - Propriedades são lidas por caminho: `system.status`.
 - A gramática é deliberadamente limitada: não há loops, condições, funções, classes, operadores, `eval`, `new` ou `import`.
 
-## Catálogo de 40 comandos
+## Catálogo de 42 comandos
 
 ### Sistema · 7 comandos
 
@@ -99,9 +99,25 @@ Selecione o arquivo, pressione **Run** e consulte o painel **TERMINAL**. O resul
 | `view.metric(value, path, options)` | Indicador numérico. |
 | `view.chart(rows, options)` | Gráfico `bar`, `line` ou `pie`. |
 
+### Configuração da interface · 2 comandos
+
+| Comando | Função |
+|---|---|
+| `obsidian.config.theme(value)` | Define e persiste `dark` ou `light`. |
+| `obsidian.config.language(value)` | Define e persiste `pt-BR`, `es-AR` ou `en-CA`. |
+
+São comandos de uma linha. Eles chamam o serviço compartilhado de preferências do Southstabr, e não alteram o DOM ou cookies diretamente pelo script.
+
+```js
+obsidian.config.theme("dark");
+obsidian.config.language("pt-BR");
+```
+
+Valores aceitos para tema: `dark`, `light`. Idiomas: `pt-BR` (português), `es-AR` (espanhol), `en-CA` (inglês).
+
 ### Saída do terminal
 
-`console.log(value)`, `console.warn(value)` e `console.error(value)` escrevem no terminal. Eles são instruções nativas da linguagem e não fazem parte dos 40 comandos do catálogo.
+`console.log(value)`, `console.warn(value)` e `console.error(value)` escrevem no terminal. Eles são instruções nativas da linguagem e não fazem parte dos 42 comandos do catálogo.
 
 ## Exemplos
 
@@ -164,3 +180,8 @@ view.table(totals, { title: "Contagem por estado" });
 - **Leitura recusada ou indisponível:** o serviço não confirmou a consulta. O terminal mostra a falha; nenhum valor é presumido.
 
 A documentação é parte do workspace. Consulte também os exemplos na pasta `examples/`.
+
+
+### Exemplo de preferências
+
+O arquivo `examples/interface-preferences.obs` demonstra as duas instruções de configuração em um script executável. O tema padrão da interface é `dark` quando nenhuma preferência anterior foi guardada; uma escolha `light` já existente é preservada.
