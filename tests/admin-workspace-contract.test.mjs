@@ -206,6 +206,15 @@ test("the administrator workspace remains locked until the server confirms the A
   assert.match(script, /window\.location\.replace\("https:\/\/southstabr\.github\.io\/"\)/);
   assert.match(script, /dashboardLayout\.hidden = true/);
   assert.match(script, /sidebar\.hidden = true/);
+  assert.match(script, /async function verifyAdminSession\(\)/);
+  assert.match(script, /let sessionCheckInFlight = null/);
+  assert.match(script, /refreshTimer = setInterval\(\(\) => \{/);
+  assert.match(script, /void verifyAdminSession\(\)\.then\(valid => \{/);
+  assert.match(script, /if \(valid\) void refreshActiveView\(\)/);
+  assert.match(script, /document\.visibilityState === "visible" && !dashboardLayout\.hidden/);
+  assert.match(script, /function lockAdminWorkspace\(error\)/);
+  assert.match(script, /if \(refreshTimer\) clearInterval\(refreshTimer\)/);
+  assert.doesNotMatch(script, /setInterval\(\(\) => void refreshActiveView\(\),60000\)/);
 });
 
 test("administrator session failure renders a dedicated accessible recovery screen", () => {
