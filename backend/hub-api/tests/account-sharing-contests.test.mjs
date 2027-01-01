@@ -34,6 +34,15 @@ test("customer contest is account-scoped and the administrator cannot make a fav
   assert.match(admin, /O texto é armazenado como parecer e verificado por hash/);
 });
 
+test("the administrator contest queue refreshes every minute while the queue is open", async () => {
+  const admin = await read("../../../admin/admin.mjs");
+  assert.match(admin, /activeView === "settings" && activeTool === "contests"/);
+  assert.match(admin, /contestCache = null/);
+  assert.match(admin, /contestCacheAt = 0/);
+  assert.match(admin, /await loadTool\("contests"\)/);
+  assert.match(admin, /setInterval\(refreshActiveView,\s*60000\)/);
+});
+
 test("all product areas are blocked server-side while Dashboard, payments and contests remain available", async () => {
   const index = await read("../index.mjs");
   const finance = await read("../../../backend/hub-api/index.mjs");
