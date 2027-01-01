@@ -83,7 +83,7 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) verifyPublicRoute();
 });
 window.addEventListener("southstabr:availability-restored", () => {
-  const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
   if (path === "/" || path === "/renewal") verifyPublicRoute();
 });
 
