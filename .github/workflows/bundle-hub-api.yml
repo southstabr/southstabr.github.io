@@ -471,8 +471,8 @@ jobs:
             ["/register/", '<div id="auth-app"'],
             ["/renewal/", "renewal-title"],
             ["/dashboard/", "finance-card"],
-            ["/privacy/", 'data-publication-revision="legal-20261230-r5"'],
-            ["/terms/", 'data-publication-revision="legal-20261230-r5"']
+            ["/privacy/", 'data-publication-revision="legal-20261229-r2"'],
+            ["/terms/", 'data-publication-revision="legal-20261229-r2"']
             // Finance and Personal Dictionary are separate applications, not routes served by Core.
           ];
           for (const [path, marker, pageType = "site"] of routes) {
@@ -530,8 +530,8 @@ jobs:
             ["/assets/js/shared/legal-first-paint.js", "Synchronous first-paint language bootstrap"],
             ["/assets/js/centralizer/legal-centralizer.mjs", "restoreEssentialContent"],
             ["/assets/js/centralizer/legal-catalogue.mjs", "isRecognisedDevice"],
-            ["/assets/js/shared/language-catalog.pt-BR.js", "This document is in its fifth revision and was last updated on 30 December 2026."],
-            ["/assets/js/shared/language-catalog.es-AR.js", "This document is in its fifth revision and was last updated on 30 December 2026."],
+            ["/assets/js/shared/language-catalog.pt-BR.js", "This document is in its second revision and was last updated on 29 December 2026."],
+            ["/assets/js/shared/language-catalog.es-AR.js", "This document is in its second revision and was last updated on 29 December 2026."],
             ["/assets/js/global-compatibility.js", "language-catalog.pt-BR.js?v=southstabr-cookie-preferences-v10"],
             ["/assets/js/global-compatibility.js", "language-catalog.es-AR.js?v=southstabr-cookie-preferences-v10"],
             ["/assets/js/global-compatibility.js", "language-catalog.en-CA.js?v=southstar-language-enca-v3"],
