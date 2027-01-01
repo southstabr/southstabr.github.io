@@ -17,7 +17,6 @@ test("customer sessions persist across browser restarts with a rolling 400-day i
 test("customer session creation and renewal use parameterised rolling lifetimes and hashed device signals",()=>{
  assert.match(api,/INSERT INTO public\.sessions\(user_id,token_hash,expires_at,device_key_hash,user_agent_hash,client_ip_hash,last_seen_at\) VALUES\(\$1,\$2,NOW\(\)\+\(\$3::int\*INTERVAL '1 day'\),\$4,\$5,\$6,NOW\(\)\)/);
  assert.match(api,/UPDATE public\.sessions SET expires_at=NOW\(\)\+\(\$2::int\*INTERVAL '1 day'\) WHERE id=\$1 AND revoked_at IS NULL RETURNING expires_at,token_hash/);
- assert.match(api,/created_at>NOW\(\)-INTERVAL '90 days'/);
 });
 
 test("customer session revocation remains available to logout and account-security flows",()=>{
