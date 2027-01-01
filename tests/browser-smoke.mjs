@@ -1044,6 +1044,9 @@ try {
         unavailablePlanCount:document.querySelectorAll("#auth-plan-options .auth-plan-choice.is-unavailable").length,
         unavailableDisclosureOpen:document.querySelector("#auth-plan-options .auth-plan-unavailable")?.open??false,
         rootData:{deviceClass:document.documentElement.dataset.deviceClass||null,authProfile:document.documentElement.dataset.authPresentationProfile||null,layoutFlow:document.documentElement.dataset.layoutFlow||null},
+        stylesheets:Array.from(document.styleSheets).map(sheet=>({href:sheet.href,owner:sheet.ownerNode?.outerHTML?.slice(0,240)||null})),
+        activeAuthExtensions:Array.from(document.querySelectorAll("link[data-auth-centralizer]")).map(link=>({id:link.dataset.authCentralizer,state:link.dataset.state,href:link.href})),
+        centralizerState:window.__SOUTHSTABR_AUTH_CENTRALIZER__?.getState?.()||null,
         measurements:["#auth-app",".auth-experience",".auth-stage",".auth-register-layout",".auth-register-panel--plan-picker",".auth-plan-masthead",".auth-plan-tabs",".auth-plan-choice",".auth-plan-actions",".auth-register-panel--alternatives"].map(selector=>{
           const element=document.querySelector(selector);
           if(!element)return {selector,present:false};
