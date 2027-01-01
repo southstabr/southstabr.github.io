@@ -52,6 +52,12 @@ on:
       - '.github/workflows/bundle-hub-api.yml'
 
   workflow_dispatch:
+    inputs:
+      run_live_checks:
+        description: "Run external production checks only after confirming the live D1 and Worker services are ready."
+        required: true
+        default: false
+        type: boolean
 
 concurrency:
   group: bundle-core-api-main
@@ -96,6 +102,7 @@ jobs:
       - name: Test shared first-paint preference bootstrap across Core pages
         run: node --test tests/shared-preference-bootstrap.test.mjs
       - name: Verify live ADMIN setup status and fail-closed session routes
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         env:
           CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
@@ -149,6 +156,7 @@ jobs:
       - name: Run homepage visual resilience tests
         run: node tests/homepage-visual-smoke.mjs
       - name: Verify live Core health and public plan catalogue before browser tests
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         run: |
           node --input-type=module <<'NODE'
           const base = "https://southstabr-core-ingress.southstabr-api.workers.dev";
@@ -205,6 +213,7 @@ jobs:
           }
           NODE
       - name: Measure progressive read-only Core and Finance edge load
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         run: node scripts/neon-load-smoke.mjs
       - name: Check dedicated account routes and current product names
         run: |
@@ -223,6 +232,7 @@ jobs:
           grep -q 'assets/css/system/auth-unified.css' account/index.html register/index.html
           ! grep -q 'SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/dashboard.js backend/hub-api/index.mjs
       - name: Smoke-test the live Southstabr Core API
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         env:
           CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
@@ -337,6 +347,7 @@ jobs:
           console.log("Live Core API verified: five plans, exactly two product areas per plan, Plus/Premium friendship entitlements, 2/4 additional Family guests, and only plans with a verified checkout configuration marked purchasable.");
           NODE
       - name: Smoke-test authenticated membership boundaries
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         env:
           CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
@@ -353,6 +364,7 @@ jobs:
           console.log("Existing live profile and renewal endpoints reject unauthenticated requests.");
           NODE
       - name: Smoke-test registration, payment and cookie safety boundaries
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         env:
           CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
@@ -428,6 +440,7 @@ jobs:
           console.log("Invalid registration, unauthenticated payment status, unsigned Stripe webhook and logout boundaries passed without creating test accounts or charges.");
           NODE
       - name: Smoke-test central Core product authorisation
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         env:
           CORE_API_URL: https://southstabr-core-ingress.southstabr-api.workers.dev
         run: |
@@ -464,6 +477,7 @@ jobs:
           console.log("Core authorisation endpoint denies unauthenticated product access and returns the sign-in destination.");
           NODE
       - name: Smoke-test published Southstabr pages
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         run: |
           node --input-type=module <<'NODE'
           const base = "https://southstabr.github.io";
@@ -554,6 +568,7 @@ jobs:
           console.log("Registration page is concise and all modular CSS and JavaScript assets are published.");
           NODE
       - name: Browser-check the published legal documents
+        if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         run: node tests/live-legal-smoke.mjs
       - name: Upload published legal-page screenshots
         if: always()
@@ -569,6 +584,7 @@ jobs:
         working-directory: backend/hub-api
         run: npm test
   live-language-preference-route:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
     needs: [live-data-infrastructure]
     name: Verify retired account preference routes
     runs-on: ubuntu-latest
@@ -590,7 +606,8 @@ jobs:
 
 
   live-data-infrastructure:
-    name: Verify Neon routing and Cloudflare Finance storage
+    if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
+    name: Verify external infrastructure only on manual approval
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
