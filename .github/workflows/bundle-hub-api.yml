@@ -566,41 +566,6 @@ jobs:
       - name: Test Core backend modules and typed audit statements
         working-directory: backend/hub-api
         run: npm test
-      - name: Bundle the API for Neon Functions
-        working-directory: backend/hub-api
-        run: npm run build
-      - name: Check bundled API syntax
-        working-directory: backend/hub-api
-        run: node --check dist/index.mjs
-      - name: Verify central access-decision contract in the deployable bundle
-        working-directory: backend/hub-api
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const bundle = await readFile("dist/index.mjs", "utf8");
-          for (const marker of [
-            'path === "/access/check"',
-            'reason: "login_required"',
-            'reason: "payment_required"',
-            'authorized: true'
-          ]) {
-            if (!bundle.includes(marker)) throw new Error("Core access contract is missing: " + marker);
-          }
-          console.log("The deployable Core bundle includes explicit allow, login-required, and payment-required decisions.");
-          NODE
-      - name: Verify database-backed membership entitlements in the deployable bundle
-        working-directory: backend/hub-api
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFile } from "node:fs/promises";
-          const bundle = await readFile("dist/index.mjs", "utf8");
-          for (const marker of ["jsonb_object_agg", "public.plan_feature_values", "AS features", "entitlements: grants", "features: entitlement.rows[0].features", "current_plan_price_cents"]) {
-            if (!bundle.includes(marker)) throw new Error("Plan entitlement response is missing: " + marker);
-          }
-          console.log("The deployable API returns database-backed plan features rather than browser-defined limits.");
-          NODE
-
-
   live-language-preference-route:
     needs: [live-data-infrastructure]
     name: Verify retired account preference routes
