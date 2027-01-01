@@ -2109,6 +2109,11 @@ try {
         headerToTitle:mainTitle.top-masthead.bottom,
         introToFirstChapter:sections[0].querySelector("h2").getBoundingClientRect().top-lede.bottom,
         nextChapter:sections[1].querySelector("h2").getBoundingClientRect().top-sections[0].getBoundingClientRect().bottom,
+        sectionMarginTop:getComputedStyle(sections[1]).marginTop,
+        sectionPaddingTop:getComputedStyle(sections[1]).paddingTop,
+        headingMarginTop:getComputedStyle(sections[1].querySelector("h2")).marginTop,
+        firstSectionMarginBottom:getComputedStyle(sections[0]).marginBottom,
+        firstSectionLastChildMarginBottom:getComputedStyle(sections[0].lastElementChild).marginBottom,
         titleBottomMargin:getComputedStyle(sections[0].querySelector("h2")).marginBottom
       };
     });
