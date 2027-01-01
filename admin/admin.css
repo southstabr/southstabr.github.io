@@ -465,11 +465,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .page-shell{width:min(1320px,100%);padding:0 clamp(20px,4vw,58px)}
 .topbar{min-height:76px;border-bottom:1px solid var(--line)}
 .menu-trigger{padding:0;border:0;background:transparent;text-align:left;cursor:pointer}
-.menu-trigger .brand-mark{width:44px;height:44px;flex-basis:44px;border-radius:13px;background:#171717;border-color:#171717;color:#fff;box-shadow:0 5px 16px rgba(0,0,0,.16)}
-.menu-trigger .brand-mark svg{display:block;width:25px;height:25px;fill:currentColor;stroke:none}
-.menu-trigger:hover .brand-mark{background:#292929;border-color:#292929;transform:translateY(-1px)}
-.menu-trigger:focus-visible .brand-mark{outline:2px solid var(--accent);outline-offset:3px}
-.menu-trigger:hover .brand-mark{border-color:var(--accent);background:var(--accent-soft)}
+.menu-trigger .brand-mark{width:44px;height:44px;flex-basis:44px;border:0;border-radius:0;background:transparent;color:var(--text);box-shadow:none}
+.menu-trigger .brand-mark svg{display:block;width:32px;height:32px;fill:currentColor;stroke:none}
+.menu-trigger:hover .brand-mark{background:transparent;border-color:transparent;transform:none}
+.menu-trigger:focus-visible{outline:2px solid var(--accent);outline-offset:5px;border-radius:8px}
+.menu-trigger:hover .brand-mark{border-color:transparent;background:transparent}
 .dashboard-layout{padding:32px 0 64px}
 .dashboard-main{max-width:1120px}
 .sidebar-backdrop{position:fixed;inset:0;z-index:70;background:rgba(5,8,9,.46);backdrop-filter:blur(3px)}
