@@ -2687,9 +2687,10 @@ try {
     assert.equal(await legal.locator("#accounts").isVisible(), true);
     assert.equal(await legal.locator(".journey-indicator").count(), 0, "The next-page indicator is not created before the document boundary");
     await legal.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await legal.locator(".journey-indicator").waitFor({ state: "visible" });
+    await legal.locator(".journey-indicator").waitFor({ state: "attached" });
     assert.equal(await legal.locator(".journey-indicator").count(), 1);
-    assert.equal(await legal.locator(".journey-indicator").isVisible(), true);
+    assert.equal(await legal.locator(".journey-indicator").isVisible(), false,
+      "The boundary gesture indicator remains intentionally hidden");
     assert.equal(await legal.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
     assert.equal(await legal.locator("footer a[href='/privacy/']").count(), 1, "The direct Privacy link remains available");
     await legal.locator("footer a[href='/privacy/']").click();
@@ -2702,9 +2703,10 @@ try {
     await visitor.goto(origin + "/privacy/");
     await visitor.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
     await visitor.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await visitor.locator(".journey-indicator").waitFor({ state: "visible" });
+    await visitor.locator(".journey-indicator").waitFor({ state: "attached" });
     assert.equal(await visitor.locator(".journey-indicator").count(), 1);
-    assert.equal(await visitor.locator(".journey-indicator").isVisible(), true);
+    assert.equal(await visitor.locator(".journey-indicator").isVisible(), false,
+      "The public Privacy page keeps the boundary gesture indicator visually hidden");
     assert.equal(await visitor.locator("[data-journey-continue],.journey-next-link,.journey-actions").count(), 0);
     await visitor.close();
   }
