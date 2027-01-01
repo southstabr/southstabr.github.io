@@ -613,7 +613,10 @@ export async function executeObsidianScript(source, { api, onOutput = null } = {
         try { return await command.handler(...args); }
         catch (error) {
           if (error instanceof ObsidianScriptError) throw error;
-          throw new ObsidianScriptError(error?.message || "A operação não pôde ser concluída.", node.token, "command_failed");
+          const wrapped = new ObsidianScriptError(error?.message || "A operação não pôde ser concluída.", node.token, "command_failed");
+          wrapped.status = Number(error?.status) || 0;
+          wrapped.causeCode = String(error?.code || "");
+          throw wrapped;
         }
       }
       default: throw new ObsidianScriptError("Tipo de expressão não suportado.", node.token, "unsupported_expression");
@@ -633,7 +636,10 @@ export async function executeObsidianScript(source, { api, onOutput = null } = {
       }
     } catch (error) {
       if (error instanceof ObsidianScriptError) throw error;
-      throw new ObsidianScriptError(error?.message || "Falha ao executar a instrução.", statement.token, "execution_failed");
+      const wrapped = new ObsidianScriptError(error?.message || "Falha ao executar a instrução.", statement.token, "execution_failed");
+      wrapped.status = Number(error?.status) || 0;
+      wrapped.causeCode = String(error?.code || "");
+      throw wrapped;
     }
   }
   return { results, outputs, variables, calls, durationMs: Date.now() - startedAt };
