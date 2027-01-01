@@ -109,6 +109,11 @@ function originOf(req) {
   const origin = req.headers.get("origin");
   return origin && ALLOWED_ORIGINS.has(origin) ? origin : null;
 }
+function isDatabaseUnavailable(error) {
+  const code = String(error?.code || "").toUpperCase();
+  return code.startsWith("08") ||
+    new Set(["ECONNREFUSED","ECONNRESET","ETIMEDOUT","EHOSTUNREACH","ENOTFOUND","EAI_AGAIN","57P01","57P02","57P03","53300","53400"]).has(code);
+}
 function usernameOf(value) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -1778,10 +1783,11 @@ export default {
       if (req.method==="POST" && path==="/auth/logout") return await logout(req,origin);
       return json({error:"not_found"},404,origin);
       } catch (error) {
-        const status=Number.isInteger(error.status)?error.status:500;
+        const databaseUnavailable=isDatabaseUnavailable(error);
+        const status=databaseUnavailable?503:(Number.isInteger(error.status)?error.status:500);
         if(status>=500)console.error("[southstabr-core-api] request failed",error.message);
-        return json({error:status>=500?"internal_error":"invalid_request",
-          message:status>=500?"The service could not complete this request.":error.message},status,origin);
+        return json({error:databaseUnavailable?"database_unavailable":status>=500?"internal_error":"invalid_request",
+          message:databaseUnavailable?"The account data service is temporarily unavailable. No account operation was confirmed.":status>=500?"The service could not complete this request.":error.message},status,origin);
       }
       });
     } catch(error) {
