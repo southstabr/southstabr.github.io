@@ -160,6 +160,7 @@ export function parseObsidianScript(source) {
     return take();
   };
   const skipSeparators = () => { while (at(";") || current().type === "newline") take(); };
+  const skipLineBreaks = () => { while (current().type === "newline") take(); };
   const parsePrimary = () => {
     const token = take();
     if (token.type === "string") return { type: "Literal", value: token.value, token };
@@ -175,24 +176,31 @@ export function parseObsidianScript(source) {
     }
     if (token.value === "[") {
       const elements = [];
+      skipLineBreaks();
       while (!at("]")) {
         elements.push(parseExpression());
+        skipLineBreaks();
         if (!at(",")) break;
         take();
+        skipLineBreaks();
       }
       expect("]");
       return { type: "ArrayExpression", elements, token };
     }
     if (token.value === "{") {
       const properties = [];
+      skipLineBreaks();
       while (!at("}")) {
         const key = take();
         if (!["identifier", "string"].includes(key.type)) throw new ObsidianScriptError("Chave de objeto inválida.", key, "invalid_object_key");
         if (BLOCKED_KEYS.has(key.value)) throw new ObsidianScriptError("Esta propriedade é protegida.", key, "blocked_property");
         expect(":");
+        skipLineBreaks();
         properties.push({ key: key.value, value: parseExpression(), token: key });
+        skipLineBreaks();
         if (!at(",")) break;
         take();
+        skipLineBreaks();
       }
       expect("}");
       return { type: "ObjectExpression", properties, token };
@@ -215,10 +223,13 @@ export function parseObsidianScript(source) {
       }
       if (at("(")) {
         const token = take(), args = [];
+        skipLineBreaks();
         while (!at(")")) {
           args.push(parseExpression());
+          skipLineBreaks();
           if (!at(",")) break;
           take();
+          skipLineBreaks();
         }
         expect(")");
         expression = { type: "CallExpression", callee: expression, arguments: args, token };
