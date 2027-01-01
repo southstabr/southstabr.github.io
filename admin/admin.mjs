@@ -1761,6 +1761,65 @@ dashboardContent.addEventListener("click", event => {
   if (action === "back-tools") { activeTool = ""; animateRender(renderSettingsHome(),-1); }
   if (action === "review-cart") { activeTool = "cart"; animateRender(renderCartReview(),1); }
   if (action === "clear-cart") { selectedContests.clear(); activeTool = "contests"; void loadTool("contests"); }
+  if (action === "submit-contest-opinion") {
+    const button = event.target.closest('[data-action="submit-contest-opinion"]');
+    const key = button?.dataset.contestKey || "";
+    const item = selectedContests.get(key);
+    const caseNode = button?.closest("[data-contest-case]");
+    const textarea = caseNode?.querySelector("[data-contest-proposal]");
+    const proposal = String(textarea?.value || "").trim();
+    const lines = proposal.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const decision = button?.dataset.decision || "";
+    if (!button || button.disabled || !item || !["support_customer","reject_customer"].includes(decision)) return;
+    if (proposal.length < 100 || lines.length < 10) {
+      setDashboardMessage(t("O parecer precisa ter pelo menos dez linhas preenchidas e cem caracteres."), "error");
+      textarea?.focus();
+      return;
+    }
+    if (decision === "support_customer" &&
+        (!item.occurrence_id || !item.source_session_event_id ||
+         !proposal.includes(item.occurrence_id) || !proposal.includes(item.source_session_event_id))) {
+      setDashboardMessage(t("A proposta favorável precisa citar o ID exato da ocorrência e o ID do evento de origem."), "error");
+      textarea?.focus();
+      return;
+    }
+    button.disabled = true;
+    void (async () => {
+      try {
+        const result = await api("/admin/contests/review", {
+          method: "POST",
+          body: JSON.stringify({
+            contestId: item.id,
+            shardId: item.shardId,
+            decision,
+            proposal
+          })
+        });
+        if (result?.ok !== true || result?.contest?.id !== item.id) {
+          throw new Error(t("O servidor não confirmou o registro do parecer."));
+        }
+        selectedContests.delete(key);
+        contestCache = null;
+        setDashboardMessage(
+          decision === "support_customer"
+            ? t("Parecer enviado. O Obsidian fará a reavaliação independente.")
+            : t("Contestação rejeitada e decisão administrativa registrada."),
+          "success"
+        );
+        activeTool = "contests";
+        await loadTool("contests", 1, true);
+      } catch (error) {
+        if (error?.status === 401) {
+          window.location.replace("https://southstabr.github.io/");
+          return;
+        }
+        setDashboardMessage(requestErrorMessage(error,t("O parecer não pôde ser registrado.")), "error");
+      } finally {
+        button.disabled = false;
+      }
+    })();
+    return;
+  }
   if (action === "review-quarantine") {
     const button = event.target.closest('[data-action="review-quarantine"]');
     if (!button || button.disabled) return;
