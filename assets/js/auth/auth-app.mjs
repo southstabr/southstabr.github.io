@@ -796,10 +796,13 @@ async function register() {
             privacyVersion: "legal-20270101-r4"
           })
         });
-        if (result.status !== "awaiting_payment") {
-          throw new Error("The payment session could not be prepared.");
+        if (result.status !== "awaiting_payment" || !safeLink(result.checkoutUrl)) {
+          throw new Error("The payment session could not be prepared or its Stripe address could not be verified.");
         }
-        payment();
+        // Registration does not create an authenticated customer session before
+        // Stripe confirms payment. Open only the backend-validated Checkout URL;
+        // the signed webhook activates the account, then the customer signs in.
+        navigate(result.checkoutUrl);
       } catch (error) {
         setMessage(t("checkoutError"), "error");
         setSubmitting(el("#register-form") || form, false, t("payment"));
