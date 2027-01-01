@@ -34,7 +34,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
     if(path==="terms/index.html")assert.match(html,/The checkout does not authorise recurring charges or automatic renewal/,"Terms distinguish a one-time 30-day payment from recurring charges");
-    if(path==="privacy/index.html")assert.match(html,/one-time R\$ 15\.00 payment for 30 days of access/,"Privacy notice describes the published one-time checkout");
+    if(path==="privacy/index.html")assert.match(html,/Each checkout is a one-time payment for 30 days of access at the BRL price returned by the live catalogue/,"Privacy notice describes plan-specific one-time checkouts");
     assert.doesNotMatch(html, /<ul\b/, "Legal documents use ordered lists only");
     assert.equal([...html.matchAll(/<ol type="I">/g)].length, 1, path + " presents official legal references as one Roman-numeral list");
     assert.equal([...html.matchAll(/<ol type="a">/g)].length, expectedLists, path + " uses alphabetic ordered lists");
@@ -51,6 +51,12 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20270101-r3"/);
     assert.match(html, /data-publication-group="legal-20270101-g2"/);
+    if(path==="terms/index.html"){
+      assert.match(html,/20 individual Southstabr areas/);
+      assert.match(html,/20 Southstabr areas; owner plus 2 invited guests/);
+      assert.match(html,/20 Southstabr areas; owner plus 4 invited guests/);
+      assert.doesNotMatch(html,/35 areas, including 5 Family-exclusive areas|30 individual Southstabr areas/);
+    }
     assert.ok(html.includes("legal-first-paint.js?v=southstabr-first-paint-r1"), path + " loads the deferred first-paint locale bootstrap");
 assert.ok(html.includes('<script defer src="/assets/js/shared/legal-first-paint.js?'), path + " defers the legal first-paint script");
     assert.match(html, /data-first-paint-controls/);
