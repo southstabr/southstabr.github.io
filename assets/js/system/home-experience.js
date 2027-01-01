@@ -117,8 +117,8 @@ if (page) {
     // Keep the last stable presentation while identity is pending. Once Core
     // definitively reports an outage, hide links that cannot work and announce
     // the reason. A later successful response restores the appropriate actions.
-    if (["pending", "network-error", "timeout"].includes(state)) return;
-    if (state === "unavailable") {
+    if (state === "pending") return;
+    if (["unavailable", "network-error", "timeout"].includes(state)) {
       if (registerAction) registerAction.hidden = true;
       if (signInAction) signInAction.hidden = true;
       if (dashboardAction) dashboardAction.hidden = true;
