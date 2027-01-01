@@ -16,13 +16,6 @@ const PLAN_ART = Object.freeze({
   "family-premium-monthly": "/assets/plans/family-essential.svg",
   "family-advanced-monthly": "/assets/plans/family-advanced.svg",
 });
-const PLAN_PRICES = Object.freeze({
-  "essential-monthly": 1500,
-  "plus-monthly": 2500,
-  "premium-monthly": 4000,
-  "family-premium-monthly": 5500,
-  "family-advanced-monthly": 7000,
-});
 const PUBLIC_PLAN_CODES = Object.freeze(Object.keys(PLAN_ART));
 
 const SPACE_POINTS = Object.freeze([
@@ -347,7 +340,7 @@ function continueToAccount() {
     return;
   }
   if (selectedPlan.is_purchasable !== true) {
-    setFormMessage("This plan is not available for purchase yet. Essential is currently the only available plan.","error");
+    setFormMessage("This plan is not currently available for purchase. Choose another available membership.","error");
     return;
   }
   setRegistrationStep("account");
@@ -378,26 +371,28 @@ export async function loadPlans() {
     if (loadedPlans.length !== 5) {
       throw new Error("The membership catalogue is incomplete. Please try again later.");
     }
-    const purchasablePlans = loadedPlans.filter(plan => plan.is_purchasable === true);
-    const essential = loadedPlans.find(plan => plan.code === "essential-monthly");
-    if (purchasablePlans.length !== 1 || !essential || essential.is_purchasable !== true ||
-        loadedPlans.some(plan => plan.code !== "essential-monthly" && plan.is_purchasable !== false)) {
-      throw new Error("Only Essential is currently available for purchase.");
-    }
     const uniqueIds = new Set(loadedPlans.map(plan => plan.id));
     const uniqueCodes = new Set(loadedPlans.map(plan => plan.code));
     if (uniqueIds.size !== 5 || uniqueCodes.size !== 5 ||
         PUBLIC_PLAN_CODES.some(code => !uniqueCodes.has(code)) ||
         loadedPlans.some(plan => typeof plan.id !== "string" || !plan.id || !PLAN_ART[plan.code] ||
+          typeof plan.name !== "string" || !plan.name.trim() ||
           typeof plan.is_purchasable !== "boolean" || plan.currency !== "BRL" ||
-          Number(plan.price_cents) !== PLAN_PRICES[plan.code])) {
+          !Number.isSafeInteger(Number(plan.price_cents)) || Number(plan.price_cents) < 100 ||
+          !Number.isSafeInteger(Number(plan.family_seats)) || Number(plan.family_seats) < 0)) {
       throw new Error("The membership catalogue contains an invalid plan record. Please try again later.");
     }
 
-    selectedIndex = loadedPlans.findIndex(plan => plan.code === "essential-monthly");
-    if (selectedIndex < 0) throw new Error("Essential is not available in the current membership catalogue.");
-    setSelectedPlan(essential, selectedIndex);
-    elements.planGrid.replaceChildren(createPlanCard(essential, selectedIndex));
+    // The server catalogue is authoritative for price and purchase availability.
+    // A customer can browse every configured plan, but can continue only with a
+    // plan explicitly marked purchasable by Southstabr Core.
+    selectedIndex = loadedPlans.findIndex(plan => plan.is_purchasable === true);
+    if (selectedIndex < 0) selectedIndex = Math.max(0,loadedPlans.findIndex(plan => plan.code === "essential-monthly"));
+    if (selectedIndex < 0 || !loadedPlans[selectedIndex]) {
+      throw new Error("No plan is currently available in the membership catalogue.");
+    }
+    setSelectedPlan(loadedPlans[selectedIndex], selectedIndex);
+    elements.planGrid.replaceChildren(createPlanCard(loadedPlans[selectedIndex], selectedIndex));
     elements.fields.disabled = false;
     updateNavigationState();
     setFormMessage("");
