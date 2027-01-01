@@ -184,13 +184,11 @@ jobs:
             if (!response.ok) throw new Error("Live Core endpoint failed: " + path + " (" + response.status + ")");
             const data = JSON.parse(body);
             if (path === "/health") {
-              if (data.ok !== true || data.databases?.directory?.areaOperationsReady !== true ||
-                  data.databases?.directory?.areaCapacityPoliciesReady !== true ||
-                  ["accountsA","accountsB","accountsC"].some(shard =>
-                    data.databases?.[shard]?.keyedAreaEntitlementsReady !== true ||
-                    data.databases?.[shard]?.planAreaEntitlementsTable !== true ||
-                    data.databases?.[shard]?.membershipAreaPermissionsTable !== true)) {
-                throw new Error("Live Core keyed area readiness is incomplete.");
+              if (data.ok !== true || data.service !== "obsidian-core" ||
+                  data.scope !== "d1_identity_and_session_ingress" ||
+                  data.providers?.accounts !== "ready" ||
+                  data.providers?.legacyCoreRoutes !== "migration_pending") {
+                throw new Error("Obsidian D1 #7 identity ingress readiness is incomplete.");
               }
             }
             if (path === "/plans") {
@@ -239,58 +237,16 @@ jobs:
           node --input-type=module <<'NODE'
           const base = process.env.CORE_API_URL;
           const origin = "https://southstabr.github.io";
-          const healthResponse = await fetch(base + "/health");
-          if (!healthResponse.ok) throw new Error("Core health check failed: " + healthResponse.status);
+          const healthResponse = await fetch(base + "/health", { cache:"no-store" });
           const health = await healthResponse.json();
-          const db=health.databases||{};
-          const activeShards=health.routing?.activeShards;
-          if (health.ok !== true ||
-              health.stripeCheckoutConfigured !== true ||
-              health.stripeWebhookConfigured !== true ||
-              db.accountsA?.state !== "connected" ||
-              db.accountsB?.state !== "connected" ||
-              db.directory?.state !== "connected" ||
-              activeShards!==3 ||
-              db.accountsC?.state!=="connected" ||
-              db.accountsA?.accountIntegrityMigration!==true ||
-              db.accountsB?.accountIntegrityMigration!==true ||
-              db.accountsC?.accountIntegrityMigration!==true ||
-              db.accountsA?.familyMembershipRequired!==true ||
-              db.accountsB?.familyMembershipRequired!==true ||
-              db.accountsC?.familyMembershipRequired!==true ||
-              db.accountsA?.guestPermissionsConstrained!==true ||
-              db.accountsA?.profileIdentityReady!==true ||
-              (db.accountsA?.socialEntitlementsReady!==undefined&&db.accountsA.socialEntitlementsReady!==true) ||
-              db.accountsA?.planAreaAccessReady!==undefined&&db.accountsA.planAreaAccessReady!==true ||
-              db.accountsA?.stripePlanCatalogueReady!==undefined&&db.accountsA.stripePlanCatalogueReady!==true ||
-              db.accountsB?.guestPermissionsConstrained!==true ||
-              db.accountsB?.profileIdentityReady!==true ||
-              (db.accountsB?.socialEntitlementsReady!==undefined&&db.accountsB.socialEntitlementsReady!==true) ||
-              db.accountsB?.planAreaAccessReady!==undefined&&db.accountsB.planAreaAccessReady!==true ||
-              db.accountsB?.stripePlanCatalogueReady!==undefined&&db.accountsB.stripePlanCatalogueReady!==true ||
-              db.accountsC?.guestPermissionsConstrained!==true ||
-              db.accountsC?.profileIdentityReady!==true ||
-              (db.accountsC?.socialEntitlementsReady!==undefined&&db.accountsC.socialEntitlementsReady!==true) ||
-              db.accountsC?.planAreaAccessReady!==undefined&&db.accountsC.planAreaAccessReady!==true ||
-              db.accountsC?.stripePlanCatalogueReady!==undefined&&db.accountsC.stripePlanCatalogueReady!==true ||
-              (db.directory?.friendRelationshipsReady!==undefined&&db.directory.friendRelationshipsReady!==true)) {
-            throw new Error("Core account shards or central directory are not ready: " + JSON.stringify({
-              accountsA:db.accountsA?.state,
-              accountsB:db.accountsB?.state,
-              accountsC:db.accountsC?.state,
-              directory:db.directory?.state,
-              activeShards
-            }));
+          if (!healthResponse.ok || health.service !== "obsidian-core" ||
+              health.scope !== "d1_identity_and_session_ingress" ||
+              health.ok !== true || health.providers?.accounts !== "ready" ||
+              health.providers?.legacyCoreRoutes !== "migration_pending") {
+            throw new Error("Obsidian D1 #7 identity ingress is not ready: " + JSON.stringify(health));
           }
-          console.log("Core routing verified: ACCOUNTS A, B, C and DIRECTORY are connected; active shards: " + activeShards + ".");
-          if (typeof health.stripeApiConfigured !== "boolean") {
-            throw new Error("Core health must explicitly report whether the dynamic Stripe API key is configured.");
-          }
-          console.log("Stripe static Payment Link and signed webhook are configured; dynamic Checkout API key configured: " + health.stripeApiConfigured + ".");
-          if (!health.stripeApiConfigured) {
-            console.warn("Dynamic Checkout remains blocked until STRIPE_SECRET_KEY is securely configured in Neon.");
-          }
-          console.log("Data boundaries verified: Neon stores identity and membership; Finance uses Cloudflare D1; Personal Dictionary remains browser-local.");
+          console.log("Obsidian D1 #7 is reachable for identity ingress; remaining legacy Core routes are explicitly reported as migration-pending.");
+
           const financeBase = "https://southstabr-finance-ingress.southstabr-api.workers.dev";
           const financeHealthResponse = await fetch(financeBase + "/health", { cache:"no-store" });
           if (!financeHealthResponse.ok) throw new Error("Finance Cloudflare Worker health failed: " + financeHealthResponse.status);
@@ -317,34 +273,6 @@ jobs:
             throw new Error("Finance profile must reject unauthenticated requests; got " + privateFinance.status);
           }
           console.log("Finance Worker verified: D1 connected and unauthenticated profile reads rejected.");
-          const plansResponse = await fetch(base + "/plans");
-          if (!plansResponse.ok) throw new Error("Core plan catalogue failed: " + plansResponse.status);
-          const catalogue = await plansResponse.json();
-          const expected = new Map([
-            ["essential-monthly", { price: 1500, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: true, friends: false }],
-            ["plus-monthly", { price: 2500, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: true, friends: true }],
-            ["premium-monthly", { price: 4000, total: 2, individual: 2, exclusive: 0, guests: 0, purchasable: true, friends: true }],
-            ["family-premium-monthly", { price: 5500, total: 2, individual: 2, exclusive: 0, guests: 2, purchasable: true, friends: false }],
-            ["family-advanced-monthly", { price: 7000, total: 2, individual: 2, exclusive: 0, guests: 4, purchasable: true, friends: false }]
-          ]);
-          if (!Array.isArray(catalogue.plans) || catalogue.plans.length !== expected.size) throw new Error("The live API did not return exactly five plans.");
-          for (const plan of catalogue.plans) {
-            const target = expected.get(plan.code);
-            const features = plan.features || {};
-            if (!target || Number(plan.price_cents) !== target.price || plan.currency !== "BRL" ||
-                plan.billing_interval !== "monthly" || plan.is_active !== true || plan.is_purchasable !== target.purchasable ||
-                Number(features["areas.total_limit"]) !== target.total ||
-                Number(features["areas.individual_limit"]) !== target.individual ||
-                Number(features["areas.family_exclusive_limit"]) !== target.exclusive ||
-                Number(plan.family_seats) !== target.guests ||
-                JSON.parse(String(features["social.friends"] ?? "false")) !== target.friends) {
-              throw new Error("Live plan price or area entitlement mismatch: " + plan.code);
-            }
-            if (target.guests > 0 && Number(features["family.extra_guest_accounts"]) !== target.guests) {
-              throw new Error("Live Family guest entitlement mismatch: " + plan.code);
-            }
-          }
-          console.log("Live Core API verified: five plans, exactly two product areas per plan, Plus/Premium friendship entitlements, 2/4 additional Family guests, and only plans with a verified checkout configuration marked purchasable.");
           NODE
       - name: Smoke-test authenticated membership boundaries
         if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
