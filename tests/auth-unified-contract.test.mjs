@@ -59,13 +59,15 @@ test("homepage account actions hide during a confirmed Core outage and recover s
   ui.apply("network-error");
   ui.apply("timeout");
   assertVisible({ register: false, signin: false, dashboard: false });
+  assert.equal(ui.authStatus.hidden, false);
 
   ui.apply("authenticated");
   assertVisible({ register: false, signin: false, dashboard: true });
   assert.equal(ui.authStatus.hidden, true);
   ui.apply("pending");
-  ui.apply("network-error");
   assertVisible({ register: false, signin: false, dashboard: true });
+  ui.apply("network-error");
+  assertVisible({ register: false, signin: false, dashboard: false });
   ui.apply("unavailable");
   assertVisible({ register: false, signin: false, dashboard: false });
 
