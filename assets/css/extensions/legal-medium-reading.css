@@ -3,6 +3,6 @@
   .legal-page main.legal-document{width:min(calc(100% - 56px),940px);padding-top:24px}
   .legal-page .legal-layout{width:min(100%,860px)}
   .legal-page .legal-content p,.legal-page .legal-content li{font-size:15px;line-height:1.92}
-  .legal-page .legal-content>section+section{margin-top:14px}
+  .legal-page .legal-content>section+section{margin-top:6px}
   .plan-reference-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
