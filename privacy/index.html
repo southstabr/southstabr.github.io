@@ -259,7 +259,7 @@
 <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-language-copy-20261231-r1"></script>
 <script type="module" src="/assets/js/centralizer/legal-centralizer.mjs?v=20261229-legal-centralizer-r6"></script>
 </head>
-<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20261229-r2">
+<body class="legal-page legal-privacy" data-legal-document="privacy" data-publication-revision="legal-20270101-r3">
 <header class="sitebar"><a class="brand" href="/" aria-label="Southstabr home"><img src="/assets/brand/star.svg" alt="" width="27" height="27"></a><div class="legal-header-actions" aria-label="Language and display settings">
   <div class="legal-controls-placeholder" data-first-paint-controls aria-hidden="true">
     <span class="legal-controls-placeholder__theme"></span>
@@ -267,7 +267,7 @@
   </div>
 </div></header>
 <main id="policy-main" class="legal-document">
-<header class="legal-intro"><div class="legal-intro-copy"><h1>Privacy Notice.</h1><p class="lede">A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its second revision and was last updated on 29 December 2026.</p></div></header>
+<header class="legal-intro"><div class="legal-intro-copy"><h1>Privacy Notice.</h1><p class="lede">A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its third revision and was last updated on 1 January 2027.</p></div></header>
 <div class="legal-layout">
 
 <article id="policy-content" class="legal-content" aria-label="Privacy notice">
@@ -283,8 +283,8 @@
 <ol type="a">
 <li><strong>Account details:</strong> username, internal account identifier, account status and role. The registration form does not ask for your full name, home address or date of birth.</li>
 <li><strong>Password security:</strong> a one-way password hash created with scrypt. <strong class="legal-critical">Southstabr Core does not store the password as readable text.</strong> Never send your password to support or enter it into an unrelated form.</li>
-<li><strong>Session records:</strong> a random session token is placed in an essential browser cookie. The database stores a hash of that token, its account association, expiry and revocation status.</li>
-<li><strong>Abuse prevention:</strong> failed sign-in attempts are counted using a SHA-256 identifier derived from the submitted username and the connecting network address. The raw address is not stored in that rate-limit key. The counter is used to slow repeated guessing; after eight failures in a 15-minute window, sign-in attempts may be blocked for 15 minutes.</li>
+<li><strong>Session and account-security records:</strong> a random session token is placed in an essential browser cookie. The database stores a hash of that token, its account association, expiry and revocation status. Security records may also include pseudonymous hashes derived from a device identifier, browser characteristics and network address, session start and end times, product-area access events, server-side operation conflicts and repeated sign-in hand-offs. Raw session tokens are not stored as readable records.</li>
+<li><strong>Abuse prevention:</strong> failed sign-in attempts are counted using a SHA-256 identifier derived from the submitted username and the connecting network address. The raw address is not stored in that rate-limit key. Security systems may compare pseudonymous session and device signals over time to identify credible patterns of simultaneous use or repeated hand-offs of one login. Multiple devices, browsers, IP addresses, network changes or open tabs alone are not treated as proof that different people shared an account.</li>
 <li><strong>Membership and payment records:</strong> selected plan, amount, currency, payment status, Stripe Checkout Session, Payment Intent and Payment Link references, checkout/order reference, timestamps and receipt URL when returned. Southstabr Core does not request or store your full card number or card security code.</li>
 <li><strong>Preference settings:</strong> chosen interface language and light/dark theme. These display preferences are stored together in a first-party cookie on this browser for up to 12 months. The cookie contains only the selected language and theme, not account credentials or session tokens. It is not saved to localStorage or the account database.</li>
 <li><strong>Product information:</strong> content you choose to enter into an available Southstabr product. The exact storage and synchronisation behaviour can differ by product; do not assume every product uses the same database or backup process. Product-specific notices must explain those details before the relevant feature is offered.</li>
@@ -296,11 +296,13 @@
 <ol type="a">
 <li><strong>Account creation and access:</strong> to create pending registrations, verify credentials, maintain sessions and provide the account features you request.</li>
 <li><strong>Payment and membership:</strong> to create a checkout, verify the transaction with the payment provider, record the result and activate the correct plan only after confirmation.</li>
-<li><strong>Security:</strong> to detect repeated sign-in failures, prevent unauthorised access, investigate abuse and protect service integrity.</li>
+<li><strong>Security and account integrity:</strong> to maintain and revoke sessions, review credible patterns of simultaneous or sequential account sharing, investigate abuse, apply proportionate restrictions under the published account policy and preserve an auditable record of evidence and decisions.</li>
 <li><strong>Preferences:</strong> to apply the language and theme you selected on supported Southstabr pages in this browser.</li>
 <li><strong>Operations:</strong> to diagnose errors, maintain the service, respond to requests and meet applicable legal obligations.</li>
 </ol>
 <p>The applicable legal basis depends on the purpose. It may include steps requested before entering a contract, performance of the account or membership contract, compliance with a legal obligation, legitimate interests such as account security, or consent where consent is the appropriate basis. We do not treat consent as a blanket permission for every activity.</p>
+<p><strong>Contests and enforcement records:</strong> when an account holder contests an account-sharing occurrence, Southstabr may process the occurrence and source-event identifiers, the customer's written explanation, relevant session and device-signal history, warning history, account-plan and restriction state, the administrator's written proposal and Obsidian's independent decision and reasons. A contest is recorded with its original submission time and may remain in a protected review queue for up to 24 hours before appearing in the administrator console. A favourable administrator proposal is not the final decision; Obsidian independently checks the proposal and case evidence. The original event and decision audit trail are retained when a record is corrected or withdrawn.</p>
+
 </div>
 </section>
 <section id="storage-sharing">
