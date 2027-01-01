@@ -1255,9 +1255,8 @@ try {
     await registerPage.locator('input[name="termsAccepted"]').check();
     await registerPage.locator('input[name="privacyAccepted"]').check();
     await registerPage.locator('#register-form button[type="submit"]').click();
-    await registerPage.locator("#payment-title").waitFor();
-    await registerPage.locator("#checkout-link").waitFor({state:"visible"});
-    assert.equal(registerPage.url(),origin+"/account/?mode=register","Checkout preparation keeps the unified registration view in place");
+    await registerPage.waitForURL("https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02",{waitUntil:"commit"});
+    assert.equal(registerPage.url(),"https://buy.stripe.com/eVq6oJcqwaZYdt41MQ6EU02","Registration opens only the backend-validated Stripe Checkout URL");
     assert.equal(registerPage.checkoutRequests.length,1);
     const checkoutRequest=registerPage.checkoutRequests[0];
     assert.equal(checkoutRequest.username,"browser-smoke-new");
