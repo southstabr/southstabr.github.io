@@ -652,7 +652,7 @@ export function createCommercialHandlers(deps) {
   }
 
   function proposalLines(value){
-    return String(value||"").replace(/\\r/g,"").split("\\n").map(line=>line.trim()).filter(Boolean);
+    return String(value||"").replace(/\r/g,"").split("\n").map(line=>line.trim()).filter(Boolean);
   }
 
   async function submitOccurrenceContest(req,origin){
