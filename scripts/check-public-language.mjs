@@ -104,11 +104,11 @@ for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
   if (!familyLabel || /exclusive|exclusiv[oa]/i.test(familyLabel)) failures.push(locale + ": Family label still claims exclusive areas.");
 }
 const ptHubValues = Object.values(pt["pt-BR"]?.hub ?? {});
-if (ptHubValues.some(value => /\\b(?:no incluye|titular más|disponibilidad de compra la confirma)\\b/i.test(value))) {
+if (ptHubValues.some(value => /(?:no incluye|titular más|disponibilidad de compra la confirma)/i.test(value))) {
   failures.push("pt-BR: Spanish text remains in the Portuguese Core catalogue.");
 }
 const esHubValues = Object.values(es["es-AR"]?.hub ?? {});
-if (esHubValues.some(value => /\\b(?:não inclui|titular e mais|disponibilidade de compra é confirmada)\\b/i.test(value))) {
+if (esHubValues.some(value => /(?:não inclui|titular e mais|disponibilidade de compra é confirmada)/i.test(value))) {
   failures.push("es-AR: Portuguese text remains in the Spanish Core catalogue.");
 }
 
