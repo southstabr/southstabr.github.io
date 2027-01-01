@@ -2395,31 +2395,23 @@ try {
     await page.close();
   }
 
-  // The dedicated ADMIN page completes first setup and opens the dashboard after two-password validation.
+  // The ADMIN workspace never exposes a public setup form. An unauthenticated
+  // visitor must be redirected to the public home and the protected dashboard
+  // must remain hidden until Obsidian confirms a real ADMIN session.
   {
     const page=await openPage();
     await page.goto(origin+"/admin/");
-    await page.locator("#identity-form").waitFor({state:"visible"});
-    assert.equal(await page.locator("#dashboard-layout").isHidden(),true,"An unauthenticated visitor starts outside the ADMIN dashboard");
-    await page.locator("#admin-id").fill("browser-smoke-admin");
-    await page.locator("#admin-password").fill("browser-smoke-primary-password");
-    await page.locator('#identity-form button[type="submit"]').click();
-    await page.locator("#second-form").waitFor({state:"visible"});
-    assert.equal(await page.locator("#admin-extra-label").textContent(),"Defina sua segunda senha");
-    await page.locator("#admin-extra").fill("browser-smoke-second-password");
-    await page.locator('#second-form button[type="submit"]').click();
-    await page.locator("#dashboard-layout").waitFor({state:"visible"});
-    await page.locator("#dashboard-content .metric-card").first().waitFor({state:"visible"});
-    assert.equal(await page.locator("#dashboard-username").textContent(),"browser-smoke-admin");
-    assert.equal(await page.locator("#dashboard-title").textContent(),"Visão geral");
-    assert.equal(page.adminCalls.filter(call=>call.path==="/admin/auth/bootstrap"&&call.method==="POST").length,1,
-      "First ADMIN entry configures the separate second password exactly once");
-    assert.equal(page.adminCalls.filter(call=>call.path==="/admin/auth/login"&&call.method==="POST").length,1,
-      "The page verifies both passwords with the server before entering the dashboard");
-    assert.ok(page.adminCalls.some(call=>call.path==="/admin/overview"&&call.method==="GET"),
-      "The dashboard loads its first panel only after mock ADMIN authentication succeeds");
+    await page.waitForURL("https://southstabr.github.io/",{timeout:15000});
+    assert.equal(await page.locator("#identity-form").count(),0,
+      "The public ADMIN route does not expose first-time credential enrolment");
+    assert.equal(await page.locator("#dashboard-layout").count(),0,
+      "An unauthenticated visitor never receives the protected ADMIN workspace");
+    assert.ok(page.adminCalls.some(call=>call.path==="/admin/auth/me"&&call.method==="GET"),
+      "The ADMIN route asks Obsidian to verify the protected session");
+    assert.equal(page.adminCalls.some(call=>call.path==="/admin/overview"),
+      false,"The dashboard does not load before server-side ADMIN authentication");
     assert.equal(page.runtimeDiagnostics.filter(item=>item.type==="pageerror").length,0,
-      "The ADMIN setup and dashboard flow has no browser runtime errors");
+      "The unauthenticated ADMIN redirect has no browser runtime errors");
     await page.close();
   }
 
