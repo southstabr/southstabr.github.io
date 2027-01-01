@@ -1556,7 +1556,7 @@ try {
         if(route.path==="/register/"&&route.selector==="#register-form"){
           await page.locator("#plan-select-form").waitFor();
           await page.locator('input[name="planChoice"]').first().waitFor();
-          await page.locator('input[name="planChoice"][value="browser-smoke-essential"]').check();
+          await page.locator('label.auth-plan-choice:has(input[name="planChoice"][value="browser-smoke-essential"])').click();
           await page.locator('#plan-select-form button[type="submit"]').click();
         }
         await page.locator(route.selector).waitFor();
@@ -2462,7 +2462,7 @@ try {
 
     await page.locator('[data-plan-group="individual"]').click();
     const essential=page.locator('input[name="planChoice"][value="browser-smoke-essential"]');
-    await essential.check();
+    await page.locator('label.auth-plan-choice:has(input[name="planChoice"][value="browser-smoke-essential"])').click();
     assert.equal(await page.locator('#plan-select-form button[type="submit"]').isEnabled(),true);
     assert.equal(page.checkoutRequests.length,0,"Selecting a plan does not initiate payment");
     await page.close();
