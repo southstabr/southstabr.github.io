@@ -411,7 +411,7 @@ async function reviewOccurrence(req,origin){
       return json({error:"invalid_review",message:"A valid occurrence signal, decision and review note of at least eight characters are required."},400,origin);
     const client=await targetPool.connect();
     let charge=null,responseBody=null,revokedTokenHashes=[],revokedSessionIds=[],directorySyncComplete=true;
-    const sessionEnforcement={activeSessionCount:0,keptSessionId:null,revokedSessionCount:0};
+    const sessionEnforcement={activeSessionCount:0,keptSessionId:null,revokedSessionCount:0,reauthenticationRequired:false,confidence:"not_applicable"};
     try{
       await client.query("BEGIN");
       const found=await client.query(
