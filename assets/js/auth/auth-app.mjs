@@ -492,9 +492,20 @@ async function register() {
           return format("familyDescription", { areas: areas || "—", guests, guestWord });
         })()
       : format("individualDescription", { areas: areas || "—" });
+    const areaNames = Array.isArray(item.systems) ? item.systems.map(area => {
+      const name = area.name || area.code;
+      const availability = area.implemented === true
+        ? (locale === "pt-BR" ? "disponível" : locale === "es-AR" ? "disponible" : "available")
+        : (locale === "pt-BR" ? "ainda não implementada" : locale === "es-AR" ? "todavía no implementada" : "not implemented yet");
+      return name + " (" + availability + ")";
+    }).filter(Boolean) : [];
+    const areasDetail = areaNames.length
+      ? (locale === "pt-BR" ? "Áreas deste plano: " : locale === "es-AR" ? "Áreas de este plan: " : "Areas in this plan: ") + areaNames.join(", ") + "."
+      : "";
+    const description = [base, areasDetail].filter(Boolean).join(" ");
     return item.features?.["social.friends"] === true
-      ? base + " " + t("friendsDescription")
-      : base;
+      ? description + " " + t("friendsDescription")
+      : description;
   };
 
   function renderPlanCards() {
