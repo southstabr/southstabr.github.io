@@ -48,7 +48,9 @@ export const LANGUAGE_COMMANDS = Object.freeze([
   ["view.panel", "Mostra um resumo visual dos dados."],
   ["view.table", "Mostra uma tabela de registros."],
   ["view.metric", "Mostra um indicador numérico."],
-  ["view.chart", "Mostra gráfico de barras, linha ou setores."]
+  ["view.chart", "Mostra gráfico de barras, linha ou setores."],
+  ["obsidian.config.theme", "Define e persiste o tema da interface: dark ou light."],
+  ["obsidian.config.language", "Define e persiste o idioma da interface: pt-BR, es-AR ou en-CA."]
 ].map(([name, description]) => Object.freeze({ name, description })));
 
 export class ObsidianScriptError extends Error {
@@ -299,7 +301,7 @@ function requireApi(api) {
 function defineCommand(registry, name, description, handler) {
   registry.set(name, Object.freeze({ description, handler }));
 }
-function createRegistry(api, emit) {
+function createRegistry(api, emit, config = {}) {
   const registry = new Map();
   const request = requireApi(api);
   const get = path => request(path, { headers: { "Accept": "application/json" }, cache: "no-store" });
@@ -308,6 +310,32 @@ function createRegistry(api, emit) {
     const result = await get("/admin/plans");
     return Array.isArray(result?.plans) ? result.plans : [];
   };
+  const interfaceThemes = new Set(["dark","light"]);
+  const interfaceLanguages = new Map([
+    ["pt-br","pt-BR"],["pt","pt-BR"],["português","pt-BR"],["portugues","pt-BR"],["portuguese","pt-BR"],
+    ["es-ar","es-AR"],["es","es-AR"],["español","es-AR"],["espanol","es-AR"],["spanish","es-AR"],
+    ["en-ca","en-CA"],["en","en-CA"],["english","en-CA"]
+  ]);
+  defineCommand(registry,"obsidian.config.theme","Define e persiste o tema da interface: dark ou light.",async value=>{
+    const theme = String(value ?? "").trim().toLowerCase();
+    if (!interfaceThemes.has(theme)) throw new TypeError("Tema inválido. Use dark ou light.");
+    if (typeof config.setTheme !== "function") throw new Error("O serviço de preferências de tema não está disponível.");
+    const applied = await config.setTheme(theme);
+    if (applied !== true) throw new Error("O tema não foi confirmado pelo serviço de preferências.");
+    emit({type:"log",values:["Tema da interface aplicado: " + theme]});
+    return {theme,applied:true};
+  });
+  defineCommand(registry,"obsidian.config.language","Define e persiste o idioma da interface: pt-BR, es-AR ou en-CA.",async value=>{
+    const requested = String(value ?? "").trim().toLowerCase();
+    const language = interfaceLanguages.get(requested);
+    if (!language) throw new TypeError("Idioma inválido. Use pt-BR, es-AR ou en-CA.");
+    if (typeof config.setLanguage !== "function") throw new Error("O serviço de preferências de idioma não está disponível.");
+    const applied = await config.setLanguage(language);
+    if (applied !== true) throw new Error("O idioma não foi confirmado pelo serviço de preferências.");
+    emit({type:"log",values:["Idioma da interface aplicado: " + language]});
+    return {language,applied:true};
+  });
+
   const quarantine = async () => {
     const settled = await Promise.allSettled(QUARANTINE_RESOURCES.map(async resourceKey => ({
       resourceKey,
@@ -584,14 +612,14 @@ function readMember(value, property, token) {
   return value[property];
 }
 
-export async function executeObsidianScript(source, { api, onOutput = null } = {}) {
+export async function executeObsidianScript(source, { api, onOutput = null, config = {} } = {}) {
   const startedAt = Date.now();
   const ast = parseObsidianScript(source);
   const variables = new Map();
   const results = [];
   const outputs = [];
   let calls = 0;
-  const registry = createRegistry(api, event => { outputs.push(event); onOutput?.(event); });
+  const registry = createRegistry(api, event => { outputs.push(event); onOutput?.(event); }, config);
 
   async function evaluate(node) {
     switch (node.type) {
