@@ -56,6 +56,13 @@ function isExempt() {
 
 function makeGate() {
   if (gate || !document.body || isExempt()) return gate;
+  if (!document.querySelector('link[data-southstabr-availability-style]')) {
+    const stylesheet = document.createElement("link");
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = "/assets/css/availability-gate.css?v=availability-gate-r1";
+    stylesheet.dataset.southstabrAvailabilityStyle = "true";
+    document.head.append(stylesheet);
+  }
   gate = document.createElement("section");
   gate.id = "southstabr-availability-gate";
   gate.className = "availability-gate";
