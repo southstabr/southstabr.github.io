@@ -431,8 +431,8 @@ function expandConsoleFolder(folderPath) {
   const parts = String(folderPath || "").split("/").filter(Boolean);
   for (let index=1; index<=parts.length; index++) {
     const key = parts.slice(0,index).join("/");
-    const trigger = sidebar.querySelector('[data-folder-toggle="' + CSS.escape(key) + '"]');
-    const panel = sidebar.querySelector('[data-folder-content="' + CSS.escape(key) + '"]');
+    const trigger = [...sidebar.querySelectorAll("[data-folder-toggle]")].find(item => item.dataset.folderToggle === key);
+    const panel = [...sidebar.querySelectorAll("[data-folder-content]")].find(item => item.dataset.folderContent === key);
     if (trigger) trigger.setAttribute("aria-expanded","true");
     if (panel) panel.hidden = false;
   }
@@ -1157,7 +1157,7 @@ sidebar.addEventListener("click",event=>{
   const folderTrigger=event.target.closest("[data-folder-toggle]");
   if(folderTrigger){
     const key=folderTrigger.dataset.folderToggle;
-    const panel=sidebar.querySelector('[data-folder-content="'+CSS.escape(key)+'"]');
+    const panel=[...sidebar.querySelectorAll("[data-folder-content]")].find(item=>item.dataset.folderContent===key);
     const expanded=folderTrigger.getAttribute("aria-expanded")==="true";
     folderTrigger.setAttribute("aria-expanded",String(!expanded));
     if(panel)panel.hidden=expanded;
@@ -1200,13 +1200,16 @@ function openSidebar() {
   sidebar.setAttribute("aria-hidden","false");
   menuToggle.setAttribute("aria-expanded","true");
   menuToggle.setAttribute("aria-label","Fechar console de arquivos");
+  sidebarClose?.focus();
 }
 function closeSidebar() {
+  const restoreFocus = sidebar.contains(document.activeElement);
   sidebar.classList.remove("is-open");
   sidebarBackdrop.hidden = true;
   sidebar.setAttribute("aria-hidden","true");
   menuToggle.setAttribute("aria-expanded","false");
   menuToggle.setAttribute("aria-label","Abrir console de arquivos");
+  if (restoreFocus) menuToggle.focus();
 }
 menuToggle.addEventListener("click",() => sidebar.classList.contains("is-open") ? closeSidebar() : openSidebar());
 sidebarClose.addEventListener("click",closeSidebar);
