@@ -174,7 +174,11 @@ export function showAvailabilityGate(details = {}) {
 }
 
 export function clearAvailabilityGate() {
+  const wasActive = Boolean(gate && !gate.hidden);
   unlockBackground();
+  if (wasActive) {
+    try { window.dispatchEvent(new CustomEvent("southstabr:availability-restored")); } catch {}
+  }
 }
 
 async function checkRecovery() {
@@ -224,7 +228,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   };
   window.SouthstabrAvailabilityGate = Object.freeze({
     show: showAvailabilityGate,
-    clear: clearAvailabilityGate
+    clear: clearAvailabilityGate,
+    isActive: () => Boolean(gate && !gate.hidden)
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
