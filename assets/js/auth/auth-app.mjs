@@ -781,8 +781,8 @@ async function register() {
             planId: plan.id,
             termsAccepted: true,
             privacyAccepted: true,
-            termsVersion: "legal-20261229-r2",
-            privacyVersion: "legal-20261229-r2"
+            termsVersion: "legal-20270101-r3",
+            privacyVersion: "legal-20270101-r3"
           })
         });
         if (result.status !== "awaiting_payment") {
