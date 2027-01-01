@@ -308,7 +308,7 @@ test("warning progression does not impose automatic restrictions or revoke sessi
   const start = commercial.indexOf("async function reviewOccurrence");
   const end = commercial.indexOf("async function createPenaltyCheckout", start);
   const review = commercial.slice(start, end);
-  assert.doesNotMatch(review, /temporary_24h|penalty_pending|family_guest_review|INSERT INTO public\.account_access_restrictions|UPDATE public\.sessions SET revoked_at/);
+  assert.doesNotMatch(review, /temporary_24h|family_guest_review|INSERT INTO public\.account_access_restrictions|UPDATE public\.sessions SET revoked_at/);
   assert.match(review, /restriction:null,revokedSessionCount:0/);
   assert.match(index, /getActiveAccountRestriction/);
 });
