@@ -329,6 +329,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .tool-header h2{margin:0;font-size:18px;font-weight:650;letter-spacing:-.045em}
 .tool-header p{margin:4px 0 0;color:var(--muted);font-size:8px}
 .queue-list{margin-top:10px;border-top:1px solid var(--line)}
+.contest-filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.contest-filters button{min-height:32px;padding:0 11px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 8px system-ui;cursor:pointer}
+.contest-filters button[aria-pressed="true"]{border-color:var(--accent-line);background:var(--accent-soft);color:var(--text)}
 .queue-item{display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;padding:13px 0;border-bottom:1px solid var(--line)}
 .queue-item input{width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent)}
 .queue-item-main{min-width:0}
