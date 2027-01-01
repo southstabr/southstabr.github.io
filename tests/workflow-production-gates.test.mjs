@@ -32,8 +32,9 @@ test("live production checks require a manual dispatch and explicit opt-in", () 
   for (const job of ["live-data-infrastructure:", "live-language-preference-route:"]) {
     const start = workflow.indexOf(job);
     assert.notEqual(start, -1, "Missing gated job: " + job);
-    const next = workflow.indexOf("\n  ", start + job.length);
-    const block = workflow.slice(start, next > -1 ? next : workflow.length);
+    const rest = workflow.slice(start);
+    const nextJob = /\n  [A-Za-z0-9_-]+:\n/.exec(rest.slice(job.length));
+    const block = rest.slice(0, nextJob ? job.length + nextJob.index : rest.length);
     assert.match(block, /if: github\.event_name == 'workflow_dispatch' && inputs\.run_live_checks == true/);
   }
 });
