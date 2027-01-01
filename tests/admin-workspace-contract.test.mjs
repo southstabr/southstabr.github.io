@@ -20,6 +20,10 @@ test("administrator workspace is a protected file explorer with an editable Obsi
   assert.match(html, /data-file="plans-example"/);
   assert.match(html, /data-file="areas-example"/);
   assert.match(html, /id="obsidian-editor"/);
+  assert.match(script, /obsidian\.config\.theme/);
+  assert.match(script, /obsidian\.config\.language/);
+  assert.match(script, /setTheme:value=>window\.SouthstarLanguage/);
+  assert.match(script, /setLanguage:value=>window\.SouthstarLanguage/);
   assert.match(html, /id="console-run"/);
   assert.match(html, /id="console-output"/);
   assert.match(html, /id="console-problems"/);
@@ -57,6 +61,12 @@ test("the mobile workspace has dedicated Explorer, Editor, Preview and Terminal 
   assert.match(css, /\.console-body\[data-active-pane="preview"\]/);
   assert.match(css, /\.script-editor-shell/);
   assert.match(css, /\.script-editor-highlight/);
+  assert.match(css, /html\[data-device-class="handheld"\]/);
+  assert.match(css, /script-editor-shell textarea\{[\s\S]*font-size:14px!important/);
+  assert.match(css, /terminal-event pre\{font-size:12px!important/);
+  assert.match(css, /--ide-bg:#050709/);
+  assert.match(html, /data-theme="dark"/);
+  assert.match(html, /content="#080a0b"/);
   assert.match(css, /\.script-suggestions/);
   assert.match(css, /\.console-terminal/);
   assert.match(css, /\.console-statusbar/);
@@ -176,6 +186,11 @@ test("Obsidian Script language and reference stay coupled", () => {
   assert.match(language, /MAX_STATEMENTS = 60/);
   assert.match(language, /MAX_CALLS = 24/);
   assert.match(language, /MAX_ROWS = 500/);
+  assert.match(language, /obsidian\.config\.theme/);
+  assert.match(language, /obsidian\.config\.language/);
+  assert.match(reference, /CATÁLOGO DE 42 COMANDOS/);
+  assert.match(reference, /obsidian\.config\.theme/);
+  assert.match(reference, /obsidian\.config\.language/);
   assert.match(reference, /LANGUAGE_COMMANDS\.flatMap/);
   assert.match(reference, /OBSIDIAN SCRIPT · REFERÊNCIA DA LINGUAGEM/);
   assert.doesNotMatch(language, /\beval\s*\(|new Function\s*\(/);
