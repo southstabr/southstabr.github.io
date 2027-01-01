@@ -878,95 +878,97 @@ function updateDashboardPath(fileId = currentConsoleFileId()) {
 async function runSelectedConsoleFile() {
   const file = CONSOLE_FILES[selectedConsoleFile];
   if (!file?.runnable || consoleRun?.disabled) return;
-  if (consoleStatusText) consoleStatusText.textContent = "Executando leitura autorizada…";
+  if (file.editorType === "script") {
+    await runObsidianScript(file);
+    return;
+  }
+  if (consoleStatusText) consoleStatusText.textContent = "Executando leitura administrativa autorizada…";
   consoleRun.disabled = true;
   closeSidebar();
   try {
     if (file.view) await loadView(file.view,1,false);
     else if (file.tool) await loadTool(file.tool);
-    if (consoleStatusText) consoleStatusText.textContent = "Leitura solicitada. O resultado permanece na área de trabalho.";
+    if (consoleStatusText) consoleStatusText.textContent = "Visualização carregada. Abra o console para continuar.";
   } finally {
     consoleRun.disabled = false;
   }
 }
-
-function commandForFile(fileId) {
-  return Object.keys(COMMAND_TO_FILE).find(command => COMMAND_TO_FILE[command] === fileId) || "";
+function renderProblemsPanel(message = "") {
+  const panel = document.querySelector("#console-problems");
+  if (!panel) return;
+  panel.replaceChildren();
+  const diagnostic = document.createElement("p");
+  diagnostic.className = "terminal-problem";
+  diagnostic.textContent = message || scriptDiagnostic?.textContent || "Nenhum problema detectado.";
+  panel.append(diagnostic);
 }
-function renderCommandLine() {
-  if (!consoleCommandInput) return;
-  const value = consoleCommandInput.value;
-  const trimmed = value.trim();
-  const valid = Object.prototype.hasOwnProperty.call(COMMAND_TO_FILE,trimmed);
-  const builtins = ["help","ls","pwd"];
-  const builtin = builtins.includes(trimmed);
-  const knownPrefix = [...Object.keys(COMMAND_TO_FILE),...builtins].some(command => command.startsWith(trimmed) && trimmed.length > 0);
-  if (consoleCommandHighlight) {
-    if (!value) consoleCommandHighlight.innerHTML = '<span class="syntax-placeholder"> </span>';
-    else {
-      let segment = 0;
-      const tokens = value.match(/\s+|"(?:[^"]*)"|--[a-z-]+|[A-Za-z0-9_-]+|[.=]/gi) || [];
-      consoleCommandHighlight.innerHTML = tokens.map(token => {
-        if (/^\s+$/.test(token)) return escapeHtml(token);
-        if (token === "." || token === "=") return '<span class="syntax-punctuation">' + token + '</span>';
-        if (token.startsWith('"')) return '<span class="syntax-string">' + escapeHtml(token) + '</span>';
-        if (token.startsWith("--")) return '<span class="syntax-property">' + escapeHtml(token) + '</span>';
-        if (/^(true|false|null)$/i.test(token)) return '<span class="syntax-value">' + escapeHtml(token) + '</span>';
-        if (/^\d+$/.test(token)) return '<span class="syntax-number">' + escapeHtml(token) + '</span>';
-        const currentSegment = segment++;
-        const validToken = valid || builtin;
-        const knownToken = knownPrefix || builtin;
-        const kind = token === "admin" || currentSegment === 0 && token === "admin" ? "syntax-keyword"
-          : currentSegment === 1 ? "syntax-type"
-          : validToken ? "syntax-valid"
-          : knownToken ? "syntax-namespace"
-          : "syntax-invalid";
-        return '<span class="' + kind + '">' + escapeHtml(token) + '</span>';
-      }).join("");
-      if (tokens.join("") !== value) consoleCommandHighlight.textContent = value;
+function setTerminalTab(tab) {
+  activeTerminalTab = tab === "problems" ? "problems" : "output";
+  document.querySelectorAll("[data-terminal-tab]").forEach(button => {
+    const active = button.dataset.terminalTab === activeTerminalTab;
+    button.classList.toggle("is-active",active);
+    button.setAttribute("aria-selected",String(active));
+  });
+  if (consoleOutput) consoleOutput.hidden = activeTerminalTab !== "output";
+  const problems = document.querySelector("#console-problems");
+  if (problems) problems.hidden = activeTerminalTab !== "problems";
+  if (activeTerminalTab === "problems") renderProblemsPanel();
+}
+async function runObsidianScript(file) {
+  const source = obsidianEditor?.value || "";
+  consoleRun.disabled = true;
+  if (terminalRunState) terminalRunState.textContent = "RUNNING";
+  if (consoleStatusText) consoleStatusText.textContent = "Obsidian Script em execução…";
+  if (consoleOutput && !terminalEvents.length) consoleOutput.replaceChildren();
+  appendTerminalText("log","RUN " + file.name + " · " + new Date().toLocaleTimeString(locale),"EXECUTION");
+  setConsolePane("terminal");
+  setTerminalTab("output");
+  const startedAt = Date.now();
+  try {
+    const result = await executeObsidianScript(source,{
+      api,
+      onOutput:event=>{
+        terminalEvents.push(event);
+        renderConsoleEvent(event);
+      }
+    });
+    const duration = Date.now() - startedAt;
+    scriptHistory.unshift({file:file.name,at:Date.now(),state:"success",duration,calls:result.calls});
+    scriptHistory = scriptHistory.slice(0,12);
+    if (terminalRunState) terminalRunState.textContent = "COMPLETED";
+    if (terminalDuration) terminalDuration.textContent = duration + " ms · " + result.calls + " chamadas";
+    if (scriptDiagnostic) {
+      scriptDiagnostic.textContent = "Execução concluída · " + result.calls + " chamadas · " + duration + " ms";
+      scriptDiagnostic.dataset.state = "valid";
     }
+    if (problemCount) problemCount.textContent = "0";
+    if (consoleStatusText) consoleStatusText.textContent = "Execução concluída. Os dados e as visualizações estão no terminal.";
+    appendTerminalText("log","Concluído em " + duration + " ms · " + result.calls + " chamadas documentadas.","SUCCESS");
+  } catch (error) {
+    const duration = Date.now() - startedAt;
+    scriptHistory.unshift({file:file.name,at:Date.now(),state:"error",duration,calls:0});
+    scriptHistory = scriptHistory.slice(0,12);
+    const location = error?.line ? "Linha " + error.line + ", coluna " + error.column + ". " : "";
+    const message = location + (error?.message || "A execução não foi concluída.");
+    if (terminalRunState) terminalRunState.textContent = error?.status === 401 ? "SESSION EXPIRED" : "FAILED";
+    if (terminalDuration) terminalDuration.textContent = duration + " ms";
+    if (scriptDiagnostic) {
+      scriptDiagnostic.textContent = message;
+      scriptDiagnostic.dataset.state = "error";
+    }
+    if (problemCount) problemCount.textContent = "1";
+    renderProblemsPanel(message);
+    appendTerminalText("error",message,"OBSIDIAN SCRIPT");
+    if (consoleStatusText) consoleStatusText.textContent = "A execução falhou. Nenhuma alteração foi aplicada.";
+    if (error?.status === 401) {
+      dashboardLayout.hidden = true;
+      sidebar.hidden = true;
+      closeSidebar();
+      window.location.replace("https://southstabr.github.io/");
+    }
+  } finally {
+    consoleRun.disabled = false;
   }
-  if (consoleCommandRun) consoleCommandRun.disabled = !(valid || builtin);
-  if (consoleCommandFeedback) {
-    consoleCommandFeedback.textContent = valid || builtin
-      ? consoleCopy("commandRecognized")
-      : !trimmed ? consoleCopy("commandPrompt")
-      : knownPrefix ? consoleCopy("commandIncomplete")
-      : consoleCopy("commandUnknown");
-    consoleCommandFeedback.dataset.state = valid || builtin ? "valid" : trimmed && !knownPrefix ? "invalid" : "idle";
-  }
-  if (consoleCommandSuggestions) {
-    const suggestions = trimmed
-      ? [...Object.keys(COMMAND_TO_FILE),"help","ls","pwd"].filter(command => command.startsWith(trimmed) && command !== trimmed).slice(0,5)
-      : [];
-    consoleCommandSuggestions.hidden = suggestions.length === 0;
-    consoleCommandSuggestions.innerHTML = suggestions.map(command =>
-      '<button type="button" data-command="' + escapeHtml(command) + '"><span>' + escapeHtml(command) + '</span><span aria-hidden="true">↵</span></button>'
-    ).join("");
-  }
-}
-async function executeConsoleCommand() {
-  const command = String(consoleCommandInput?.value || "").trim();
-  if (command === "help") {
-    if (consoleStatusText) consoleStatusText.textContent = "Comandos disponíveis: " + [...Object.keys(COMMAND_TO_FILE),"help","ls","pwd"].join(" · ");
-    return;
-  }
-  if (command === "ls") {
-    if (consoleStatusText) consoleStatusText.textContent = "Arquivos executáveis: " + Object.values(CONSOLE_FILES).filter(file => file.runnable).map(file => file.name).join(" · ");
-    return;
-  }
-  if (command === "pwd") {
-    const file = CONSOLE_FILES[selectedConsoleFile];
-    if (consoleStatusText) consoleStatusText.textContent = "/" + ["admin",...(file?.folder || []),file?.name || ""].join("/");
-    return;
-  }
-  const fileId = COMMAND_TO_FILE[command];
-  if (!fileId) {
-    renderCommandLine();
-    return;
-  }
-  updateConsoleSelection(fileId);
-  await runSelectedConsoleFile();
 }
 
 
