@@ -472,12 +472,12 @@ function updateConsoleSelection(fileId) {
     consoleRun.setAttribute("aria-label",file.runnable ? "Executar " + file.name : "Arquivo somente leitura");
   }
   if (consoleCode) {
-    consoleCode.innerHTML = file.source.map(highlightConsoleLine).join("\\n");
+    consoleCode.innerHTML = file.source.map(highlightConsoleLine).join("\n");
     if (consoleCodeGutter) consoleCodeGutter.innerHTML = file.source.map((_,index) => String(index+1).padStart(2,"0")).join("<br>");
   }
   if (consoleStatusText) consoleStatusText.textContent = file.runnable
-    ? "Arquivo selecionado. RUN executa apenas a leitura administrativa associada."
-    : "Arquivo informativo. Não existe operação RUN para este documento.";
+    ? consoleCopy("selected")
+    : consoleCopy("staticInfo");
   if (consoleCommandInput) {
     consoleCommandInput.value = commandForFile(fileId);
     renderCommandLine();
@@ -512,7 +512,7 @@ function setConsoleDirectory(folderPath) {
       "delete: prohibited",
       "run: unavailable"
     ];
-    consoleCode.innerHTML = lines.map(highlightConsoleLine).join("\\n");
+    consoleCode.innerHTML = lines.map(highlightConsoleLine).join("\n");
     if (consoleCodeGutter) consoleCodeGutter.innerHTML = lines.map((_,index) => String(index+1).padStart(2,"0")).join("<br>");
   }
   if (consoleStatusText) consoleStatusText.textContent = consoleCopy("directoryOpen");
