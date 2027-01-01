@@ -45,7 +45,7 @@ test("the existing account login establishes a private ADMIN session before open
   assert.match(auth, /api\("\/admin\/auth\/login"/);
   assert.match(auth, /await establishAdminSession\(username, password\)/);
   assert.match(ui, /api\("\/admin\/auth\/me"\)/);
-  assert.match(ui, /\/account\/\?mode=login&next=%2Fadmin%2F/);
+  assert.match(auth, /navigate\("\/admin\/", true\)/);
   assert.doesNotMatch(auth + ui, /secondPassword|second-password|mfaSetup|verifyTotp/);
   assert.match(ui, /api\("\/admin\/security\/quarantine\/review"/);
   assert.match(ui, /result\?\.reviewed !== true/);
