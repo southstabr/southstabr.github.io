@@ -914,16 +914,26 @@ async function reviewOccurrence(req,origin){
               [occurrence.source_session_event_id,contest.owner_user_id]):{rows:[]};
             const sourceEvent=eventResult.rows[0]||null;
             const historyResult=occurrence?await client.query(
-              "SELECT o.id,o.occurrence_number,o.status,o.source_session_event_id,w.warning_level,w.state AS warning_state " +
+              "SELECT o.id,o.occurrence_number,o.status,o.detected_at,o.source_session_event_id,o.context,w.warning_level,w.state AS warning_state " +
               "FROM public.account_occurrences o LEFT JOIN public.account_warnings w ON w.occurrence_id=o.id " +
               "WHERE o.owner_user_id=$1 AND o.related_user_id=$2 AND o.status<>'void' ORDER BY o.occurrence_number",
               [contest.owner_user_id,occurrence.related_user_id]):{rows:[]};
             const history=historyResult.rows;
-            const historyEvents=new Set(history.map(row=>row.source_session_event_id).filter(Boolean));
             const stage=Number(occurrence?.occurrence_number||0);
             const chainValid=Boolean(occurrence&&stage>=1&&history.length>=stage&&
               history.slice(0,stage).every((row,index)=>Number(row.occurrence_number)===index+1&&row.source_session_event_id));
-            const warningsValid=stage<4||[1,2,3].every(level=>history.some(row=>Number(row.warning_level)===level&&row.warning_state!=="withdrawn"));
+            const warningsValid=stage<=1||Array.from({length:stage-1},(_,index)=>index+1).every(level=>history.some(row=>Number(row.occurrence_number)===level&&Number(row.warning_level)===level&&row.warning_state!=="withdrawn"));
+            let intervalsValid=history.length>=stage;
+            if(intervalsValid&&stage>=2){
+              const configResult=await client.query("SELECT stage_2_gap_seconds,stage_3_gap_seconds,stage_4_gap_seconds FROM public.commercial_enforcement_config WHERE config_key='default' AND effective_at<=NOW() LIMIT 1");
+              const config=configResult.rows[0];
+              intervalsValid=Boolean(config)&&history.slice(1,stage).every((row,index)=>{
+                const gap=Number(config["stage_"+(index+2)+"_gap_seconds"]);
+                const prior=Date.parse(history[index].detected_at||"");
+                const current=Date.parse(row.detected_at||"");
+                return Number.isSafeInteger(gap)&&gap>0&&Number.isFinite(prior)&&Number.isFinite(current)&&current>=prior+gap*1000;
+              });
+            }
             const membership=occurrence?await client.query(
               "SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",
               [contest.owner_user_id]):{rows:[]};
@@ -949,8 +959,7 @@ async function reviewOccurrence(req,origin){
               const a=sessionResult.rows.find(item=>item.id===row.context?.activeSessionId);
               const b=sessionResult.rows.find(item=>item.id===row.context?.requestingSessionId);
               return Boolean(a&&b&&a.id!==b.id&&a.device_key_hash&&b.device_key_hash&&
-                a.device_key_hash!==b.device_key_hash&&a.user_agent_hash&&b.user_agent_hash&&
-                a.user_agent_hash!==b.user_agent_hash);
+                a.device_key_hash!==b.device_key_hash);
             });
             const evidenceHistoryValid=Boolean(sourceEvent&&sourceEvent.review_status==="confirmed"&&
               sourceEvent.owner_user_id===occurrence?.owner_user_id&&sourceEvent.user_id===occurrence?.related_user_id&&
@@ -962,32 +971,37 @@ async function reviewOccurrence(req,origin){
                   sourceEvent.context?.activeOperationId!==sourceEvent.context?.operationId));
             const corroborationRequired=Math.min(3,Math.max(1,stage));
             const independentSignals=allEvents.rows.length>=corroborationRequired&&
-              pairEvents.length>=corroborationRequired&&deviceSet.size>=2&&agentSet.size>=2;
-            let penaltyValid=true;
+              pairEvents.length>=corroborationRequired&&deviceSet.size>=2;
+            let penaltyValid=true,chargePaidForOccurrence=false;
             if(stage>=4&&!dependentGuest){
               const [policy,charge,plan]=await Promise.all([
                 client.query("SELECT id,version,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1"),
                 client.query("SELECT id,status,amount_cents,currency,metadata FROM public.account_charges WHERE related_occurrence_id=$1 AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1",[occurrence.id]),
                 client.query("SELECT s.price_cents,s.currency FROM public.subscriptions s WHERE s.user_id=$1 AND s.status='active' AND s.current_period_end>NOW() AND public.subscription_has_valid_entitlement(s.id) ORDER BY s.current_period_end DESC LIMIT 1",[contest.owner_user_id])
               ]);
+              chargePaidForOccurrence=charge.rowCount&&charge.rows[0].status==="paid";
               penaltyValid=Boolean(policy.rowCount&&charge.rowCount&&plan.rowCount&&
                 Number(charge.rows[0].amount_cents)===Number(plan.rows[0].price_cents)&&
                 charge.rows[0].currency===plan.rows[0].currency&&
                 Number(charge.rows[0].metadata?.monthlyPlanPriceCents)===Number(plan.rows[0].price_cents)&&
                 policy.rows[0].currency===plan.rows[0].currency&&
-                ["draft","awaiting_payment","failed"].includes(charge.rows[0].status));
+                ["draft","awaiting_payment","failed","paid"].includes(charge.rows[0].status));
             }
             const restrictions=occurrence?await client.query(
-              "SELECT restriction_type,state FROM public.account_access_restrictions WHERE source_occurrence_id=$1",
+              "SELECT restriction_type,state,applied_at,expires_at FROM public.account_access_restrictions WHERE source_occurrence_id=$1",
               [occurrence.id]):{rows:[]};
             const restrictionValid=stage===2
-              ?restrictions.rows.some(row=>row.restriction_type==="temporary_24h"&&row.state==="active")
-              :stage>=4?restrictions.rows.some(row=>(dependentGuest?row.restriction_type==="family_guest_review":row.restriction_type==="penalty_pending")&&row.state==="active")
+              ?restrictions.rows.some(row=>row.restriction_type==="temporary_24h"&&row.applied_at)
+              :stage>=4?restrictions.rows.some(row=>(dependentGuest?row.restriction_type==="family_guest_review":row.restriction_type==="penalty_pending")&&
+                (row.state==="active"||(row.state==="lifted"&&row.restriction_type==="penalty_pending"&&chargePaidForOccurrence)))
               :true;
-            const supported=proposalValid&&chainValid&&warningsValid&&evidenceHistoryValid&&independentSignals&&penaltyValid&&restrictionValid;
+            const sessionEnforcement=occurrence?.context?.sessionEnforcement||null;
+            const sessionRevocationValid=stage<3||Boolean(sessionEnforcement&&
+              (Number(sessionEnforcement.activeSessionCount)<=1||Number(sessionEnforcement.revokedSessionCount)>=1));
+            const supported=proposalValid&&chainValid&&warningsValid&&intervalsValid&&evidenceHistoryValid&&independentSignals&&penaltyValid&&restrictionValid&&sessionRevocationValid;
             const decision=supported?"rejected":"accepted";
             const note=supported
-              ?"The independent review verified the cited occurrence and source event, a consistent warning sequence, distinct device and browser evidence across repeated sessions, the applicable policy and the required access restriction. The customer's contest is not supported by the protected record."
+              ?"The independent review verified the cited occurrence and source event, the published stage intervals, the required warning sequence, repeated distinct-device server evidence, the applicable plan-priced policy, the required restriction and the stage-three session action. The customer's contest is not supported by the protected record."
               :"The independent review could not establish every required element of a repeated account-sharing pattern from the protected record. The customer's contest is accepted and the occurrence is withdrawn.";
             if(decision==="accepted"){
               await client.query(
@@ -1009,10 +1023,10 @@ async function reviewOccurrence(req,origin){
               "INSERT INTO public.account_contest_decision_events(contest_id,actor_type,event_type,reason,evidence_digest,details) VALUES($1,'obsidian',$2,$3,$4,$5::jsonb)",
               [contest.id,decision==="accepted"?"obsidian_accepted":"obsidian_rejected",note,digest,JSON.stringify({
                 occurrenceId:occurrence?.id||null,sourceEventId:occurrence?.source_session_event_id||null,
-                proposalValid,chainValid,warningsValid,evidenceHistoryValid,independentSignals,
+                proposalValid,chainValid,warningsValid,intervalsValid,evidenceHistoryValid,independentSignals,sessionRevocationValid,
                 corroboratingEvents:allEvents.rows.length,corroboratingSessionPairs:pairEvents.length,
                 distinctDeviceIdentifiers:deviceSet.size,distinctBrowserFingerprints:agentSet.size,
-                penaltyValid,restrictionValid,dependentGuest
+                penaltyValid,restrictionValid,chargePaidForOccurrence,dependentGuest
               })]);
             await recordCommercialAudit(client,null,"obsidian_contest_"+decision,"account_occurrence_contest",contest.id,{
               occurrenceId:occurrence?.id||null,decision,note,
