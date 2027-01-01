@@ -15,6 +15,7 @@ const required = [
   "Essential access lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends.",
   "The checkout does not authorise recurring charges or automatic renewal.",
   "The monthly catalogue interval describes a 30-day membership period, not a recurring card debit.",
+  "Each checkout is a one-time payment for 30 days of access at the BRL price returned by the live catalogue.",
   "The operator's full legal name, business or service address, and official privacy contact have not yet been published. This information must be completed before this notice can be considered complete."
 ];
 for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
@@ -70,5 +71,6 @@ const terms = await readFile("terms/index.html", "utf8");
 if (!required.slice(0, 3).every(value => terms.includes(value))) failures.push("Terms: critical checkout source text changed without updating this audit.");
 const privacy = await readFile("privacy/index.html", "utf8");
 if (!privacy.includes(required[3])) failures.push("Privacy: controller disclosure source text changed without updating this audit.");
+if (!privacy.includes(required[4])) failures.push("Privacy: plan-specific one-time checkout disclosure changed without updating this audit.");
 console.log(JSON.stringify({ locales: Object.keys(locales), translationPagesChecked: 3, brandPagesChecked: brandPages.length, criticalLegalTranslationsVerified: required.length * 2, failures }, null, 2));
 if (failures.length) process.exitCode = 1;
