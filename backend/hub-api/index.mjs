@@ -1151,7 +1151,7 @@ async function acceptFamilyInvitation(req, origin) {
   try {
     await client.query("BEGIN");
     await acceptFamilyInvitationForUser(client, user.id, code);
-    await client.query("INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261229-r2','legal-20261229-r2','family_invitation_acceptance') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",[user.id]);
+    await client.query("INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20270101-r3','legal-20270101-r3','family_invitation_acceptance') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",[user.id]);
     await client.query("COMMIT");
     await clearLoginFailures(invitationAttempt.key);
     return json({ ok: true, message: "Your account has joined the Family membership." }, 200, origin, sessionHeaders);
@@ -1235,7 +1235,7 @@ async function registerFamilyInvitation(req, origin) {
       );
       createdUser = created.rows[0];
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20261229-r2','legal-20261229-r2','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,acceptance_source) VALUES($1,'legal-20270101-r3','legal-20270101-r3','family_invitation') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
       await acceptFamilyInvitationForUser(client, createdUser.id, code);
