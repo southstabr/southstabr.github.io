@@ -65,6 +65,8 @@ test("the mobile workspace has dedicated Explorer, Editor, Preview and Terminal 
   assert.match(css, /script-editor-shell textarea\{[\s\S]*font-size:14px!important/);
   assert.match(css, /terminal-event pre\{font-size:12px!important/);
   assert.match(css, /--ide-bg:#050709/);
+  assert.match(css, /zoom:var\(--adaptive-ui-scale,1\)/);
+  assert.match(css, /var\(--adaptive-screen-height,100dvh\)/);
   assert.match(html, /data-theme="dark"/);
   assert.match(html, /content="#080a0b"/);
   assert.match(css, /\.script-suggestions/);
