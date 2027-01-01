@@ -287,7 +287,11 @@ function renderCommercial(data){
  const subscription=data.subscription;
  const activeRestriction=(data.restrictions||[]).find(item=>item.state==="active"&&(!item.expires_at||new Date(item.expires_at)>new Date()));
  status.textContent=activeRestriction
-  ?"Your dashboard remains available. Contracted areas are restricted while this account resolves "+(activeRestriction.restriction_type==="penalty_pending"?"an unpaid contractual charge.":"a temporary 24-hour restriction.")
+  ?(activeRestriction.restriction_type==="family_guest_review"
+    ?"Your guest identity remains restricted. Family guests are not charged a separate penalty; the principal account controls guest access."
+    :activeRestriction.owner_user_id&&activeRestriction.owner_user_id!==data.account?.userId
+      ?"The principal Family account is restricted. Contracted areas are also unavailable to its dependent guest identities."
+      :"Your dashboard remains available. Contracted areas are restricted while this account resolves "+(activeRestriction.restriction_type==="penalty_pending"?"an unpaid plan-priced policy charge.":"a temporary 24-hour restriction."))
   :data.stripeCheckoutAvailable?"Plan records are connected. Secure checkout is available only where a plan and its published policy allow it.":"Plan records and history are available. Secure Stripe API checkout is not configured; no new payment can be started.";
  current.replaceChildren();
  if(subscription){
@@ -419,8 +423,12 @@ function renderCommercial(data){
  for(const restriction of data.restrictions||[]){
   if(restriction.state==="active"&&(!restriction.expires_at||new Date(restriction.expires_at)>new Date())){
    const detail=restriction.restriction_type==="temporary_24h"
-    ?"Contracted areas are temporarily restricted for 24 hours."
-    :"Contracted areas remain restricted until the penalty is confirmed as paid or the contest is accepted.";
+    ?"Contracted product areas are restricted for the published 24-hour period. Your Dashboard, account security, payments and contest remain available."
+    :restriction.restriction_type==="family_guest_review"
+      ?"This Family guest identity is restricted by the account-sharing policy. No separate guest penalty is created; the principal account holder manages this guest profile."
+      :restriction.owner_user_id&&restriction.owner_user_id!==data.account?.userId
+        ?"The principal Family account has an unpaid policy charge. Its dependent guest identities remain restricted until the principal charge is paid or the contest is accepted."
+        :"Contracted product areas remain restricted until the plan-priced penalty is confirmed as paid or the contest is accepted.";
    warnings.append(commercialNode("article","commercial-record",detail+" · "+(restriction.expires_at?"Until "+fmtDate(restriction.expires_at):"Payment pending")));
   }
  }
@@ -432,7 +440,24 @@ function renderCommercial(data){
    commercialNode("span","commercial-detail",fmtTime(occurrence.detected_at)+(occurrence.review_note?" · "+occurrence.review_note:"")));
   const contest=contestsByOccurrence.get(occurrence.id);
   if(contest){
-   row.append(commercialNode("span","commercial-detail","Contest · "+contest.status+(contest.resolution_note?" · "+contest.resolution_note:"")));
+   const contestStage=contest.review_stage||"awaiting_admin";
+   const contestLabel=contest.status==="accepted"?"Accepted by Obsidian":
+    contest.status==="rejected"&&contest.admin_decision==="reject_customer"?"Rejected by the administrator":
+    contest.status==="rejected"?"Rejected by Obsidian":
+    contestStage==="awaiting_obsidian"?"Administrator proposed acceptance · Obsidian review pending":
+    "Submitted · waiting for administrator queue release";
+   row.append(commercialNode("span","commercial-detail","Contest · "+contestLabel));
+   if(contest.status==="pending"&&contestStage==="awaiting_admin"){
+    row.append(commercialNode("span","commercial-detail","The request is saved. It becomes visible in the administrator console after a protected delay of up to 24 hours."));
+   }else if(contest.status==="pending"&&contestStage==="awaiting_obsidian"){
+    row.append(commercialNode("span","commercial-detail","The administrator supports your objection. Obsidian is independently checking the original event, warning history, policy and written proposal. This is not a final decision yet."));
+   }else if(contest.status==="accepted"){
+    row.append(commercialNode("span","commercial-detail","The occurrence and its warnings were withdrawn. Any unpaid related penalty was cancelled. A previously paid amount, if any, is handled through a separate refund review."));
+   }else if(contest.status==="rejected"){
+    row.append(commercialNode("span","commercial-detail","The contest was rejected. A valid plan-priced penalty remains due where one was lawfully issued."));
+   }
+   if(contest.reason)row.append(commercialNode("span","commercial-detail","Your statement · "+contest.reason));
+   if(contest.resolution_note)row.append(commercialNode("span","commercial-detail","Decision record · "+contest.resolution_note));
   }else if(occurrence.status!=="void"){
    const reason=commercialNode("textarea","commercial-reason");reason.maxLength=3000;reason.required=true;reason.placeholder="Explain why you are contesting this occurrence (10–3,000 characters).";
    const submit=commercialNode("button","commercial-button is-secondary","Submit a contest");submit.type="button";
