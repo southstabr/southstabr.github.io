@@ -7,6 +7,7 @@ const api = await readFile(new URL("core-api.js", shared), "utf8");
 const gate = await readFile(new URL("availability-gate.js", shared), "utf8");
 const styles = await readFile(new URL("../../../assets/css/availability-gate.css", import.meta.url), "utf8");
 const backend = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
+const admin = await readFile(new URL("../../../admin/admin.mjs", import.meta.url), "utf8");
 
 test("Core API opens the shared gate only for an explicit infrastructure availability signal", () => {
   assert.match(api, /data\.availability\?\.status === "unavailable"/);
@@ -32,4 +33,10 @@ test("Neon connection failures are surfaced as service unavailability, not ordin
   assert.match(backend, /function isDatabaseUnavailable\(error\)/);
   assert.match(backend, /databaseUnavailable\?503/);
   assert.match(backend, /error:databaseUnavailable\?"database_unavailable"/);
+});
+
+test("the administrator workspace resumes its authentication or active view after recovery", () => {
+  assert.match(gate, /southstabr:availability-restored/);
+  assert.match(admin, /addEventListener\("southstabr:availability-restored"/);
+  assert.match(admin, /void refreshActiveView\(\)/);
 });
