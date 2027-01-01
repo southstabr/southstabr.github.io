@@ -61,3 +61,11 @@ test("the outage screen is informational only and never asks customers to click 
   assert.match(styles, /html\[data-theme="light"\] \.availability-gate/);
   assert.match(styles, /availability-breathe/);
 });
+
+test("a hidden outage gate cannot intercept controls when its stylesheet fails to load", () => {
+  assert.match(gate, /display:none;pointer-events:none/);
+  assert.match(gate, /gate\.style\.display = "grid"/);
+  assert.match(gate, /gate\.style\.pointerEvents = "auto"/);
+  assert.match(gate, /gate\.style\.display = "none"/);
+  assert.match(gate, /gate\.style\.pointerEvents = "none"/);
+});
