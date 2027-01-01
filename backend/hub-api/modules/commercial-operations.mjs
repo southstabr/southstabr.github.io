@@ -387,6 +387,17 @@ async function reviewOccurrence(req,origin){
         await client.query("ROLLBACK");
         return json({error:"signal_not_reviewable",message:"Only a new, unreviewed account-sharing signal can be confirmed."},409,origin);
       }
+      const evidenceContext=signal.context||{};
+      const evidenceReady=signal.event_type==="account_handoff_suspected"
+        ?evidenceContext.sequentialPattern===true&&Number(evidenceContext.transitionCount)>=4&&
+          Number(evidenceContext.deviceCount)>=5&&Number(evidenceContext.browserCount)>=3
+        :evidenceContext.deviceEvidence?.distinctDevices===true&&
+          evidenceContext.activeSessionId&&evidenceContext.requestingSessionId&&
+          evidenceContext.activeOperationId!==evidenceContext.operationId;
+      if(decision==="confirmed"&&!evidenceReady){
+        await client.query("ROLLBACK");
+        return json({error:"insufficient_distinct_session_evidence",message:"The signal does not contain the minimum distinct-session evidence required for a warning. Dismiss it or wait for stronger corroboration."},409,origin);
+      }
       if(decision==="dismissed"){
         await client.query("UPDATE public.account_session_events SET review_status='dismissed',review_reason=$2,reviewed_by=$3,reviewed_at=NOW() WHERE id=$1",
           [eventId,reason,reviewerId]);
