@@ -773,8 +773,8 @@ async function register() {
         setMessage(t("planError"), "error");
         return;
       }
-      if (!/^[A-Za-z0-9._-]{3,24}$/.test(username) ||
-          password.length < 10 || password.length > 64 || password !== confirmation) {
+      if (!/^[A-Za-z0-9._-]{3,50}$/.test(username) ||
+          password.length < 10 || password.length > 128 || password !== confirmation) {
         setMessage(password !== confirmation ? t("mismatch") : t("credentialsError"), "error");
         return;
       }
