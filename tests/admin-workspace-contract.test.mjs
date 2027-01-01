@@ -28,7 +28,8 @@ test("administrator workspace is a protected file explorer with an editable Obsi
   assert.match(html, /data-console-pane="explorer"/);
   assert.match(html, /data-console-pane="editor"/);
   assert.match(html, /data-console-pane="terminal"/);
-  assert.match(html, /data-active-pane="explorer"/);
+  assert.match(html, /data-console-pane="preview"/);
+  assert.match(html, /data-active-pane="editor"/);
   assert.doesNotMatch(html, /class="bottom-nav"/);
   assert.doesNotMatch(html, /class="archive-folder-list"/);
   assert.match(script, /function updateConsoleSelection\(fileId\)/);
@@ -47,11 +48,12 @@ test("administrator workspace is a protected file explorer with an editable Obsi
   assert.match(script, /api\("\/admin\/auth\/logout"/);
 });
 
-test("the mobile workspace has dedicated Explorer, Editor and Terminal panes", () => {
+test("the mobile workspace has dedicated Explorer, Editor, Preview and Terminal panes", () => {
   assert.match(html, /class="console-mobile-tabs"/);
   assert.match(css, /\.console-body\[data-active-pane="explorer"\]/);
   assert.match(css, /\.console-body\[data-active-pane="editor"\]/);
   assert.match(css, /\.console-body\[data-active-pane="terminal"\]/);
+  assert.match(css, /\.console-body\[data-active-pane="preview"\]/);
   assert.match(css, /\.script-editor-shell/);
   assert.match(css, /\.script-editor-highlight/);
   assert.match(css, /\.script-suggestions/);
@@ -62,16 +64,33 @@ test("the mobile workspace has dedicated Explorer, Editor and Terminal panes", (
   assert.match(css, /prefers-reduced-motion:reduce/);
 });
 
-test("the workspace preserves the shared header, theme, language and handheld guards", () => {
+test("the admin is an immersive full-screen IDE with no website header or footer", () => {
+  assert.match(html, /class="ide-root"/);
+  assert.match(html, /class="ide-titlebar"/);
+  assert.match(html, /class="ide-editor-tabs"/);
+  assert.match(html, /class="console-mobile-tabs"/);
+  assert.match(html, /class="console-tree"/);
+  assert.match(html, /class="console-terminal"/);
+  assert.match(html, /class="console-statusbar"/);
+  assert.match(html, /id="console-preview-pane"/);
+  assert.doesNotMatch(html, /class="topbar"/);
+  assert.doesNotMatch(html, /class="sidebar-footer"/);
+  assert.doesNotMatch(html, /<footer\\b/);
+  assert.doesNotMatch(html, /class="page-shell"/);
+  assert.match(css, /\.ide-root\{[\s\S]*position:fixed/);
+  assert.match(css, /grid-template-columns:44px 218px minmax\(0,1fr\)/);
+  assert.match(css, /grid-template-columns:40px minmax\(0,1fr\)/);
+});
+
+test("the workspace preserves colour themes, language and device guards", () => {
   assert.match(html, /tv-access-guard\.js/);
   assert.match(html, /public-page-motion-boot\.js/);
   assert.match(html, /adaptive-layout\.css/);
   assert.match(html, /foundation\.css/);
   assert.match(html, /root\.dataset\.deviceClass = "handheld"/);
   assert.match(html, /id="alerts-toggle"/);
-  assert.match(html, /class="topbar-right"/);
   assert.match(css, /html\[data-theme="light"\]/);
-  assert.match(css, /\.topbar\{\s*position:sticky/);
+  assert.match(css, /--ide-editor/);
   assert.match(script, /southstar:languagechange/);
   assert.match(script, /SouthstarLanguage/);
 });
