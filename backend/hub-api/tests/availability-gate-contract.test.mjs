@@ -9,6 +9,8 @@ const styles = await readFile(new URL("../../../assets/css/availability-gate.css
 const backend = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 const admin = await readFile(new URL("../../../admin/admin.mjs", import.meta.url), "utf8");
 const dashboard = await readFile(new URL("../../../assets/js/dashboard.js", import.meta.url), "utf8");
+const auth = await readFile(new URL("../../../assets/js/auth/auth-app.mjs", import.meta.url), "utf8");
+const globalCompatibility = await readFile(new URL("../../../assets/js/global-compatibility.js", import.meta.url), "utf8");
 
 test("Core API opens the shared gate only for an explicit infrastructure availability signal", () => {
   assert.match(api, /data\.availability\?\.status === "unavailable"/);
@@ -45,4 +47,9 @@ test("the administrator workspace resumes its authentication or active view afte
 test("Dashboard pauses repeated identity probes during outages and resumes after recovery", () => {
   assert.match(dashboard, /window\.SouthstabrAvailabilityGate\?\.isActive\?\.\(\)/);
   assert.match(dashboard, /southstabr:availability-restored/);
+});
+
+test("customer authentication and public route guards resume after recovery", () => {
+  assert.match(auth, /addEventListener\("southstabr:availability-restored"/);
+  assert.match(globalCompatibility, /addEventListener\("southstabr:availability-restored"/);
 });
