@@ -651,19 +651,42 @@ export function createCommercialHandlers(deps) {
     return json({ok:true,warning:r.rows[0]},200,origin);
   }
 
+  function proposalLines(value){
+    return String(value||"").replace(/\\r/g,"").split("\\n").map(line=>line.trim()).filter(Boolean);
+  }
+
   async function submitOccurrenceContest(req,origin){
     const user=await signedIn(req,origin);if(user.response)return user.response;
     const membership=await pool.query("SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",[user.id]);
-    const accountOwner=membership.rows[0]?.owner_user_id||user.id;
+    const principalOwner=membership.rows[0]?.owner_user_id||user.id;
     const body=await bodyOf(req),occurrenceId=typeof body.occurrenceId==="string"?body.occurrenceId:"";
     const reason=typeof body.reason==="string"?body.reason.trim():"";
     if(!UUID.test(occurrenceId)||reason.length<10||reason.length>3000)
       return json({error:"invalid_contest",message:"Choose an occurrence and provide a reason between 10 and 3,000 characters."},400,origin);
-    const saved=await pool.query(
-      "INSERT INTO public.account_occurrence_contests(occurrence_id,owner_user_id,submitted_by_user_id,reason) SELECT o.id,o.owner_user_id,$3,$4 FROM public.account_occurrences o WHERE o.id=$1 AND o.owner_user_id=$2 AND o.status<>'void' ON CONFLICT DO NOTHING RETURNING id,occurrence_id,status,submitted_at",
-      [occurrenceId,accountOwner,user.id,reason]);
-    if(!saved.rowCount)return json({error:"contest_unavailable",message:"This occurrence cannot be contested or already has a pending contest."},409,origin);
-    return json({ok:true,contest:saved.rows[0]},201,origin);
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const saved=await client.query(
+        "INSERT INTO public.account_occurrence_contests(occurrence_id,owner_user_id,submitted_by_user_id,reason) " +
+        "SELECT o.id,o.owner_user_id,$3,$4 FROM public.account_occurrences o " +
+        "WHERE o.id=$1 AND o.owner_user_id=ANY($2::uuid[]) AND o.status<>'void' " +
+        "ON CONFLICT DO NOTHING RETURNING id,occurrence_id,owner_user_id,status,review_stage,available_to_admin_at,submitted_at",
+        [occurrenceId,[user.id,principalOwner],user.id,reason]);
+      if(!saved.rowCount){
+        await client.query("ROLLBACK");
+        return json({error:"contest_unavailable",message:"This occurrence cannot be contested or already has a pending contest."},409,origin);
+      }
+      const contest=saved.rows[0];
+      await client.query(
+        "INSERT INTO public.account_contest_decision_events(contest_id,actor_type,event_type,actor_user_id,reason,details) VALUES($1,'customer','submitted',$2,$3,$4::jsonb)",
+        [contest.id,user.id,reason,JSON.stringify({submittedByUserId:user.id,accountOwnerId:contest.owner_user_id})]);
+      await client.query("COMMIT");
+      return json({ok:true,contest},201,origin);
+    }catch(error){
+      await client.query("ROLLBACK").catch(()=>{});
+      console.error("Occurrence contest submission failed",error.message);
+      return json({error:"contest_submit_failed",message:"The contest could not be saved safely. No enforcement decision was changed."},503,origin);
+    }finally{client.release();}
   }
 
   async function reviewContest(req,origin){
@@ -671,45 +694,281 @@ export function createCommercialHandlers(deps) {
     const body=await bodyOf(req),contestId=typeof body.contestId==="string"?body.contestId:"";
     const targetShardId=typeof body.shardId==="string"?body.shardId:currentShardId();
     const targetPool=accountPools?.[targetShardId]||(targetShardId===currentShardId()?pool:null);
-    const decision=["accepted","rejected"].includes(body.decision)?body.decision:"";
-    const note=typeof body.note==="string"?body.note.trim().slice(0,1000):"";
-    if(!targetPool||!UUID.test(contestId)||!decision||note.length<8)
-      return json({error:"invalid_contest_review",message:"Choose a valid contest and shard and add a review note."},400,origin);
+    const rawDecision=String(body.decision||"");
+    const decision=rawDecision==="support_customer"||rawDecision==="accepted"?"support_customer":
+      rawDecision==="reject_customer"||rawDecision==="rejected"?"reject_customer":"";
+    const proposal=typeof body.proposal==="string"?body.proposal.trim():typeof body.note==="string"?body.note.trim():"";
+    const lines=proposalLines(proposal);
+    const digest=createHash("sha256").update(proposal).digest("hex");
+    if(!targetPool||!UUID.test(contestId)||!decision||proposal.length<100||proposal.length>12000||lines.length<10)
+      return json({error:"invalid_contest_review",message:"A valid contest, shard and reasoned written opinion of at least ten non-empty lines are required."},400,origin);
     const client=await targetPool.connect();
+    let savedContest=null;
     try{
       await client.query("BEGIN");
       const saved=await client.query(
-        "SELECT c.id,c.occurrence_id,c.owner_user_id,c.status FROM public.account_occurrence_contests c WHERE c.id=$1 FOR UPDATE",
-        [contestId]);
+        "SELECT c.id,c.occurrence_id,c.owner_user_id,c.status,c.review_stage,c.available_to_admin_at,o.source_session_event_id " +
+        "FROM public.account_occurrence_contests c JOIN public.account_occurrences o ON o.id=c.occurrence_id AND o.owner_user_id=c.owner_user_id " +
+        "WHERE c.id=$1 FOR UPDATE OF c,o",[contestId]);
       const contest=saved.rows[0];
-      if(!contest||contest.status!=="pending"){await client.query("ROLLBACK");return json({error:"contest_not_pending"},409,origin);}
-      await client.query("UPDATE public.account_occurrence_contests SET status=$2,resolution_note=$3,reviewed_by=$4,reviewer_shard_id=$5,reviewed_at=NOW() WHERE id=$1",
-        [contestId,decision,note,targetShardId===(user.shardId||currentShardId())?user.id:null,user.shardId||currentShardId()]);
-      if(decision==="accepted"){
-        await client.query("UPDATE public.account_occurrences SET status='void',resolved_at=NOW(),review_note=left(concat_ws(E'\\n',NULLIF(review_note,''),'Contest accepted: '||$2),2000) WHERE id=$1 AND owner_user_id=$3",
-          [contest.occurrence_id,note,contest.owner_user_id]);
-        await client.query("UPDATE public.account_warnings SET state='withdrawn' WHERE occurrence_id=$1 AND state IN ('issued','acknowledged')",[contest.occurrence_id]);
-        await client.query("UPDATE public.account_access_restrictions SET state='lifted',lifted_at=NOW() WHERE source_occurrence_id=$1 AND state='active'",[contest.occurrence_id]);
-        await client.query("UPDATE public.account_charges SET status='cancelled',updated_at=NOW(),metadata=metadata||jsonb_build_object('contestOutcome','accepted','contestResolution',$2) WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status IN ('draft','awaiting_payment','failed')",[contest.occurrence_id,note]);
-        await client.query("UPDATE public.account_charges SET status='manual_review',updated_at=NOW(),metadata=metadata||jsonb_build_object('contestOutcome','accepted','refundReviewRequired',true,'contestResolution',$2) WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status='paid'",[contest.occurrence_id,note]);
+      if(!contest||contest.status!=="pending"||contest.review_stage!=="awaiting_admin"||
+         new Date(contest.available_to_admin_at).getTime()>Date.now()){
+        await client.query("ROLLBACK");
+        return json({error:"contest_not_reviewable",message:"This contest is not yet available for administrator review or has already moved to another stage."},409,origin);
       }
-      await recordCommercialAudit(client,targetShardId===currentShardId()?user.id:null,"commercial_contest_reviewed","account_occurrence_contest",contestId,{
-        adminUserId:user.id,adminShardId:currentShardId(),occurrenceId:contest.occurrence_id,decision,reason:note
+      const reviewerId=targetShardId===(user.shardId||currentShardId())?user.id:null;
+      if(decision==="reject_customer"){
+        await client.query(
+          "UPDATE public.account_occurrence_contests SET status='rejected',review_stage='completed',admin_decision='reject_customer',resolution_note=$2,reviewed_by=$3,reviewer_shard_id=$4,reviewed_at=NOW(),admin_proposed_at=NOW() WHERE id=$1",
+          [contestId,proposal,reviewerId,user.shardId||currentShardId()]);
+        await client.query(
+          "INSERT INTO public.account_contest_decision_events(contest_id,actor_type,event_type,actor_user_id,reason,evidence_digest,details) VALUES($1,'administrator','admin_rejected',$2,$3,$4,$5::jsonb)",
+          [contestId,user.id,proposal,digest,JSON.stringify({shardId:targetShardId,lines:lines.length})]);
+        savedContest={id:contestId,status:"rejected",reviewStage:"completed",adminDecision:decision};
+      }else{
+        if(!proposal.includes(contest.occurrence_id)||!contest.source_session_event_id||
+           !proposal.includes(contest.source_session_event_id)){
+          await client.query("ROLLBACK");
+          return json({error:"proposal_missing_evidence_references",message:"The opinion must cite the exact occurrence ID and source event ID shown in the case file."},400,origin);
+        }
+        await client.query(
+          "UPDATE public.account_occurrence_contests SET review_stage='awaiting_obsidian',admin_decision='support_customer',admin_proposal=$2,admin_proposal_digest=$3,admin_proposed_at=NOW(),obsidian_review_after=NOW()+INTERVAL '90 seconds',reviewed_by=$4,reviewer_shard_id=$5,reviewed_at=NOW() WHERE id=$1",
+          [contestId,proposal,digest,reviewerId,user.shardId||currentShardId()]);
+        await client.query(
+          "INSERT INTO public.account_contest_decision_events(contest_id,actor_type,event_type,actor_user_id,reason,evidence_digest,details) VALUES($1,'administrator','admin_proposed',$2,$3,$4,$5::jsonb)",
+          [contestId,user.id,proposal,digest,JSON.stringify({shardId:targetShardId,lines:lines.length,occurrenceId:contest.occurrence_id,sourceEventId:contest.source_session_event_id})]);
+        savedContest={id:contestId,status:"pending",reviewStage:"awaiting_obsidian",adminDecision:decision,obsidianReviewAfter:new Date(Date.now()+90000).toISOString()};
+      }
+      await recordCommercialAudit(client,reviewerId,"commercial_contest_"+decision,"account_occurrence_contest",contestId,{
+        adminUserId:user.id,adminShardId:user.shardId||currentShardId(),occurrenceId:contest.occurrence_id,
+        decision,opinionDigest:digest,nonEmptyLines:lines.length
       });
       await client.query("COMMIT");
-      let auditRecorded = true;
-      try {
-        await directoryPool.query(
-          "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,$2,'occurrence_contest',$3,$4,$5::jsonb,$6::jsonb,'success',$7)",
-          [user.id,"contest_review_"+decision,contestId,note,JSON.stringify({status:"pending",shardId:targetShardId}),JSON.stringify({status:decision,accessRestored:decision==="accepted"}),origin]
-        );
-      } catch { auditRecorded = false; }
-      return json({ok:true,contest:{id:contestId,status:decision},accessRestored:decision==="accepted",auditRecorded},200,origin);
     }catch(error){
-      await client.query("ROLLBACK").catch(()=>{});console.error("Occurrence contest review failed",error.message);
-      return json({error:"contest_review_failed"},503,origin);
+      await client.query("ROLLBACK").catch(()=>{});
+      console.error("Occurrence contest proposal failed",error.message);
+      return json({error:"contest_review_failed",message:"The administrator opinion could not be saved safely. The customer's contest remains pending."},503,origin);
     }finally{client.release();}
+    let auditRecorded=true;
+    try{
+      await directoryPool.query(
+        "INSERT INTO public.platform_admin_audit(actor_user_id,operation_type,entity_type,entity_id,reason,before_state,after_state,result,origin) VALUES($1,$2,'occurrence_contest',$3,$4,$5::jsonb,$6::jsonb,'success',$7)",
+        [user.id,"contest_"+decision,contestId,"Reasoned administrator opinion submitted",
+          JSON.stringify({status:"pending",stage:"awaiting_admin",shardId:targetShardId}),
+          JSON.stringify(savedContest),origin]);
+    }catch{auditRecorded=false;}
+    return json({ok:true,contest:savedContest,finalDecision:decision==="reject_customer"?"administrator_rejected":"pending_obsidian_judgment",auditRecorded},200,origin);
   }
+
+  async function adjudicatePendingContests(limit=15){
+    const summary={processed:0,accepted:0,rejected:0,deferred:0,shards:{}};
+    const targets=accountPools?Object.entries(accountPools):[[currentShardId(),pool]];
+    for(const [shardId,database] of targets){
+      const shardSummary={processed:0,accepted:0,rejected:0,deferred:0};
+      const client=await database.connect();
+      try{
+        for(let index=0;index<Math.max(1,Math.min(50,Number(limit)||15));index++){
+          await client.query("BEGIN");
+          const queued=await client.query(
+            "SELECT id,occurrence_id,owner_user_id,submitted_by_user_id,reason,admin_proposal,admin_proposal_digest " +
+            "FROM public.account_occurrence_contests WHERE status='pending' AND review_stage='awaiting_obsidian' " +
+            "AND obsidian_review_after<=NOW() ORDER BY obsidian_review_after,submitted_at " +
+            "FOR UPDATE SKIP LOCKED LIMIT 1");
+          const contest=queued.rows[0];
+          if(!contest){await client.query("ROLLBACK");break;}
+          try{
+            const occurrenceResult=await client.query(
+              "SELECT id,owner_user_id,related_user_id,occurrence_number,occurrence_type,status,detected_at,context,source_session_event_id,policy_version " +
+              "FROM public.account_occurrences WHERE id=$1 AND owner_user_id=$2 FOR UPDATE",
+              [contest.occurrence_id,contest.owner_user_id]);
+            const occurrence=occurrenceResult.rows[0]||null;
+            const lines=proposalLines(contest.admin_proposal);
+            const digest=createHash("sha256").update(String(contest.admin_proposal||"")).digest("hex");
+            const proposalValid=Boolean(
+              occurrence&&contest.admin_proposal_digest===digest&&
+              String(contest.admin_proposal||"").length>=100&&lines.length>=10&&
+              contest.admin_proposal.includes(occurrence.id)&&
+              occurrence.source_session_event_id&&contest.admin_proposal.includes(occurrence.source_session_event_id)
+            );
+            const eventResult=occurrence?.source_session_event_id?await client.query(
+              "SELECT id,owner_user_id,user_id,event_type,review_status,signal_fingerprint,context,created_at " +
+              "FROM public.account_session_events WHERE id=$1 AND owner_user_id=$2 FOR SHARE",
+              [occurrence.source_session_event_id,contest.owner_user_id]):{rows:[]};
+            const sourceEvent=eventResult.rows[0]||null;
+            const historyResult=occurrence?await client.query(
+              "SELECT o.id,o.occurrence_number,o.status,o.source_session_event_id,w.warning_level,w.state AS warning_state " +
+              "FROM public.account_occurrences o LEFT JOIN public.account_warnings w ON w.occurrence_id=o.id " +
+              "WHERE o.owner_user_id=$1 AND o.related_user_id=$2 AND o.status<>'void' ORDER BY o.occurrence_number",
+              [contest.owner_user_id,occurrence.related_user_id]):{rows:[]};
+            const history=historyResult.rows;
+            const historyEvents=new Set(history.map(row=>row.source_session_event_id).filter(Boolean));
+            const stage=Number(occurrence?.occurrence_number||0);
+            const chainValid=Boolean(occurrence&&stage>=1&&history.length>=stage&&
+              history.slice(0,stage).every((row,index)=>Number(row.occurrence_number)===index+1&&row.source_session_event_id));
+            const warningsValid=stage<4||[1,2,3].every(level=>history.some(row=>Number(row.warning_level)===level&&row.warning_state!=="withdrawn"));
+            const membership=occurrence?await client.query(
+              "SELECT owner_user_id FROM public.account_memberships WHERE member_user_id=$1 AND status='active' LIMIT 1",
+              [contest.owner_user_id]):{rows:[]};
+            const dependentGuest=membership.rowCount>0;
+            const allEvents=occurrence?await client.query(
+              "SELECT id,event_type,review_status,signal_fingerprint,context,created_at FROM public.account_session_events " +
+              "WHERE owner_user_id=$1 AND event_type IN ('concurrent_write_detected','account_handoff_suspected') " +
+              "AND review_status='confirmed' ORDER BY created_at DESC LIMIT 20",
+              [contest.owner_user_id]):{rows:[]};
+            const sessionIds=[...new Set(allEvents.rows.flatMap(row=>[
+              row.context?.activeSessionId,row.context?.requestingSessionId,
+              ...(Array.isArray(row.context?.sessionIds)?row.context.sessionIds:[])
+            ]).filter(value=>UUID.test(String(value||""))))];
+            const sessionResult=sessionIds.length?await client.query(
+              "SELECT id,device_key_hash,user_agent_hash FROM public.sessions WHERE user_id=$1 AND id=ANY($2::uuid[])",
+              [contest.owner_user_id,sessionIds]):{rows:[]};
+            const deviceSet=new Set(sessionResult.rows.map(row=>row.device_key_hash).filter(Boolean));
+            const agentSet=new Set(sessionResult.rows.map(row=>row.user_agent_hash).filter(Boolean));
+            const pairEvents=allEvents.rows.filter(row=>{
+              if(row.event_type==="account_handoff_suspected"){
+                return row.context?.sequentialPattern===true&&Number(row.context?.transitionCount)>=4&&Number(row.context?.deviceCount)>=5;
+              }
+              const a=sessionResult.rows.find(item=>item.id===row.context?.activeSessionId);
+              const b=sessionResult.rows.find(item=>item.id===row.context?.requestingSessionId);
+              return Boolean(a&&b&&a.id!==b.id&&a.device_key_hash&&b.device_key_hash&&
+                a.device_key_hash!==b.device_key_hash&&a.user_agent_hash&&b.user_agent_hash&&
+                a.user_agent_hash!==b.user_agent_hash);
+            });
+            const evidenceHistoryValid=Boolean(sourceEvent&&sourceEvent.review_status==="confirmed"&&
+              sourceEvent.owner_user_id===occurrence?.owner_user_id&&sourceEvent.user_id===occurrence?.related_user_id&&
+              sourceEvent.signal_fingerprint&&
+              (sourceEvent.event_type==="account_handoff_suspected"
+                ?sourceEvent.context?.sequentialPattern===true
+                :sourceEvent.event_type==="concurrent_write_detected"&&
+                  sourceEvent.context?.activeSessionId&&sourceEvent.context?.requestingSessionId&&
+                  sourceEvent.context?.activeOperationId!==sourceEvent.context?.operationId));
+            const corroborationRequired=Math.min(3,Math.max(1,stage));
+            const independentSignals=allEvents.rows.length>=corroborationRequired&&
+              pairEvents.length>=corroborationRequired&&deviceSet.size>=2&&agentSet.size>=2;
+            let penaltyValid=true;
+            if(stage>=4&&!dependentGuest){
+              const [policy,charge,plan]=await Promise.all([
+                client.query("SELECT id,version,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1"),
+                client.query("SELECT id,status,amount_cents,currency,metadata FROM public.account_charges WHERE related_occurrence_id=$1 AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1",[occurrence.id]),
+                client.query("SELECT s.price_cents,s.currency FROM public.subscriptions s WHERE s.user_id=$1 AND s.status='active' AND s.current_period_end>NOW() AND public.subscription_has_valid_entitlement(s.id) ORDER BY s.current_period_end DESC LIMIT 1",[contest.owner_user_id])
+              ]);
+              penaltyValid=Boolean(policy.rowCount&&charge.rowCount&&plan.rowCount&&
+                Number(charge.rows[0].amount_cents)===Number(plan.rows[0].price_cents)&&
+                charge.rows[0].currency===plan.rows[0].currency&&
+                Number(charge.rows[0].metadata?.monthlyPlanPriceCents)===Number(plan.rows[0].price_cents)&&
+                policy.rows[0].currency===plan.rows[0].currency&&
+                ["draft","awaiting_payment","failed"].includes(charge.rows[0].status));
+            }
+            const restrictions=occurrence?await client.query(
+              "SELECT restriction_type,state FROM public.account_access_restrictions WHERE source_occurrence_id=$1",
+              [occurrence.id]):{rows:[]};
+            const restrictionValid=stage===2
+              ?restrictions.rows.some(row=>row.restriction_type==="temporary_24h"&&row.state==="active")
+              :stage>=4?restrictions.rows.some(row=>(dependentGuest?row.restriction_type==="family_guest_review":row.restriction_type==="penalty_pending")&&row.state==="active")
+              :true;
+            const supported=proposalValid&&chainValid&&warningsValid&&evidenceHistoryValid&&independentSignals&&penaltyValid&&restrictionValid;
+            const decision=supported?"rejected":"accepted";
+            const note=supported
+              ?"The independent review verified the cited occurrence and source event, a consistent warning sequence, distinct device and browser evidence across repeated sessions, the applicable policy and the required access restriction. The customer's contest is not supported by the protected record."
+              :"The independent review could not establish every required element of a repeated account-sharing pattern from the protected record. The customer's contest is accepted and the occurrence is withdrawn.";
+            if(decision==="accepted"){
+              await client.query(
+                "UPDATE public.account_occurrences SET status='void',resolved_at=NOW(),review_note=left(concat_ws(E'\\n',NULLIF(review_note,''),'Obsidian accepted contest: '||$2),2000) WHERE id=$1 AND owner_user_id=$3",
+                [occurrence.id,note,contest.owner_user_id]);
+              await client.query("UPDATE public.account_warnings SET state='withdrawn' WHERE occurrence_id=$1 AND state IN ('issued','acknowledged')",[occurrence.id]);
+              await client.query("UPDATE public.account_access_restrictions SET state='lifted',lifted_at=NOW() WHERE source_occurrence_id=$1 AND state='active'",[occurrence.id]);
+              await client.query(
+                "UPDATE public.account_charges SET status='cancelled',updated_at=NOW(),metadata=metadata||jsonb_build_object('contestOutcome','accepted','contestResolution',$2) WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status IN ('draft','awaiting_payment','failed')",
+                [occurrence.id,note]);
+              await client.query(
+                "UPDATE public.account_charges SET status='manual_review',updated_at=NOW(),metadata=metadata||jsonb_build_object('contestOutcome','accepted','refundReviewRequired',true,'contestResolution',$2) WHERE related_occurrence_id=$1 AND charge_type='penalty' AND status='paid'",
+                [occurrence.id,note]);
+            }
+            await client.query(
+              "UPDATE public.account_occurrence_contests SET status=$2,review_stage='completed',obsidian_decision=$2,obsidian_note=$3,obsidian_reviewed_at=NOW(),resolution_note=$3 WHERE id=$1 AND status='pending' AND review_stage='awaiting_obsidian'",
+              [contest.id,decision,note]);
+            await client.query(
+              "INSERT INTO public.account_contest_decision_events(contest_id,actor_type,event_type,reason,evidence_digest,details) VALUES($1,'obsidian',$2,$3,$4,$5::jsonb)",
+              [contest.id,decision==="accepted"?"obsidian_accepted":"obsidian_rejected",note,digest,JSON.stringify({
+                occurrenceId:occurrence?.id||null,sourceEventId:occurrence?.source_session_event_id||null,
+                proposalValid,chainValid,warningsValid,evidenceHistoryValid,independentSignals,
+                corroboratingEvents:allEvents.rows.length,corroboratingSessionPairs:pairEvents.length,
+                distinctDeviceIdentifiers:deviceSet.size,distinctBrowserFingerprints:agentSet.size,
+                penaltyValid,restrictionValid,dependentGuest
+              })]);
+            await recordCommercialAudit(client,null,"obsidian_contest_"+decision,"account_occurrence_contest",contest.id,{
+              occurrenceId:occurrence?.id||null,decision,note,
+              evidence:{proposalValid,chainValid,warningsValid,evidenceHistoryValid,independentSignals,penaltyValid,restrictionValid}
+            });
+            await client.query("COMMIT");
+            shardSummary.processed+=1;shardSummary[decision]+=1;
+            summary.processed+=1;summary[decision]+=1;
+          }catch(error){
+            await client.query("ROLLBACK").catch(()=>{});
+            shardSummary.deferred+=1;summary.deferred+=1;
+            console.error("Obsidian contest adjudication deferred",error.code||error.name||"adjudication_error");
+          }
+        }
+      }finally{client.release();}
+      summary.shards[shardId]=shardSummary;
+    }
+    return summary;
+  }
+
+  async function detectSequentialHandoffSignals(limit=100){
+    const summary={examined:0,recorded:0,shards:{}};
+    const targets=accountPools?Object.entries(accountPools):[[currentShardId(),pool]];
+    for(const [shardId,database] of targets){
+      const shardSummary={examined:0,recorded:0};
+      const candidates=await database.query(
+        "SELECT DISTINCT s.user_id FROM public.sessions s JOIN public.users u ON u.id=s.user_id " +
+        "WHERE u.role<>'admin' AND s.created_at>NOW()-INTERVAL '7 days' AND s.device_key_hash IS NOT NULL " +
+        "ORDER BY s.user_id LIMIT $1",[Math.max(1,Math.min(500,Number(limit)||100))]);
+      for(const candidate of candidates.rows){
+        shardSummary.examined+=1;summary.examined+=1;
+        const sessions=await database.query(
+          "SELECT id,created_at,revoked_at,device_key_hash,user_agent_hash FROM public.sessions " +
+          "WHERE user_id=$1 AND created_at>NOW()-INTERVAL '7 days' AND device_key_hash IS NOT NULL " +
+          "ORDER BY created_at ASC LIMIT 30",[candidate.user_id]);
+        const rows=sessions.rows;
+        if(rows.length<5)continue;
+        const devices=new Set(rows.map(row=>row.device_key_hash).filter(Boolean));
+        const agents=new Set(rows.map(row=>row.user_agent_hash).filter(Boolean));
+        let transitions=0;
+        const transitionSessionIds=[];
+        for(let index=1;index<rows.length;index++){
+          const prior=rows[index-1],next=rows[index];
+          const revoked=prior.revoked_at?new Date(prior.revoked_at).getTime():NaN;
+          const created=new Date(next.created_at).getTime();
+          if(prior.device_key_hash!==next.device_key_hash&&Number.isFinite(revoked)&&
+             revoked>=created-10*60*1000&&revoked<=created+30*60*1000){
+            transitions+=1;transitionSessionIds.push(String(prior.id),String(next.id));
+          }
+        }
+        if(devices.size<5||agents.size<3||transitions<4)continue;
+        const evidenceSessionIds=[...new Set(transitionSessionIds)].sort();
+        const fingerprint=createHash("sha256").update(candidate.user_id+"|"+evidenceSessionIds.join("|")).digest("hex");
+        const context={
+          sequentialPattern:true,transitionCount:transitions,deviceCount:devices.size,browserCount:agents.size,
+          sessionIds:evidenceSessionIds,
+          observedWindow:"7 days",
+          explanation:"Five or more distinct pseudonymous device identifiers and repeated logout/login hand-offs were observed. This is a review signal only; it is not proof of different people."
+        };
+        const saved=await database.query(
+          "INSERT INTO public.account_session_events(owner_user_id,user_id,session_id,event_type,context,signal_fingerprint,last_seen_at,signal_count,review_status) " +
+          "VALUES($1,$1,$2,'account_handoff_suspected',$3::jsonb,$4,NOW(),1,'pending') " +
+          "ON CONFLICT(owner_user_id,signal_fingerprint) WHERE event_type='account_handoff_suspected' AND signal_fingerprint IS NOT NULL " +
+          "DO UPDATE SET last_seen_at=NOW(),signal_count=public.account_session_events.signal_count+1,context=EXCLUDED.context " +
+          "RETURNING id",
+          [candidate.user_id,evidenceSessionIds.at(-1),JSON.stringify(context),fingerprint]);
+        if(saved.rowCount){shardSummary.recorded+=1;summary.recorded+=1;}
+      }
+      summary.shards[shardId]=shardSummary;
+    }
+    return summary;
+  }
+
+
 
   async function voidOccurrence(req,origin){
     const user=await admin(req,origin);if(user.response)return user.response;
