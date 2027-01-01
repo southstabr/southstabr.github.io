@@ -264,13 +264,14 @@ console.log("Leitura concluída", overview);</textarea>
           </section>
           <section class="console-terminal" id="console-terminal-pane" aria-label="Saída do terminal">
             <header class="console-terminal-toolbar">
-              <div class="terminal-tabs"><button type="button" class="is-active" data-terminal-tab="output">OUTPUT</button><button type="button" data-terminal-tab="problems">PROBLEMS <span id="problem-count">0</span></button></div>
+              <div class="terminal-tabs"><button type="button" class="is-active" data-terminal-tab="output" aria-selected="true">OUTPUT</button><button type="button" data-terminal-tab="problems" aria-selected="false">PROBLEMS <span id="problem-count">0</span></button><button type="button" data-terminal-tab="history" aria-selected="false">HISTORY</button></div>
               <div class="terminal-actions"><span id="terminal-run-state">IDLE</span><button type="button" id="console-clear-output" aria-label="Limpar saída">⌫</button></div>
             </header>
             <div class="console-terminal-output" id="console-output" role="log" aria-live="polite">
               <p class="terminal-empty">Southstabr Control · Obsidian Script v1<br>Pronto para receber instruções.</p>
             </div>
             <div class="console-terminal-problems" id="console-problems" hidden></div>
+            <div class="console-terminal-history" id="console-history" hidden></div>
             <div class="console-terminal-status"><span><i></i> CORE LINK · AUTHENTICATED</span><span id="terminal-duration">—</span></div>
           </section>
           <footer class="console-statusbar"><span>●</span><strong>main</strong><span>Ln <b id="editor-line">1</b>, Col <b id="editor-column">1</b></span><span>UTF-8</span><span>Obsidian Script</span><span id="editor-language">PT-BR</span></footer>
