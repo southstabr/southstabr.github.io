@@ -53,10 +53,11 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /data-publication-revision="legal-20270101-r3"/);
     assert.match(html, /data-publication-group="legal-20270101-g2"/);
     if(path==="terms/index.html"){
+      assert.match(html,/20 Southstabr areas\. No invited guest accounts/);
       assert.match(html,/20 individual Southstabr areas/);
       assert.match(html,/20 Southstabr areas; owner plus 2 invited guests/);
       assert.match(html,/20 Southstabr areas; owner plus 4 invited guests/);
-      assert.doesNotMatch(html,/35 areas, including 5 Family-exclusive areas|30 individual Southstabr areas/);
+      assert.doesNotMatch(html,/4 Southstabr areas|10 Southstabr areas|35 areas, including 5 Family-exclusive areas|30 individual Southstabr areas/);
     }
     assert.ok(html.includes("legal-first-paint.js?v=southstabr-first-paint-r2"), path + " loads the deferred first-paint locale bootstrap");
 assert.ok(html.includes('<script defer src="/assets/js/shared/legal-first-paint.js?'), path + " defers the legal first-paint script");
