@@ -303,12 +303,12 @@ async function openPage({ authenticated = false, identityStatus = null, identity
           payload.termsAccepted === true && payload.privacyAccepted === true) {
         session = true;
         sessionUserId = "browser-smoke-guest-resumed";
-        body = {ok:true,status:"active",resumed:true,user:{id:sessionUserId,username:payload.username}};
+        body = {ok:true,status:"active",resumed:true,user:{id:sessionUserId,username:payload.username,accountType:"family_guest"}};
         status = 200;
       } else if (payload.code === TEST_FAMILY_INVITATION && payload.termsAccepted === true && payload.privacyAccepted === true) {
         session = true;
         sessionUserId = "browser-smoke-guest";
-        body = { ok:true,status:"active",user:{id:sessionUserId,username:payload.username} };
+        body = { ok:true,status:"active",user:{id:sessionUserId,username:payload.username,accountType:"family_guest"} };
         status = 201;
       } else {
         status = 410;
