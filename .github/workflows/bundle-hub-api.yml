@@ -105,7 +105,7 @@ jobs:
       - name: Test commercial plan, enforcement and owner-control contracts
         run: node --test backend/hub-api/tests/commercial-operations.test.mjs backend/hub-api/tests/admin-commercial-control.test.mjs backend/hub-api/tests/recurring-billing.test.mjs backend/hub-api/tests/recurring-registration.test.mjs
       - name: Test shared first-paint preference bootstrap across Core pages
-        run: node --test tests/shared-preference-bootstrap.test.mjs
+        run: node --test tests/shared-preference-bootstrap.test.mjs tests/workflow-production-gates.test.mjs
       - name: Verify live ADMIN setup status and fail-closed session routes
         if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true && inputs.run_admin_live_checks == true
         env:
