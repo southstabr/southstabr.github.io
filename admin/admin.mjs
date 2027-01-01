@@ -563,7 +563,7 @@ function renderScriptSuggestions() {
   const builtins = ["console.log","console.warn","console.error"].map(name=>({name,description:"Mensagem na saída do terminal."}));
   const candidates = [...prefixes,...commandItems,...builtins];
   const matches = token
-    ? candidates.filter(item => item.name.startsWith(token.value) && item.name !== token.value).slice(0,8)
+    ? candidates.filter(item => item.name.startsWith(token.value) && item.name !== token.value).slice(0,12)
     : [];
   scriptSuggestions.replaceChildren();
   scriptSuggestions.hidden = matches.length === 0;
@@ -746,6 +746,7 @@ function renderScriptEditor() {
   }
   renderScriptSuggestions();
   updateEditorCursor();
+  if (activeTerminalTab === "problems" && consoleProblems && !consoleProblems.hidden) renderProblemsPanel();
 }
 function formatConsoleValue(value) {
   if (typeof value === "string") return value;
@@ -1728,6 +1729,17 @@ consoleMobileTabs?.addEventListener("click",event=>{
   const button=event.target.closest("[data-console-pane]");
   if(button)setConsolePane(button.dataset.consolePane);
 });
+consoleMobileTabs?.addEventListener("keydown",event=>{
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+  const tabs=[...consoleMobileTabs.querySelectorAll("[data-console-pane]")];
+  const current=tabs.indexOf(document.activeElement);
+  const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:
+    (current+(event.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
+  event.preventDefault();
+  setConsolePane(tabs[next].dataset.consolePane);
+  tabs[next].focus();
+});
+
 obsidianEditor?.addEventListener("input",renderScriptEditor);
 obsidianEditor?.addEventListener("focus",()=>{renderScriptSuggestions();});
 
@@ -1753,8 +1765,18 @@ scriptSuggestions?.addEventListener("click",event=>{
 });
 consoleClearOutput?.addEventListener("click",clearConsoleOutput);
 consoleProblems?.setAttribute("hidden","");
-document.querySelectorAll("[data-terminal-tab]").forEach(button=>{
+const terminalTabButtons=[...document.querySelectorAll("[data-terminal-tab]")];
+terminalTabButtons.forEach(button=>{
   button.addEventListener("click",()=>setTerminalTab(button.dataset.terminalTab));
+  button.addEventListener("keydown",event=>{
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+    const current=terminalTabButtons.indexOf(document.activeElement);
+    const next=event.key==="Home"?0:event.key==="End"?terminalTabButtons.length-1:
+      (current+(event.key==="ArrowRight"?1:-1)+terminalTabButtons.length)%terminalTabButtons.length;
+    event.preventDefault();
+    setTerminalTab(terminalTabButtons[next].dataset.terminalTab);
+    terminalTabButtons[next].focus();
+  });
 });
 setConsolePane("explorer");
 renderScriptEditor();
@@ -1832,8 +1854,10 @@ window.addEventListener("southstar:languagechange",event => {
   const next = event.detail?.language;
   if (!COPY[next] || next === locale) return;
   locale = next;
+  if (editorLanguage) editorLanguage.textContent = locale.toUpperCase();
   updateConsoleSelection(selectedConsoleFile);
   setViewHeader(activeView);
+  renderConsoleHistory();
   if (!alertsPanel.hidden) renderAlerts();
   if (activeView === "settings" && activeTool) {
     if (activeTool === "cart") animateRender(renderCartReview(),1);
