@@ -82,9 +82,8 @@ function makeGate() {
           <svg viewBox="0 0 240 164" fill="none">
             <path class="availability-gate__orbit" d="M31 85c0-39 32-71 71-71m36 0c39 0 71 32 71 71m0 0c0 39-32 71-71 71m-36 0c-39 0-71-32-71-71"/>
             <path class="availability-gate__orbit" d="M51 85h18m102 0h18M120 34v17m0 62v17"/>
-            <rect class="availability-gate__device" x="91" y="43" width="58" height="78" rx="13"/>
-            <path class="availability-gate__screen" d="M103 61h34M103 72h24M103 91c5-7 10-7 15 0s10 7 15 0"/>
-            <circle class="availability-gate__spark" cx="120" cy="132" r="3"/>
+            <circle class="availability-gate__signal" cx="120" cy="85" r="31"/>
+            <path class="availability-gate__signal-mark" d="M120 68v21m0 10v1"/>
             <path class="availability-gate__spark" d="M120 4v8m-4-4h8M216 37v8m-4-4h8M24 121v8m-4-4h8"/>
           </svg>
         </div>
