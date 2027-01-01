@@ -1,5 +1,5 @@
 const EXEMPT_PATHS = new Set(["/terms", "/privacy"]);
-const RETRY_INTERVAL_MS = 90000;
+const RETRY_INTERVAL_MS = 180000;
 let retryAttempt = 0;
 let gate = null;
 let retryTimer = null;
