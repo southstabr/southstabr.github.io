@@ -1,6 +1,6 @@
 import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr-core-api-v7";
 import { initialiseLanguage, resolveInitialLanguage } from "../assets/js/shared/language-runtime.js?v=southstabr-first-paint-r2";
-import { readSharedPreferences } from "../assets/js/shared/preferences-cookie.js?v=southstabr-cookie-preferences-v3";
+import { readSharedPreferences, writeSharedPreferences } from "../assets/js/shared/preferences-cookie.js?v=southstabr-cookie-preferences-v3";
 import { executeObsidianScript, parseObsidianScript, LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r4";
 import { SCRIPT_EXAMPLES, LANGUAGE_REFERENCE } from "./obsidian-reference.mjs?v=obsidian-reference-r3";
 
@@ -9,7 +9,9 @@ const ADMIN_CATALOGS = {
   "es-AR": "../assets/js/shared/language-catalog.es-AR.js?v=southstabr-home-copy-r4",
   "en-CA": "../assets/js/shared/language-catalog.en-CA.js?v=southstabr-home-copy-r4"
 };
-let locale = resolveInitialLanguage(readSharedPreferences()?.language);
+const storedPreferences = readSharedPreferences();
+if (!storedPreferences?.theme) writeSharedPreferences({theme:"dark"});
+let locale = resolveInitialLanguage(storedPreferences?.language);
 const initialModule = await import(ADMIN_CATALOGS[locale]);
 const initialCatalog = initialModule.LANGUAGE_CATALOG[locale];
 
@@ -561,6 +563,7 @@ function renderScriptSuggestions() {
   const commandItems = LANGUAGE_COMMANDS.map(item => ({ name:item.name, description:item.description }));
   const prefixes = [
     {name:"obsidian.system.",description:"Leituras e estado da plataforma"},
+    {name:"obsidian.config.",description:"Tema escuro/claro e idioma da interface"},
     {name:"obsidian.infrastructure.",description:"Áreas, recursos e capacidade"},
     {name:"obsidian.operations.",description:"Contestações, segurança e histórico"},
     {name:"obsidian.commerce.",description:"Catálogo e preços publicados"},
@@ -618,6 +621,8 @@ function validateObsidianSource(source) {
     "obsidian.system.refresh":[0,0],
     "obsidian.system.status":[0,0],
     "obsidian.system.sample":[0,0],
+    "obsidian.config.theme":[1,1],
+    "obsidian.config.language":[1,1],
     "obsidian.infrastructure.areas":[0,0],
     "obsidian.infrastructure.capacity":[0,0],
     "obsidian.infrastructure.areaStates":[0,0],
@@ -1164,6 +1169,10 @@ async function runObsidianScript(file) {
   try {
     const result = await executeObsidianScript(source,{
       api,
+      config:{
+        setTheme:value=>window.SouthstarLanguage?.setTheme(value),
+        setLanguage:value=>window.SouthstarLanguage?.setLanguage(value)
+      },
       onOutput:event=>{
         terminalEvents.push(event);
         renderConsoleEvent(event);
