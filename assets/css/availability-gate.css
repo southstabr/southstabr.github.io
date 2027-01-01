@@ -192,3 +192,30 @@
   .availability-gate__retry { transition: none; }
 }
 
+
+html[data-theme="light"] .availability-gate {
+  color: #172426;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(111, 153, 149, .16), transparent 48%),
+    #f1f4f1;
+}
+html[data-theme="light"] .availability-gate__brand { color: #172426; }
+html[data-theme="light"] .availability-gate__brand-mark { border-color: rgba(29, 62, 61, .2); color: #345c58; }
+html[data-theme="light"] .availability-gate__orbit { stroke: rgba(54, 100, 95, .3); }
+html[data-theme="light"] .availability-gate__device { fill: #e3ece8; stroke: #668e87; }
+html[data-theme="light"] .availability-gate__screen { stroke: #547b75; }
+html[data-theme="light"] .availability-gate__spark { stroke: #668e87; fill: #668e87; }
+html[data-theme="light"] .availability-gate__eyebrow { color: #587873; }
+html[data-theme="light"] .availability-gate__status { border-color: rgba(150, 104, 42, .25); color: #805d2f; background: rgba(185, 140, 76, .1); }
+html[data-theme="light"] .availability-gate__status i { background: #a7773c; box-shadow: 0 0 0 .22rem rgba(167, 119, 60, .12); }
+html[data-theme="light"] .availability-gate h1 { color: #172426; }
+html[data-theme="light"] .availability-gate__description { color: #536563; }
+html[data-theme="light"] .availability-gate__assurance { border-color: rgba(59, 104, 96, .2); background: rgba(226, 237, 232, .82); }
+html[data-theme="light"] .availability-gate__assurance-mark { color: #426d5c; background: rgba(93, 149, 119, .14); }
+html[data-theme="light"] .availability-gate__assurance strong { color: #243d36; }
+html[data-theme="light"] .availability-gate__assurance p { color: #5a6b65; }
+html[data-theme="light"] .availability-gate__retry { border-color: rgba(44, 78, 73, .3); color: #18312d; background: #e0eae5; }
+html[data-theme="light"] .availability-gate__retry:hover:not(:disabled) { border-color: rgba(44, 78, 73, .55); background: #d3e2db; }
+html[data-theme="light"] .availability-gate__waiting,
+html[data-theme="light"] .availability-gate__footer { color: #73827e; }
+html[data-theme="light"] .availability-gate__footer-mark { color: #577b73; }
