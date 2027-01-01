@@ -202,9 +202,9 @@ test("registration remains server-priced and waits for signed Stripe confirmatio
   assert.ok(registrationDetails.indexOf('class="auth-register-heading"') < registrationDetails.indexOf('id="register-form"'));
   assert.ok(registrationDetails.indexOf('class="auth-selected-plan-heading"') < registrationDetails.indexOf('class="auth-selected-plan-copy"'));
   assert.ok(!registrationDetails.slice(registrationDetails.indexOf('id="register-form"')).includes('<h1>'));
-  assert.ok(app.includes('maxlength="24" pattern="[A-Za-z0-9._-]{3,24}"'));
-  assert.ok(app.includes('name="password" type="password" autocomplete="new-password" minlength="10" maxlength="64"'));
-  assert.ok(app.includes('name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="64"'));
+  assert.ok(app.includes('maxlength="50" pattern="[A-Za-z0-9._-]{3,50}"'));
+  assert.ok(app.includes('name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128"'));
+  assert.ok(app.includes('name="passwordConfirmation" type="password" autocomplete="new-password" minlength="10" maxlength="128"'));
   assert.ok(app.includes('<nav class="auth-access-links" aria-label="Account access">'));
   assert.ok(css.includes("grid-template-columns:minmax(0,1fr) minmax(0,1fr)"));
   assert.ok(css.includes(".auth-register-panel--form .auth-access-item + .auth-access-item"));
