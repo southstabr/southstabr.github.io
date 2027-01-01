@@ -1,5 +1,7 @@
 const EXEMPT_PATHS = new Set(["/terms", "/terms/index.html", "/privacy", "/privacy/index.html"]);
 const RETRY_INTERVAL_MS = 180000;
+const PROBE_STORAGE_KEY = "southstabr.availability.probe.v1";
+const PROBE_COOLDOWN_MS = 45000;
 let retryAttempt = 0;
 let gate = null;
 let retryTimer = null;
@@ -157,6 +159,19 @@ function unlockBackground() {
   retryTimer = null;
 }
 
+function claimRecoveryProbe() {
+  try {
+    const previous = JSON.parse(localStorage.getItem(PROBE_STORAGE_KEY) || "null");
+    if (previous && Number(previous.at) > Date.now() - PROBE_COOLDOWN_MS) return false;
+    localStorage.setItem(PROBE_STORAGE_KEY, JSON.stringify({ at: Date.now(), state: "checking" }));
+  } catch {}
+  return true;
+}
+
+function publishRecoveryProbe(state) {
+  try { localStorage.setItem(PROBE_STORAGE_KEY, JSON.stringify({ at: Date.now(), state })); } catch {}
+}
+
 function scheduleRecoveryCheck() {
   if (retryTimer) clearTimeout(retryTimer);
   const delay = Math.min(300000, RETRY_INTERVAL_MS * (2 ** Math.min(retryAttempt, 2))) + Math.floor(Math.random() * 20000);
@@ -183,7 +198,7 @@ export function clearAvailabilityGate() {
 
 async function checkRecovery() {
   if (!gate || gate.hidden || gate.dataset.checking === "true") return;
-  if (document.visibilityState !== "visible") {
+  if (document.visibilityState !== "visible" || !claimRecoveryProbe()) {
     scheduleRecoveryCheck();
     return;
   }
@@ -209,10 +224,12 @@ async function checkRecovery() {
     const data = await response.json().catch(() => ({}));
     if (response.ok && data?.ok === true && data?.coreReady !== false) {
       retryAttempt = 0;
+      publishRecoveryProbe("ready");
       clearAvailabilityGate();
       return;
     }
   } catch {}
+  publishRecoveryProbe("unavailable");
   if (button) button.disabled = false;
   if (label) label.textContent = copy.retry;
   if (waiting) waiting.textContent = copy.waiting;
@@ -226,6 +243,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     makeGate();
     window.addEventListener("southstar:languagechange", renderCopy);
   };
+  window.addEventListener("storage", event => {
+    if (event.key !== PROBE_STORAGE_KEY || !event.newValue) return;
+    try {
+      const state = JSON.parse(event.newValue);
+      if (state?.state === "ready") clearAvailabilityGate();
+    } catch {}
+  });
   window.SouthstabrAvailabilityGate = Object.freeze({
     show: showAvailabilityGate,
     clear: clearAvailabilityGate,
