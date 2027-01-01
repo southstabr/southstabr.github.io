@@ -256,6 +256,7 @@ const scriptEditorGutter = document.querySelector("#script-editor-gutter");
 const scriptSuggestions = document.querySelector("#script-suggestions");
 const scriptDiagnostic = document.querySelector("#script-diagnostic");
 const consoleOutput = document.querySelector("#console-output");
+const consoleProblems = document.querySelector("#console-problems");
 const consoleClearOutput = document.querySelector("#console-clear-output");
 const terminalRunState = document.querySelector("#terminal-run-state");
 const terminalDuration = document.querySelector("#terminal-duration");
@@ -1557,22 +1558,38 @@ sidebar.addEventListener("click",event=>{
 });
 consoleRun?.addEventListener("click",()=>void runSelectedConsoleFile());
 returnConsole?.addEventListener("click",openSidebar);
-consoleCommandInput?.addEventListener("input",renderCommandLine);
-consoleCommandInput?.addEventListener("keydown",event=>{
-  if(event.key==="Enter"){event.preventDefault();void executeConsoleCommand();}
+consoleMobileTabs?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-console-pane]");
+  if(button)setConsolePane(button.dataset.consolePane);
+});
+obsidianEditor?.addEventListener("input",renderScriptEditor);
+obsidianEditor?.addEventListener("click",updateEditorCursor);
+obsidianEditor?.addEventListener("keyup",updateEditorCursor);
+obsidianEditor?.addEventListener("scroll",()=>{
+  if(scriptEditorHighlight){scriptEditorHighlight.scrollTop=obsidianEditor.scrollTop;scriptEditorHighlight.scrollLeft=obsidianEditor.scrollLeft;}
+  if(scriptEditorGutter)scriptEditorGutter.scrollTop=obsidianEditor.scrollTop;
+});
+obsidianEditor?.addEventListener("keydown",event=>{
   if(event.key==="Tab"){
-    const first=consoleCommandSuggestions?.querySelector("[data-command]");
-    if(first){event.preventDefault();consoleCommandInput.value=first.dataset.command;renderCommandLine();}
+    const first=scriptSuggestions?.querySelector("[data-completion]");
+    if(first){event.preventDefault();applyScriptCompletion(first.dataset.completion);}
+  }
+  if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){
+    event.preventDefault();
+    void runSelectedConsoleFile();
   }
 });
-consoleCommandRun?.addEventListener("click",()=>void executeConsoleCommand());
-consoleCommandSuggestions?.addEventListener("click",event=>{
-  const choice=event.target.closest("[data-command]");
-  if(!choice)return;
-  consoleCommandInput.value=choice.dataset.command;
-  renderCommandLine();
-  consoleCommandInput.focus();
+scriptSuggestions?.addEventListener("click",event=>{
+  const item=event.target.closest("[data-completion]");
+  if(item)applyScriptCompletion(item.dataset.completion);
 });
+consoleClearOutput?.addEventListener("click",clearConsoleOutput);
+consoleProblems?.setAttribute("hidden","");
+document.querySelectorAll("[data-terminal-tab]").forEach(button=>{
+  button.addEventListener("click",()=>setTerminalTab(button.dataset.terminalTab));
+});
+setConsolePane("explorer");
+renderScriptEditor();
 
 
 accountToggle.addEventListener("click",()=>{const expanded=accountToggle.getAttribute("aria-expanded")==="true";accountToggle.setAttribute("aria-expanded",String(!expanded));accountActions.hidden=expanded;accountToggle.closest(".account-drawer")?.classList.toggle("is-expanded",!expanded);if(!expanded)accountConfirm.hidden=true;});
