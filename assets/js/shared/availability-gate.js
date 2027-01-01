@@ -1,5 +1,6 @@
 const EXEMPT_PATHS = new Set(["/terms", "/privacy"]);
-const RETRY_INTERVAL_MS = 60000;
+const RETRY_INTERVAL_MS = 90000;
+let retryAttempt = 0;
 let gate = null;
 let retryTimer = null;
 let focusReturn = null;
@@ -155,6 +156,12 @@ function unlockBackground() {
   retryTimer = null;
 }
 
+function scheduleRecoveryCheck() {
+  if (retryTimer) clearTimeout(retryTimer);
+  const delay = Math.min(300000, RETRY_INTERVAL_MS * (2 ** Math.min(retryAttempt, 2))) + Math.floor(Math.random() * 20000);
+  retryTimer = setTimeout(checkRecovery, delay);
+}
+
 export function showAvailabilityGate(details = {}) {
   if (isExempt()) return;
   makeGate();
@@ -162,7 +169,7 @@ export function showAvailabilityGate(details = {}) {
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
   gate.dataset.reason = code;
   lockBackground();
-  if (!retryTimer) retryTimer = setTimeout(checkRecovery, RETRY_INTERVAL_MS);
+  if (!retryTimer) scheduleRecoveryCheck();
 }
 
 export function clearAvailabilityGate() {
@@ -171,6 +178,12 @@ export function clearAvailabilityGate() {
 
 async function checkRecovery() {
   if (!gate || gate.hidden || gate.dataset.checking === "true") return;
+  if (document.visibilityState !== "visible") {
+    scheduleRecoveryCheck();
+    return;
+  }
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
   gate.dataset.checking = "true";
   const button = gate.querySelector("[data-availability-retry]");
   const label = gate.querySelector("[data-availability-retry-label]");
@@ -190,6 +203,7 @@ async function checkRecovery() {
     } finally { clearTimeout(timer); }
     const data = await response.json().catch(() => ({}));
     if (response.ok && data?.ok === true && data?.coreReady !== false) {
+      retryAttempt = 0;
       clearAvailabilityGate();
       return;
     }
@@ -198,8 +212,8 @@ async function checkRecovery() {
   if (label) label.textContent = copy.retry;
   if (waiting) waiting.textContent = copy.waiting;
   gate.dataset.checking = "false";
-  if (retryTimer) clearTimeout(retryTimer);
-  retryTimer = setTimeout(checkRecovery, RETRY_INTERVAL_MS);
+  retryAttempt = Math.min(3, retryAttempt + 1);
+  scheduleRecoveryCheck();
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
