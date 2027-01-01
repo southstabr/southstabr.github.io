@@ -2662,7 +2662,9 @@ try {
     await waitForLanguage(unavailableHome);
     await unavailableHome.waitForFunction(() => document.querySelector(".hero-actions")?.dataset.authState === "unavailable");
     assert.equal(new URL(unavailableHome.url()).pathname,"/","An identity outage does not redirect the public homepage");
-    assert.equal(await unavailableHome.locator('[data-home-auth-action="register"],[data-home-auth-action="signin"],[data-home-auth-action="dashboard"]').filter({visible:true}).count(),0);
+    assert.equal(await unavailableHome.locator('[data-home-auth-action="register"]').isHidden(),true,"Registration stays hidden during a Core outage");
+    assert.equal(await unavailableHome.locator('[data-home-auth-action="signin"]').isHidden(),true,"Sign-in stays hidden during a Core outage");
+    assert.equal(await unavailableHome.locator('[data-home-auth-action="dashboard"]').isHidden(),true,"Dashboard stays hidden during a Core outage");
     const unavailableStatus=unavailableHome.locator("[data-home-auth-status]");
     assert.equal(await unavailableStatus.isVisible(),true,"The homepage explains why account actions are hidden during a Core outage");
     await unavailableHome.evaluate(() => {
