@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="light">
+<html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="theme-color" content="#f1f2ee">
+  <meta name="theme-color" content="#080a0b">
   <title>Southstabr Control · Administrador</title>
   <link rel="icon" type="image/svg+xml" href="/assets/brand/mark.svg">
   <script src="/assets/js/shared/tv-access-guard.js?v=southstabr-tv-guard-r1"></script>
@@ -48,8 +48,8 @@
       const ua = String(navigator.userAgent || "");
       const phoneUA = /iPhone|iPod|Android.*Mobile|Mobile/i.test(ua) && !/iPad/i.test(ua);
       const pixelRatio = Math.max(1, Number(window.devicePixelRatio) || 1);
-      const handheld = phoneUA || (touch && shortEdge < 600) ||
-        (touch && ratio >= 1.75 && (shortEdge <= 900 || shortEdge / pixelRatio <= 600));
+      const handheld = phoneUA || (touch && shortEdge <= 900) ||
+        (touch && ratio >= 1.55 && shortEdge / pixelRatio <= 720);
       if (!handheld) return;
       const availableWidth = Math.max(1, Math.min(width, Number(screen?.availWidth) || width));
       const layoutWidth = Math.max(1, Number(root.clientWidth) || window.innerWidth || availableWidth);
@@ -190,11 +190,12 @@
             </div>
           </section>
           <section class="tree-folder">
-            <button class="tree-folder-trigger" type="button" data-folder-toggle="examples" aria-expanded="false" aria-controls="tree-examples"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>examples/</span><span class="tree-count">03</span></button>
+            <button class="tree-folder-trigger" type="button" data-folder-toggle="examples" aria-expanded="false" aria-controls="tree-examples"><span class="tree-chevron">›</span><span class="tree-folder-glyph">▰</span><span>examples/</span><span class="tree-count">04</span></button>
             <div class="tree-children" id="tree-examples" data-folder-content="examples" hidden>
               <button class="tree-file" type="button" data-file="system-example"><span class="tree-file-glyph">JS</span><span>system-overview.obs</span><span class="tree-run-mark">▶</span></button>
               <button class="tree-file" type="button" data-file="plans-example"><span class="tree-file-glyph">JS</span><span>plans-price-chart.obs</span><span class="tree-run-mark">▶</span></button>
               <button class="tree-file" type="button" data-file="areas-example"><span class="tree-file-glyph">JS</span><span>area-state-chart.obs</span><span class="tree-run-mark">▶</span></button>
+              <button class="tree-file" type="button" data-file="interface-example"><span class="tree-file-glyph">JS</span><span>interface-preferences.obs</span><span class="tree-run-mark">▶</span></button>
             </div>
           </section>
           <div class="tree-divider"></div>
