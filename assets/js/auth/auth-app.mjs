@@ -933,7 +933,7 @@ function guest() {
           privacyAccepted: true
         })
       });
-      if (result.status !== "active" || result.ok !== true) {
+      if (result.ok !== true || result.user?.accountType !== "family_guest") {
         throw new Error("The guest account could not be confirmed.");
       }
       pendingInvitationCode = "";
