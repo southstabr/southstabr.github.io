@@ -208,12 +208,12 @@ document.querySelector("#signout-button")?.addEventListener("click", async event
       renderPlans();
       return;
     }
-    if (profile.pendingCheckout?.checkout_url) {
-      showPendingCheckout(profile.pendingCheckout);
-      return;
-    }
     if (params.get("payment") === "return") {
       await refreshPayment();
+      return;
+    }
+    if (profile.pendingCheckout?.checkout_url) {
+      showPendingCheckout(profile.pendingCheckout);
       return;
     }
     setStatus(nearExpiry
