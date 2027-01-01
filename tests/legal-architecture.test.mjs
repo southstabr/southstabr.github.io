@@ -28,7 +28,9 @@ test("legal documents use one editorial structure without a reading-guide naviga
     const intro = introStart >= 0 && introEnd >= 0 ? html.slice(introStart, introEnd) : "";
     assert.equal([...intro.matchAll(/<p class="lede">/g)].length, 1, path + " has one complete introductory paragraph");
     assert.doesNotMatch(intro, /class="legal-note"|class="legal-meta"/, path + " has no detached intro notes or metadata");
-    assert.match(intro, /part of the second legal revision group/);
+    assert.match(intro, path === "terms/index.html"
+      ? /part of the second legal revision group/
+      : /part of the third legal revision group/);
     assert.match(intro, /last updated on 1 January 2027/);
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
@@ -50,8 +52,16 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.equal([...html.matchAll(/<h2>/g)].length, expectedSections, path + " has one heading per consolidated section");
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
-    assert.match(html, /data-publication-revision="legal-20270101-r3"/);
-    assert.match(html, /data-publication-group="legal-20270101-g2"/);
+    assert.match(html, path === "terms/index.html"
+      ? /data-publication-revision="legal-20270101-r3"/
+      : /data-publication-revision="legal-20270101-r4"/);
+    assert.match(html, path === "terms/index.html"
+      ? /data-publication-group="legal-20270101-g2"/
+      : /data-publication-group="legal-20270101-g3"/);
+    if (path === "privacy/index.html") {
+      assert.match(html, /Cloudflare Workers and D1/);
+      assert.doesNotMatch(html, /Neon|DIRECTORY|ACCOUNTS A|ACCOUNTS B|ACCOUNTS C/);
+    }
     if(path==="terms/index.html"){
       assert.match(html,/20 Southstabr areas\. No invited guest accounts/);
       assert.match(html,/20 individual Southstabr areas/);
@@ -127,18 +137,20 @@ test("registration records the exact revisions published by both legal documents
   const submit = await read("assets/js/auth/auth-app.mjs");
   const registration = await read("backend/hub-api/modules/registration-flow.mjs");
   const core = await read("backend/hub-api/index.mjs");
-  const revision = "legal-20270101-r3";
-  assert.match(terms, new RegExp('data-publication-revision="' + revision + '"'));
-  assert.match(privacy, new RegExp('data-publication-revision="' + revision + '"'));
+  const termsRevision = "legal-20270101-r3";
+  const privacyRevision = "legal-20270101-r4";
+  assert.match(terms, new RegExp('data-publication-revision="' + termsRevision + '"'));
+  assert.match(privacy, new RegExp('data-publication-revision="' + privacyRevision + '"'));
   assert.match(submit, /termsVersion:\s*"legal-20270101-r3"/);
-  assert.match(submit, /privacyVersion:\s*"legal-20270101-r3"/);
-  assert.match(registration, /terms_acceptances[\s\S]*?legal-20270101-r3/);
+  assert.match(submit, /privacyVersion:\s*"legal-20270101-r4"/);
+  assert.match(registration, /terms_acceptances[\s\S]*?legal-20270101-r3[\s\S]*?legal-20270101-r4/);
   assert.match(registration, /accepted_at,acceptance_source/);
   assert.match(registration, /NOW\(\),'registration'/);
-  assert.match(core, /terms_acceptances[\s\S]*?legal-20270101-r3[\s\S]*?legal-20270101-r3[\s\S]*?family_invitation/);
+  assert.match(core, /terms_acceptances[\s\S]*?legal-20270101-r3[\s\S]*?legal-20270101-r4[\s\S]*?family_invitation/);
   assert.doesNotMatch(submit + registration + core, /2026-12-26/);
   assert.doesNotMatch(submit + registration + core, /legal-20261229-r2|legal-20261230-r5/);
   assert.match(submit + registration + core, /legal-20270101-r3/);
+  assert.match(submit + registration + core, /legal-20270101-r4/);
 });
 
 test("legal light and dark theme text and focus colours meet contrast thresholds", async () => {
