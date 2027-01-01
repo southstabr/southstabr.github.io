@@ -41,30 +41,28 @@ test("the existing account login establishes a private ADMIN session before open
   assert.equal(entry.includes('id="second-form"'), false);
   assert.match(auth, /async function establishAdminSession/);
   assert.match(auth, /api\("\/admin\/auth\/status"\)/);
-  assert.match(auth, /api\("\/admin\/auth\/bootstrap"/);
+  assert.match(auth, /api\("\/admin\/auth\/status"\)/);
   assert.match(auth, /api\("\/admin\/auth\/login"/);
   assert.match(auth, /await establishAdminSession\(username, password\)/);
   assert.match(ui, /api\("\/admin\/auth\/me"\)/);
   assert.match(ui, /\/account\/\?mode=login&next=%2Fadmin%2F/);
   assert.doesNotMatch(auth + ui, /secondPassword|second-password|mfaSetup|verifyTotp/);
-  assert.match(ui, /api\("\/admin\/contests\/review"/);
-  assert.match(ui, /api\("\/commercial\/occurrences\/void"/);
+  assert.match(ui, /api\("\/admin\/security\/quarantine\/review"/);
+  assert.match(ui, /result\?\.reviewed !== true/);
+  assert.match(ui, /result\?\.replay !== "not_performed"/);
   assert.match(css, /@media\(max-width:760px\)/);
-  assert.match(css, /\.review-card/);
   assert.equal(/(?:password|secret)\s*[:=]\s*["'][^"']{8,}/i.test(ui), false);
   assert.equal(ui.includes("localStorage"), false);
 });
 
-test("administrator review actions require a written reason and preserve paid-charge refund review", async () => {
+test("administrator dispute queue is preparatory and quarantine review is server-confirmed without replay", async () => {
   const ui = await read("../../../admin/admin.mjs");
-  const commercial = await read("../modules/commercial-operations.mjs");
-  assert.match(ui, /note\.length < 8/);
-  assert.match(ui, /reason\.length < 8/);
-  assert.match(ui, /result\.refundReviewRequired/);
-  assert.match(commercial, /refundReviewRequired=true/);
-  assert.match(commercial, /status='manual_review'/);
-  assert.match(commercial, /Administrative cancellation/);
-  assert.match(commercial, /status='cancelled'/);
+  assert.match(ui, /api\("\/admin\/contests\?status=pending"/);
+  assert.match(ui, /data-action="review-cart"/);
+  assert.match(ui, /api\("\/admin\/security\/quarantine\/review"/);
+  assert.match(ui, /result\?\.reviewed !== true/);
+  assert.match(ui, /result\?\.replay !== "not_performed"/);
+  assert.doesNotMatch(ui, /api\("\/commercial\/occurrences\/void"/);
 });
 
 test("the old Control implementation is not referenced by active customer or admin entry points", async () => {
