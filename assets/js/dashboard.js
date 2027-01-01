@@ -42,9 +42,12 @@ function renderAccountContext(profile){
  }
  const state=document.querySelector("#account-commercial-state");
  if(state){
-  const pending=Number(account.pendingChargeCount||0),warnings=Number(account.warningsCount||0);
+  const pending=Number(account.pendingChargeCount||0);
+  const warningSummary=account.warningsCountAvailable===false
+   ?"Warning count could not be verified."
+   :Number(account.warningsCount||0)+" recorded warning(s).";
   const checkout=profile.pendingCheckout?"A payment checkout is awaiting confirmation.":"No pending membership checkout.";
-  state.textContent=checkout+" "+pending+" outstanding additional charge(s). "+warnings+" recorded warning(s).";
+  state.textContent=checkout+" "+pending+" outstanding additional charge(s). "+warningSummary;
   const pendingCheckout=profile.pendingCheckout;
   if(pendingCheckout?.checkout_url){
    const link=document.createElement("a");
