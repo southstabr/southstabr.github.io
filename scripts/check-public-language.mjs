@@ -15,6 +15,7 @@ const required = [
   "A paid membership lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends.",
   "The checkout does not authorise recurring charges or automatic renewal.",
   "The monthly catalogue interval describes a 30-day membership period, not a recurring card debit.",
+  "Each checkout is a one-time payment for 30 days of access at the BRL price returned by the live catalogue.",
   "The operator's full legal name, business or service address, and official privacy contact have not yet been published. This information must be completed before this notice can be considered complete.",
   "Stripe is the checkout provider for Southstabr memberships offered for purchase. Plan-specific Payment Links are used when Southstabr Core confirms that a plan is active, purchasable and configured for checkout. Each checkout is a one-time payment for 30 days of access at the BRL price returned by the live catalogue. Renewal is manual and requires a new checkout. Southstabr Core associates the checkout with a pending account using a unique client reference and verifies a signed webhook before granting access. The browser return URL or a screenshot is not used as proof of payment. The checkout accepts Brazilian reais (BRL) only."
 ];
@@ -68,7 +69,8 @@ for (const file of ["index.html", "terms/index.html", "privacy/index.html"]) {
   }
 }
 const terms = await readFile("terms/index.html", "utf8");
-if (!required.slice(0, 3).every(value => terms.includes(value))) failures.push("Terms: critical checkout source text changed without updating this audit.");
+const normalisedTerms = terms.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ");
+if (!required.slice(0, 3).every(value => normalisedTerms.includes(value))) failures.push("Terms: critical checkout source text changed without updating this audit.");
 const privacy = await readFile("privacy/index.html", "utf8");
 if (!privacy.includes(required[3])) failures.push("Privacy: controller disclosure source text changed without updating this audit.");
 if (!privacy.includes(required[4])) failures.push("Privacy: plan-specific one-time checkout disclosure changed without updating this audit.");
