@@ -2083,10 +2083,68 @@ document.addEventListener("visibilitychange",() => {
   if (document.visibilityState === "visible") void refreshActiveView();
 });
 window.addEventListener("pagehide",() => { if (refreshTimer) clearInterval(refreshTimer); });
+function renderAdminAccessError(error) {
+  const retryLabels = { "pt-BR": "Tentar novamente", "es-AR": "Volver a intentar", "en-CA": "Try again" };
+  const detail = isCapacityDenial(error)
+    ? requestErrorMessage(error, "A sessão administrativa não pôde ser confirmada.")
+    : t("O painel permanece bloqueado até a autenticação ser confirmada.");
+  const panel = document.createElement("div");
+  panel.className = "access-error__panel";
+
+  const identity = document.createElement("div");
+  identity.className = "access-error__identity";
+  identity.textContent = "SOUTHSTABR CONTROL";
+  const mark = document.createElement("span");
+  mark.className = "access-error__mark";
+  mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML = '<svg viewBox="0 0 48 48" fill="none"><path d="M24 4.5 39.5 13.4v17.2L24 39.5 8.5 30.6V13.4L24 4.5Z" stroke="currentColor" stroke-width="1.4"/><path d="M24 14v11m0 6v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="24" r="18.5" stroke="currentColor" stroke-opacity=".25"/></svg>';
+
+  const eyebrow = document.createElement("span");
+  eyebrow.className = "access-error__eyebrow";
+  eyebrow.textContent = t("Estado não confirmado");
+  const heading = document.createElement("h1");
+  heading.textContent = t("A sessão administrativa não pôde ser confirmada.");
+  const description = document.createElement("p");
+  description.className = "access-error__description";
+  description.textContent = detail;
+  const assurance = document.createElement("div");
+  assurance.className = "access-error__assurance";
+  assurance.innerHTML = '<span aria-hidden="true">✓</span><div><strong>' +
+    (locale === "en-CA" ? "Your control panel is protected" : locale === "es-AR" ? "Tu panel de control está protegido" : "Seu painel continua protegido") +
+    '</strong><p>' +
+    (locale === "en-CA" ? "No administrative content was opened or exposed." : locale === "es-AR" ? "No se abrió ni se expuso contenido administrativo." : "Nenhum conteúdo administrativo foi aberto ou exposto.") +
+    '</p></div>';
+  const actions = document.createElement("div");
+  actions.className = "access-error__actions";
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "access-error__retry";
+  retry.textContent = retryLabels[locale] || retryLabels["pt-BR"];
+  retry.addEventListener("click", () => void start());
+  const note = document.createElement("p");
+  note.className = "access-error__note";
+  note.textContent = locale === "en-CA"
+    ? "Access will remain locked until Obsidian confirms the administrator session."
+    : locale === "es-AR"
+      ? "El acceso seguirá bloqueado hasta que Obsidian confirme la sesión administrativa."
+      : "O acesso continuará bloqueado até o Obsidian confirmar a sessão administrativa.";
+  actions.append(retry);
+  panel.append(identity, mark, eyebrow, heading, description, assurance, actions, note);
+  accessError.replaceChildren(panel);
+  accessError.hidden = false;
+  accessError.setAttribute("aria-label", t("A sessão administrativa não pôde ser confirmada."));
+}
+
+let startInProgress = false;
 async function start() {
+  if (startInProgress) return;
+  startInProgress = true;
+  const retry = accessError.querySelector(".access-error__retry");
+  if (retry) retry.disabled = true;
   try {
     const result = await api("/admin/auth/me");
     if (result?.ok === true && result.user?.role === "admin") {
+      accessError.hidden = true;
       dashboardLayout.hidden = false;
       sidebar.hidden = false;
       sidebar.setAttribute("aria-hidden","false");
@@ -2105,11 +2163,11 @@ async function start() {
       window.location.replace("https://southstabr.github.io/");
       return;
     }
-    accessError.textContent = isCapacityDenial(error)
-      ? requestErrorMessage(error,"A sessão administrativa não pôde ser confirmada.")
-      : t("A sessão administrativa não pôde ser confirmada.") + " " + t("O painel permanece bloqueado até a autenticação ser confirmada.");
-    accessError.hidden = false;
+    renderAdminAccessError(error);
   } finally {
+    startInProgress = false;
+    const retryButton = accessError.querySelector(".access-error__retry");
+    if (retryButton) retryButton.disabled = false;
     window.__southstabrReleasePreloader?.();
   }
 }
