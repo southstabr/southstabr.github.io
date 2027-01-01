@@ -2213,3 +2213,326 @@ body.ide-page [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){
   .ide-root,.console-mobile-tabs button,.console-run{transition:none!important}
 }
+
+
+/* Obsidian workspace · true-black palette and device-profile sizing */
+html[data-theme="dark"]{
+  --ide-bg:#050709;
+  --ide-title:#080b0e;
+  --ide-activity:#070a0d;
+  --ide-explorer:#090d11;
+  --ide-panel:#050709;
+  --ide-panel-head:#0d1217;
+  --ide-border:#202932;
+  --ide-muted:#9aa8b5;
+  --ide-text:#e2eaf2;
+  --ide-active:#151e27;
+  --ide-hover:#111a22;
+  --ide-accent:#69b5f3;
+  --ide-status:#175c91;
+  --ide-editor:#070a0d;
+  --ide-editor-text:#dce6ef;
+  --ide-selection:rgba(70,142,204,.34);
+  --ide-line-number:#8493a1;
+  --ide-gutter:#080c10;
+  --ide-tab:#0e141a;
+  --ide-tab-active:#070a0d;
+  --ide-green:#8bd6a2;
+  --ide-blue:#83c6fb;
+  --ide-purple:#c8a9f4;
+  --ide-amber:#e5c17e;
+  --ide-red:#f08b91;
+}
+html[data-theme="dark"] body.ide-page,
+html[data-theme="dark"] .ide-app,
+html[data-theme="dark"] .ide-root,
+html[data-theme="dark"] .console-workspace,
+html[data-theme="dark"] .console-editor,
+html[data-theme="dark"] .console-preview,
+html[data-theme="dark"] .script-editor-shell,
+html[data-theme="dark"] .console-terminal,
+html[data-theme="dark"] .console-terminal-output,
+html[data-theme="dark"] .console-terminal-problems,
+html[data-theme="dark"] .console-terminal-history{
+  background-color:#050709;
+}
+html[data-theme="dark"] .script-editor-gutter{background:#080c10}
+html[data-theme="dark"] .ide-titlebar{background:#080b0e}
+html[data-theme="dark"] .console-tree{background:#090d11}
+html[data-theme="dark"] .console-terminal-toolbar,
+html[data-theme="dark"] .console-terminal-status,
+html[data-theme="dark"] .console-statusbar{background:#0d1217}
+html[data-theme="dark"] .ide-editor-tabs{background:#0e141a}
+html[data-theme="dark"] .ide-editor-tab.is-active{background:#070a0d}
+html[data-theme="dark"] .terminal-panel,
+html[data-theme="dark"] .terminal-metric,
+html[data-theme="dark"] .terminal-chart{background:#0b1015;border-color:#202932}
+
+/* The preflight detector uses physical screen metrics, so desktop-site mode
+   cannot switch a phone back to the desktop IDE grid. */
+html[data-device-class="handheld"],
+html[data-device-class="handheld"] body,
+html[data-device-class="handheld"] .ide-app,
+html[data-device-class="handheld"] .ide-root{
+  width:var(--adaptive-effective-width,100vw)!important;
+  max-width:var(--adaptive-effective-width,100vw)!important;
+  min-width:0!important;
+}
+html[data-device-class="handheld"] body.ide-page,
+html[data-device-class="handheld"] .ide-app,
+html[data-device-class="handheld"] .ide-root{
+  height:100dvh!important;
+  min-height:100dvh!important;
+  max-height:100dvh!important;
+}
+html[data-device-class="handheld"] .ide-root{
+  inset:0 auto 0 0!important;
+  overflow:hidden!important;
+}
+html[data-device-class="handheld"] .ide-titlebar{
+  flex:0 0 43px!important;
+  min-height:43px!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  gap:8px!important;
+  padding:0 max(10px,env(safe-area-inset-left)) 0 10px!important;
+}
+html[data-device-class="handheld"] .ide-title-center{display:none!important}
+html[data-device-class="handheld"] .ide-brand-symbol{font-size:16px!important}
+html[data-device-class="handheld"] .ide-brand-name{font-size:10px!important;letter-spacing:.12em!important}
+html[data-device-class="handheld"] .ide-title-divider,
+html[data-device-class="handheld"] .ide-title-project{font-size:11px!important}
+html[data-device-class="handheld"] .ide-title-branch{font-size:8px!important;padding:3px 6px!important}
+html[data-device-class="handheld"] .ide-title-actions{gap:6px!important}
+html[data-device-class="handheld"] .ide-title-actions .ide-icon-button{
+  width:36px!important;height:36px!important;min-width:36px!important;font-size:18px!important;
+}
+html[data-device-class="handheld"] .ide-title-actions .account-drawer-trigger{
+  min-height:36px!important;gap:7px!important;padding:3px 8px!important;
+}
+html[data-device-class="handheld"] .ide-title-actions .account-avatar{width:25px!important;height:25px!important;font-size:11px!important}
+html[data-device-class="handheld"] .ide-title-actions .account-copy strong{max-width:125px!important;font-size:10px!important}
+html[data-device-class="handheld"] .ide-title-actions .account-chevron{font-size:12px!important}
+html[data-device-class="handheld"] .console-body{
+  display:grid!important;
+  grid-template-columns:52px minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  min-width:0!important;
+  min-height:0!important;
+  width:100%!important;
+  height:calc(100dvh - 43px - env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;
+}
+html[data-device-class="handheld"] .console-mobile-tabs{
+  grid-column:1!important;grid-row:1!important;
+  width:52px!important;min-width:52px!important;
+  height:100%!important;
+  display:flex!important;flex-direction:column!important;
+  gap:5px!important;padding:9px 5px!important;
+  border-right:1px solid var(--ide-border)!important;border-bottom:0!important;
+  background:var(--ide-activity)!important;
+}
+html[data-device-class="handheld"] .console-mobile-tabs button{
+  width:42px!important;min-width:42px!important;
+  height:53px!important;min-height:53px!important;flex:0 0 53px!important;
+  display:flex!important;flex-direction:column!important;
+  justify-content:center!important;align-items:center!important;
+  gap:5px!important;padding:4px 1px!important;
+  border:0!important;border-left:3px solid transparent!important;
+  border-radius:3px!important;background:transparent!important;
+  color:var(--ide-muted)!important;
+}
+html[data-device-class="handheld"] .console-mobile-tabs button>span{font-size:22px!important;line-height:1!important}
+html[data-device-class="handheld"] .console-mobile-tabs button small{
+  display:block!important;font:700 7px/1.1 ui-monospace,monospace!important;letter-spacing:.05em!important;
+}
+html[data-device-class="handheld"] .console-mobile-tabs button.is-active{
+  border-left-color:var(--ide-accent)!important;background:var(--ide-hover)!important;color:var(--ide-text)!important;
+}
+html[data-device-class="handheld"] .ide-activity-account{width:30px!important;height:30px!important;font-size:11px!important}
+html[data-device-class="handheld"] .console-tree{
+  grid-column:2!important;grid-row:1!important;
+  width:100%!important;height:100%!important;
+  display:none;min-width:0!important;min-height:0!important;
+  padding:0 10px 16px!important;overflow:auto!important;
+  border:0!important;background:var(--ide-explorer)!important;
+}
+html[data-device-class="handheld"] .console-body[data-active-pane="explorer"] .console-tree{display:block!important}
+html[data-device-class="handheld"] .console-body[data-active-pane="explorer"] .console-workspace{display:none!important}
+html[data-device-class="handheld"] .console-body[data-active-pane="editor"] .console-tree,
+html[data-device-class="handheld"] .console-body[data-active-pane="preview"] .console-tree,
+html[data-device-class="handheld"] .console-body[data-active-pane="terminal"] .console-tree{display:none!important}
+html[data-device-class="handheld"] .console-workspace{
+  grid-column:2!important;grid-row:1!important;
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  overflow:hidden!important;background:var(--ide-bg)!important;
+}
+html[data-device-class="handheld"] .ide-editor-tabs{flex:0 0 39px!important;min-height:39px!important}
+html[data-device-class="handheld"] .ide-editor-tab{
+  min-height:39px!important;min-width:120px!important;
+  gap:9px!important;padding:0 11px!important;font-size:10px!important;
+}
+html[data-device-class="handheld"] .tab-file-icon{font-size:13px!important}
+html[data-device-class="handheld"] .ide-tab-close{font-size:16px!important}
+html[data-device-class="handheld"] .ide-editor-group-label{display:none!important}
+html[data-device-class="handheld"] .console-editor{
+  display:flex!important;flex:1 1 auto!important;min-width:0!important;min-height:0!important;
+  padding:0!important;background:var(--ide-editor)!important;
+}
+html[data-device-class="handheld"] .console-editor-toolbar{
+  flex:0 0 39px!important;min-height:39px!important;padding:0 10px!important;
+  justify-content:flex-end!important;
+}
+html[data-device-class="handheld"] .console-readonly{font-size:8px!important;letter-spacing:.1em!important}
+html[data-device-class="handheld"] .console-run{
+  min-height:34px!important;gap:7px!important;padding:0 13px!important;
+  border-radius:4px!important;font-size:10px!important;
+}
+html[data-device-class="handheld"] .console-crumb{
+  flex:0 0 30px!important;min-height:30px!important;
+  gap:8px!important;padding:0 12px!important;font-size:9px!important;
+}
+html[data-device-class="handheld"] .script-editor-shell{
+  grid-template-columns:43px minmax(0,1fr)!important;
+  min-height:0!important;flex:1 1 auto!important;
+}
+html[data-device-class="handheld"] .script-editor-gutter,
+html[data-device-class="handheld"] .script-editor-highlight,
+html[data-device-class="handheld"] .script-editor-shell textarea{
+  font-size:14px!important;line-height:1.78!important;tab-size:2!important;
+}
+html[data-device-class="handheld"] .script-editor-gutter{padding:12px 9px 22px 0!important;font-size:11px!important}
+html[data-device-class="handheld"] .script-editor-highlight,
+html[data-device-class="handheld"] .script-editor-shell textarea{padding:12px 12px 22px!important}
+html[data-device-class="handheld"] .script-suggestions{
+  left:calc(52px + 43px)!important;bottom:calc(26px + 26vh)!important;
+  width:min(420px,calc(100vw - 112px))!important;max-height:210px!important;
+  padding:6px!important;
+}
+html[data-device-class="handheld"] .script-suggestions button{min-height:42px!important;padding:8px 10px!important}
+html[data-device-class="handheld"] .script-suggestion-name{font-size:11px!important}
+html[data-device-class="handheld"] .script-suggestions button small{font-size:9px!important}
+html[data-device-class="handheld"] .console-command-status{
+  min-height:27px!important;padding:5px 11px!important;
+}
+html[data-device-class="handheld"] .console-command-status p{font-size:9px!important;line-height:1.4!important}
+html[data-device-class="handheld"] .console-status-glyph{font-size:13px!important}
+html[data-device-class="handheld"] .script-diagnostic{
+  min-height:27px!important;padding:5px 11px!important;font-size:9px!important;line-height:1.4!important;
+}
+html[data-device-class="handheld"] .console-terminal{
+  display:flex!important;flex:0 0 28vh!important;min-height:160px!important;max-height:42vh!important;
+  border-top:1px solid var(--ide-border)!important;
+}
+html[data-device-class="handheld"] .console-body[data-active-pane="terminal"] .console-editor{
+  display:flex!important;flex:0 0 min(29vh,220px)!important;min-height:150px!important;max-height:34vh!important;
+}
+html[data-device-class="handheld"] .console-body[data-active-pane="terminal"] .ide-editor-tabs{display:flex!important}
+html[data-device-class="handheld"] .console-body[data-active-pane="terminal"] .console-terminal{
+  display:flex!important;flex:1 1 auto!important;min-height:0!important;max-height:none!important;
+}
+html[data-device-class="handheld"] .console-body[data-active-pane="preview"] .console-editor,
+html[data-device-class="handheld"] .console-body[data-active-pane="preview"] .ide-editor-tabs{display:none!important}
+html[data-device-class="handheld"] .console-body[data-active-pane="preview"] .console-preview{
+  display:flex!important;flex:1 1 auto!important;min-height:0!important;
+}
+html[data-device-class="handheld"] .console-body[data-active-pane="preview"] .console-terminal{
+  flex:0 0 26vh!important;min-height:120px!important;max-height:36vh!important;
+}
+html[data-device-class="handheld"] .console-terminal-toolbar{
+  flex:0 0 40px!important;min-height:40px!important;padding:0 8px!important;
+}
+html[data-device-class="handheld"] .terminal-tabs{gap:5px!important}
+html[data-device-class="handheld"] .terminal-tabs button{
+  min-height:38px!important;padding:0 10px!important;font-size:10px!important;
+  letter-spacing:.08em!important;
+}
+html[data-device-class="handheld"] .terminal-tabs button span{font-size:10px!important}
+html[data-device-class="handheld"] .terminal-actions{gap:7px!important;font-size:9px!important}
+html[data-device-class="handheld"] .terminal-actions button{width:34px!important;height:34px!important;font-size:16px!important}
+html[data-device-class="handheld"] .console-terminal-output,
+html[data-device-class="handheld"] .console-terminal-problems,
+html[data-device-class="handheld"] .console-terminal-history{padding:12px!important}
+html[data-device-class="handheld"] .terminal-empty{font-size:11px!important;line-height:1.7!important}
+html[data-device-class="handheld"] .terminal-event{padding:8px 0 11px!important}
+html[data-device-class="handheld"] .terminal-event-head{margin-bottom:7px!important}
+html[data-device-class="handheld"] .terminal-event-head strong{font-size:9px!important}
+html[data-device-class="handheld"] .terminal-event-head time{font-size:9px!important}
+html[data-device-class="handheld"] .terminal-event pre{font-size:12px!important;line-height:1.7!important}
+html[data-device-class="handheld"] .terminal-panel,
+html[data-device-class="handheld"] .terminal-metric,
+html[data-device-class="handheld"] .terminal-chart{padding:12px!important}
+html[data-device-class="handheld"] .terminal-panel figcaption,
+html[data-device-class="handheld"] .terminal-chart figcaption{font-size:11px!important}
+html[data-device-class="handheld"] .terminal-panel-grid{gap:8px!important}
+html[data-device-class="handheld"] .terminal-panel-cell{padding:10px!important}
+html[data-device-class="handheld"] .terminal-panel-cell dt{font-size:8px!important}
+html[data-device-class="handheld"] .terminal-panel-cell dd{font-size:12px!important}
+html[data-device-class="handheld"] .terminal-metric>span{font-size:9px!important}
+html[data-device-class="handheld"] .terminal-metric>strong{font-size:30px!important}
+html[data-device-class="handheld"] .terminal-metric>small{font-size:9px!important}
+html[data-device-class="handheld"] .terminal-table th,
+html[data-device-class="handheld"] .terminal-table td{padding:8px!important;font-size:10px!important}
+html[data-device-class="handheld"] .terminal-bar-label,
+html[data-device-class="handheld"] .terminal-bar-value,
+html[data-device-class="handheld"] .terminal-chart-legend li{font-size:10px!important}
+html[data-device-class="handheld"] .terminal-footnote{font-size:9px!important}
+html[data-device-class="handheld"] .console-terminal-status{
+  min-height:26px!important;flex-basis:26px!important;padding:0 10px!important;font-size:8px!important;
+}
+html[data-device-class="handheld"] .console-statusbar{
+  min-height:27px!important;flex-basis:27px!important;gap:10px!important;
+  padding:0 9px!important;font-size:8px!important;
+}
+html[data-device-class="handheld"] .console-statusbar span:nth-child(4){display:none!important}
+html[data-device-class="handheld"] .console-statusbar span:nth-last-child(-n+2){display:inline!important}
+html[data-device-class="handheld"] .console-preview .dashboard-layout{
+  padding:14px 12px!important;
+}
+html[data-device-class="handheld"] .console-preview .dashboard-heading h1{font-size:22px!important}
+html[data-device-class="handheld"] .console-preview .dashboard-subtitle{font-size:12px!important}
+html[data-device-class="handheld"] .ide-preview-toolbar{
+  min-height:39px!important;flex-basis:39px!important;padding:0 9px!important;font-size:9px!important;
+}
+html[data-device-class="handheld"] .ide-preview-toolbar .return-console{
+  min-height:32px!important;padding:0 10px!important;font-size:9px!important;
+}
+html[data-device-class="handheld"] .tree-folder-trigger{
+  min-height:39px!important;gap:8px!important;padding:0 9px!important;font-size:12px!important;
+}
+html[data-device-class="handheld"] .tree-chevron{font-size:16px!important}
+html[data-device-class="handheld"] .tree-folder-glyph{font-size:15px!important}
+html[data-device-class="handheld"] .tree-count{font-size:9px!important}
+html[data-device-class="handheld"] .tree-children{padding-left:15px!important;margin-left:10px!important}
+html[data-device-class="handheld"] .tree-file{
+  min-height:38px!important;gap:9px!important;padding:0 9px!important;font-size:11px!important;
+}
+html[data-device-class="handheld"] .tree-file-glyph{font-size:11px!important}
+html[data-device-class="handheld"] .tree-run-mark,
+html[data-device-class="handheld"] .tree-static-mark{font-size:9px!important}
+html[data-device-class="handheld"] .console-tree-heading{
+  min-height:43px!important;height:43px!important;padding:0 11px!important;font-size:10px!important;
+}
+html[data-device-class="handheld"] .tree-root-lock{font-size:8px!important}
+html[data-device-class="handheld"] .tree-root-label strong{font-size:12px!important}
+html[data-device-class="handheld"] .tree-note{font-size:9px!important;line-height:1.55!important}
+html[data-device-class="handheld"] .account-actions{font-size:12px!important}
+html[data-device-class="handheld"] .ide-account-confirm-layer .account-confirm{
+  width:min(360px,calc(100vw - 70px))!important;padding:16px!important;
+}
+html[data-device-class="handheld"] .access-error{
+  width:calc(100vw - 72px)!important;padding:16px!important;font-size:14px!important;
+}
+@media (max-width:460px){
+  html[data-device-class="handheld"] .terminal-panel-grid{grid-template-columns:minmax(0,1fr)!important}
+  html[data-device-class="handheld"] .console-statusbar{gap:7px!important;font-size:7px!important}
+  html[data-device-class="handheld"] .ide-title-actions .account-copy strong{max-width:104px!important}
+}
+@media (max-height:620px){
+  html[data-device-class="handheld"] .ide-titlebar{flex-basis:37px!important;min-height:37px!important}
+  html[data-device-class="handheld"] .console-body{height:calc(100dvh - 37px)!important}
+  html[data-device-class="handheld"] .console-body[data-active-pane="terminal"] .console-editor{
+    flex-basis:25vh!important;min-height:116px!important;
+  }
+  html[data-device-class="handheld"] .console-terminal-toolbar{min-height:35px!important;flex-basis:35px!important}
+}
