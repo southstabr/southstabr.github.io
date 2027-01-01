@@ -661,10 +661,10 @@
     letter-spacing:-.065em;
   }
   .auth-plan-intro p {
-    max-width:38ch;
-    margin-top:6px;
-    font-size:9px;
-    line-height:1.35;
+    max-width:48ch;
+    margin-top:4px;
+    font-size:8px;
+    line-height:1.2;
   }
   .auth-plan-emblem {
     right:11px;
@@ -751,7 +751,27 @@
     grid-template-columns:minmax(0,1fr) max-content;
     gap:3px 6px;
   }
-  .auth-plan-selection-label { font-size:7px;letter-spacing:.1em; }
+  .auth-plan-selection-label {
+    grid-column:1/-1;
+    grid-row:1;
+    font-size:7px;
+    letter-spacing:.1em;
+  }
+  .auth-plan-selection strong {
+    grid-column:1;
+    grid-row:2;
+    min-width:0;
+  }
+  .auth-plan-selection small {
+    grid-column:1;
+    grid-row:3;
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .auth-plan-selection-price {
+    grid-column:2;
+    grid-row:2/4;
+  }
   .auth-plan-selection strong { font-size:11px; }
   .auth-plan-selection small { font-size:8px;line-height:1.2; }
   .auth-plan-selection-price { font-size:15px; }
