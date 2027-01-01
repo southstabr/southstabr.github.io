@@ -374,6 +374,7 @@ async function reviewOccurrence(req,origin){
       return json({error:"invalid_review",message:"A valid occurrence signal, decision and review note of at least eight characters are required."},400,origin);
     const client=await targetPool.connect();
     let charge=null,responseBody=null,revokedTokenHashes=[],revokedSessionIds=[],directorySyncComplete=true;
+    const sessionEnforcement={activeSessionCount:0,keptSessionId:null,revokedSessionCount:0};
     try{
       await client.query("BEGIN");
       const found=await client.query(
@@ -490,6 +491,7 @@ async function reviewOccurrence(req,origin){
           "SELECT id,token_hash,created_at,device_key_hash,user_agent_hash FROM public.sessions " +
           "WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() ORDER BY created_at ASC FOR UPDATE",
           [signal.owner_user_id]);
+        sessionEnforcement.activeSessionCount=active.rows.length;
         if(active.rows.length>1){
           const history=await client.query(
             "SELECT event_type,context,created_at FROM public.account_session_events " +
@@ -511,7 +513,9 @@ async function reviewOccurrence(req,origin){
             return score||new Date(a.created_at)-new Date(b.created_at);
           })[0];
           const revoke=active.rows.filter(row=>row.id!==keep.id);
+          sessionEnforcement.keptSessionId=keep.id;
           revokedSessionIds=revoke.map(row=>row.id);
+          sessionEnforcement.revokedSessionCount=revokedSessionIds.length;
           const tokens=await client.query(
             "DELETE FROM public.finance_access_tokens WHERE session_id=ANY($1::uuid[]) RETURNING token_hash",
             [revokedSessionIds]);
@@ -526,6 +530,14 @@ async function reviewOccurrence(req,origin){
               [signal.owner_user_id,revokedId,JSON.stringify({sourceOccurrenceId:occurrenceId,stage:3,reason:"progressive_account_sharing_enforcement"})]);
           }
         }
+      }
+      if(n===3){
+        if(!sessionEnforcement.keptSessionId&&sessionEnforcement.activeSessionCount===1){
+          const remaining=await client.query("SELECT id FROM public.sessions WHERE user_id=$1 AND revoked_at IS NULL AND expires_at>NOW() ORDER BY created_at ASC LIMIT 1",[signal.owner_user_id]);
+          sessionEnforcement.keptSessionId=remaining.rows[0]?.id||null;
+        }
+        await client.query("UPDATE public.account_occurrences SET context=context||$2::jsonb WHERE id=$1",
+          [occurrenceId,JSON.stringify({sessionEnforcement})]);
       }
       if(n>=4){
         const restrictionType=dependentGuest?"family_guest_review":"penalty_pending";
@@ -544,7 +556,7 @@ async function reviewOccurrence(req,origin){
       await recordCommercialAudit(client,reviewerId,"commercial_occurrence_confirmed","account_occurrence",occurrenceId,{
         adminUserId:user.id,adminShardId:currentShardId(),sourceEventId:eventId,stage:n,reason,dependentGuest,
         restrictionType:n===2?"temporary_24h":n>=4?(dependentGuest?"family_guest_review":"penalty_pending"):null,
-        revokedSessionCount:revokedSessionIds.length,penaltyChargeCreated:Boolean(charge)
+        revokedSessionCount:revokedSessionIds.length,keptSessionId:sessionEnforcement.keptSessionId,penaltyChargeCreated:Boolean(charge)
       });
       responseBody={
         ok:true,decision:"confirmed",occurrence:occurrence.rows[0],stage:n,dependentGuest,
