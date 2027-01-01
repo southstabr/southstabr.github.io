@@ -268,7 +268,7 @@ const consoleReadonly = document.querySelector("#console-readonly");
 const editorLine = document.querySelector("#editor-line");
 const editorColumn = document.querySelector("#editor-column");
 const editorLanguage = document.querySelector("#editor-language");
-let activeConsolePane = "editor";
+let activeConsolePane = "explorer";
 let terminalEvents = [];
 let scriptHistory = [];
 let activeTerminalTab = "output";
@@ -301,7 +301,7 @@ let selectedContests = new Map();
 let contestCache = null;
 let contestCacheAt = 0;
 let activeDirection = 1;
-let selectedConsoleFile = "overview";
+let selectedConsoleFile = "main-script";
 const COMMAND_TO_FILE = Object.freeze({
   "admin.system.overview":"overview",
   "admin.system.monitoring":"monitoring",
@@ -861,7 +861,7 @@ function setConsoleDirectory(folderPath) {
   if (consoleEditorMode) consoleEditorMode.textContent = "Diretório estrutural · protegido";
   if (consoleStatusText) consoleStatusText.textContent = consoleCopy("directoryOpen");
   renderScriptEditor();
-  setConsolePane("editor");
+  setConsolePane("explorer");
 }
 function currentConsoleFileId() {
   if (activeTool === "contests" || activeTool === "cart") return "contests";
