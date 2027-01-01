@@ -12,11 +12,11 @@ for (const [locale, catalog] of Object.entries(locales)) {
 }
 const ignored = new Set(["Southstabr","Southstabr Core","Personal Dictionary","Finance","Learning","Games","Stripe","BRL","LGPD","ANPD","Brazil","Essential","Premium","Plus","R$ 15,00","R$ 25,00","R$ 40,00","R$ 55,00","R$ 70,00","© 2026 Southstabr","© 2026 SOUTHSTABR"]);
 const required = [
-  "Essential access lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends.",
+  "A paid membership lasts exactly 30 days from payment confirmation. Renewal is manual and requires the account holder to start a new checkout after the current period ends.",
   "The checkout does not authorise recurring charges or automatic renewal.",
   "The monthly catalogue interval describes a 30-day membership period, not a recurring card debit.",
-  "Each checkout is a one-time payment for 30 days of access at the BRL price returned by the live catalogue.",
-  "The operator's full legal name, business or service address, and official privacy contact have not yet been published. This information must be completed before this notice can be considered complete."
+  "The operator's full legal name, business or service address, and official privacy contact have not yet been published. This information must be completed before this notice can be considered complete.",
+  "Stripe is the checkout provider for Southstabr memberships offered for purchase. Plan-specific Payment Links are used when Southstabr Core confirms that a plan is active, purchasable and configured for checkout. Each checkout is a one-time payment for 30 days of access at the BRL price returned by the live catalogue. Renewal is manual and requires a new checkout. Southstabr Core associates the checkout with a pending account using a unique client reference and verifies a signed webhook before granting access. The browser return URL or a screenshot is not used as proof of payment. The checkout accepts Brazilian reais (BRL) only."
 ];
 for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
   for (const key of required) if (typeof catalog[locale]?.hub?.[key] !== "string" || !catalog[locale].hub[key].trim()) failures.push(locale + ": missing critical legal translation: " + key);
