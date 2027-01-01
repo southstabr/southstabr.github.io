@@ -1,6 +1,8 @@
 import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr-core-api-v7";
 import { initialiseLanguage, resolveInitialLanguage } from "../assets/js/shared/language-runtime.js?v=southstabr-first-paint-r2";
 import { readSharedPreferences } from "../assets/js/shared/preferences-cookie.js?v=southstabr-cookie-preferences-v3";
+import { executeObsidianScript, parseObsidianScript, LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r1";
+import { SCRIPT_EXAMPLES, LANGUAGE_REFERENCE } from "./obsidian-reference.mjs?v=obsidian-reference-r1";
 
 const ADMIN_CATALOGS = {
   "pt-BR": "../assets/js/shared/language-catalog.pt-BR.js?v=southstabr-home-copy-r4",
@@ -248,6 +250,27 @@ const consoleCode = document.querySelector("#console-code");
 const consoleCodeGutter = document.querySelector("#console-code-gutter");
 const consoleFileExtension = document.querySelector("#console-file-extension");
 const consoleStatusText = document.querySelector("#console-status-text");
+const obsidianEditor = document.querySelector("#obsidian-editor");
+const scriptEditorHighlight = document.querySelector("#script-editor-highlight");
+const scriptEditorGutter = document.querySelector("#script-editor-gutter");
+const scriptSuggestions = document.querySelector("#script-suggestions");
+const scriptDiagnostic = document.querySelector("#script-diagnostic");
+const consoleOutput = document.querySelector("#console-output");
+const consoleClearOutput = document.querySelector("#console-clear-output");
+const terminalRunState = document.querySelector("#terminal-run-state");
+const terminalDuration = document.querySelector("#terminal-duration");
+const problemCount = document.querySelector("#problem-count");
+const consoleMobileTabs = document.querySelector(".console-mobile-tabs");
+const consoleBody = document.querySelector(".console-body");
+const consoleEditorMode = document.querySelector("#console-editor-mode");
+const consoleReadonly = document.querySelector("#console-readonly");
+const editorLine = document.querySelector("#editor-line");
+const editorColumn = document.querySelector("#editor-column");
+const editorLanguage = document.querySelector("#editor-language");
+let activeConsolePane = "editor";
+let terminalEvents = [];
+let scriptHistory = [];
+let activeTerminalTab = "output";
 const accountToggle=document.querySelector("#account-toggle"),accountActions=document.querySelector("#account-actions"),accountDelete=document.querySelector("#account-delete"),accountConfirm=document.querySelector("#account-confirm"),accountCancel=document.querySelector("#account-cancel"),accountConfirmLogout=document.querySelector("#account-confirm-logout");
 const sampleTime = document.querySelector("#sample-time");
 const systemState = document.querySelector("#system-state");
@@ -292,8 +315,8 @@ const CONSOLE_COPY = Object.freeze({
     executable:"EXECUTÁVEL", static:"SOMENTE LEITURA", directory:"PASTA", protected:"PROTEGIDA",
     directoryDescription:"Diretório estrutural. Os arquivos e as pastas deste ambiente não podem ser excluídos.",
     directoryOpen:"Pasta aberta. Selecione um arquivo para inspecionar.",
-    selected:consoleCopy("selected"),
-    staticInfo:consoleCopy("staticInfo"),
+    selected:"Arquivo selecionado. RUN executa a leitura administrativa associada.",
+    staticInfo:"Arquivo informativo. Este documento não possui uma operação RUN.",
     overview:["Visão geral do sistema","Leitura autorizada do estado resumido do Obsidian."],
     monitoring:["Monitoramento operacional","Consulta agregada de métricas e estado geral, sem abrir conexões diretas com bancos."],
     contests:["Fila de contestações","Carrega solicitações pendentes para revisão. Decisões finais não são executadas por esta interface."],
