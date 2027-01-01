@@ -8,15 +8,22 @@ const [html, script, css] = await Promise.all([
   readFile(new URL("../admin/admin.css", import.meta.url), "utf8")
 ]);
 
-test("administrator workspace has exactly three icon-only navigation areas", () => {
+test("administrator workspace uses a lateral folder menu instead of bottom navigation", () => {
   const views = [...html.matchAll(/data-view="(overview|monitoring|settings)"/g)].map(match => match[1]);
   assert.deepEqual(views, ["overview", "monitoring", "settings"]);
-  assert.match(html, /aria-label="Navegação administrativa"/);
-  assert.match(html, /class="bottom-nav"/);
-  assert.match(css, /\.bottom-nav\{\s*position:fixed/);
-  assert.match(css, /\.nav-item\.is-active/);
-  assert.match(css, /\.nav-item\.is-active svg\{transform:scale/);
-  assert.doesNotMatch(html, /<span>(?:Visão geral|Monitoramento|Configurações)<\/span>/);
+  assert.match(html, /id="admin-sidebar"/);
+  assert.match(html, /id="menu-toggle"/);
+  assert.match(html, /id="sidebar-folders"/);
+  assert.match(html, /data-tool="contests"/);
+  assert.match(html, /data-tool="quarantine"/);
+  assert.match(html, /class="sidebar-logout" id="logout-button"/);
+  assert.doesNotMatch(html, /class="bottom-nav"/);
+  assert.match(css, /\.admin-sidebar\{position:fixed/);
+  assert.match(css, /\.sidebar-subentry/);
+  assert.match(css, /\.sidebar-logout/);
+  assert.match(js, /function openSidebar\(\)/);
+  assert.match(js, /function closeSidebar\(\)/);
+  assert.doesNotMatch(html, /Configurações/);
 });
 
 test("the workspace preserves the shared header, theme, language and handheld layout", () => {
@@ -120,5 +127,5 @@ test("the administrator workspace remains locked until the server confirms the A
   assert.match(script, /result\.user\?\.role === "admin"/);
   assert.match(script, /window\.location\.replace\("\/account\/\?mode=login&next=%2Fadmin%2F"\)/);
   assert.match(script, /dashboardLayout\.hidden = true/);
-  assert.match(script, /bottomNav\.hidden = true/);
+  assert.match(script, /sidebar\.hidden = true/);
 });

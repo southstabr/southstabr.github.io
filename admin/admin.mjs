@@ -613,7 +613,7 @@ function renderAreas(data) {
     '</tbody></table></div>';
 }
 function setActiveNav(view) {
-  document.querySelectorAll(".sidebar-entry[data-view]").forEach(button => {
+  document.querySelectorAll(".sidebar-entry[data-view]:not(#folders-toggle)").forEach(button => {
     const active = button.dataset.view === view;
     button.classList.toggle("is-active", active);
     if (active) button.setAttribute("aria-current","page");
@@ -872,6 +872,7 @@ foldersToggle.addEventListener("click",() => {
   foldersToggle.setAttribute("aria-expanded",String(!expanded));
   foldersToggle.classList.toggle("is-open",!expanded);
   sidebarFolders.hidden = expanded;
+  if (activeView !== "settings") void loadView("settings",1);
 });
 document.addEventListener("keydown",event => {
   if (event.key === "Escape" && sidebar.classList.contains("is-open")) {
