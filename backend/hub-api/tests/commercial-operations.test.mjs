@@ -362,7 +362,7 @@ test("sequential account hand-offs remain review signals and cannot create occur
   assert.match(detector,/This is a review signal only/);
   const review=source.slice(source.indexOf("async function reviewOccurrence"),source.indexOf("async function createPenaltyCheckout"));
   assert.match(review,/sequential_handoff_not_enforcement_evidence/);
-  assert.doesNotMatch(review,/occurrenceType=signal\\.event_type/);
+  assert.doesNotMatch(review,/occurrenceType=signal\.event_type/);
 });
 
 test("contest and handoff schema migrations preserve auditable queue states", async () => {
@@ -387,7 +387,7 @@ test("only simultaneous profile use can become an occurrence or penalty", async 
   assert.match(review,/sequential_handoff_not_enforcement_evidence/);
   assert.match(issue,/occurrence_type='simultaneous_profile_use'/);
   assert.match(commercial,/occurrence_type='simultaneous_profile_use' FOR UPDATE/);
-  assert.match(correction,/occurrence_type IN \\('simultaneous_profile_use','sequential_account_handoff'\\)/);
+  assert.match(correction,/occurrence_type IN \('simultaneous_profile_use','sequential_account_handoff'\)/);
   assert.match(migration,/sequential_account_handoff/);
   assert.match(migration,/account_occurrences_sharing_type_progress_idx/);
 });
