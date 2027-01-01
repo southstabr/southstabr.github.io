@@ -168,11 +168,15 @@ function adminMfaCopy() {
   const locale = String(document.documentElement.lang || "en-CA").toLowerCase();
   if (locale.startsWith("pt")) return {
     setupTitle: "Proteja o acesso do Administrador.",
-    setupIntro: "Adicione esta chave a um aplicativo autenticador. A chave aparece apenas durante esta configuração. Guarde-a em local privado.",
+    setupIntro: "Adicione esta chave a um aplicativo autenticador. A chave e os códigos de recuperação aparecem apenas durante esta configuração. Guarde ambos em local privado.",
+    recoveryTitle: "Códigos de recuperação de uso único",
+    recoveryIntro: "Guarde estes dez códigos separadamente. Cada código só pode ser usado uma vez para recuperar o acesso.",
+    recoverySaved: "Salvei os códigos em um local seguro.",
+    recoveryCopy: "Copiar códigos de recuperação",
     setupLabel: "Chave de configuração",
     loginTitle: "Confirme sua identidade.",
     loginIntro: "Digite o código de seis dígitos do seu aplicativo autenticador.",
-    codeLabel: "Código do autenticador",
+    codeLabel: "Código do autenticador ou de recuperação",
     submitSetup: "Ativar autenticação",
     submitLogin: "Verificar e entrar",
     checking: "Verificando…",
@@ -180,16 +184,21 @@ function adminMfaCopy() {
     copy: "Copiar chave",
     copied: "Chave copiada. Guarde-a em local privado.",
     copyFailed: "Não foi possível copiar. Selecione e copie a chave manualmente.",
-    setupHelp: "Se o aplicativo oferecer leitura por QR, você também pode abrir o link de configuração abaixo.",
+    setupHelp: "Se o aplicativo oferecer importação por link, você também pode abrir o link de configuração abaixo.",
+    setupLink: "Abrir configuração do autenticador",
     cancel: "Voltar para a conta"
   };
   if (locale.startsWith("es")) return {
     setupTitle: "Protegé el acceso del Administrador.",
-    setupIntro: "Agregá esta clave a una aplicación autenticadora. La clave se muestra solo durante esta configuración. Guardala en un lugar privado.",
+    setupIntro: "Agregá esta clave a una aplicación autenticadora. La clave y los códigos de recuperación se muestran solo durante esta configuración. Guardá ambos en un lugar privado.",
+    recoveryTitle: "Códigos de recuperación de un solo uso",
+    recoveryIntro: "Guardá estos diez códigos por separado. Cada código puede usarse una sola vez para recuperar el acceso.",
+    recoverySaved: "Guardé los códigos en un lugar seguro.",
+    recoveryCopy: "Copiar códigos de recuperación",
     setupLabel: "Clave de configuración",
     loginTitle: "Confirmá tu identidad.",
     loginIntro: "Ingresá el código de seis dígitos de tu aplicación autenticadora.",
-    codeLabel: "Código del autenticador",
+    codeLabel: "Código del autenticador o de recuperación",
     submitSetup: "Activar autenticación",
     submitLogin: "Verificar e ingresar",
     checking: "Verificando…",
@@ -198,15 +207,20 @@ function adminMfaCopy() {
     copied: "Clave copiada. Guardala en un lugar privado.",
     copyFailed: "No se pudo copiar. Seleccioná y copiá la clave manualmente.",
     setupHelp: "Si tu aplicación permite importar enlaces, también podés abrir el enlace de configuración.",
+    setupLink: "Abrir configuración del autenticador",
     cancel: "Volver a la cuenta"
   };
   return {
     setupTitle: "Protect Administrator access.",
-    setupIntro: "Add this key to an authenticator app. The key is shown only during this setup. Keep it somewhere private.",
+    setupIntro: "Add this key to an authenticator app. The key and recovery codes are shown only during setup. Store both somewhere private.",
+    recoveryTitle: "One-time recovery codes",
+    recoveryIntro: "Store these ten codes separately. Each code can be used once to recover access.",
+    recoverySaved: "I saved these codes somewhere secure.",
+    recoveryCopy: "Copy recovery codes",
     setupLabel: "Setup key",
     loginTitle: "Verify your identity.",
     loginIntro: "Enter the six-digit code from your authenticator app.",
-    codeLabel: "Authenticator code",
+    codeLabel: "Authenticator or recovery code",
     submitSetup: "Enable authentication",
     submitLogin: "Verify and sign in",
     checking: "Verifying…",
@@ -215,6 +229,7 @@ function adminMfaCopy() {
     copied: "Setup key copied. Store it somewhere private.",
     copyFailed: "Copy failed. Select and copy the key manually.",
     setupHelp: "If your authenticator supports import links, you can also open the setup link below.",
+    setupLink: "Open authenticator setup",
     cancel: "Return to account sign-in"
   };
 }
@@ -222,13 +237,21 @@ function adminMfaCopy() {
 function collectAdminMfa(username, password, setup = null) {
   const copy = adminMfaCopy();
   const enrolling = Boolean(setup?.secret && setup?.otpauthUri);
+  const recoveryCodes = Array.isArray(setup?.recoveryCodes) ? setup.recoveryCodes : [];
   const secretMarkup = enrolling
     ? '<div class="auth-mfa-setup">' +
         '<p class="auth-intro">' + adminEscape(copy.setupIntro) + '</p>' +
         '<label for="admin-mfa-secret">' + adminEscape(copy.setupLabel) + '</label>' +
         '<input id="admin-mfa-secret" type="text" readonly spellcheck="false" autocomplete="off" value="' + adminEscape(setup.secret) + '">' +
         '<button class="auth-secondary" id="admin-mfa-copy" type="button">' + adminEscape(copy.copy) + '</button>' +
-        '<p class="auth-footnote">' + adminEscape(copy.setupHelp) + ' <a href="' + adminEscape(setup.otpauthUri) + '">Open authenticator setup</a></p>' +
+        '<p class="auth-footnote">' + adminEscape(copy.setupHelp) + ' <a href="' + adminEscape(setup.otpauthUri) + '">' + adminEscape(copy.setupLink) + '</a></p>' +
+        '<div class="auth-mfa-recovery">' +
+          '<h2>' + adminEscape(copy.recoveryTitle) + '</h2>' +
+          '<p class="auth-footnote">' + adminEscape(copy.recoveryIntro) + '</p>' +
+          '<ol>' + recoveryCodes.map(code => '<li><code>' + adminEscape(code) + '</code></li>').join('') + '</ol>' +
+          '<button class="auth-secondary" id="admin-mfa-copy-recovery" type="button">' + adminEscape(copy.recoveryCopy) + '</button>' +
+          '<label class="auth-checkbox" for="admin-mfa-recovery-saved"><input id="admin-mfa-recovery-saved" type="checkbox" required> ' + adminEscape(copy.recoverySaved) + '</label>' +
+        '</div>' +
       '</div>'
     : '';
   shell(
@@ -239,7 +262,7 @@ function collectAdminMfa(username, password, setup = null) {
       secretMarkup +
       '<form id="admin-mfa-form" novalidate>' +
         '<label for="admin-mfa-code">' + adminEscape(copy.codeLabel) + '</label>' +
-        '<input id="admin-mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" required aria-describedby="admin-mfa-message" placeholder="000000">' +
+        '<input id="admin-mfa-code" name="code" type="text" inputmode="text" autocomplete="one-time-code" minlength="6" maxlength="64" required aria-describedby="admin-mfa-message" placeholder="123456">' +
         '<button class="auth-primary" type="submit"><span data-button-label>' + adminEscape(enrolling ? copy.submitSetup : copy.submitLogin) + '</span><span aria-hidden="true">→</span></button>' +
         '<p class="auth-message" id="admin-mfa-message" data-message role="status" aria-live="polite"></p>' +
       '</form>' +
@@ -259,6 +282,14 @@ function collectAdminMfa(username, password, setup = null) {
         setMessage(copy.copyFailed, "error");
       }
     });
+    el("#admin-mfa-copy-recovery").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(recoveryCodes.join("\\n"));
+        setMessage(copy.copied, "success");
+      } catch {
+        setMessage(copy.copyFailed, "error");
+      }
+    });
   }
   codeField.focus();
   return new Promise(resolve => {
@@ -268,6 +299,10 @@ function collectAdminMfa(username, password, setup = null) {
       if (!/^\d{6}$/.test(code)) {
         setMessage(copy.invalid, "error");
         codeField.focus();
+        return;
+      }
+      if (enrolling && !el("#admin-mfa-recovery-saved").checked) {
+        setMessage(copy.recoverySaved, "error");
         return;
       }
       setSubmitting(form, true, copy.checking);
