@@ -130,7 +130,7 @@ export function createCommercialHandlers(deps) {
         }))).flat().sort((a,b)=>new Date(b.last_seen_at)-new Date(a.last_seen_at)).slice(0,200),
         penaltyReviews: (await Promise.all(Object.entries(accountPools).map(async ([shardId, shardPool]) => {
           const result = await shardPool.query(
-            "SELECT o.id,o.owner_user_id,o.occurrence_number,o.status,o.detected_at,o.review_note,COALESCE(u.username,'Account') AS account_username,c.id AS charge_id,c.status AS charge_status,c.checkout_url FROM public.account_occurrences o LEFT JOIN public.users u ON u.id=o.owner_user_id LEFT JOIN LATERAL (SELECT id,status,checkout_url FROM public.account_charges WHERE related_occurrence_id=o.id AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1) c ON TRUE WHERE o.occurrence_type='simultaneous_profile_use' AND o.status='penalty_pending' AND NOT EXISTS(SELECT 1 FROM public.account_memberships m WHERE m.member_user_id=o.owner_user_id AND m.status='active') ORDER BY o.detected_at DESC LIMIT 100"
+            "SELECT o.id,o.owner_user_id,o.occurrence_number,o.status,o.detected_at,o.review_note,COALESCE(u.username,'Account') AS account_username,c.id AS charge_id,c.status AS charge_status,c.checkout_url FROM public.account_occurrences o LEFT JOIN public.users u ON u.id=o.owner_user_id LEFT JOIN LATERAL (SELECT id,status,checkout_url FROM public.account_charges WHERE related_occurrence_id=o.id AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1) c ON TRUE WHERE o.occurrence_type IN ('simultaneous_profile_use','sequential_account_handoff') AND o.status='penalty_pending' AND NOT EXISTS(SELECT 1 FROM public.account_memberships m WHERE m.member_user_id=o.owner_user_id AND m.status='active') ORDER BY o.detected_at DESC LIMIT 100"
           );
           return result.rows.map(row=>({...row,shardId}));
         }))).flat().sort((a,b)=>new Date(b.detected_at)-new Date(a.detected_at)).slice(0,200),
@@ -475,11 +475,13 @@ async function reviewOccurrence(req,origin){
       }
 
       const occurrenceStatus=n>=4&&!dependentGuest?"penalty_pending":"warning_issued";
+      const occurrenceType=signal.event_type==="account_handoff_suspected"
+        ?"sequential_account_handoff":"simultaneous_profile_use";
       const occurrence=await client.query(
         "INSERT INTO public.account_occurrences(owner_user_id,related_user_id,occurrence_number,occurrence_type,status,context,source_session_event_id,reviewed_by,review_note,policy_version) " +
-        "VALUES($1,$2,$3,'simultaneous_profile_use',$4,$5::jsonb,$6,$7,$8,$9) RETURNING id,occurrence_number,status,detected_at",
-        [signal.owner_user_id,signal.user_id,Math.min(n,4),occurrenceStatus,
-          JSON.stringify({...signal.context,reviewDecision:"confirmed",
+        "VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10) RETURNING id,occurrence_number,status,detected_at",
+        [signal.owner_user_id,signal.user_id,Math.min(n,4),occurrenceType,occurrenceStatus,
+          JSON.stringify({...signal.context,reviewDecision:"confirmed",occurrenceType,
             confidence:signal.event_type==="account_handoff_suspected"?"corroborated_sequential_handoff":"verified_concurrent_database_write",
             reviewReason:reason,dependentGuest,reviewActor:{adminShardId:currentShardId(),adminUserId:user.id}}),
           eventId,reviewerId,reason,POLICY_VERSION]);
@@ -622,7 +624,7 @@ async function reviewOccurrence(req,origin){
     try{
       await client.query("BEGIN");
       const occurrenceResult=await client.query(
-        "SELECT id,owner_user_id,occurrence_number,status,reviewed_by,review_note,context FROM public.account_occurrences WHERE id=$1 AND occurrence_type='simultaneous_profile_use' FOR UPDATE",
+        "SELECT id,owner_user_id,occurrence_number,status,reviewed_by,review_note,context FROM public.account_occurrences WHERE id=$1 AND occurrence_type IN ('simultaneous_profile_use','sequential_account_handoff') FOR UPDATE",
         [occurrenceId]
       );
       const occurrence=occurrenceResult.rows[0];
@@ -1137,7 +1139,7 @@ async function reviewOccurrence(req,origin){
     const client=await targetPool.connect();let checkoutSessionId=null,chargeStatus=null,refundReviewRequired=false;
     try{
       await client.query("BEGIN");
-      const found=await client.query("SELECT id,owner_user_id,status,occurrence_type FROM public.account_occurrences WHERE id=$1 AND occurrence_type='simultaneous_profile_use' FOR UPDATE",[occurrenceId]);
+      const found=await client.query("SELECT id,owner_user_id,status,occurrence_type FROM public.account_occurrences WHERE id=$1 AND occurrence_type IN ('simultaneous_profile_use','sequential_account_handoff') FOR UPDATE",[occurrenceId]);
       const occurrence=found.rows[0];
       if(!occurrence){await client.query("ROLLBACK");return json({error:"occurrence_not_found"},404,origin);}
       if(occurrence.status==="void"){await client.query("ROLLBACK");return json({error:"occurrence_already_void"},409,origin);}
