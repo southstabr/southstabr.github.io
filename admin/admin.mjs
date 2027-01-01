@@ -520,9 +520,9 @@ function renderCommandLine() {
     if (!value) consoleCommandHighlight.innerHTML = '<span class="syntax-placeholder"> </span>';
     else {
       let segment = 0;
-      const tokens = value.match(/\\s+|"(?:[^"]*)"|--[a-z-]+|[A-Za-z0-9_-]+|[.=]/gi) || [];
+      const tokens = value.match(/\s+|"(?:[^"]*)"|--[a-z-]+|[A-Za-z0-9_-]+|[.=]/gi) || [];
       consoleCommandHighlight.innerHTML = tokens.map(token => {
-        if (/^\\s+$/.test(token)) return escapeHtml(token);
+        if (/^\s+$/.test(token)) return escapeHtml(token);
         if (token === "." || token === "=") return '<span class="syntax-punctuation">' + token + '</span>';
         if (token.startsWith('"')) return '<span class="syntax-string">' + escapeHtml(token) + '</span>';
         if (token.startsWith("--")) return '<span class="syntax-property">' + escapeHtml(token) + '</span>';
