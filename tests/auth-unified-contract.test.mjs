@@ -104,8 +104,10 @@ test("all authentication views are rendered in place on the account page", () =>
   assert.ok(app.includes('data-mode="register"'));
   assert.ok(app.includes("core-api.js?v=southstabr-core-api-v10"));
   assert.ok(app.includes("function credentialFields(confirmPassword, familyGuest = false)"));
-  assert.ok(app.includes("const maxUsername = 50;"));
-  assert.ok(app.includes("const maxPassword = 128;"));
+  assert.ok(app.includes("const maxUsername = confirmPassword ? 24 : 50;"));
+  assert.ok(app.includes("const maxPassword = confirmPassword ? 64 : 128;"));
+  assert.ok(app.includes("credentialFields(false)"), "login retains the server-supported credential bounds");
+  assert.ok(app.includes("credentialFields(true, true)"), "new Family guest credentials use the registration bounds");
   assert.ok(app.includes("credentialFields(true, true)"));
   assert.ok(app.includes('data-mode="login"'));
   assert.ok(app.includes('data-mode="guest"'));
