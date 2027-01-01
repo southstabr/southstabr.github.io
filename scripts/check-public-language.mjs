@@ -76,15 +76,21 @@ if (!privacy.includes(required[3])) failures.push("Privacy: controller disclosur
 if (!privacy.includes(required[4])) failures.push("Privacy: plan-specific one-time checkout disclosure changed without updating this audit.");
 
 const currentLegalIntros = [
-  "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is in its second revision and was last updated on 29 December 2026.",
-  "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is in its second revision and was last updated on 29 December 2026."
-]
+  {
+    key: "A clear explanation of how Southstabr accounts, products, memberships, payments and service rules work. Read the agreement before creating an account or purchasing a plan. Plans and features reflect the current service. Mandatory consumer rights under Brazilian law remain in force. This document is part of the second legal revision group and was last updated on 1 January 2027.",
+    expectedGroup: /segundo grupo de revisão jurídica|segundo grupo de revisión legal/
+  },
+  {
+    key: "A practical explanation of the information Southstabr processes, why it is used, where it is stored, which providers are involved and the privacy rights available to you under Brazilian law. This notice describes current data handling and identifies information the operator still needs to disclose. This document is part of the third legal revision group and was last updated on 1 January 2027.",
+    expectedGroup: /terceiro grupo de revisão jurídica|tercer grupo de revisión legal/
+  }
+];
 for (const [locale, catalog] of [["pt-BR", pt], ["es-AR", es]]) {
-  for (const key of currentLegalIntros) {
-    const translated = catalog[locale]?.hub?.[key] ?? "";
-    if (!translated || !/segundo grupo de revisão jurídica|segundo grupo de revisión legal/i.test(translated) ||
+  for (const item of currentLegalIntros) {
+    const translated = catalog[locale]?.hub?.[item.key] ?? "";
+    if (!translated || !item.expectedGroup.test(translated) ||
         !/1º de janeiro de 2027|1 de enero de 2027/i.test(translated)) {
-      failures.push(locale + ": legal introduction does not reflect the second revision group and 1 January 2027.");
+      failures.push(locale + ": legal introduction does not reflect its current revision group and 1 January 2027.");
     }
   }
   const familyKeys = [
