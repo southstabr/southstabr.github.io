@@ -413,7 +413,7 @@ function consolePathMarkup(parts) {
   ).join("");
 }
 function highlightConsoleLine(line) {
-  const pattern = /("(?:[^"\\]|\\.)*"|\/admin\/[A-Za-z0-9_/?=&.-]+|\b(?:export|view|log|index|source|cache|permission|strategy|decision|replay|scope|ordering|mode|metrics|run|contract-mutations|privacy|access|individual|authorized-read|read-only|disabled-in-ui|never|unavailable|ADMIN|GET|Promise\.allSettled|30s|true|false)\b|admin(?:\.[A-Za-z0-9_-]+)+|\b\d+\b)/g;
+  const pattern = /("(?:[^"\\]|\\.)*"|\/admin\/[A-Za-z0-9_/?=&.-]+|\b(?:export|view|log|index|source|cache|permission|strategy|decision|replay|scope|ordering|mode|metrics|run|directory|delete|prohibited|contract-mutations|privacy|access|individual|authorized-read|read-only|disabled-in-ui|never|unavailable|ADMIN|GET|Promise\.allSettled|30s|true|false)\b|admin(?:\.[A-Za-z0-9_-]+)+|\b\d+\b)/g;
   let html = "";
   let cursor = 0;
   for (const match of line.matchAll(pattern)) {
@@ -492,7 +492,7 @@ function setConsoleDirectory(folderPath) {
     button.removeAttribute("aria-current");
   });
   if (consoleCrumb) consoleCrumb.innerHTML = consolePathMarkup(["admin",...parts]);
-  if (consoleTabName) consoleTabName.textContent = (parts.at(-1) || "admin") + "/";
+  if (consoleTabName) consoleTabName.textContent = (parts[parts.length - 1] || "admin") + "/";
   if (consoleFileKind) consoleFileKind.textContent = consoleCopy("directory");
   if (consoleFileTitle) consoleFileTitle.textContent = parts.at(-1) || "admin";
   if (consoleFileDescription) consoleFileDescription.textContent = consoleCopy("directoryDescription");
