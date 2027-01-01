@@ -1154,9 +1154,9 @@ try {
     await handset.waitForFunction(()=>document.documentElement.dataset.desktopLayoutRequested==="false"&&document.documentElement.dataset.authPresentationProfile==="handheld");
 
     // Select a purchasable plan before testing the registration-details composition.
-    const handsetPlan=handset.locator('#plan-select-form input[name="planChoice"]:not(:disabled)').first();
+    const handsetPlan=handset.locator('#plan-select-form .auth-plan-choice.is-available').first();
     assert.ok(await handsetPlan.count()>0,"The handset plan picker has at least one purchasable plan");
-    await handsetPlan.check();
+    await handsetPlan.click();
 
     // The registration-details step must keep the same physical handset composition.
     await handset.locator('#plan-select-form button[type="submit"]').click();
