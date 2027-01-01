@@ -20,7 +20,7 @@ test("customer session creation and renewal use parameterised rolling lifetimes 
 });
 
 test("customer session revocation remains available to logout and account-security flows",()=>{
- assert.match(api,/UPDATE public\.sessions SET revoked_at=NOW\(\) WHERE token_hash=\$1 AND revoked_at IS NULL/);
+ assert.match(api,/UPDATE public\.sessions SET revoked_at=NOW\(\) WHERE id=\$1 AND revoked_at IS NULL/);
  assert.match(api,/UPDATE public\.sessions SET revoked_at=NOW\(\) WHERE user_id=\$1 AND revoked_at IS NULL/);
  assert.match(api,/UPDATE public\.session_directory SET revoked_at=NOW\(\) WHERE user_id=\$1 AND revoked_at IS NULL/);
 });
