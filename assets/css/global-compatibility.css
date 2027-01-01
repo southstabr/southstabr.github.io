@@ -668,3 +668,198 @@ html[data-theme="light"][data-theme-pending="true"]::after {
   background:#0b0b0b;
   box-shadow:0 24px 80px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.025);
 }
+
+
+/* Shared service-availability gate. Kept independent from each product's layout. */
+.availability-gate[hidden] { display: none !important; }
+.availability-gate {
+  position: fixed;
+  z-index: 2147483000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: clamp(1rem, 4vw, 3rem);
+  color: #edf1f2;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(44, 74, 78, .28), transparent 48%),
+    #070a0b;
+  font-family: Manrope, Inter, system-ui, sans-serif;
+  isolation: isolate;
+}
+.availability-gate__shell {
+  width: min(100%, 47rem);
+  min-height: min(100%, 44rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(1.5rem, 4vh, 2.75rem);
+  padding: clamp(.5rem, 2vw, 1.5rem) 0;
+}
+.availability-gate__brand {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  color: #f5f7f7;
+  font-size: .9rem;
+  font-weight: 750;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.availability-gate__brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border: 1px solid rgba(215, 232, 231, .28);
+  border-radius: 50%;
+  color: #d7e8e7;
+  font-size: 1.2rem;
+}
+.availability-gate__content {
+  width: min(100%, 39rem);
+  text-align: center;
+  animation: availability-arrive .45s cubic-bezier(.2,.75,.25,1) both;
+}
+.availability-gate__art {
+  width: min(100%, 15rem);
+  margin: 0 auto 1.25rem;
+  opacity: .96;
+}
+.availability-gate__art svg { display: block; width: 100%; height: auto; overflow: visible; }
+.availability-gate__orbit { stroke: rgba(146, 181, 180, .3); stroke-width: 1.2; stroke-dasharray: 3 7; }
+.availability-gate__device { fill: #10191b; stroke: #8aa8a7; stroke-width: 1.5; }
+.availability-gate__screen { stroke: #b9d0ce; stroke-width: 2; stroke-linecap: round; opacity: .8; }
+.availability-gate__spark { stroke: #d8e8e6; fill: #d8e8e6; stroke-width: 1.5; }
+.availability-gate__eyebrow {
+  display: block;
+  margin-bottom: 1rem;
+  color: #9db8b6;
+  font: 600 .68rem/1.5 "DM Mono", ui-monospace, monospace;
+  letter-spacing: .17em;
+}
+.availability-gate__status {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  padding: .45rem .8rem;
+  border: 1px solid rgba(226, 190, 133, .24);
+  border-radius: 999px;
+  color: #e7c99c;
+  background: rgba(226, 190, 133, .07);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.availability-gate__status i {
+  width: .42rem;
+  height: .42rem;
+  border-radius: 50%;
+  background: #d5aa70;
+  box-shadow: 0 0 0 .22rem rgba(213, 170, 112, .12);
+}
+.availability-gate h1 {
+  max-width: 14ch;
+  margin: 1.25rem auto .85rem;
+  color: #f5f7f7;
+  font-size: clamp(2rem, 5.2vw, 3.25rem);
+  font-weight: 650;
+  letter-spacing: -.055em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.availability-gate__description {
+  max-width: 36rem;
+  margin: 0 auto;
+  color: #aebabc;
+  font-size: clamp(.98rem, 1.6vw, 1.08rem);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+.availability-gate__assurance {
+  display: flex;
+  align-items: flex-start;
+  gap: .85rem;
+  max-width: 34rem;
+  margin: 1.65rem auto 1.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(155, 184, 181, .17);
+  border-radius: 1rem;
+  text-align: left;
+  background: rgba(19, 31, 32, .66);
+}
+.availability-gate__assurance-mark {
+  display: grid;
+  flex: 0 0 1.7rem;
+  width: 1.7rem;
+  height: 1.7rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #b5d5c8;
+  background: rgba(124, 177, 153, .14);
+  font-size: .9rem;
+  font-weight: 800;
+}
+.availability-gate__assurance strong {
+  display: block;
+  margin-bottom: .2rem;
+  color: #e8efed;
+  font-size: .86rem;
+}
+.availability-gate__assurance p {
+  margin: 0;
+  color: #9fadaf;
+  font-size: .82rem;
+  line-height: 1.6;
+}
+.availability-gate__retry {
+  display: inline-flex;
+  min-height: 3.1rem;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  padding: .75rem 1.2rem;
+  border: 1px solid rgba(202, 224, 222, .36);
+  border-radius: .8rem;
+  color: #f2f7f6;
+  background: #1a292b;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.availability-gate__retry:hover:not(:disabled) { background: #243a3c; border-color: rgba(202, 224, 222, .65); }
+.availability-gate__retry:active:not(:disabled) { transform: translateY(1px); }
+.availability-gate__retry:disabled { cursor: progress; opacity: .7; }
+.availability-gate__retry > span:first-child { font-size: 1.2rem; line-height: 1; }
+.availability-gate__waiting {
+  min-height: 1.4rem;
+  margin: .75rem 0 0;
+  color: #809193;
+  font-size: .76rem;
+}
+.availability-gate__footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  color: #788789;
+  font-size: .72rem;
+  text-align: center;
+}
+.availability-gate__footer-mark { color: #a4bfbc; font-size: 1rem; }
+@keyframes availability-arrive {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 560px) {
+  .availability-gate { padding: 1rem 1.15rem; }
+  .availability-gate__shell { min-height: calc(100svh - 2rem); gap: 1.25rem; }
+  .availability-gate__art { width: min(52vw, 12rem); margin-bottom: .75rem; }
+  .availability-gate h1 { max-width: 13ch; margin-top: 1rem; }
+  .availability-gate__assurance { margin-top: 1.2rem; padding: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .availability-gate__content { animation: none; }
+  .availability-gate__retry { transition: none; }
+}
