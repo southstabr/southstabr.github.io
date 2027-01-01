@@ -91,7 +91,7 @@
 
 <link rel="stylesheet" href="../assets/css/renewal.css?v=southstabr-renewal-v2">
 <script type="module" src="/assets/js/global-compatibility.js?v=southstabr-availability-gate-r4"></script>
-<script type="module" src="../assets/js/renewal.js?v=southstabr-renewal-core-v4"></script>
+<script type="module" src="../assets/js/renewal.js?v=southstabr-renewal-core-v5"></script>
 
 <link rel="stylesheet" href="../assets/css/global-compatibility.css?v=southstar-neutral-black-v22">
 
@@ -107,9 +107,9 @@
 <section class="renewal-hero">
 <div class="hero-copy">
 <div class="eyebrow"><span></span> Southstabr Core / MEMBERSHIP</div>
-<p class="hero-overline">YOUR ACCESS IS PAUSED</p>
+<p class="hero-overline">MEMBERSHIP RENEWAL</p>
 <h1 id="renewal-title">Your space<br><span>is ready when you are.</span></h1>
-<p class="hero-description" id="renewal-description">Your 30-day membership has reached its end date. Make a new one-time payment to restore access. Renewals are manual; no automatic charge is made.</p>
+<p class="hero-description" id="renewal-description">You can renew during the final seven days of your current 30-day period. Any new period begins after the time already paid for, so renewing early does not remove your remaining days. Payments are manual; no automatic charge is made.</p>
 <div class="hero-note"><span class="status-dot"></span> PAYMENT IS VERIFIED BEFORE ACCESS IS RESTORED.</div>
 </div>
 <div class="hero-art" aria-hidden="true">
@@ -124,24 +124,24 @@
 <section class="renewal-layout" id="renewal-layout">
 <div class="renewal-context">
 <span class="section-index">01 / YOUR MEMBERSHIP</span>
-<h2>One payment<br><span>opens everything again.</span></h2>
-<p>Your account stays yours. Your saved work is not deleted when your 30-day period ends. Product access is paused until the next payment is confirmed.</p>
+<h2>One payment<br><span>restores your plan access.</span></h2>
+<p>Your account and saved work remain yours. If the 30-day period expires, product access pauses until Stripe confirms a new one-time payment. A renewal paid early starts after the current paid-through date.</p>
 <div class="membership-summary">
 <div><span>LAST PLAN</span><strong id="previous-plan">—</strong></div>
-<div><span>LAST PERIOD ENDED</span><strong id="previous-end">—</strong></div>
+<div><span>PERIOD ENDS / ENDED</span><strong id="previous-end">—</strong></div>
 <div><span>PAYMENT METHOD</span><strong>STRIPE HOSTED CHECKOUT</strong></div>
 </div>
 <div class="product-locks">
-<div><span class="lock-icon">◈</span><div><strong>Personal Dictionary</strong><small>Locked until renewal</small></div><span class="lock-state">PAUSED</span></div>
-<div><span class="lock-icon">◉</span><div><strong>MONETA</strong><small>Locked until renewal</small></div><span class="lock-state">PAUSED</span></div>
+<div><span class="lock-icon">◈</span><div><strong>Personal Dictionary</strong><small>Access follows your plan</small></div><span class="lock-state">PLAN ACCESS</span></div>
+<div><span class="lock-icon">◉</span><div><strong>Finanças</strong><small>Access follows your plan</small></div><span class="lock-state">PLAN ACCESS</span></div>
 </div>
 </div>
 
 <div class="payment-panel">
-<div class="panel-topline"><span>02 / RESTORE YOUR ACCESS</span><span>30-DAY MEMBERSHIP</span></div>
+<div class="panel-topline"><span>02 / RESTORE YOUR ACCESS</span><span>MANUAL · 30 DAYS</span></div>
 <div id="plan-picker">
 <h2>Choose your plan</h2>
-<p class="panel-description">Select the Essential membership. It costs R$ 15 for 30 days of access. Stripe confirms the one-time payment before access is restored.</p>
+<p class="panel-description">Choose the individual or Family plan that matches your account. Each plan lists its contracted areas and indicates which areas are implemented. Stripe must confirm the one-time payment before the next period is activated.</p>
 <div id="plan-grid" class="plan-grid"><div class="loading-card">Loading available plans…</div></div>
 <button id="renew-button" class="pay-button" type="button" disabled>Continue to secure payment <span aria-hidden="true">→</span></button>
 </div>
