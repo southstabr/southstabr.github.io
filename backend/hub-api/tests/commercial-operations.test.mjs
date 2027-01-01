@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   buildConcurrencySignal,
-  progressiveOccurrenceAction
+  progressiveOccurrenceAction,
+  selectSessionsForRevocation
 } from "../modules/commercial-operations.mjs";
 import {
   calculateFirstRecurringDate,
@@ -67,6 +68,25 @@ test("progressive stages match the four requested actions", () => {
   assert.deepEqual(progressiveOccurrenceAction(3), {kind:"warning",level:3});
   assert.deepEqual(progressiveOccurrenceAction(4), {kind:"penalty",level:4});
   assert.deepEqual(progressiveOccurrenceAction(9), {kind:"penalty",level:4});
+});
+
+test("third-stage session revocation never guesses when the evidence is ambiguous", () => {
+  const sessions = [
+    { id: "session-a", created_at: "2027-01-01T00:00:00Z" },
+    { id: "session-b", created_at: "2027-01-01T00:01:00Z" }
+  ];
+  const ambiguous = selectSessionsForRevocation(sessions, [
+    { context: { activeSessionId: "session-a", requestingSessionId: "session-b" } }
+  ]);
+  assert.equal(ambiguous.keptSessionId, null);
+  assert.deepEqual(ambiguous.revokedSessionIds, ["session-a", "session-b"]);
+  assert.equal(ambiguous.reauthenticationRequired, true);
+  const corroborated = selectSessionsForRevocation(sessions, [
+    { context: { requestingSessionId: "session-b" } }
+  ]);
+  assert.equal(corroborated.keptSessionId, "session-a");
+  assert.deepEqual(corroborated.revokedSessionIds, ["session-b"]);
+  assert.equal(corroborated.reauthenticationRequired, false);
 });
 
 test("authenticated devices no longer create an automatic occurrence", async () => {
