@@ -23,6 +23,8 @@ test("administrator workspace is a protected file explorer with an editable Obsi
   assert.match(html, /id="console-run"/);
   assert.match(html, /id="console-output"/);
   assert.match(html, /id="console-problems"/);
+  assert.match(html, /id="console-history"/);
+  assert.match(html, /data-terminal-tab="history"/);
   assert.match(html, /data-console-pane="explorer"/);
   assert.match(html, /data-console-pane="editor"/);
   assert.match(html, /data-console-pane="terminal"/);
@@ -34,6 +36,8 @@ test("administrator workspace is a protected file explorer with an editable Obsi
   assert.match(script, /executeObsidianScript\(source/);
   assert.match(script, /function renderScriptEditor\(\)/);
   assert.match(script, /function renderScriptSuggestions\(\)/);
+  assert.match(script, /function validateObsidianSource\(source\)/);
+  assert.match(script, /function renderConsoleHistory\(\)/);
   assert.match(script, /function renderConsoleChart\(event\)/);
   assert.match(script, /async function endAdministratorSession\(\)/);
   assert.match(script, /accountConfirmLogout.addEventListener/);
