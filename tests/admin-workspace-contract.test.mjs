@@ -134,13 +134,18 @@ test("the browser uses only the authenticated Core ingress client and no direct 
   assert.doesNotMatch(script, /\/admin\/(?:accounts|commercial)(?:["?])/);
 });
 
-test("the contest review cart cannot execute a final decision", () => {
+test("contest review requires a reasoned opinion and sends a scoped decision through Core", () => {
   assert.match(script, /function renderCartReview/);
-  assert.match(script, /occurrence_number/);
-  assert.match(script, /occurrence_type/);
-  assert.match(script, /Enviar para reavaliação/);
-  assert.match(script, /disabled aria-disabled="true"/);
-  assert.doesNotMatch(script, /api\("\/admin\/contests\/review"/);
+  assert.match(script, /occurrenceId/);
+  assert.match(script, /source_session_event_id/);
+  assert.match(script, /data-contest-proposal/);
+  assert.match(script, /lines\.length < 10/);
+  assert.match(script, /proposal\.length < 100/);
+  assert.match(script, /proposal\.includes\(item\.occurrence_id\)/);
+  assert.match(script, /proposal\.includes\(item\.source_session_event_id\)/);
+  assert.match(script, /\["support_customer","reject_customer"\]/);
+  assert.match(script, /api\("\/admin\/contests\/review"/);
+  assert.match(script, /O Obsidian fará a reavaliação independente/);
 });
 
 test("Obsidian Script language and reference stay coupled", () => {
