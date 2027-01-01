@@ -145,7 +145,7 @@ test("the browser uses only the authenticated Core ingress client and no direct 
   assert.match(script, /import \{ coreRequest as api \}/);
   assert.match(script, /api\("\/admin\/metrics"/);
   assert.match(script, /api\("\/admin\/overview"/);
-  assert.match(script, /api\("\/admin\/contests\?status=pending"/);
+  assert.match(script, /api\("\/admin\/contests\?status=" \+ encodeURIComponent\(contestStatusFilter\)/);
   assert.match(script, /api\("\/admin\/audit"/);
   assert.match(script, /api\("\/admin\/plans"/);
   assert.match(script, /api\("\/admin\/areas"/);
