@@ -21,8 +21,8 @@ test("administrator workspace uses a lateral folder menu instead of bottom navig
   assert.match(css, /\.admin-sidebar\{position:fixed/);
   assert.match(css, /\.sidebar-subentry/);
   assert.match(css, /\.sidebar-logout/);
-  assert.match(js, /function openSidebar\(\)/);
-  assert.match(js, /function closeSidebar\(\)/);
+  assert.match(script, /function openSidebar\(\)/);
+  assert.match(script, /function closeSidebar\(\)/);
   assert.doesNotMatch(html, /Configurações/);
 });
 
