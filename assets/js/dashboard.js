@@ -634,34 +634,45 @@ function renderCommercial(data){
   }
 
   const adminQueue=data.adminQueue||{signals:[],penaltyReviews:[],policies:[]};
-  admin.append(commercialNode("h4","","Pending reviews across all account shards"));
-  if(!adminQueue.signals.length)admin.append(commercialNode("p","commercial-empty","No pending concurrent-use signals require review."));
+  admin.append(commercialNode("h4","","Account-sharing evidence across account shards"));
+  if(!adminQueue.signals.length)admin.append(commercialNode("p","commercial-empty","No pending account-sharing signals require review."));
   for(const signal of adminQueue.signals){
+   const handoff=signal.event_type==="account_handoff_suspected";
+   const deviceCount=Number(signal.deviceCount||0),browserCount=Number(signal.browserCount||0);
+   const transitions=Number(signal.context?.transitionCount||0);
+   const evidenceReady=handoff
+    ?signal.context?.sequentialPattern===true&&transitions>=4&&deviceCount>=5&&browserCount>=3
+    :signal.context?.deviceEvidence?.distinctDevices===true;
    const row=commercialNode("article","commercial-record");row.append(
-    commercialNode("strong","","Concurrent-use signal · Shard "+signal.shardId),
-    commercialNode("span","commercial-detail",(signal.account_username||"Account")+" · "+(signal.context?.operationType||"database write")+" · "+signal.signalCount+" related attempts · "+fmtTime(signal.last_seen_at))
+    commercialNode("strong","",handoff?"Sequential session hand-off signal · Shard "+signal.shardId:"Concurrent server-write signal · Shard "+signal.shardId),
+    commercialNode("span","commercial-detail",(signal.account_username||"Account")+" · "+(signal.context?.operationType||"session activity")+" · "+signal.signalCount+" repeated attempts · "+fmtTime(signal.last_seen_at)),
+    commercialNode("span","commercial-detail",deviceCount+" distinct device identifiers · "+browserCount+" browser fingerprints"+(handoff?" · "+transitions+" session hand-offs":""))
    );
+   row.append(commercialNode("p","commercial-detail","These are corroborating security signals, not proof of separate people. Do not confirm a case unless the protected evidence and its context support the finding."));
    const reason=commercialNode("input","commercial-reason");reason.type="text";reason.maxLength=1000;reason.required=true;reason.placeholder="Review notes (at least 8 characters)";
    const actions=commercialNode("div","commercial-actions");
-   for(const decision of ["confirmed","dismissed"]){const button=commercialNode("button","commercial-button is-secondary",decision==="confirmed"?"Confirm occurrence":"Dismiss signal");button.type="button";button.addEventListener("click",async()=>{if(reason.value.trim().length<8){status.textContent="Add a review note of at least eight characters.";reason.focus();return;}button.disabled=true;try{await commercialPost("/commercial/occurrences/review",{eventId:signal.id,decision,reason:reason.value.trim(),shardId:signal.shardId});await loadCommercial();}catch(error){status.textContent=error.message||"The review could not be saved.";button.disabled=false;}});actions.append(button);}
+   for(const decision of ["confirmed","dismissed"]){
+    const button=commercialNode("button","commercial-button is-secondary",decision==="confirmed"?"Confirm occurrence":"Dismiss signal");
+    button.type="button";button.disabled=decision==="confirmed"&&!evidenceReady;
+    if(button.disabled)button.title="Distinct-device corroboration is incomplete.";
+    button.addEventListener("click",async()=>{if(reason.value.trim().length<8){status.textContent="Add a review note of at least eight characters.";reason.focus();return;}button.disabled=true;try{await commercialPost("/commercial/occurrences/review",{eventId:signal.id,decision,reason:reason.value.trim(),shardId:signal.shardId});await loadCommercial();}catch(error){status.textContent=error.message||"The review could not be saved.";button.disabled=decision==="confirmed"&&!evidenceReady; }});
+    actions.append(button);
+   }
    row.append(reason,actions);admin.append(row);
   }
-  admin.append(commercialNode("h4","","Pending customer contests"));
+  admin.append(commercialNode("h4","","Customer contest status"));
   if(!(adminQueue.contestReviews||[]).length)admin.append(commercialNode("p","commercial-empty","No customer contests are waiting for review."));
   for(const contest of adminQueue.contestReviews||[]){
+   const stage=contest.review_stage==="awaiting_obsidian"?"Sent to Obsidian · independent judgment pending":"Released to the administrator review queue";
    const row=commercialNode("article","commercial-record");
    row.append(commercialNode("strong","","Contest · occurrence #"+contest.occurrence_number+" · Shard "+contest.shardId),
     commercialNode("span","commercial-detail",(contest.account_username||"Account")+" · "+fmtTime(contest.submitted_at)),
-    commercialNode("p","commercial-detail",contest.reason));
-   const note=commercialNode("input","commercial-reason");note.type="text";note.maxLength=1000;note.required=true;note.placeholder="Resolution note (at least 8 characters)";
-   const actions=commercialNode("div","commercial-actions");
-   for(const decision of ["accepted","rejected"]){
-    const button=commercialNode("button","commercial-button is-secondary",decision==="accepted"?"Accept contest":"Reject contest");button.type="button";
-    button.addEventListener("click",async()=>{if(note.value.trim().length<8){status.textContent="Add a resolution note of at least eight characters.";note.focus();return;}button.disabled=true;try{await commercialPost("/commercial/contests/review",{contestId:contest.id,shardId:contest.shardId,decision,note:note.value.trim()});await loadCommercial();}catch(error){status.textContent=error.message||"The contest review could not be saved.";button.disabled=false;}});
-    actions.append(button);
-   }
-   row.append(note,actions);admin.append(row);
+    commercialNode("span","commercial-detail",stage+" · occurrence ID "+contest.occurrence_id+" · source event "+(contest.source_session_event_id||"unavailable")),
+    commercialNode("p","commercial-detail",contest.reason||"No customer statement."));
+   admin.append(row);
   }
+  const openControl=commercialNode("a","commercial-link","Open Southstabr Control to prepare a reasoned opinion");
+  openControl.href="/admin/";openControl.rel="noopener noreferrer";admin.append(openControl);
   admin.append(commercialNode("h4","","Confirmed occurrences awaiting penalty review"));
   if(!adminQueue.penaltyReviews.length)admin.append(commercialNode("p","commercial-empty","No confirmed occurrences are waiting for penalty processing."));
   for(const occurrence of adminQueue.penaltyReviews){
