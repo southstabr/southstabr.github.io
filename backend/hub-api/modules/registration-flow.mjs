@@ -81,7 +81,7 @@ export function createRegistrationHandler(dependencies) {
         [createdUser.id,Number(plan.family_seats||0)>0?"family_owner":"individual"]
       );
       await client.query(
-        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261230-r5','legal-20261230-r5',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
+        "INSERT INTO public.terms_acceptances(user_id,terms_version,privacy_version,accepted_at,acceptance_source) VALUES($1,'legal-20261229-r2','legal-20261229-r2',NOW(),'registration') ON CONFLICT(user_id,terms_version,privacy_version) DO NOTHING",
         [createdUser.id]
       );
 
