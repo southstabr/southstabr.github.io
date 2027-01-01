@@ -149,7 +149,7 @@ test("Obsidian Script language and reference stay coupled", () => {
   assert.match(language, /MAX_STATEMENTS = 60/);
   assert.match(language, /MAX_CALLS = 24/);
   assert.match(language, /MAX_ROWS = 500/);
-  assert.match(reference, /LANGUAGE_COMMANDS\.map/);
+  assert.match(reference, /LANGUAGE_COMMANDS\.flatMap/);
   assert.match(reference, /OBSIDIAN SCRIPT · REFERÊNCIA DA LINGUAGEM/);
   assert.doesNotMatch(language, /\beval\s*\(|new Function\s*\(/);
   assert.doesNotMatch(language, /\bfetch\s*\(/);
