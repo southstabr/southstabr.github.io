@@ -793,7 +793,7 @@ async function register() {
             termsAccepted: true,
             privacyAccepted: true,
             termsVersion: "legal-20270101-r3",
-            privacyVersion: "legal-20270101-r3"
+            privacyVersion: "legal-20270101-r4"
           })
         });
         if (result.status !== "awaiting_payment") {
