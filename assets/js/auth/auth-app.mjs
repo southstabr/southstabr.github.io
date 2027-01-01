@@ -139,11 +139,11 @@ function consentFields() {
 }
 
 function credentialFields(confirmPassword, familyGuest = false) {
-  // New registrations use the current public form limits. Existing accounts
-  // may have been created under the broader Core contract, so login must not
-  // truncate or reject credentials that the server still supports.
-  const maxUsername = confirmPassword ? 24 : 50;
-  const maxPassword = confirmPassword ? 64 : 128;
+  // Keep every account entry path aligned with the authoritative Core
+  // credential contract. Login and Family guest conversion must not impose
+  // narrower limits than normal registration or the D1 identity service.
+  const maxUsername = 50;
+  const maxPassword = 128;
   return '' +
     '<label for="auth-username">Username</label>' +
     '<input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="' + maxUsername + '" required placeholder="3–' + maxUsername + ' letters, numbers, . _ -">' +
@@ -396,8 +396,8 @@ async function register() {
       familyDescription:"Shared access to {areas} areas for the paying owner plus up to {guests} additional invited {guestWord}.",
       friendsDescription:"Includes friend requests and favourites, with up to 10 friends.",
       already:"Already have an account?", signIn:"Sign in", familyPrompt:"Joining a Family account?", invitation:"I have a Family invitation",
-      createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–24 letters, numbers, . _ -",
-      password:"Password", passwordHint:"10–64 characters", confirm:"Confirm password",
+      createTitle:"Create your account.", change:"Change plan", username:"Username", usernameHint:"3–50 letters, numbers, . _ -",
+      password:"Password", passwordHint:"10–128 characters", confirm:"Confirm password",
       confirmHint:"Re-enter your password", terms:"I have read and agree to the", termsLink:"Terms of Service",
       privacy:"I have read and understand the", privacyLink:"Privacy Notice",
       consentHeading:"Review & accept",
@@ -423,8 +423,8 @@ async function register() {
       familyDescription:"Acesso compartilhado a {areas} áreas para a pessoa titular pagante e até {guests} {guestWord} adicionais.",
       friendsDescription:"Inclui solicitações de amizade e favoritos, com limite de 10 amigos.",
       already:"Já possui uma conta?", signIn:"Entrar", familyPrompt:"Vai entrar em uma Família?", invitation:"Tenho um convite Família",
-      createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–24 letras, números, . _ -",
-      password:"Senha", passwordHint:"De 10 a 64 caracteres", confirm:"Confirmar senha",
+      createTitle:"Crie sua conta.", change:"Alterar plano", username:"Nome de usuário", usernameHint:"3–50 letras, números, . _ -",
+      password:"Senha", passwordHint:"De 10 a 128 caracteres", confirm:"Confirmar senha",
       confirmHint:"Digite sua senha novamente", terms:"Li e concordo com os", termsLink:"Termos de Serviço",
       privacy:"Li e compreendo o", privacyLink:"Aviso de Privacidade",
       consentHeading:"Leia e aceite",
