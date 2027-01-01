@@ -57,6 +57,48 @@ function renderAccountContext(profile){
   }
  }
 }
+
+function renderRenewalNotice(profile){
+ const notice=document.querySelector("#renewal-notice");
+ const title=document.querySelector("#renewal-notice-title");
+ const detail=document.querySelector("#renewal-notice-detail");
+ const link=document.querySelector("#renewal-notice-link");
+ if(!notice||!title||!detail||!link)return;
+ notice.hidden=true;
+ const accountType=profile?.user?.accountType||profile?.account?.type||"individual";
+ if(accountType==="family_guest"||profile?.access?.status!=="active")return;
+ const pending=profile?.pendingCheckout;
+ const end=Date.parse(profile?.subscription?.current_period_end||"");
+ if(pending?.checkout_url){
+  title.textContent=interfaceLocale().startsWith("pt")?"Há um pagamento de renovação aguardando conclusão.":interfaceLocale().startsWith("es")?"Hay un pago de renovación pendiente.":"A renewal payment is waiting for completion.";
+  detail.textContent=interfaceLocale().startsWith("pt")?"O acesso atual continua válido até a data já paga. Conclua o checkout existente para evitar um novo pedido.":interfaceLocale().startsWith("es")?"El acceso actual sigue vigente hasta la fecha pagada. Completa el pago existente para evitar otro pedido.":"Your current access remains valid through the paid-through date. Complete the existing checkout to avoid creating another order.";
+  link.textContent=interfaceLocale().startsWith("pt")?"Continuar pagamento →":interfaceLocale().startsWith("es")?"Continuar pago →":"Continue payment →";
+  link.href="/renewal/";
+  notice.hidden=false;
+  return;
+ }
+ if(!Number.isFinite(end))return;
+ const remaining=end-Date.now();
+ if(remaining<=0||remaining>7*86400000)return;
+ const days=Math.max(1,Math.ceil(remaining/86400000));
+ const locale=interfaceLocale();
+ if(locale.startsWith("pt")){
+  title.textContent=remaining<=86400000?"Seu plano termina em menos de 24 horas.":"Seu plano termina em "+days+" "+(days===1?"dia.":"dias.");
+  detail.textContent="Você já pode renovar. O novo período começa depois do tempo que já foi pago, sem perder os dias restantes.";
+  link.textContent="Renovar plano →";
+ }else if(locale.startsWith("es")){
+  title.textContent=remaining<=86400000?"Tu plan termina en menos de 24 horas.":"Tu plan termina en "+days+" "+(days===1?"día.":"días.");
+  detail.textContent="Ya puedes renovar. El nuevo período comienza después del tiempo ya pagado, sin perder los días restantes.";
+  link.textContent="Renovar plan →";
+ }else{
+  title.textContent=remaining<=86400000?"Your plan ends in less than 24 hours.":"Your plan ends in "+days+" "+(days===1?"day.":"days.");
+  detail.textContent="You can renew now. The next period starts after the time already paid for, so you will not lose the remaining days.";
+  link.textContent="Renew plan →";
+ }
+ link.href="/renewal/";
+ notice.hidden=false;
+}
+
 function renderMembership(subscription){
  const name=document.querySelector("#membership-name"),price=document.querySelector("#membership-price"),status=document.querySelector("#membership-status"),cycle=document.querySelector("#membership-cycle"),end=document.querySelector("#membership-end"),note=document.querySelector("#membership-note");
  const heroPlan=document.querySelector("#hero-plan"),heroPeriod=document.querySelector("#hero-plan-period");
@@ -756,6 +798,7 @@ async function recheckMembership(){
  membershipCheckRunning=true;
  try{
   const profile=await api("/auth/me");
+  renderRenewalNotice(profile);
   if(!["active","payment_pending"].includes(profile.access?.status)&&profile.user?.accountType!=="family_guest"){
    window.location.replace("/renewal/");
   }
@@ -1125,6 +1168,7 @@ async function initialiseDashboard(){
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
   try{
   const profile=await api("/auth/me");
+  renderRenewalNotice(profile);
   if(profile.access?.status!=="active"&&profile.user?.accountType!=="family_guest"){
    window.__southstabrNavigationPending=true;
    window.location.replace("/renewal/");
