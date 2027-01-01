@@ -65,9 +65,9 @@ test("DIRECTORY session routing is reused briefly while ACCOUNTS still verifies 
   assert.match(api, /u\.status='active'/);
 });
 
-test("authenticated session renewal avoids writes until fewer than seven days remain", () => {
+test("authenticated session renewal avoids frequent writes while maintaining the long-lived rolling window", () => {
   assert.match(api, /expires_at<NOW\(\)\+INTERVAL '7 days'/);
-  assert.match(api, /SESSION_ABSOLUTE_DAYS/);
+  assert.match(api, /const SESSION_DAYS = 400;/);
 });
 
 test("old MONETA entitlement requests are mapped to the canonical Finance system", () => {
