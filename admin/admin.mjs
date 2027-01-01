@@ -2113,11 +2113,22 @@ function renderAdminAccessError(error) {
   description.textContent = detail;
   const assurance = document.createElement("div");
   assurance.className = "access-error__assurance";
-  assurance.innerHTML = '<span aria-hidden="true">✓</span><div><strong>' +
-    (locale === "en-CA" ? "Your control panel is protected" : locale === "es-AR" ? "Tu panel de control está protegido" : "Seu painel continua protegido") +
-    '</strong><p>' +
-    (locale === "en-CA" ? "No administrative content was opened or exposed." : locale === "es-AR" ? "No se abrió ni se expuso contenido administrativo." : "Nenhum conteúdo administrativo foi aberto ou exposto.") +
-    '</p></div>';
+  const assuranceMark = document.createElement("span");
+  assuranceMark.setAttribute("aria-hidden","true");
+  assuranceMark.textContent = "✓";
+  const assuranceCopy = document.createElement("div");
+  const assuranceTitle = document.createElement("strong");
+  assuranceTitle.textContent = locale === "en-CA"
+    ? "Access remains protected"
+    : locale === "es-AR" ? "El acceso sigue protegido" : "O acesso continua protegido";
+  const assuranceDetail = document.createElement("p");
+  assuranceDetail.textContent = locale === "en-CA"
+    ? "The workspace is locked until the administrator session can be confirmed."
+    : locale === "es-AR"
+      ? "El espacio de trabajo permanece bloqueado hasta confirmar la sesión administrativa."
+      : "O espaço de trabalho permanece bloqueado até a confirmação da sessão administrativa.";
+  assuranceCopy.append(assuranceTitle,assuranceDetail);
+  assurance.append(assuranceMark,assuranceCopy);
   const actions = document.createElement("div");
   actions.className = "access-error__actions";
   const retry = document.createElement("button");
