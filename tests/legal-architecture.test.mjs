@@ -33,8 +33,8 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
     assert.match(html, /id="policy-content" class="legal-content"/);
-    if(path==="terms/index.html")assert.match(html,/Southstabr does not initiate direct bank-account debits/,"Terms distinguish separate checkout payments from direct bank debits");
-    if(path==="privacy/index.html")assert.match(html,/Southstabr does not initiate direct debits from bank accounts/,"Privacy notice explains that Southstabr does not initiate bank debits");
+    if(path==="terms/index.html")assert.match(html,/The checkout does not authorise recurring charges or automatic renewal/,"Terms distinguish a one-time 30-day payment from recurring charges");
+    if(path==="privacy/index.html")assert.match(html,/one-time R\$ 15\.00 payment for 30 days of access/,"Privacy notice describes the published one-time checkout");
     assert.doesNotMatch(html, /<ul\b/, "Legal documents use ordered lists only");
     assert.equal([...html.matchAll(/<ol type="I">/g)].length, 1, path + " presents official legal references as one Roman-numeral list");
     assert.equal([...html.matchAll(/<ol type="a">/g)].length, expectedLists, path + " uses alphabetic ordered lists");
