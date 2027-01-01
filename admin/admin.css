@@ -2536,3 +2536,26 @@ html[data-device-class="handheld"] .access-error{
   }
   html[data-device-class="handheld"] .console-terminal-toolbar{min-height:35px!important;flex-basis:35px!important}
 }
+
+
+/* Desktop-site mode: map the IDE's CSS canvas back to the physical handheld
+   dimensions. The root zoom consumes the scale calculated by the HTML preflight. */
+html[data-device-class="handheld"] .ide-app{
+  width:var(--adaptive-effective-width,100vw)!important;
+  height:var(--adaptive-screen-height,100dvh)!important;
+}
+html[data-device-class="handheld"] .ide-root{
+  width:var(--adaptive-effective-width,100vw)!important;
+  height:var(--adaptive-screen-height,100dvh)!important;
+  max-width:var(--adaptive-effective-width,100vw)!important;
+  max-height:var(--adaptive-screen-height,100dvh)!important;
+  zoom:var(--adaptive-ui-scale,1);
+}
+html[data-device-class="handheld"] .console-body{
+  height:calc(var(--adaptive-screen-height,100dvh) - 43px - env(safe-area-inset-bottom))!important;
+}
+@media(max-height:620px){
+  html[data-device-class="handheld"] .console-body{
+    height:calc(var(--adaptive-screen-height,100dvh) - 37px - env(safe-area-inset-bottom))!important;
+  }
+}
