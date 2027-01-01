@@ -297,6 +297,8 @@ let refreshing = false;
 let selectedContests = new Map();
 let contestCache = null;
 let contestCacheAt = 0;
+let contestCacheStatus = "";
+let contestStatusFilter = "pending";
 let activeDirection = 1;
 let selectedConsoleFile = "main-script";
 const COMMAND_TO_FILE = Object.freeze({
@@ -1425,8 +1427,12 @@ function toolHeader(title, description) {
 function contestKey(item) { return String(item?.shardId || "") + ":" + String(item?.id || ""); }
 function renderContestQueue(data) {
   const items = Array.isArray(data?.contests) ? data.contests : [];
+  const filters = '<nav class="contest-filters" aria-label="Filtro de contestações">' +
+    [["pending","Pendentes"],["accepted","Aceitas"],["rejected","Rejeitadas"],["all","Todas"]].map(([value,label]) =>
+      '<button type="button" data-contest-status="' + value + '" aria-pressed="' + String(contestStatusFilter===value) + '">' +
+      escapeHtml(t(label)) + '</button>').join("") + '</nav>';
   if (!items.length) return toolHeader("Fila de contestações","Pedidos liberados após a janela de proteção. O Obsidian mantém a decisão final das propostas favoráveis ao cliente.") +
-    '<p class="quiet-note">' + escapeHtml(t("Nenhuma solicitação disponível para revisão.")) + '</p>';
+    filters + '<p class="quiet-note">' + escapeHtml(t("Nenhuma solicitação disponível para revisão.")) + '</p>';
   const rows = items.map(item => {
     const key = contestKey(item);
     const awaitingAdmin = item.review_stage === "awaiting_admin";
@@ -1444,7 +1450,10 @@ function renderContestQueue(data) {
       deviceCount + " dispositivo(s) distinto(s) · " + browserCount + " navegador(es) · " +
       String(item.source_event_review_status || "estado indisponível");
     const stageText = awaitingObsidian ? "Obsidian · reavaliação independente" :
-      awaitingAdmin ? "Aguardando parecer administrativo" : String(item.review_stage || item.status || "—");
+      awaitingAdmin ? "Aguardando parecer administrativo" :
+      item.status==="accepted" ? "Contestação aceita pelo Obsidian" :
+      item.status==="rejected"&&item.admin_decision==="reject_customer" ? "Contestação rejeitada pelo administrador" :
+      item.status==="rejected" ? "Contestação rejeitada pelo Obsidian" : String(item.review_stage || item.status || "—");
     const administratorProposal = awaitingObsidian && item.admin_proposal
       ? '<p class="queue-proposal"><strong>Parecer administrativo enviado ao Obsidian</strong><br>' + escapeHtml(item.admin_proposal) + '</p>' : "";
     const obsidianOutcome = item.obsidian_note
@@ -1471,7 +1480,7 @@ function renderContestQueue(data) {
       '</span></div><div class="queue-selector">' + selector + '</div></article>';
   }).join("");
   return toolHeader("Fila de contestações","O parecer administrativo é uma proposta fundamentada. O Obsidian verifica as evidências e decide o resultado quando o administrador apoia o cliente.") +
-    '<div class="queue-list">' + rows + '</div>' + renderCartDock();
+    filters + '<div class="queue-list">' + rows + '</div>' + renderCartDock();
 }
 function renderCartDock() {
   if (!selectedContests.size) return "";
@@ -1695,10 +1704,10 @@ async function loadTool(tool) {
   try {
     let data;
     if (tool === "contests") {
-      if (contestCache && Date.now() - contestCacheAt < 30000) data = contestCache;
+      if (contestCache && contestCacheStatus===contestStatusFilter && Date.now() - contestCacheAt < 30000) data = contestCache;
       else {
-        data = await api("/admin/contests?status=pending", { headers: { "Accept": "application/json" }, cache: "no-store" });
-        contestCache = data; contestCacheAt = Date.now();
+        data = await api("/admin/contests?status=" + encodeURIComponent(contestStatusFilter), { headers: { "Accept": "application/json" }, cache: "no-store" });
+        contestCache = data; contestCacheAt = Date.now(); contestCacheStatus = contestStatusFilter;
       }
       if (activeTool !== tool) return;
       const items = Array.isArray(data?.contests) ? data.contests : [];
@@ -1777,6 +1786,17 @@ function refreshCartDock() {
 dashboardContent.addEventListener("click", event => {
   const toolButton = event.target.closest("[data-tool]");
   if (toolButton) { setSelectedArchiveTool(toolButton.dataset.tool); void loadTool(toolButton.dataset.tool); return; }
+  const contestFilter = event.target.closest("[data-contest-status]");
+  if (contestFilter) {
+    const nextStatus = contestFilter.dataset.contestStatus || "pending";
+    if (["pending","accepted","rejected","withdrawn","all"].includes(nextStatus) && nextStatus!==contestStatusFilter) {
+      contestStatusFilter = nextStatus;
+      contestCache = null;
+      contestCacheStatus = "";
+      void loadTool("contests");
+    }
+    return;
+  }
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "back-tools") { activeTool = ""; animateRender(renderSettingsHome(),-1); }
   if (action === "review-cart") { activeTool = "cart"; animateRender(renderCartReview(),1); }
