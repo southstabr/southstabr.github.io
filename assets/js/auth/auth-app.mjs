@@ -173,9 +173,10 @@ function adminMfaCopy() {
     recoveryIntro: "Guarde estes dez códigos separadamente. Cada código só pode ser usado uma vez para recuperar o acesso.",
     recoverySaved: "Salvei os códigos em um local seguro.",
     recoveryCopy: "Copiar códigos de recuperação",
+    recoveryCopied: "Códigos copiados. Guarde-os em local privado.",
     setupLabel: "Chave de configuração",
     loginTitle: "Confirme sua identidade.",
-    loginIntro: "Digite o código de seis dígitos do seu aplicativo autenticador.",
+    loginIntro: "Digite o código do aplicativo autenticador ou um código de recuperação de uso único.",
     codeLabel: "Código do autenticador ou de recuperação",
     submitSetup: "Ativar autenticação",
     submitLogin: "Verificar e entrar",
@@ -195,9 +196,10 @@ function adminMfaCopy() {
     recoveryIntro: "Guardá estos diez códigos por separado. Cada código puede usarse una sola vez para recuperar el acceso.",
     recoverySaved: "Guardé los códigos en un lugar seguro.",
     recoveryCopy: "Copiar códigos de recuperación",
+    recoveryCopied: "Códigos copiados. Guardalos en un lugar privado.",
     setupLabel: "Clave de configuración",
     loginTitle: "Confirmá tu identidad.",
-    loginIntro: "Ingresá el código de seis dígitos de tu aplicación autenticadora.",
+    loginIntro: "Ingresá el código de tu aplicación autenticadora o un código de recuperación de un solo uso.",
     codeLabel: "Código del autenticador o de recuperación",
     submitSetup: "Activar autenticación",
     submitLogin: "Verificar e ingresar",
@@ -217,9 +219,10 @@ function adminMfaCopy() {
     recoveryIntro: "Store these ten codes separately. Each code can be used once to recover access.",
     recoverySaved: "I saved these codes somewhere secure.",
     recoveryCopy: "Copy recovery codes",
+    recoveryCopied: "Recovery codes copied. Store them somewhere private.",
     setupLabel: "Setup key",
     loginTitle: "Verify your identity.",
-    loginIntro: "Enter the six-digit code from your authenticator app.",
+    loginIntro: "Enter an authenticator code or a one-time recovery code.",
     codeLabel: "Authenticator or recovery code",
     submitSetup: "Enable authentication",
     submitLogin: "Verify and sign in",
@@ -285,7 +288,7 @@ function collectAdminMfa(username, password, setup = null) {
     el("#admin-mfa-copy-recovery").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(recoveryCodes.join("\\n"));
-        setMessage(copy.copied, "success");
+        setMessage(copy.recoveryCopied, "success");
       } catch {
         setMessage(copy.copyFailed, "error");
       }
@@ -295,8 +298,10 @@ function collectAdminMfa(username, password, setup = null) {
   return new Promise(resolve => {
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      const code = String(codeField.value || "").replace(/\s/g, "");
-      if (!/^\d{6}$/.test(code)) {
+      const code = String(codeField.value || "").trim();
+      const validAuthenticatorCode = /^\d{6}$/.test(code);
+      const validRecoveryCode = /^[A-Za-z0-9_-]{32,64}$/.test(code);
+      if (!validAuthenticatorCode && !validRecoveryCode) {
         setMessage(copy.invalid, "error");
         codeField.focus();
         return;
@@ -339,7 +344,7 @@ async function establishAdminSession(username, password) {
       method: "POST",
       body: JSON.stringify({ username, password })
     });
-    if (setup.mfaSetupRequired !== true || typeof setup.secret !== "string" || typeof setup.otpauthUri !== "string") {
+    if (setup.mfaSetupRequired !== true || typeof setup.secret !== "string" || typeof setup.otpauthUri !== "string" || !Array.isArray(setup.recoveryCodes) || setup.recoveryCodes.length !== 10) {
       throw new Error("O Obsidian não confirmou uma configuração segura de MFA.");
     }
     return collectAdminMfa(username, password, setup);
