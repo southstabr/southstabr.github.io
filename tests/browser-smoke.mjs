@@ -1042,7 +1042,14 @@ try {
         stageHeight:Math.round(stage.height),
         availablePlanCount:document.querySelectorAll("#auth-plan-options .auth-plan-choice.is-available").length,
         unavailablePlanCount:document.querySelectorAll("#auth-plan-options .auth-plan-choice.is-unavailable").length,
-        unavailableDisclosureOpen:document.querySelector("#auth-plan-options .auth-plan-unavailable")?.open??false
+        unavailableDisclosureOpen:document.querySelector("#auth-plan-options .auth-plan-unavailable")?.open??false,
+        rootData:{deviceClass:document.documentElement.dataset.deviceClass||null,authProfile:document.documentElement.dataset.authPresentationProfile||null,layoutFlow:document.documentElement.dataset.layoutFlow||null},
+        measurements:["#auth-app",".auth-experience",".auth-stage",".auth-register-layout",".auth-register-panel--plan-picker",".auth-plan-masthead",".auth-plan-tabs",".auth-plan-choice",".auth-plan-actions",".auth-register-panel--alternatives"].map(selector=>{
+          const element=document.querySelector(selector);
+          if(!element)return {selector,present:false};
+          const rect=element.getBoundingClientRect(),style=getComputedStyle(element);
+          return {selector,present:true,height:Math.round(rect.height),scrollHeight:element.scrollHeight,clientHeight:element.clientHeight,display:style.display,minHeight:style.minHeight,heightStyle:style.height,padding:style.padding,gridTemplateRows:style.gridTemplateRows,overflowY:style.overflowY};
+        })
       };
     });
     assert.equal(compactRegister.overflowX,false,"Registration does not overflow horizontally at 320px");
