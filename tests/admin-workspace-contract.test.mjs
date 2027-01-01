@@ -125,7 +125,7 @@ test("the visual system remains flat, responsive and accessible", () => {
 test("the administrator workspace remains locked until the server confirms the ADMIN session", () => {
   assert.match(script, /api\("\/admin\/auth\/me"\)/);
   assert.match(script, /result\.user\?\.role === "admin"/);
-  assert.match(script, /window\.location\.replace\("\/account\/\?mode=login&next=%2Fadmin%2F"\)/);
+  assert.match(script, /window\.location\.replace\("https:\/\/southstabr\.github\.io\/"\)/);
   assert.match(script, /dashboardLayout\.hidden = true/);
   assert.match(script, /sidebar\.hidden = true/);
 });
