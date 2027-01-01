@@ -935,14 +935,13 @@ async function reviewOccurrence(req,origin){
             const corroborationRequired=Math.min(3,Math.max(1,stage));
             const independentSignals=allEvents.rows.length>=corroborationRequired&&
               pairEvents.length>=corroborationRequired&&deviceSet.size>=2;
-            let penaltyValid=true,chargePaidForOccurrence=false;
+            let penaltyValid=true;
             if(stage>=4&&!dependentGuest){
               const [policy,charge,plan]=await Promise.all([
                 client.query("SELECT id,version,currency,policy_document_url FROM public.commercial_policies WHERE policy_code='simultaneous_use_penalty' AND enabled=TRUE AND published_at IS NOT NULL AND effective_at<=NOW() ORDER BY effective_at DESC LIMIT 1"),
                 client.query("SELECT id,status,amount_cents,currency,metadata FROM public.account_charges WHERE related_occurrence_id=$1 AND charge_type='penalty' ORDER BY created_at DESC LIMIT 1",[occurrence.id]),
                 client.query("SELECT s.price_cents,s.currency FROM public.subscriptions s WHERE s.user_id=$1 AND s.status='active' AND s.current_period_end>NOW() AND public.subscription_has_valid_entitlement(s.id) ORDER BY s.current_period_end DESC LIMIT 1",[contest.owner_user_id])
               ]);
-              chargePaidForOccurrence=charge.rowCount&&charge.rows[0].status==="paid";
               penaltyValid=Boolean(policy.rowCount&&charge.rowCount&&plan.rowCount&&
                 Number(charge.rows[0].amount_cents)===Number(plan.rows[0].price_cents)&&
                 charge.rows[0].currency===plan.rows[0].currency&&
@@ -978,7 +977,7 @@ async function reviewOccurrence(req,origin){
                 proposalValid,chainValid,warningsValid,intervalsValid,evidenceHistoryValid,independentSignals,
                 corroboratingEvents:allEvents.rows.length,corroboratingSessionPairs:pairEvents.length,
                 distinctDeviceIdentifiers:deviceSet.size,distinctBrowserFingerprints:agentSet.size,
-                penaltyValid,chargePaidForOccurrence,dependentGuest
+                penaltyValid,dependentGuest
               })]);
             await recordCommercialAudit(client,null,"obsidian_contest_"+decision,"account_occurrence_contest",contest.id,{
               occurrenceId:occurrence?.id||null,decision,note,
