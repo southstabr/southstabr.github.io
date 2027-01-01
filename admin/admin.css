@@ -1336,3 +1336,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .script-suggestions button{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}
   .script-suggestions button small{max-width:42vw;text-align:right}
 }
+
+.console-terminal-history{
+  min-height:0;
+  flex:1 1 auto;
+  overflow:auto;
+  padding:9px 11px;
+  background:#0e1315;
+}
+.console-terminal-history[hidden]{display:none!important}
+.terminal-history-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:9px 2px;
+  border-bottom:1px solid rgba(155,177,163,.13);
+}
+.terminal-history-main{display:grid;gap:4px;min-width:0}
+.terminal-history-main strong{overflow:hidden;color:#d5e0d8;font:750 8px ui-monospace,monospace;text-overflow:ellipsis;white-space:nowrap}
+.terminal-history-main small{color:#819188;font:7px ui-monospace,monospace}
+.terminal-history-meta{display:grid;gap:4px;flex:0 0 auto;text-align:right}
+.terminal-history-meta b{color:#91c7a1;font:750 7px ui-monospace,monospace;letter-spacing:.07em}
+.terminal-history-row--error .terminal-history-meta b{color:#df8e8e}
+.terminal-history-meta time{color:#6e7c73;font:7px ui-monospace,monospace}
