@@ -2100,6 +2100,7 @@ try {
     assert.equal(await page.locator(".legal-intro .lede").count(),1,"The introduction uses exactly one complete paragraph");
     assert.equal(await page.locator(".legal-intro .legal-note").count(),0,"The introduction has no detached note or artificial indentation");
     assert.equal(await page.locator(".legal-intro .legal-meta").count(),0,"Document revision details are included in the introductory paragraph");
+    await page.waitForFunction(() => document.documentElement.dataset.southstabrRevealing !== "true", null, { timeout: 2500 });
     const titleRhythm=await page.evaluate(()=>{
       const masthead=document.querySelector(".legal-page .sitebar").getBoundingClientRect();
       const mainTitle=document.querySelector(".legal-intro h1").getBoundingClientRect();
