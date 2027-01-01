@@ -232,7 +232,6 @@ const menuToggle = document.querySelector("#menu-toggle");
 const sidebarClose = document.querySelector("#sidebar-close");
 const returnConsole = document.querySelector("#return-console");
 const workspacePath = document.querySelector("#workspace-path");
-const workspacePath = document.querySelector("#workspace-path");
 const consoleCommandInput = document.querySelector("#console-command-input");
 const consoleCommandHighlight = document.querySelector("#console-command-highlight");
 const consoleCommandRun = document.querySelector("#console-command-run");
