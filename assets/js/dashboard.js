@@ -750,7 +750,7 @@ function renderSystems(profile){
 }
 let membershipCheckRunning=false;
 async function recheckMembership(){
- if(membershipCheckRunning||document.visibilityState==="hidden")return;
+ if(membershipCheckRunning||document.visibilityState==="hidden"||window.SouthstabrAvailabilityGate?.isActive?.())return;
  membershipCheckRunning=true;
  try{
   const profile=await api("/auth/me");
@@ -763,7 +763,7 @@ async function recheckMembership(){
   }else{
    const state=document.querySelector("#account-state");
    if(state)state.textContent="CORE CONNECTION INTERRUPTED · RETRYING";
-   window.setTimeout(()=>void recheckMembership(),5000);
+   if(!window.SouthstabrAvailabilityGate?.isActive?.())window.setTimeout(()=>void recheckMembership(),5000);
   }
  }finally{
   membershipCheckRunning=false;
@@ -1118,6 +1118,7 @@ async function loadFriendManagement(){
  }
 }
 
+let dashboardInitialised=false;
 async function initialiseDashboard(){
  const year=document.querySelector("#year");if(year)year.textContent=String(new Date().getFullYear());
   try{
@@ -1137,6 +1138,7 @@ async function initialiseDashboard(){
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);void loadCommercial();
   window.__southstabrReleasePreloader?.();
   window.setInterval(recheckMembership,60000);
+  dashboardInitialised=true;
   window.addEventListener("focus",recheckMembership);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void recheckMembership();});
  }catch(error){
@@ -1147,11 +1149,17 @@ async function initialiseDashboard(){
   }
   const state=document.querySelector("#account-state");
   if(state)state.textContent="CORE CONNECTION INTERRUPTED · RETRYING";
-  // A recoverable connection error may be shown, but never reveal the dashboard before identity is verified.
+  // Never reveal the dashboard before identity is verified. The shared gate
+  // will resume this initial check after Obsidian confirms recovery.
   window.__southstabrReleasePreloader?.();
-  window.setTimeout(()=>void initialiseDashboard(),5000);
+  if(!window.SouthstabrAvailabilityGate?.isActive?.())window.setTimeout(()=>void initialiseDashboard(),5000);
  }
 }
+window.addEventListener("southstabr:availability-restored", () => {
+ if(document.visibilityState!=="visible")return;
+ if(!dashboardInitialised)void initialiseDashboard();
+ else void recheckMembership();
+});
 void initialiseDashboard();
 const signOutButton=document.querySelector("#dashboard-signout");
 signOutButton?.addEventListener("click",async()=>{
