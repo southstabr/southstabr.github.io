@@ -2695,8 +2695,13 @@ try {
     assert.equal(await legal.locator("footer a[href='/privacy/']").count(), 1, "The direct Privacy link remains available");
     await legal.locator("footer a[href='/privacy/']").click();
     await legal.waitForURL("**/privacy/");
+    await legal.waitForFunction(() => document.documentElement.dataset.pageJourneyReady === "true");
     assert.equal(new URL(legal.url()).pathname, "/privacy/");
+    await legal.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await legal.locator(".journey-indicator").waitFor({ state: "attached" });
     assert.equal(await legal.locator(".journey-indicator").count(), 1);
+    assert.equal(await legal.locator(".journey-indicator").isVisible(), false,
+      "The destination Privacy page creates its boundary indicator only after reaching the page boundary");
     await legal.close();
 
     const visitor = await openPage();
