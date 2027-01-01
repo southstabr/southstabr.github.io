@@ -83,6 +83,8 @@ jobs:
         run: node --test tests/centralizer.test.mjs
       - name: Test shared preference cookies and Core identity request coalescing
         run: node --test tests/preferences-cookie.test.mjs tests/hub-api.test.mjs
+      - name: Enforce the Obsidian-only identity and service boundary
+        run: node --test tests/central-authority-boundary.test.mjs
       - name: Test legal editorial architecture and Core naming
         run: node --test tests/legal-architecture.test.mjs
       - name: Test public-route authentication and unified account experience
