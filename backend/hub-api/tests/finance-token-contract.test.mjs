@@ -66,7 +66,7 @@ test("DIRECTORY session routing is reused briefly while ACCOUNTS still verifies 
 });
 
 test("authenticated session renewal avoids frequent writes while maintaining the long-lived rolling window", () => {
-  assert.match(api, /expires_at<NOW\(\)\+INTERVAL '7 days'/);
+  assert.match(api, /expires_at<NOW\(\)\+INTERVAL '30 days'/);
   assert.match(api, /const SESSION_DAYS = 400;/);
 });
 
