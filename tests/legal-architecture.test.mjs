@@ -28,7 +28,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     const intro = introStart >= 0 && introEnd >= 0 ? html.slice(introStart, introEnd) : "";
     assert.equal([...intro.matchAll(/<p class="lede">/g)].length, 1, path + " has one complete introductory paragraph");
     assert.doesNotMatch(intro, /class="legal-note"|class="legal-meta"/, path + " has no detached intro notes or metadata");
-    assert.match(intro, /third revision/);
+    assert.match(intro, /part of the second legal revision group/);
     assert.match(intro, /last updated on 1 January 2027/);
     assert.doesNotMatch(html, /<section id="contact">/);
     assert.equal(html.includes('href="/">Home</a>'), false);
@@ -50,6 +50,7 @@ test("legal documents use one editorial structure without a reading-guide naviga
     assert.match(html, /Southstabr Core/);
     assert.doesNotMatch(html, /<span>Southstabr<\/span>/, "The legal header keeps only the star mark");
     assert.match(html, /data-publication-revision="legal-20270101-r3"/);
+    assert.match(html, /data-publication-group="legal-20270101-g2"/);
     assert.ok(html.includes("legal-first-paint.js?v=southstabr-first-paint-r1"), path + " loads the deferred first-paint locale bootstrap");
 assert.ok(html.includes('<script defer src="/assets/js/shared/legal-first-paint.js?'), path + " defers the legal first-paint script");
     assert.match(html, /data-first-paint-controls/);
