@@ -94,7 +94,7 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.ok(pageTitleCss.includes("text-wrap:balance;"));
   const firstChapterCss = css.split(".legal-page .legal-content>section{")[1]?.split("}")[0] ?? "";
   assert.ok(firstChapterCss.includes("padding:12px 0 0;"));
-  assert.ok(css.includes(".legal-page .legal-content>section+section{margin-top:14px}"));
+  assert.ok(css.includes(".legal-page .legal-content>section+section{margin-top:6px}"));
   const chapterTitleCss = css.split(".legal-page .legal-content h2{")[1]?.split("}")[0] ?? "";
   assert.ok(chapterTitleCss.includes("margin:0 0 15px;"), "Space below chapter titles stays unchanged");
   assert.ok(chapterTitleCss.includes("letter-spacing:-.035em;"));
@@ -117,10 +117,10 @@ test("Essential legal CSS owns the complete responsive and dark-mode foundation"
   assert.match(css, /legal-content>section\{padding-top:10px/);
   assert.match(css, /legal-content>section\+section\{margin-top:10px/);
   assert.match(medium, /padding-top:24px/);
-  assert.match(medium, /margin-top:14px/);
+  assert.match(medium, /margin-top:6px/);
   assert.match(wide, /padding-top:28px/);
   assert.match(wide, /padding-bottom:24px/);
-  assert.match(wide, /margin-top:14px/);
+  assert.match(wide, /margin-top:6px/);
   assert.match(adaptive, /html\[data-device-class="handheld"\] \.legal-page main \{ width: calc\(100% - 32px\); padding-top: 18px; \}/);
   assert.match(responsive, /\.legal-page main \{ width: calc\(100% - 36px\); padding-top: 18px; \}/);
   assert.match(css, /overflow-x:clip/);
