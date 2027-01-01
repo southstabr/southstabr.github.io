@@ -314,7 +314,7 @@
 <p>Southstabr uses Cloudflare Workers to run the Obsidian account service and Cloudflare D1 for account identity, authentication, session and membership records. A separate Cloudflare D1 database is used for Finance records. Stripe may process payment and fraud-prevention data outside Brazil. Cloudflare and Stripe may process information in infrastructure outside Brazil depending on the services and routing involved. The operator must identify the applicable international-transfer mechanism, processing locations and safeguards under the LGPD and ANPD rules; those details must be documented and disclosed before public commercial launch.</p>
 <ol type="a">
 <li><strong>GitHub Pages:</strong> delivers the public website files.</li>
-<li><strong>Cloudflare Workers and D1:</strong> run the Obsidian account service and store account and Finance records in separate D1 databases. The legacy Neon infrastructure is no longer part of the current architecture.</li>
+<li><strong>Cloudflare Workers and D1:</strong> run the Obsidian account service and store customer account and Finance records in separate D1 databases.</li>
 <li><strong>Stripe:</strong> processes payments for Southstabr memberships offered for purchase through plan-specific Payment Links. It processes payment credentials in its own checkout and supplies the Checkout Session, Payment Intent, amount, currency and status references Southstabr Core uses to reconcile an order.</li>
 <li><strong>Google Fonts:</strong> supplies the typefaces requested by the website. A browser connection to its font services may disclose technical request information to Google.</li>
 
