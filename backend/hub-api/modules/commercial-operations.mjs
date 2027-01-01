@@ -1560,6 +1560,6 @@ async function reviewOccurrence(req,origin){
     }finally{client.release();}
   }
 
-  return { overview,createPlanCheckout,previewPlanChange,changePlan,cancelPlanChange,reviewOccurrence,voidOccurrence,submitOccurrenceContest,reviewContest,publishEnforcementConfig,createPenaltyCheckout,retryPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
+  return { overview,createPlanCheckout,previewPlanChange,changePlan,cancelPlanChange,reviewOccurrence,voidOccurrence,submitOccurrenceContest,reviewContest,adjudicatePendingContests,detectSequentialHandoffSignals,publishEnforcementConfig,createPenaltyCheckout,retryPenaltyCheckout,acknowledgeWarning,publishPolicy,savePlan,setPlanAvailability,handleChargeWebhook };
 }
 
