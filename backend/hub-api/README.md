@@ -183,3 +183,14 @@ New Essential registrations and all currently enabled independent charges use th
 ### Dynamic commercial Checkout
 
 New registrations and member plan checkouts use Stripe-hosted one-time Checkout Sessions when the server-only `STRIPE_SECRET_KEY` is configured. The selected plan price is read from the account database, Checkout creation uses a stable idempotency key, and the session/payment record is persisted before the customer is sent to Stripe. Membership duration remains 30 days with manual renewal; no recurring auto-debit is created. Without the API key, the legacy fixed Payment Link remains limited to the Essential plan. Penalties are never charged from a device-overlap signal: they require a confirmed occurrence, an approved effective policy, an administrator issuance action and a verified Stripe payment webhook.
+
+
+## Architecture correction: Obsidian is the only identity authority
+
+This directory is historical source and test material, not a second production authentication backend. The intended and active architecture has exactly one identity/session authority: the Obsidian Worker.
+
+All customer, administrator, Finance and area requests that need identity or permission decisions must pass through the approved ingress and private authenticated Service Binding to Obsidian. Obsidian alone verifies passwords, MFA and recovery codes; creates, validates, renews and revokes sessions; reads identity records; and makes authoritative account, family, role and entitlement decisions.
+
+The browser and other repositories are callers only. They may collect credentials and render responses, but must not verify credentials, create independent Southstabr sessions, query identity databases, or trust client-provided roles, account IDs or entitlements. No caller may connect to D1 #7. Only Obsidian receives the `ACCOUNTS_DB` binding.
+
+The PostgreSQL pools and auth/business handlers in this directory are legacy code and migration input. They are not evidence that a second authentication service should remain deployed. Required handlers must be consolidated into Obsidian or reduced to thin authenticated callers before this historical code and its Neon dependencies are retired. Do not deploy this directory as a Neon Function or restore its old database connections.
