@@ -112,6 +112,11 @@ function settleOutageDecision(result) {
   resolve?.(result);
 }
 
+function waitForAvailabilityDecision() {
+  if (outageDecisionPromise) return outageDecisionPromise;
+  return Promise.resolve(isGateActive());
+}
+
 function resetRecoveryConfirmation() {
   recoveryConfirmStartedAt = 0;
   recoveryConfirmSuccesses = 0;
@@ -404,7 +409,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     show: showAvailabilityGate,
     clear: clearAvailabilityGate,
     isActive: isGateActive,
-    revealPending: revealPendingAvailabilityGate
+    revealPending: revealPendingAvailabilityGate,
+    waitForDecision: waitForAvailabilityDecision
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
