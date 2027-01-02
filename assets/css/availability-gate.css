@@ -86,14 +86,6 @@ html[data-theme="dark"] .availability-gate__reload {
   outline: 3px solid currentColor;
   outline-offset: 4px;
 }
-.availability-gate__waiting {
-  min-height: 1.25rem;
-  margin: 1.15rem 0 0;
-  color: inherit;
-  opacity: .58;
-  font-size: .82rem;
-  line-height: 1.5;
-}
 @keyframes availability-arrive {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
