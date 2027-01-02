@@ -1,5 +1,6 @@
 await window.SouthstarLanguage?.ready;
 import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v14";
+import { formatFinanceCapacity } from "./shared/finance-capacity-presentation.mjs?v=finance-capacity-r1";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
  if(!value)return "Not set";
@@ -225,6 +226,19 @@ async function renderStorageOverview(profile){
   const saved=results.filter(item=>item.saved);
   const records=saved.reduce((sum,item)=>sum+(Number(item.recordCount)||0),0);
   const backups=saved.reduce((sum,item)=>sum+(item.lastBackup?1:0),0);
+  const capacityPriority={normal:0,attention:1,recovering:2,pressure:3,critical:4};
+  const capacityCandidates=results.map(item=>item.capacity).filter(item=>item&&typeof item==="object");
+  const capacity=capacityCandidates.sort((left,right)=>
+   (capacityPriority[right.state]??-1)-(capacityPriority[left.state]??-1)||
+   Number(right.loadScore||0)-Number(left.loadScore||0)
+  )[0]||null;
+  const capacityNode=document.querySelector("#storage-finance-capacity");
+  if(capacityNode){
+   const presentation=formatFinanceCapacity(capacity,interfaceLocale());
+   capacityNode.textContent=presentation.text;
+   capacityNode.dataset.capacityState=presentation.state;
+   capacityNode.hidden=false;
+  }
   const legacyPending=Boolean(localStorage.getItem("finance.local-legacy-pending.v1"));
   if(legacyPending){
    setState("finance","partial","Partially migrated",

@@ -445,6 +445,8 @@
 .workspace-page .storage-item-top{color:var(--ss-muted);font:8px var(--mono);letter-spacing:.05em;text-transform:uppercase;}
 .workspace-page .storage-item h3{margin:2px 0 0;color:var(--ss-ink);font-size:12px;font-weight:700;letter-spacing:-.02em;}
 .workspace-page .storage-item p{margin:0;color:var(--ss-muted);font-size:10px;line-height:1.65;}
+.workspace-page .storage-capacity-indicator{display:block;margin-top:4px;padding-top:8px;border-top:1px solid var(--ss-line);color:var(--ss-muted);font-size:9px;line-height:1.6;font-variant-numeric:tabular-nums;}
+.workspace-page .storage-capacity-indicator[data-capacity-state="pressure"],.workspace-page .storage-capacity-indicator[data-capacity-state="critical"]{font-weight:700;}
 @media(max-width:900px){
  .workspace-page .storage-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
