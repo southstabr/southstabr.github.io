@@ -66,7 +66,11 @@ async function openHome({
     }, { desktopMode: desktopRequestedPhone });
   }
 
-  await page.route(apiOrigin + "/**", route => route.abort());
+  await page.route(apiOrigin + "/**", route => route.fulfill({
+    status: 401,
+    contentType: "application/json; charset=utf-8",
+    body: JSON.stringify({ error: "unauthenticated", message: "No active customer session." })
+  }));
   let assetBlocked = Boolean(blockedAsset);
   if (blockedAsset) {
     await page.route(blockedAsset, route => assetBlocked ? route.abort() : route.continue());
