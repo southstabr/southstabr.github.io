@@ -22,7 +22,7 @@ test("the shared gate protects all product routes but exempts both legal documen
   assert.match(gate, /new Set\(\["\/terms", "\/terms\/index\.html", "\/privacy", "\/privacy\/index\.html"\]\)/);
   assert.match(gate, /aria-modal/);
   assert.match(gate, /function scheduleRecoveryCheck\(/);
-  assert.match(gate, /Math\.min\(300000/);
+  assert.match(gate, /Math\.min\(120000/);
   assert.match(gate, /SouthstabrAvailabilityGate/);
 });
 
