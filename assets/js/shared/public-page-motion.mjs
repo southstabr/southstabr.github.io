@@ -5,62 +5,68 @@ const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.m
 const pause = ms => new Promise(resolve => window.setTimeout(resolve, ms));
 const nextFrame = () => new Promise(resolve => window.requestAnimationFrame(() => resolve()));
 
-async function waitUntil(test, timeoutMs) {
-  const started = performance.now();
-  while (performance.now() - started < timeoutMs) {
+async function waitUntil(test) {
+  while (true) {
     try {
       if (test()) return true;
     } catch (_) {}
     await pause(45);
   }
-  return false;
 }
 
 async function waitForRuntime() {
   const legal = body.classList.contains("legal-page");
-  await waitUntil(() => {
-    const runtime = window.SouthstarLanguage;
-    const languageReady = Boolean(root.dataset.interfaceLanguage && runtime?.ready &&
-      typeof runtime.ready.then === "function");
-    const legalPaintReady = !legal ||
-      ["ready", "late-fallback"].includes(root.dataset.legalFirstPaint);
-    const legalLayoutReady = !legal || body.dataset.legalCentralizer === "ready";
-    return languageReady && legalPaintReady && legalLayoutReady;
-  }, legal ? 2900 : 2500);
+  await waitUntil(() => Boolean(root.dataset.interfaceLanguage &&
+    window.SouthstarLanguage?.ready &&
+    typeof window.SouthstarLanguage.ready.then === "function"));
+  await window.SouthstarLanguage.ready;
 
-  const runtimePromise = window.SouthstarLanguage?.ready;
-  if (runtimePromise && typeof runtimePromise.then === "function") {
-    await Promise.race([Promise.resolve(runtimePromise).catch(() => {}), pause(900)]);
+  if (legal) {
+    await waitUntil(() =>
+      ["ready", "late-fallback"].includes(root.dataset.legalFirstPaint) &&
+      ["ready", "fallback"].includes(body.dataset.legalCentralizer)
+    );
   }
 }
 
 async function waitForStylesheets() {
   const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
     .filter(link => !link.disabled);
+  const states = window.__southstabrStylesheetStates;
   const settle = link => {
+    const href = link.href || link.getAttribute("href") || "";
+    const knownState = href && states instanceof Map ? states.get(href) : null;
+    if (knownState) return Promise.resolve(knownState);
     try {
-      if (link.sheet) return Promise.resolve();
+      if (link.sheet) return Promise.resolve("loaded");
     } catch (_) {
-      return Promise.resolve();
+      return Promise.resolve("loaded");
     }
     return new Promise(resolve => {
       let done = false;
-      const finish = () => {
+      const finish = state => {
         if (done) return;
         done = true;
-        link.removeEventListener("load", finish);
-        link.removeEventListener("error", finish);
-        resolve();
+        link.removeEventListener("load", onLoad);
+        link.removeEventListener("error", onError);
+        if (href && states instanceof Map) states.set(href, state);
+        resolve(state);
       };
-      link.addEventListener("load", finish, { once: true });
-      link.addEventListener("error", finish, { once: true });
-      window.setTimeout(finish, 1200);
+      const onLoad = () => finish("loaded");
+      const onError = () => finish("failed");
+      link.addEventListener("load", onLoad, { once: true });
+      link.addEventListener("error", onError, { once: true });
+      const currentState = href && states instanceof Map ? states.get(href) : null;
+      if (currentState) finish(currentState);
+      else {
+        try { if (link.sheet) finish("loaded"); } catch (_) { finish("loaded"); }
+      }
     });
   };
-  await Promise.race([Promise.all(links.map(settle)), pause(1500)]);
-  if (document.fonts?.ready) {
-    await Promise.race([document.fonts.ready.catch(() => {}), pause(1300)]);
-  }
+
+  const results = await Promise.all(links.map(settle));
+  root.dataset.southstabrStylesheets = results.every(state => state === "loaded") ? "ready" : "degraded";
+  if (document.fonts?.ready) await document.fonts.ready.catch(() => {});
 }
 
 const legalSelector = [
@@ -150,12 +156,42 @@ function prepareTextReveal() {
   root.dataset.southstabrMotionReady = "true";
 }
 
+function availabilityGateActive() {
+  return root.dataset.serviceUnavailable === "true" ||
+    window.SouthstabrAvailabilityGate?.isActive?.() === true;
+}
+
+async function waitForAvailabilityRestore() {
+  if (!availabilityGateActive()) return;
+  await new Promise(resolve => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("southstabr:availability-restoring", finish);
+      resolve();
+    };
+    window.addEventListener("southstabr:availability-restoring", finish, { once: true });
+    if (!availabilityGateActive()) finish();
+  });
+}
+
 async function initialiseMotion() {
   await waitForRuntime();
   await waitForStylesheets();
   await Promise.all([nextFrame(), nextFrame()]);
+
+  if (availabilityGateActive()) {
+    body.dataset.southstabrMotion = "paused";
+    window.__southstabrReleasePreloader?.();
+    // Do not prepare or reveal the normal page while the full-screen service
+    // notice owns the viewport. Recovery releases this wait before un-hiding it.
+    await waitForAvailabilityRestore();
+  }
+
   prepareTextReveal();
   body.dataset.southstabrMotion = "ready";
+  root.dataset.southstabrMotionReady = "true";
 
   if (typeof window.__southstabrReleasePreloader === "function") {
     await nextFrame();
@@ -167,13 +203,14 @@ async function initialiseMotion() {
     detail: {
       language: root.dataset.interfaceLanguage || root.lang || "en-CA",
       viewportWidth: root.clientWidth || window.innerWidth || 0,
-      viewportHeight: window.visualViewport?.height || window.innerHeight || 0
+      viewportHeight: window.visualViewport?.height || window.innerHeight || 0,
+      stylesheets: root.dataset.southstabrStylesheets || "unknown"
     }
   }));
 }
 
-initialiseMotion().catch(() => {
-  prepareTextReveal();
-  body.dataset.southstabrMotion = "fallback";
-  window.__southstabrReleasePreloader?.();
+initialiseMotion().catch(error => {
+  body.dataset.southstabrMotion = "failed";
+  root.dataset.southstabrBootFailure = "true";
+  window.console?.error?.("Southstabr interface readiness could not be confirmed.", error);
 });

@@ -7,6 +7,8 @@ let gate = null;
 let retryTimer = null;
 let focusReturn = null;
 let inertSnapshot = [];
+let backgroundObserver = null;
+let recoveryGeneration = 0;
 
 const COPY = {
   "pt-BR": {
@@ -123,31 +125,78 @@ function renderCopy() {
   }
 }
 
+function hideBackgroundChild(element) {
+  if (!element || element === gate || element.tagName === "SCRIPT" || element.tagName === "STYLE") return;
+  if (inertSnapshot.some(entry => entry[0] === element)) return;
+  const style = element.style;
+  inertSnapshot.push([
+    element,
+    Boolean(element.inert),
+    style?.getPropertyValue("visibility") || "",
+    style?.getPropertyPriority("visibility") || ""
+  ]);
+  element.inert = true;
+  style?.setProperty("visibility", "hidden", "important");
+}
+
 function lockBackground() {
-  if (!gate || !gate.hidden) return;
-  focusReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  inertSnapshot = [];
-  for (const child of [...document.body.children]) {
-    if (child === gate || child.tagName === "SCRIPT" || child.tagName === "STYLE") continue;
-    inertSnapshot.push([child, Boolean(child.inert)]);
-    child.inert = true;
+  if (!gate || !document.body) return;
+  const firstActivation = gate.hidden;
+  if (firstActivation) {
+    focusReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    inertSnapshot = [];
   }
+
   gate.hidden = false;
   gate.style.display = "grid";
   gate.style.pointerEvents = "auto";
+  gate.style.setProperty("visibility", "visible", "important");
   document.documentElement.dataset.serviceUnavailable = "true";
+
+  for (const child of [...document.body.children]) hideBackgroundChild(child);
+
+  if (!backgroundObserver && typeof MutationObserver === "function") {
+    backgroundObserver = new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof Element) hideBackgroundChild(node);
+        }
+      }
+    });
+    backgroundObserver.observe(document.body, { childList: true });
+  }
+
   renderCopy();
-  requestAnimationFrame(() => { if (gate && !gate.hidden) gate.focus({ preventScroll: true }); });
+  if (firstActivation) {
+    requestAnimationFrame(() => { if (gate && !gate.hidden) gate.focus({ preventScroll: true }); });
+    // Replace the star with the higher-priority service notice, never with the
+    // underlying page. The page remains visually hidden until recovery.
+    window.__southstabrReleasePreloader?.();
+  }
 }
 
 function unlockBackground() {
-  if (!gate || gate.hidden) return;
+  recoveryGeneration += 1;
+  if (!gate) return;
+  if (backgroundObserver) {
+    backgroundObserver.disconnect();
+    backgroundObserver = null;
+  }
+
   gate.hidden = true;
   gate.style.display = "none";
   gate.style.pointerEvents = "none";
+  gate.style.removeProperty("visibility");
+  gate.dataset.checking = "false";
   document.documentElement.removeAttribute("data-service-unavailable");
-  for (const [element, wasInert] of inertSnapshot) {
-    if (element.isConnected) element.inert = wasInert;
+
+  for (const [element, wasInert, previousVisibility, previousPriority] of inertSnapshot) {
+    if (!element.isConnected) continue;
+    element.inert = wasInert;
+    if (element.style) {
+      if (previousVisibility) element.style.setProperty("visibility", previousVisibility, previousPriority);
+      else element.style.removeProperty("visibility");
+    }
   }
   inertSnapshot = [];
   if (focusReturn?.isConnected && !focusReturn.inert) focusReturn.focus?.({ preventScroll: true });
@@ -190,6 +239,10 @@ export function showAvailabilityGate(details = {}) {
 
 export function clearAvailabilityGate() {
   const wasActive = Boolean(gate && !gate.hidden);
+  if (wasActive) {
+    // Let page-level readiness finish while its background is still concealed.
+    try { window.dispatchEvent(new CustomEvent("southstabr:availability-restoring")); } catch {}
+  }
   unlockBackground();
   if (wasActive) {
     try { window.dispatchEvent(new CustomEvent("southstabr:availability-restored")); } catch {}
@@ -198,6 +251,7 @@ export function clearAvailabilityGate() {
 
 async function checkRecovery(force = false) {
   if (!gate || gate.hidden || gate.dataset.checking === "true") return;
+  const generation = recoveryGeneration;
   if (document.visibilityState !== "visible") {
     scheduleRecoveryCheck();
     return;
@@ -224,6 +278,7 @@ async function checkRecovery(force = false) {
       });
     } finally { clearTimeout(timer); }
     const data = await response.json().catch(() => ({}));
+    if (generation !== recoveryGeneration || !gate || gate.hidden) return;
     if (response.ok && data?.ok === true && data?.coreReady !== false) {
       retryAttempt = 0;
       publishRecoveryProbe("ready");
@@ -231,6 +286,7 @@ async function checkRecovery(force = false) {
       return;
     }
   } catch {}
+  if (generation !== recoveryGeneration || !gate || gate.hidden) return;
   publishRecoveryProbe("unavailable");
   if (waiting) waiting.textContent = copy.waiting;
   gate.dataset.checking = "false";

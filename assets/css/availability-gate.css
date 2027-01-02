@@ -204,3 +204,13 @@ html[data-theme="dark"] .availability-gate {
   .availability-gate__content { animation: none; }
   .availability-gate__orbit { animation: none; }
 }
+
+/* A critical availability notice owns the screen. Keep every other body-level
+   surface out of view, including content mounted after the outage was detected. */
+html[data-service-unavailable="true"] body > :not(#southstabr-availability-gate):not(script):not(style) {
+  visibility: hidden !important;
+}
+
+html[data-service-unavailable="true"] #southstabr-availability-gate {
+  visibility: visible !important;
+}

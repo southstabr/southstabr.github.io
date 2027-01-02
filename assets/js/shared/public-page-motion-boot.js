@@ -5,6 +5,22 @@
   if (!root || root.dataset.tvMode === "true") return;
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+  // Record stylesheet completion before the parser reaches the page's CSS links.
+  // "error" is a settled resource too; failed optional CSS must not masquerade
+  // as a still-loading page.
+  var stylesheetStates = window.__southstabrStylesheetStates instanceof Map
+    ? window.__southstabrStylesheetStates
+    : new Map();
+  window.__southstabrStylesheetStates = stylesheetStates;
+  function recordStylesheetState(event) {
+    var link = event.target;
+    if (!link || link.tagName !== "LINK" || String(link.rel || "").toLowerCase() !== "stylesheet") return;
+    var href = link.href || link.getAttribute("href") || "";
+    if (href) stylesheetStates.set(href, event.type === "load" ? "loaded" : "failed");
+  }
+  document.addEventListener("load", recordStylesheetState, true);
+  document.addEventListener("error", recordStylesheetState, true);
+
   // The star preloader also runs on page-journey arrivals. The destination
   // interface stays hidden until its own readiness checks release this layer.
 
@@ -23,7 +39,7 @@
     'html[data-southstabr-booting="true"]::after{content:"";position:fixed;z-index:2147483647;left:50%;top:50%;width:clamp(40px,7vw,58px);height:clamp(40px,7vw,58px);display:grid;place-items:center;color:#fff;font:400 clamp(42px,7vw,58px)/1 Georgia,serif;background:url("/assets/brand/star.svg") center/contain no-repeat;transform:translate3d(-50%,-50%,0) scale(.94);filter:brightness(.22) drop-shadow(0 0 10px rgba(55,75,60,.14));opacity:.72;animation:southstabr-star-breathe 1.42s ease-in-out infinite;transition:opacity 360ms ease,transform 480ms cubic-bezier(.22,1,.36,1),filter 360ms ease}',
     'html[data-theme="dark"][data-southstabr-booting="true"]::after{filter:brightness(1.08) drop-shadow(0 0 17px rgba(255,255,255,.42))}',
     'html[data-southstabr-booting="true"] body{visibility:hidden!important}',
-    'html[data-southstabr-revealing="true"] body>:not(script):not(style){animation:southstabr-unified-reveal 700ms cubic-bezier(.22,1,.36,1) both}',
+    'html[data-southstabr-revealing="true"] body>:not(script):not(style):not(#southstabr-availability-gate){animation:southstabr-unified-reveal 700ms cubic-bezier(.22,1,.36,1) both}',
     '@keyframes southstabr-unified-reveal{from{opacity:0;transform:translate3d(0,16px,0) scale(.996);filter:blur(2px)}to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}',
     'html[data-southstabr-fading="true"]::before{opacity:0;pointer-events:none}',
     'html[data-southstabr-fading="true"]::after{animation:southstabr-star-dismiss 520ms cubic-bezier(.22,1,.36,1) both}',
@@ -33,7 +49,8 @@
   (document.head || root).appendChild(style);
 
   function releasePreloader() {
-    if (root.dataset.southstabrBooting !== "true" || root.dataset.southstabrRevealing === "true") return;
+    if (root.dataset.southstabrBooting !== "true" || root.dataset.southstabrRevealing === "true" ||
+        root.dataset.southstabrFading === "true") return;
     root.dataset.southstabrFading = "true";
     // Keep the document hidden until the star and backdrop have fully faded.
     window.setTimeout(function () {
@@ -47,5 +64,4 @@
   }
 
   window.__southstabrReleasePreloader = releasePreloader;
-  window.setTimeout(releasePreloader, 32000);
 })();
