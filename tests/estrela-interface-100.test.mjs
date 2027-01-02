@@ -35,3 +35,52 @@ test("shared ESTRELA runtime is exposed as one instance for importing areas",asy
   assert.match(source,/export function getEstrela\(/);
   assert.match(source,/windowRef\.SouthstabrEstrela = sharedInstance/);
 });
+
+class FakeElement {
+  constructor(tagName,ownerDocument){this.tagName=tagName.toUpperCase();this.ownerDocument=ownerDocument;this.children=[];this.childNodes=this.children;this.dataset={};this.attributes={};this.className="";this.textContent="";this.isConnected=false;this.parent=null;this.classList={add:(v)=>{this.className=[this.className,v].filter(Boolean).join(" ");},remove:(v)=>{this.className=this.className.split(" ").filter(x=>x!==v).join(" ");},toggle:(v,on)=>{this.classList[on?"add":"remove"](v);}};}
+  setAttribute(k,v){this.attributes[k]=String(v);}
+  getAttribute(k){return this.attributes[k]??null;}
+  append(...nodes){for(const n of nodes){this.children.push(n);n.parent=this;n.isConnected=this.isConnected;}}
+  replaceChildren(...nodes){this.children=[];this.childNodes=this.children;this.append(...nodes);}
+  addEventListener(){}
+  remove(){if(this.parent){this.parent.children=this.parent.children.filter(x=>x!==this);this.parent.childNodes=this.parent.children;}this.isConnected=false;}
+}
+function fakeEnvironment(){
+  const doc={createElement(tag){return new FakeElement(tag,doc);},body:null,documentElement:null};
+  doc.body=new FakeElement("body",doc);doc.body.isConnected=true;
+  doc.documentElement=new FakeElement("html",doc);doc.documentElement.isConnected=true;
+  const win={setTimeout,clearTimeout};
+  return {doc,win};
+}
+test("notice expiry, dismissal and success completion never strand a pending screen",async()=>{
+  const {createEstrela}=await import("../assets/js/estrela/interface-100.mjs");
+  const {doc,win}=fakeEnvironment();
+  const estrela=createEstrela({documentRef:doc,windowRef:win});
+  const operation=estrela.begin("ER-023",{operation:"test-login"});
+  assert.equal(estrela.getState().activeScreen,"ER-023");
+  assert.equal(await operation.succeed("ER-096","Access confirmed","Sign-in confirmed",5),true);
+  assert.equal(estrela.getState().activeScreen,null);
+  assert.deepEqual(estrela.getState().notices,[]);
+  const token=estrela.notifyMessage("Temporary notice","information",{duration:5});
+  assert.ok(estrela.getState().notices.includes("ER-100"));
+  await new Promise(resolve=>setTimeout(resolve,15));
+  assert.equal(estrela.getState().notices.includes("ER-100"),false);
+  assert.equal(estrela.dismiss(token),false);
+  estrela.destroy();
+});
+test("capacity indicators expose normal, regulated and blocked states per area",async()=>{
+  const {createEstrela}=await import("../assets/js/estrela/interface-100.mjs");
+  const {doc,win}=fakeEnvironment();
+  const estrela=createEstrela({documentRef:doc,windowRef:win});
+  const mount=doc.createElement("header");
+  const finance=estrela.renderCapacityIndicator(mount,{area:"Finance",state:"normal"});
+  const dictionary=estrela.renderCapacityIndicator(mount,{area:"PersonalDictionary",state:"regulated"});
+  assert.equal(mount.children.length,2);
+  assert.equal(finance.element.className,"estrela-capacity estrela-capacity--normal");
+  assert.equal(dictionary.element.className,"estrela-capacity estrela-capacity--regulated");
+  finance.update("blocked");
+  assert.equal(finance.element.className,"estrela-capacity estrela-capacity--blocked");
+  finance.destroy();
+  assert.equal(mount.children.length,1);
+  estrela.destroy();
+});

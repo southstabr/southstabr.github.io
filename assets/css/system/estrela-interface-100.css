@@ -15,3 +15,11 @@
 html[data-theme="dark"] .estrela-screen,html[data-theme="dark"] .estrela-notice{background:#151515;color:#f4f4f4;border-color:#424242}
 @keyframes estrela-pulse{from{opacity:.45;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.estrela-screen--pending .estrela-mark{animation:none}}
+
+.estrela-capacity{display:inline-flex;align-items:center;gap:7px;min-width:0;color:inherit;font-size:10px;line-height:1.2}
+.estrela-capacity__strokes{display:inline-grid;gap:2px;width:18px;flex:0 0 18px}
+.estrela-capacity__stroke{display:block;height:2px;border-radius:4px;background:currentColor;opacity:.2}
+.estrela-capacity--normal .estrela-capacity__stroke[data-level="normal"].is-active{background:#25864b;opacity:1}
+.estrela-capacity--regulated .estrela-capacity__stroke[data-level="regulated"].is-active{background:#c58a16;opacity:1}
+.estrela-capacity--blocked .estrela-capacity__stroke[data-level="blocked"].is-active{background:#c23b35;opacity:1}
+.estrela-capacity__label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

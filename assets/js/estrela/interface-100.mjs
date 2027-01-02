@@ -185,19 +185,44 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
     }
     if (list.childNodes.length) host.append(list);
   }
-  function dismiss(token) {
-    const item = notices.get(token);
-    if (!item || !item.definition.dismissible) return false;
+  function removeNotice(token) {
+    if (!notices.has(token)) return false;
     clearTimer(token);
     notices.delete(token);
     render();
     return true;
   }
+  function dismiss(token) {
+    const item = notices.get(token);
+    if (!item || !item.definition.dismissible) return false;
+    return removeNotice(token);
+  }
+  function scheduleExpiry(item) {
+    clearTimer(item.token);
+    const duration = Number.isFinite(item.duration) ? Math.max(0,item.duration) : 0;
+    if (!duration) return;
+    timers.set(item.token,windowRef.setTimeout(() => {
+      timers.delete(item.token);
+      if (notices.delete(item.token)) render();
+    },duration));
+  }
   function notify(id, options = {}) {
-    const definition = getEstrelaDefinition(id);
-    if (!definition) throw new TypeError("Unknown ESTRELA Interface 100 identifier: " + id);
+    const baseDefinition = getEstrelaDefinition(id);
+    if (!baseDefinition) throw new TypeError("Unknown ESTRELA Interface 100 identifier: " + id);
+    const allowedKinds = new Set(["error","success","pending","restriction","security","warning","information"]);
+    const definition = id === "ER-100"
+      ? { ...baseDefinition,
+          kind: allowedKinds.has(options.kind) ? options.kind : baseDefinition.kind,
+          priority: Object.hasOwn(PRIORITY,options.priority) ? options.priority : baseDefinition.priority
+        }
+      : baseDefinition;
     const token = String(++sequence);
-    const item = { token,definition,title:options.title || "",message:options.message || "",createdAt:Date.now(),dedupeKey:options.dedupeKey || "" };
+    const item = { token,definition,title:options.title || "",message:options.message || "",createdAt:Date.now(),dedupeKey:options.dedupeKey || "",duration:Number.isFinite(options.duration) ? Math.max(0,options.duration) : definition.duration };
+    if (item.dedupeKey) {
+      for (const [key,old] of notices) if (old.dedupeKey === item.dedupeKey) removeNotice(key);
+      for (let i=screenQueue.length-1;i>=0;i--) if (screenQueue[i].dedupeKey===item.dedupeKey) screenQueue.splice(i,1);
+      if (activeScreen?.dedupeKey===item.dedupeKey) activeScreen=null;
+    }
     if (definition.presentation === "screen") {
       if (!activeScreen) activeScreen = item;
       else if (PRIORITY[definition.priority] < PRIORITY[activeScreen.definition.priority]) {
@@ -205,14 +230,11 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
         activeScreen = item;
       } else screenQueue.push(item);
     } else {
-      if (item.dedupeKey) {
-        for (const [key,old] of notices) if (old.dedupeKey === item.dedupeKey) { clearTimer(key); notices.delete(key); }
-      }
       notices.set(token,item);
       while (notices.size > MAX_NOTICES) {
-        const removable = [...notices.values()].filter(value => value.definition.dismissible).sort((a,b)=>PRIORITY[b.definition.priority]-PRIORITY[a.definition.priority])[0];
+        const removable = [...notices.values()].filter(value => value.definition.dismissible && value.token !== token).sort((a,b)=>PRIORITY[b.definition.priority]-PRIORITY[a.definition.priority])[0];
         if (!removable) break;
-        clearTimer(removable.token); notices.delete(removable.token);
+        removeNotice(removable.token);
       }
       scheduleExpiry(item);
     }
@@ -222,11 +244,14 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
   function clearScreen(token) {
     if (token && activeScreen?.token !== token) {
       const index = screenQueue.findIndex(item=>item.token===token);
-      if (index < 0) return false;
-      screenQueue.splice(index,1);
-      render();
-      return true;
+      if (index >= 0) {
+        screenQueue.splice(index,1);
+        render();
+        return true;
+      }
+      return removeNotice(token);
     }
+    if (!activeScreen && !token) return false;
     activeScreen = null;
     promoteScreen();
     render();
@@ -264,7 +289,7 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
         const definition = getEstrelaDefinition(nextId);
         const wait = Number.isFinite(delay) ? Math.max(0,delay) : definition?.duration || 0;
         if (wait) await new Promise(resolve => windowRef.setTimeout(resolve,wait));
-        clearScreen(successToken);
+        removeNotice(successToken);
         return true;
       },
       cancel() {
@@ -283,7 +308,66 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
     activeScreen = null;
     host.remove();
   }
-  return Object.freeze({ notify, begin, dismiss, clearScreen, destroy, getState:()=>({activeScreen:activeScreen?.definition.id || null,queuedScreens:screenQueue.map(item=>item.definition.id),notices:[...notices.values()].map(item=>item.definition.id),maximumVisible:MAX_NOTICES}) });
+  function notifyMessage(message, kind = "information", options = {}) {
+    const safeKind = ["error","success","pending","restriction","security","warning","information"].includes(kind) ? kind : "information";
+    const priority = options.priority || (safeKind === "error" || safeKind === "security" ? "P1" : safeKind === "warning" || safeKind === "restriction" ? "P2" : "P4");
+    return notify("ER-100",{...options,message:String(message ?? ""),kind:safeKind,priority});
+  }
+  function setInline(target, message, kind = "information", stateId = "ER-100") {
+    if (!target?.setAttribute) return false;
+    if (!getEstrelaDefinition(stateId)) throw new TypeError("Unknown ESTRELA inline state identifier: " + stateId);
+    const value = String(message ?? "");
+    target.textContent = value;
+    if (value) {
+      target.dataset.kind = kind;
+      target.dataset.estrelaState = stateId;
+      target.setAttribute("role",kind === "error" || kind === "security" ? "alert" : "status");
+      target.setAttribute("aria-live",kind === "error" || kind === "security" ? "assertive" : "polite");
+    } else {
+      delete target.dataset.kind;
+      delete target.dataset.estrelaState;
+      target.setAttribute("role","status");
+      target.setAttribute("aria-live","polite");
+    }
+    return true;
+  }
+  function renderCapacityIndicator(target, {area = "Area",state = "normal",label = ""} = {}) {
+    if (!target?.append || !target?.ownerDocument) throw new TypeError("Capacity indicator requires a DOM target.");
+    const states = ["normal","regulated","blocked"];
+    const selected = states.includes(state) ? state : "blocked";
+    const names = {normal:"Normal",regulated:"Operations regulated",blocked:"Temporarily unavailable"};
+    const root = target.ownerDocument.createElement("span");
+    root.className = "estrela-capacity estrela-capacity--" + selected;
+    root.setAttribute("role","status");
+    root.setAttribute("aria-label",label || area + ": " + names[selected]);
+    root.dataset.area = area;
+    const strokes = target.ownerDocument.createElement("span");
+    strokes.className = "estrela-capacity__strokes";
+    strokes.setAttribute("aria-hidden","true");
+    for (const level of states) {
+      const stroke = target.ownerDocument.createElement("i");
+      stroke.className = "estrela-capacity__stroke" + (level === selected ? " is-active" : "");
+      stroke.dataset.level = level;
+      strokes.append(stroke);
+    }
+    root.append(strokes);
+    const text = target.ownerDocument.createElement("span");
+    text.className = "estrela-capacity__label";
+    text.textContent = label || area + ": " + names[selected];
+    root.append(text);
+    const existing = [...(target.children || [])].find(child=>child.dataset?.estrelaCapacityArea===area);
+    if (existing) existing.remove();
+    root.dataset.estrelaCapacityArea = area;
+    target.append(root);
+    return Object.freeze({element:root,update(nextState,nextLabel) {
+      const next = states.includes(nextState) ? nextState : "blocked";
+      root.className = "estrela-capacity estrela-capacity--" + next;
+      root.setAttribute("aria-label",nextLabel || area + ": " + names[next]);
+      text.textContent = nextLabel || area + ": " + names[next];
+      for (const stroke of strokes.children) stroke.classList.toggle("is-active",stroke.dataset.level===next);
+    },destroy(){root.remove();}});
+  }
+  return Object.freeze({ notify, notifyMessage, setInline, begin, dismiss, clearScreen, renderCapacityIndicator, destroy, getState:()=>({activeScreen:activeScreen?.definition.id || null,queuedScreens:screenQueue.map(item=>item.definition.id),notices:[...notices.values()].map(item=>item.definition.id),visibleNotices:[...notices.values()].sort((a,b)=>PRIORITY[a.definition.priority]-PRIORITY[b.definition.priority]||a.createdAt-b.createdAt).slice(0,MAX_NOTICES).map(item=>item.definition.id),maximumVisible:MAX_NOTICES}) });
 }
 
 let sharedInstance = null;
