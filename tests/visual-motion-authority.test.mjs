@@ -61,7 +61,8 @@ test("startup preloader receives an immediate availability decision before the s
   assert.ok(gate.includes("function waitForAvailabilityDecision()"));
   assert.ok(gate.includes("return Promise.resolve(isGateActive());"));
   assert.ok(gate.includes("lockBackground();\n  scheduleRecoveryCheck(true, 0);"));
-  assert.ok(boot.indexOf("await verifyServiceBeforeReveal();") < boot.indexOf('root.dataset.southstabrFading = "true";'));
+  assert.ok(boot.includes("void verifyServiceBeforeReveal();"));
+  assert.equal(boot.includes("await verifyServiceBeforeReveal();"), false);
 });
 
 test("the seven-second window confirms recovery silently and never delays the outage notice", async () => {
@@ -89,6 +90,8 @@ test("an inconclusive startup transport timeout never creates a false blocking o
   const gate = await read("assets/js/shared/availability-gate.js");
   assert.ok(boot.includes("var timeout = window.setTimeout(function () { controller.abort(); }, 7000);"));
   assert.ok(boot.includes("A transport timeout or browser-level network error is not proof"));
+  assert.ok(boot.includes("void verifyServiceBeforeReveal();"));
+  assert.equal(boot.includes("await verifyServiceBeforeReveal();"), false);
   assert.ok(boot.includes("if (window.navigator?.onLine === false)"));
   assert.equal(boot.includes("startupTimedOut"), false);
   assert.equal(boot.includes("startup_health_timeout"), false);
