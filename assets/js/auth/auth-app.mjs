@@ -2,6 +2,10 @@ import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-
 import { getEstrela } from "../estrela/interface-100.mjs?v=20270102-interface100-r2";
 
 const estrela = getEstrela();
+const estrelaAuthCopy = (pt, es, en) => {
+  const locale = document.documentElement.lang || "en-CA";
+  return locale.startsWith("pt") ? pt : locale.startsWith("es") ? es : en;
+};
 
 const root = document.querySelector("#auth-app");
 
@@ -224,8 +228,8 @@ function login() {
     setSubmitting(form, true, "Signing in…");
     const loginOperation = estrela.begin("ER-023", {
       target: form.closest(".auth-card"),
-      title: "Verificando sua conta",
-      message: "Estamos confirmando suas credenciais e preparando seu acesso.",
+      title: estrelaAuthCopy("Verificando sua conta","Verificando tu cuenta","Verifying your account"),
+      message: estrelaAuthCopy("Estamos confirmando suas credenciais e preparando seu acesso.","Estamos verificando tus credenciales y preparando tu acceso.","We’re verifying your credentials and preparing your access."),
       operation: "account-login"
     });
     try {
@@ -244,7 +248,7 @@ function login() {
         if (result.user.role === "admin") {
           passwordField.value = "";
           await establishAdminSession(username, password);
-          await loginOperation.succeed("ER-096", "Identidade confirmada. Abrindo o ambiente administrativo.", "Acesso confirmado", 850);
+          await loginOperation.succeed("ER-096", estrelaAuthCopy("Identidade confirmada. Abrindo o ambiente administrativo.","Identidad confirmada. Abriendo el entorno administrativo.","Identity confirmed. Opening the administration area."), estrelaAuthCopy("Acesso confirmado","Acceso confirmado","Access confirmed"), 850);
           navigate("/admin/", true);
           return;
         }
@@ -253,7 +257,7 @@ function login() {
           await familyInvitationConfirmation(result.user, pendingInvitationCode);
           return;
         }
-        await loginOperation.succeed("ER-096", "Acesso confirmado. Estamos abrindo sua área.", "Login confirmado", 850);
+        await loginOperation.succeed("ER-096", estrelaAuthCopy("Acesso confirmado. Estamos abrindo sua área.","Acceso confirmado. Estamos abriendo tu espacio.","Access confirmed. Opening your space."), estrelaAuthCopy("Login confirmado","Inicio de sesión confirmado","Sign-in confirmed"), 850);
         navigate("/dashboard/", true);
       };
 
@@ -273,12 +277,12 @@ function login() {
           return;
         } catch (adminError) {
           passwordField.value = "";
-          loginOperation.fail("ER-026", adminError.message || "A sessão administrativa não pôde ser confirmada.", "Verificação administrativa necessária");
+          loginOperation.fail("ER-026", adminError.message || "A sessão administrativa não pôde ser confirmada.", estrelaAuthCopy("Verificação administrativa necessária","Se requiere verificación administrativa","Additional administrator verification required"));
 
           return;
         }
       }
-      loginOperation.fail("ER-024", error.message || "Your username or password is incorrect.", "Não foi possível entrar");
+      loginOperation.fail("ER-024", error.message || "Your username or password is incorrect.", estrelaAuthCopy("Não foi possível entrar","No se pudo iniciar sesión","Sign-in failed"));
 
     } finally {
       loginOperation.cancel();

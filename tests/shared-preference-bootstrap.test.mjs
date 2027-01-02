@@ -60,8 +60,8 @@ test("the service availability screen is minimal, reloadable, monochrome and rec
   assert.match(gate, /data\?\.ok === true\s*&&\s*data\?\.coreReady !== false/);
   assert.ok(gate.includes("southstabr:availability-restoring"));
   assert.ok(gate.includes("southstabr:availability-restored"));
-  assert.ok(styles.includes("background: #ffffff"));
-  assert.ok(styles.includes("background: #000000"));
+  assert.ok(styles.includes("background: #fff"));
+  assert.ok(styles.includes("background: #080808"));
   assert.ok(styles.includes('html[data-theme="dark"] .availability-gate'));
   assert.ok(styles.includes(".availability-gate__reload"));
   assert.ok(styles.includes("prefers-reduced-motion: reduce"));
@@ -110,7 +110,7 @@ test("the star preloader waits for the selected Centralizer composition and a 1.
 test("all customer and owner entrypoints use current runtime cache revisions", async () => {
   const checks = [
     ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "home-experience.js?v=20270101-home-auth-unavailable-r24", "public-page-motion.mjs?v=southstabr-motion-v6"]],
-    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "auth-app.mjs?v=20270101-family-response-contract-r12"]],
+    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "auth-app.mjs?v=20270102-interface100-r2"]],
     ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "auth-app.mjs?v=20270101-family-response-contract-r12"]],
     ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "dashboard.js?v=customer-renewal-reminder-r7"]],
     ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "renewal.js?v=southstabr-renewal-core-v9"]],
