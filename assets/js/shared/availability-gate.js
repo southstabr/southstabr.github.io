@@ -1,3 +1,5 @@
+import { getEstrela } from "../estrela/interface-100.mjs?v=20270102-interface100-r4";
+
 const EXEMPT_PATHS = new Set(["/terms", "/terms/index.html", "/privacy", "/privacy/index.html"]);
 const RETRY_INTERVAL_MS = 30000;
 const RECOVERY_CONFIRMATION_MS = 7000;
@@ -15,6 +17,20 @@ let inertSnapshot = [];
 let backgroundObserver = null;
 let recoveryGeneration = 0;
 let lastConfirmedRecoveryAt = 0;
+let availabilityRequested = false;
+let externalScreenToken = null;
+let screenArbiter = null;
+
+function getScreenArbiter() {
+  if (screenArbiter?.claimExternalScreen) return screenArbiter;
+  if (typeof window === "undefined" || typeof document === "undefined") return null;
+  if (window.SouthstabrEstrela?.claimExternalScreen) {
+    screenArbiter = window.SouthstabrEstrela;
+    return screenArbiter;
+  }
+  screenArbiter = getEstrela({ documentRef: document, windowRef: window });
+  return screenArbiter?.claimExternalScreen ? screenArbiter : null;
+}
 
 const COPY = {
   "pt-BR": {
@@ -129,11 +145,16 @@ function hideBackgroundChild(element) {
 }
 
 function isGateActive() {
-  return Boolean(gate && (!gate.hidden || gate.dataset.pendingReveal === "true"));
+  return availabilityRequested;
+}
+
+function isGatePresented() {
+  return Boolean(gate && document.documentElement?.dataset.serviceUnavailable === "true");
 }
 
 function waitForAvailabilityDecision() {
-  // The outage decision is immediate; seven seconds are reserved for recovery confirmation.
+  // ESTRELA arbitrates presentation; availability itself is committed immediately.
+  // Seven seconds are reserved only for independent recovery confirmation.
   return Promise.resolve(isGateActive());
 }
 
@@ -151,7 +172,7 @@ function cancelRecoveryProbe() {
 }
 
 function revealPendingAvailabilityGate() {
-  if (!gate || gate.dataset.pendingReveal !== "true") return false;
+  if (!isGatePresented() || !gate || gate.dataset.pendingReveal !== "true") return false;
   delete gate.dataset.pendingReveal;
   gate.hidden = false;
   gate.style.display = "grid";
@@ -163,7 +184,7 @@ function revealPendingAvailabilityGate() {
 
 function lockBackground() {
   if (!gate || !document.body) return;
-  const firstActivation = !isGateActive();
+  const firstActivation = !isGatePresented();
   const deferReveal = document.documentElement.dataset.southstabrBooting === "true";
   if (firstActivation) {
     focusReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -183,6 +204,7 @@ function lockBackground() {
     gate.style.pointerEvents = "auto";
     gate.style.setProperty("visibility", "visible", "important");
   }
+  gate.dataset.presentationActive = "true";
   document.documentElement.dataset.serviceUnavailable = "true";
 
   for (const child of [...document.body.children]) hideBackgroundChild(child);
@@ -226,6 +248,7 @@ function unlockBackground() {
   gate.style.removeProperty("visibility");
   gate.dataset.checking = "false";
   delete gate.dataset.pendingReveal;
+  delete gate.dataset.presentationActive;
   document.documentElement.removeAttribute("data-service-unavailable");
 
   for (const [element, wasInert, previousVisibility, previousPriority] of inertSnapshot) {
@@ -266,13 +289,22 @@ function scheduleRecoveryCheck(force = false, overrideDelay = null) {
 }
 
 function commitAvailabilityRecovery() {
-  const wasActive = isGateActive();
+  const wasRequested = isGateActive();
   lastConfirmedRecoveryAt = Date.now();
-  if (wasActive) {
+  availabilityRequested = false;
+  if (wasRequested) {
     try { window.dispatchEvent(new CustomEvent("southstabr:availability-restoring")); } catch {}
   }
-  unlockBackground();
-  if (wasActive) {
+  const token = externalScreenToken;
+  externalScreenToken = null;
+  if (token) {
+    try { getScreenArbiter()?.clearScreen(token); } catch {}
+  }
+  // A queued external screen has no active callback to release its background.
+  // A presented screen does, but this final idempotent guard covers a failed
+  // or unavailable arbiter without ever leaving the page inert.
+  if (isGatePresented()) unlockBackground();
+  if (wasRequested) {
     try { window.dispatchEvent(new CustomEvent("southstabr:availability-restored")); } catch {}
   }
 }
@@ -291,17 +323,16 @@ export function showAvailabilityGate(details = {}) {
   if (!gate) return Promise.resolve(false);
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
   const previousCode = gate.dataset.reason || "";
-  const alreadyActive = isGateActive();
+  const alreadyRequested = isGateActive();
   gate.dataset.reason = code;
   const level = String(details.availability?.level || "").slice(0, 64);
   if (level) gate.dataset.level = level;
   else delete gate.dataset.level;
   renderCopy();
 
-  // Repeated copies of the same failure must not restart the recovery window.
-  // A genuinely new failure invalidates an in-flight positive probe and starts
-  // a fresh, immediate check while keeping the existing notice on screen.
-  if (alreadyActive) {
+  // Repeated copies of the same outage reuse their original ESTRELA claim and
+  // never restart the independent recovery confirmation window.
+  if (alreadyRequested) {
     if (previousCode !== code) {
       cancelRecoveryProbe();
       if (retryTimer) clearTimeout(retryTimer);
@@ -311,13 +342,25 @@ export function showAvailabilityGate(details = {}) {
     return Promise.resolve(true);
   }
 
-  // Commit the outage immediately. During the star preloader the notice remains
-  // pending behind the normal transition. Seven seconds are used only to verify
-  // recovery through repeated successful health probes.
+  // The service outage is committed immediately. ESTRELA owns screen priority;
+  // this specialised controller still owns the gate, background lock and probes.
   cancelRecoveryProbe();
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
-  lockBackground();
+  availabilityRequested = true;
+  const arbiter = getScreenArbiter();
+  if (arbiter?.claimExternalScreen) {
+    try {
+      externalScreenToken = arbiter.claimExternalScreen("ER-051", {
+        dedupeKey: "availability:global",
+        onActivate: lockBackground,
+        onDeactivate: unlockBackground
+      });
+    } catch {
+      externalScreenToken = null;
+    }
+  }
+  if (!externalScreenToken) lockBackground();
   scheduleRecoveryCheck(true, 0);
   return Promise.resolve(true);
 }
