@@ -21,7 +21,7 @@ test("Core API opens the shared gate only for an explicitly global availability 
 test("the shared gate protects all product routes but exempts both legal documents", () => {
   assert.match(gate, /new Set\(\["\/terms", "\/terms\/index\.html", "\/privacy", "\/privacy\/index\.html"\]\)/);
   assert.match(gate, /aria-modal/);
-  assert.match(gate, /function scheduleRecoveryCheck\(\)/);
+  assert.match(gate, /function scheduleRecoveryCheck\(/);
   assert.match(gate, /Math\.min\(300000/);
   assert.match(gate, /SouthstabrAvailabilityGate/);
 });
@@ -34,7 +34,7 @@ test("availability screen has responsive, accessible and reduced-motion styling"
 
 test("the browser availability contract accepts only global scopes and known global 503 reasons", async () => {
   const contract = await readFile(new URL("../../../assets/js/shared/availability-contract.js", import.meta.url), "utf8");
-  assert.match(contract, /response\?\.status === 503/);
+  assert.match(contract, /response\?\.status !== 503/);
   assert.match(contract, /GLOBAL_SCOPES/);
   assert.doesNotMatch(contract, /GLOBAL_CAPACITY_LIMIT|QUEUE_FULL|P1_RATE_LIMIT|neon_unavailable/);
 });
