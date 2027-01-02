@@ -170,6 +170,24 @@ async function snapshot(page) {
       presentation: document.querySelector(".home-page").dataset.productShowcase || "baseline",
       activeExtensions: (document.querySelector(".home-page").dataset.centralizerActive || "").split(" ").filter(Boolean),
       previewVisible: visible(".preview-wrap"),
+      previewDiagnostics: (() => {
+        const element = document.querySelector(".preview-wrap");
+        const style = element ? getComputedStyle(element) : null;
+        const page = document.querySelector(".home-page");
+        return {
+          hidden: element?.hidden ?? null,
+          display: style?.display ?? null,
+          visibility: style?.visibility ?? null,
+          width: element?.getBoundingClientRect().width ?? 0,
+          extensionActive: element?.dataset.extensionActive || null,
+          presentation: page?.dataset.productShowcase || null,
+          activeExtensions: page?.dataset.centralizerActive || "",
+          fallback: page?.dataset.centralizerFallback || null,
+          centralizerState: page?.dataset.centralizerState || null,
+          centralizerValidation: page?.dataset.centralizerValidation || null,
+          revision: page?.dataset.centralizerRevision || null
+        };
+      })(),
       directoryVisible: visible(".home-products"),
       directoryColumns: grid ? getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length : 0,
       cardHeights: [...(directory?.querySelectorAll(".product-tile") || [])].map(item => item.getBoundingClientRect().height),
@@ -225,7 +243,7 @@ try {
     const view = await snapshot(page);
     assert.equal(view.device, "computer");
     assert.equal(view.activeExtensions.includes("A1"), true, "A1 should be selected on a spacious desktop");
-    assert.equal(view.previewVisible, true);
+    assert.equal(view.previewVisible, true, "A1 preview must be rendered when Centralizer selects it: " + JSON.stringify(view.previewDiagnostics));
     assert.equal(view.directoryVisible, true, "The product directory remains visible alongside the optional preview");
     assert.equal(view.cardHeights.length, 4);
     assert.equal(view.essentialVisible, true, "Every page-level Essential content region remains visible");
