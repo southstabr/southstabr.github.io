@@ -84,6 +84,18 @@ test("parallel Core failures cannot bypass the startup availability decision", a
   assert.ok(gate.includes("waitForDecision: waitForAvailabilityDecision"));
 });
 
+test("startup health uses a seven-second hard deadline and immediately reveals the shared timeout screen", async () => {
+  const boot = await read("assets/js/shared/public-page-motion-boot.js");
+  const gate = await read("assets/js/shared/availability-gate.js");
+  assert.ok(boot.includes("}, 7000);"));
+  assert.equal(boot.includes("}, 8000);"), false);
+  assert.ok(boot.includes("if (startupTimedOut)"));
+  assert.ok(boot.includes("window.SouthstabrAvailabilityGate?.revealPending?.();"));
+  assert.ok(gate.includes("startup_health_timeout"));
+  assert.ok(gate.includes("timeout: { title:"));
+  assert.ok(gate.includes("Não recebemos uma resposta do serviço dentro de 7 segundos."));
+});
+
 test("the final interface reveal rechecks availability after the star cooldown", async () => {
   const boot = await read("assets/js/shared/public-page-motion-boot.js");
   const cooldown = boot.indexOf("window.setTimeout(resolve, 1500);");
