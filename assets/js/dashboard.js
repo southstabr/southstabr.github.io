@@ -1,5 +1,5 @@
 await window.SouthstarLanguage?.ready;
-import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v7";
+import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v8";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
  if(!value)return "Not set";
