@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { ESTRELA_CATALOGUE, getEstrelaDefinition } from "../assets/js/estrela/interface-100.mjs";
 
 test("Interface 100 contains exactly one immutable definition for every identifier",()=>{
@@ -30,7 +31,7 @@ test("each definition has valid priority, presentation and group metadata",()=>{
 });
 
 test("shared ESTRELA runtime is exposed as one instance for importing areas",()=>{
-  const source = require("node:fs").readFileSync(new URL("../assets/js/estrela/interface-100.mjs",import.meta.url),"utf8");
+  const source = await readFile(new URL("../assets/js/estrela/interface-100.mjs",import.meta.url),"utf8");
   assert.match(source,/export function getEstrela\(/);
   assert.match(source,/windowRef\.SouthstabrEstrela = sharedInstance/);
 });
