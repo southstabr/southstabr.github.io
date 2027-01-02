@@ -269,21 +269,32 @@ export function showAvailabilityGate(details = {}) {
 
   const generation = ++outageGeneration;
   gate.dataset.pendingConfirm = "true";
-  outageTimer = setTimeout(() => {
+  const commitOutageIfStable = () => {
     if (generation !== outageGeneration || !gate ||
         gate.dataset.pendingConfirm !== "true") return;
+    if (recoveryConfirmStartedAt) {
+      const elapsed = Date.now() - recoveryConfirmStartedAt;
+      if (elapsed >= RECOVERY_CONFIRMATION_MS && recoveryConfirmSuccesses >= 3) {
+        outageTimer = null;
+        commitAvailabilityRecovery();
+        return;
+      }
+      outageTimer = setTimeout(commitOutageIfStable,
+        Math.min(RECOVERY_CONFIRMATION_POLL_MS, Math.max(100, RECOVERY_CONFIRMATION_MS - elapsed)));
+      return;
+    }
     delete gate.dataset.pendingConfirm;
     outageTimer = null;
     lockBackground();
     if (!retryTimer) scheduleRecoveryCheck(true);
-  }, STATE_CONFIRMATION_MS);
+  };
+  outageTimer = setTimeout(commitOutageIfStable, STATE_CONFIRMATION_MS);
 }
 
 export function clearAvailabilityGate() {
   // A successful auth/identity response is only a recovery hint. It must never
   // remove the outage screen directly; the shared health probe confirms recovery.
-  if (!isGateActive() || gate?.dataset.pendingConfirm === "true" ||
-      gate?.dataset.checking === "true" || recoveryConfirmStartedAt) return;
+  if (!isGateActive() || gate?.dataset.checking === "true" || recoveryConfirmStartedAt) return;
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
   void checkRecovery(true);
