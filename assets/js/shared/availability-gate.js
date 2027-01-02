@@ -1,6 +1,5 @@
 const EXEMPT_PATHS = new Set(["/terms", "/terms/index.html", "/privacy", "/privacy/index.html"]);
 const RETRY_INTERVAL_MS = 30000;
-const STATE_CONFIRMATION_MS = 7000;
 const RECOVERY_CONFIRMATION_MS = 7000;
 const RECOVERY_CONFIRMATION_POLL_MS = 2000;
 const PROBE_STORAGE_KEY = "southstabr.availability.probe.v1";
@@ -8,10 +7,6 @@ const PROBE_COOLDOWN_MS = 45000;
 let retryAttempt = 0;
 let gate = null;
 let retryTimer = null;
-let outageTimer = null;
-let outageGeneration = 0;
-let outageDecisionPromise = null;
-let resolveOutageDecision = null;
 let recoveryController = null;
 let recoveryConfirmStartedAt = 0;
 let recoveryConfirmSuccesses = 0;
@@ -41,7 +36,7 @@ function makeGate() {
   if (!document.querySelector('link[data-southstabr-availability-style]')) {
     const stylesheet = document.createElement("link");
     stylesheet.rel = "stylesheet";
-    stylesheet.href = "/assets/css/availability-gate.css?v=availability-gate-r12";
+    stylesheet.href = "/assets/css/availability-gate.css?v=availability-gate-r13";
     stylesheet.dataset.southstabrAvailabilityStyle = "true";
     document.head.append(stylesheet);
   }
@@ -102,18 +97,11 @@ function hideBackgroundChild(element) {
 function isGateActive() {
   return Boolean(gate && (!gate.hidden ||
     gate.dataset.pendingReveal === "true" ||
-    gate.dataset.pendingConfirm === "true"));
-}
-
-function settleOutageDecision(result) {
-  const resolve = resolveOutageDecision;
-  resolveOutageDecision = null;
-  outageDecisionPromise = null;
-  resolve?.(result);
+  ));
 }
 
 function waitForAvailabilityDecision() {
-  if (outageDecisionPromise) return outageDecisionPromise;
+  // The outage decision is immediate; seven seconds are reserved for recovery confirmation.
   return Promise.resolve(isGateActive());
 }
 
@@ -190,11 +178,7 @@ function lockBackground() {
 }
 
 function unlockBackground() {
-  settleOutageDecision(false);
   recoveryGeneration += 1;
-  outageGeneration += 1;
-  if (outageTimer) clearTimeout(outageTimer);
-  outageTimer = null;
   if (recoveryController) recoveryController.abort();
   recoveryController = null;
   resetRecoveryConfirmation();
@@ -210,7 +194,6 @@ function unlockBackground() {
   gate.style.removeProperty("visibility");
   gate.dataset.checking = "false";
   delete gate.dataset.pendingReveal;
-  delete gate.dataset.pendingConfirm;
   document.documentElement.removeAttribute("data-service-unavailable");
 
   for (const [element, wasInert, previousVisibility, previousPriority] of inertSnapshot) {
@@ -242,13 +225,11 @@ function publishRecoveryProbe(state) {
   try { localStorage.setItem(PROBE_STORAGE_KEY, JSON.stringify({ at: Date.now(), state })); } catch {}
 }
 
-function scheduleRecoveryCheck(initial = false, overrideDelay = null) {
+function scheduleRecoveryCheck(_initial = false, overrideDelay = null) {
   if (retryTimer) clearTimeout(retryTimer);
   const delay = Number.isFinite(overrideDelay)
     ? Math.max(0, overrideDelay)
-    : initial
-      ? 8000 + Math.floor(Math.random() * 3000)
-      : Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1))) + Math.floor(Math.random() * 5000);
+    : Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1)));
   retryTimer = setTimeout(checkRecovery, delay);
 }
 
@@ -270,53 +251,15 @@ export function showAvailabilityGate(details = {}) {
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
   gate.dataset.reason = code;
 
-  // A fresh failure invalidates any in-flight recovery result. Once the gate is
-  // visible, preserve it; while hidden, hold the current page for seven seconds
-  // before committing the outage presentation.
-  if (!gate.hidden || gate.dataset.pendingReveal === "true") {
-    cancelRecoveryProbe();
-    if (retryTimer) clearTimeout(retryTimer);
-    retryTimer = null;
-    scheduleRecoveryCheck();
-    return Promise.resolve(true);
-  }
-  if (gate.dataset.pendingConfirm === "true") {
-    // A newer failure invalidates any recovery candidate without restarting
-    // the original seven-second outage window.
-    cancelRecoveryProbe();
-    if (retryTimer) clearTimeout(retryTimer);
-    retryTimer = null;
-    return outageDecisionPromise || Promise.resolve(false);
-  }
-
-  outageDecisionPromise = new Promise(resolve => {
-    resolveOutageDecision = resolve;
-  });
-  const decision = outageDecisionPromise;
-  const generation = ++outageGeneration;
-  gate.dataset.pendingConfirm = "true";
-  const commitOutageIfStable = () => {
-    if (generation !== outageGeneration || !gate ||
-        gate.dataset.pendingConfirm !== "true") return;
-    if (recoveryConfirmStartedAt) {
-      const elapsed = Date.now() - recoveryConfirmStartedAt;
-      if (elapsed >= RECOVERY_CONFIRMATION_MS && recoveryConfirmSuccesses >= 3) {
-        outageTimer = null;
-        commitAvailabilityRecovery();
-        return;
-      }
-      outageTimer = setTimeout(commitOutageIfStable,
-        Math.min(RECOVERY_CONFIRMATION_POLL_MS, Math.max(100, RECOVERY_CONFIRMATION_MS - elapsed)));
-      return;
-    }
-    delete gate.dataset.pendingConfirm;
-    outageTimer = null;
-    lockBackground();
-    settleOutageDecision(true);
-    if (!retryTimer) scheduleRecoveryCheck(true);
-  };
-  outageTimer = setTimeout(commitOutageIfStable, STATE_CONFIRMATION_MS);
-  return decision;
+  // Commit the outage immediately. During the star preloader the notice remains
+  // pending behind the normal transition. Seven seconds are used only to verify
+  // recovery through repeated successful health probes.
+  cancelRecoveryProbe();
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
+  lockBackground();
+  scheduleRecoveryCheck(false, 0);
+  return Promise.resolve(true);
 }
 
 export function clearAvailabilityGate() {
