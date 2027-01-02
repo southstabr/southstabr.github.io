@@ -22,6 +22,7 @@ const COPY = {
     capacity: { title: "Estamos com alta demanda.", body: "Muitas pessoas estão utilizando nossos serviços. Estamos protegendo a capacidade do sistema e verificando quando o acesso pode ser retomado." },
     dependency: { title: "Um serviço necessário está indisponível.", body: "Uma parte da infraestrutura não respondeu como esperado. Estamos verificando o serviço antes de liberar o acesso." },
     connection: { title: "Não conseguimos confirmar a conexão.", body: "A resposta do serviço não chegou de forma confiável. Estamos verificando novamente antes de liberar o acesso." },
+    timeout: { title: "A verificação demorou mais que o esperado.", body: "Não recebemos uma resposta do serviço dentro de 7 segundos. Nenhuma operação foi confirmada. Recarregue a página para tentar novamente." },
     maintenance: { title: "Estamos realizando uma manutenção.", body: "Este serviço está temporariamente limitado enquanto uma manutenção é concluída." },
     reload: "Recarregar página"
   },
@@ -30,6 +31,7 @@ const COPY = {
     capacity: { title: "Estamos recibiendo mucha demanda.", body: "Muchas personas están utilizando nuestros servicios. Estamos protegiendo la capacidad del sistema y verificando cuándo se puede restablecer el acceso." },
     dependency: { title: "Un servicio necesario no está disponible.", body: "Una parte de la infraestructura no respondió como se esperaba. Estamos verificando el servicio antes de habilitar el acceso." },
     connection: { title: "No pudimos confirmar la conexión.", body: "La respuesta del servicio no llegó de forma confiable. Estamos verificando nuevamente antes de habilitar el acceso." },
+    timeout: { title: "La verificación tardó más de lo esperado.", body: "No recibimos una respuesta del servicio dentro de 7 segundos. No se confirmó ninguna operación. Recargá la página para volver a intentarlo." },
     maintenance: { title: "Estamos realizando mantenimiento.", body: "Este servicio está temporalmente limitado mientras finaliza el mantenimiento." },
     reload: "Recargar página"
   },
@@ -38,6 +40,7 @@ const COPY = {
     capacity: { title: "We’re experiencing high demand.", body: "Many people are using our services. We’re protecting system capacity and checking when access can safely resume." },
     dependency: { title: "A required service is unavailable.", body: "Part of the infrastructure did not respond as expected. We’re checking the service before restoring access." },
     connection: { title: "We couldn’t confirm the connection.", body: "The service response did not arrive reliably. We’re checking again before restoring access." },
+    timeout: { title: "The check took longer than expected.", body: "We did not receive a service response within 7 seconds. No operation was confirmed. Reload the page to try again." },
     maintenance: { title: "Maintenance is in progress.", body: "This service is temporarily limited while maintenance is completed." },
     reload: "Reload page"
   }
