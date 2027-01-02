@@ -109,7 +109,7 @@ test("the star preloader waits for the selected Centralizer composition and a 1.
 
 test("all customer and owner entrypoints use current runtime cache revisions", async () => {
   const checks = [
-    ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "home-experience.js?v=20270101-home-auth-unavailable-r24", "public-page-motion.mjs?v=southstabr-motion-v6"]],
+    ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "home-experience.js?v=20270101-home-auth-unavailable-r25", "public-page-motion.mjs?v=southstabr-motion-v6"]],
     ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "auth-app.mjs?v=20270102-interface100-r4"]],
     ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "auth-app.mjs?v=20270102-interface100-r4"]],
     ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "dashboard.js?v=customer-renewal-reminder-r8"]],
