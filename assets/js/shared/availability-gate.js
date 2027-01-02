@@ -10,7 +10,6 @@ let gate = null;
 let retryTimer = null;
 let outageTimer = null;
 let outageGeneration = 0;
-let recoveryTimer = null;
 let recoveryController = null;
 let recoveryConfirmStartedAt = 0;
 let recoveryConfirmSuccesses = 0;
@@ -196,6 +195,7 @@ function unlockBackground() {
   gate.style.removeProperty("visibility");
   gate.dataset.checking = "false";
   delete gate.dataset.pendingReveal;
+  delete gate.dataset.pendingConfirm;
   document.documentElement.removeAttribute("data-service-unavailable");
 
   for (const [element, wasInert, previousVisibility, previousPriority] of inertSnapshot) {
@@ -260,7 +260,9 @@ export function showAvailabilityGate(details = {}) {
   // before committing the outage presentation.
   if (!gate.hidden || gate.dataset.pendingReveal === "true") {
     cancelRecoveryProbe();
-    if (!retryTimer) scheduleRecoveryCheck();
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = null;
+    scheduleRecoveryCheck();
     return;
   }
   if (gate.dataset.pendingConfirm === "true") return;
@@ -280,9 +282,10 @@ export function showAvailabilityGate(details = {}) {
 export function clearAvailabilityGate() {
   // A successful auth/identity response is only a recovery hint. It must never
   // remove the outage screen directly; the shared health probe confirms recovery.
-  if (!isGateActive()) return;
-  cancelRecoveryProbe();
-  if (gate?.dataset.pendingConfirm === "true") return;
+  if (!isGateActive() || gate?.dataset.pendingConfirm === "true" ||
+      gate?.dataset.checking === "true" || recoveryConfirmStartedAt) return;
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
   void checkRecovery(true);
 }
 
