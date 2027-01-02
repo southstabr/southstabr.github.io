@@ -52,3 +52,21 @@ test("Centralizer waits for the real preloader release before measuring rendered
   assert.ok(centralizer.includes('page.dataset.centralizerValidation = "awaiting-interface-reveal";'));
   assert.ok(centralizer.includes('windowRef.addEventListener("southstabr:interface-ready", handleInterfaceReady);'));
 });
+
+
+test("startup preloader awaits the availability decision before beginning the star exit", async () => {
+  const boot = await read("assets/js/shared/public-page-motion-boot.js");
+  const gate = await read("assets/js/shared/availability-gate.js");
+  assert.match(boot, /await window\\.SouthstabrAvailabilityGate\\?\\.show\\(\\{/);
+  assert.match(gate, /const decision = new Promise\\(resolve =>/);
+  assert.match(gate, /settleOutageDecision\\(true\\);/);
+  assert.match(gate, /function unlockBackground\\(\\) \\{\\s*settleOutageDecision\\(false\\);/);
+  assert.ok(boot.indexOf("await verifyServiceBeforeReveal();") < boot.indexOf('root.dataset.southstabrFading = "true";'));
+});
+
+test("the availability gate's seven-second confirmation is a decision barrier, not a background timer", async () => {
+  const gate = await read("assets/js/shared/availability-gate.js");
+  assert.match(gate, /const STATE_CONFIRMATION_MS = 7000;/);
+  assert.match(gate, /outageTimer = setTimeout\\(commitOutageIfStable, STATE_CONFIRMATION_MS\\);\\s*return decision;/);
+  assert.match(gate, /lockBackground\\(\\);\\s*settleOutageDecision\\(true\\);/);
+});
