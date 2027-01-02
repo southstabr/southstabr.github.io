@@ -51,7 +51,7 @@
   var releaseStarted = false;
 
   async function verifyServiceBeforeReveal() {
-    var path = String(window.location && window.location.pathname || "/").replace(/\\/+$/, "") || "/";
+    var path = String(window.location && window.location.pathname || "/").replace(/\/+$/, "") || "/";
     if (path === "/terms" || path === "/terms/index.html" ||
         path === "/privacy" || path === "/privacy/index.html") return;
     if (window.SouthstabrAvailabilityGate && window.SouthstabrAvailabilityGate.isActive()) return;
