@@ -54,14 +54,21 @@ test("customer authentication and public route guards resume after recovery", ()
   assert.match(globalCompatibility, /addEventListener\("southstabr:availability-restored"/);
 });
 
-test("the outage screen is informational only and never asks customers to click or confirm", () => {
-  assert.doesNotMatch(gate, /data-availability-retry|<button/);
-  assert.match(gate, /A temporary pause in service/);
-  assert.match(gate, /não significa que sua conta ou seus dados foram perdidos/);
-  assert.match(styles, /html\[data-theme="light"\] \.availability-gate/);
-  assert.match(styles, /availability-breathe/);
+test("the outage screen is minimal, reloadable, monochrome and follows shared preferences", () => {
+  assert.match(gate, /data-availability-title/);
+  assert.match(gate, /data-availability-body/);
+  assert.match(gate, /data-availability-reload/);
+  assert.match(gate, /window\.location\.reload\(\)/);
+  assert.doesNotMatch(gate, /data-availability-waiting|data-availability-language|data-availability-theme/);
+  assert.match(gate, /Estamos enfrentando problemas\./);
+  assert.match(gate, /We’re experiencing problems\./);
+  assert.match(gate, /Estamos teniendo problemas\./);
+  assert.match(styles, /background: #ffffff/);
+  assert.match(styles, /background: #000000/);
+  assert.match(styles, /html\[data-theme="dark"\] \.availability-gate/);
+  assert.match(styles, /\.availability-gate__reload/);
+  assert.doesNotMatch(styles, /availability-gate__waiting|radial-gradient|#276a4a|#9bd4ae/);
 });
-
 test("a hidden outage gate cannot intercept controls when its stylesheet fails to load", () => {
   assert.match(gate, /display:none;pointer-events:none/);
   assert.match(gate, /gate\.style\.display = "grid"/);
