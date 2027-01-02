@@ -42,7 +42,7 @@
     'html[data-southstabr-reduced-motion="true"][data-southstabr-booting="true"]::after{animation:none;opacity:1;transform:translate3d(-50%,-50%,0) scale(1)}',
     'html[data-southstabr-reduced-motion="true"][data-southstabr-fading="true"]::after{animation:southstabr-star-dismiss 180ms ease both}',
     'html[data-southstabr-reduced-motion="true"][data-southstabr-booting="true"]::before{transition:opacity 180ms ease}',
-    'html[data-southstabr-booting="true"] body{visibility:hidden!important}',
+    'html[data-southstabr-booting="true"] body,html[data-southstabr-booting="true"] body *{visibility:hidden!important;pointer-events:none!important}',
     'html[data-southstabr-revealing="true"] body>:not(script):not(style):not(#southstabr-availability-gate){animation:southstabr-unified-reveal 700ms cubic-bezier(.22,1,.36,1) both}',
     '@keyframes southstabr-unified-reveal{from{opacity:0;transform:translate3d(0,16px,0) scale(.996);filter:blur(2px)}to{opacity:1;transform:translate3d(0,0,0) scale(1);filter:blur(0)}}',
     'html[data-southstabr-fading="true"]::before{opacity:0;pointer-events:none}',
