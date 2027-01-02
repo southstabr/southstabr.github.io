@@ -1185,7 +1185,7 @@ async function initialiseDashboard(){
   void loadFriendManagement();
   document.querySelector("#member-since").textContent=profile.user?.lastLoginAt?"LAST SIGN-IN "+fmtDate(profile.user.lastLoginAt).toUpperCase():"SOUTHSTAR MEMBER";
   renderMembership(profile.subscription);renderActivity(profile.recentActivity);renderSystems(profile);void renderStorageOverview(profile);void loadCommercial();
-  window.__southstabrReleasePreloader?.();
+  await window.__southstabrReleasePreloader?.();
   window.setInterval(recheckMembership,60000);
   dashboardInitialised=true;
   window.addEventListener("focus",recheckMembership);
@@ -1200,7 +1200,7 @@ async function initialiseDashboard(){
   if(state)state.textContent="CORE CONNECTION INTERRUPTED · RETRYING";
   // Never reveal the dashboard before identity is verified. The shared gate
   // will resume this initial check after Obsidian confirms recovery.
-  window.__southstabrReleasePreloader?.();
+  await window.__southstabrReleasePreloader?.();
   if(!window.SouthstabrAvailabilityGate?.isActive?.())window.setTimeout(()=>void initialiseDashboard(),5000);
  }
 }
