@@ -44,5 +44,14 @@ test("the service availability screen keeps language and theme controls availabl
   assert.ok(gate.includes('southstar:themechange'));
   for(const locale of ['pt-BR','es-AR','en-CA'])assert.ok(gate.includes('"'+locale+'"'));
   assert.ok(styles.includes('html[data-theme="light"] .availability-gate'));
-  assert.ok(styles.includes('.availability-gate__preferences'));
+  assert.ok(styles.includes('html[data-theme="light"] .availability-gate__preferences'));
+  assert.ok(styles.includes('.availability-gate {'));
+  const gateFactory = gate.match(/gate\.style\.cssText\s*=\s*"([^"]+)"/);
+  assert.ok(gateFactory, "The availability gate must have a layout-only inline style");
+  assert.doesNotMatch(gateFactory[1], /(?:^|;)\s*(?:color|background(?:-color)?)\s*:/i,
+    "Inline colours must not override the shared theme stylesheet");
+  assert.ok(gate.includes('runtime.setTheme(next)'),
+    "Theme changes must use the shared preference authority");
+  assert.ok(gate.includes('window.addEventListener("southstar:themechange", renderCopy)'),
+    "The gate must refresh its controls when another interface changes the theme");
 });
