@@ -135,14 +135,72 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
     if (timer) windowRef.clearTimeout(timer);
     timers.delete(key);
   }
-  function promoteScreen() {
+  function invokeScreenHook(item, hook, reason) {
+    const callback = item?.external?.[hook];
+    if (typeof callback !== "function") return true;
+    try {
+      callback(Object.freeze({
+        token: item.token,
+        id: item.definition.id,
+        reason,
+        definition: item.definition
+      }));
+      return true;
+    } catch {
+      // Presentation callbacks must never strand the priority arbiter.
+      return false;
+    }
+  }
+  function activateScreen(item, reason = "activated") {
+    activeScreen = item;
+    if (item.external && !invokeScreenHook(item, "onActivate", reason)) {
+      // If a specialised presenter fails, fall back to ESTRELA's own blocking
+      // screen so a P0 state can never disappear without a visible decision.
+      item.external = null;
+    }
+  }
+  function deactivateScreen(item, reason = "deactivated") {
+    if (item?.external) invokeScreenHook(item, "onDeactivate", reason);
+  }
+  function promoteScreen(reason = "promoted") {
     if (activeScreen || !screenQueue.length) return;
     screenQueue.sort((a,b)=>PRIORITY[a.definition.priority]-PRIORITY[b.definition.priority] || a.createdAt-b.createdAt);
-    activeScreen = screenQueue.shift();
+    activateScreen(screenQueue.shift(), reason);
+  }
+  function queueScreen(item, reason = "queued") {
+    if (!activeScreen) {
+      activateScreen(item, reason);
+      return;
+    }
+    if (PRIORITY[item.definition.priority] < PRIORITY[activeScreen.definition.priority]) {
+      const previous = activeScreen;
+      deactivateScreen(previous, "preempted");
+      screenQueue.push(previous);
+      activateScreen(item, "preempted");
+      return;
+    }
+    screenQueue.push(item);
+  }
+  function removeDedupeItems(dedupeKey) {
+    if (!dedupeKey) return;
+    for (const [key,old] of notices) {
+      if (old.dedupeKey !== dedupeKey) continue;
+      clearTimer(key);
+      notices.delete(key);
+    }
+    for (let i=screenQueue.length-1;i>=0;i--) {
+      if (screenQueue[i].dedupeKey === dedupeKey) screenQueue.splice(i,1);
+    }
+    if (activeScreen?.dedupeKey === dedupeKey) {
+      const previous = activeScreen;
+      deactivateScreen(previous, "deduplicated");
+      activeScreen = null;
+      promoteScreen("deduplicated");
+    }
   }
   function render() {
     host.replaceChildren();
-    if (activeScreen) {
+    if (activeScreen && !activeScreen.external) {
       const card = documentRef.createElement("div");
       card.className = "estrela-screen estrela-screen--" + activeScreen.definition.kind + " estrela-group--" + activeScreen.definition.group;
       card.setAttribute("role",activeScreen.definition.kind === "security" || activeScreen.definition.kind === "error" ? "alert" : "status");
@@ -218,17 +276,9 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
       : baseDefinition;
     const token = String(++sequence);
     const item = { token,definition,title:options.title || "",message:options.message || "",createdAt:Date.now(),dedupeKey:options.dedupeKey || "",duration:Number.isFinite(options.duration) ? Math.max(0,options.duration) : definition.duration };
-    if (item.dedupeKey) {
-      for (const [key,old] of notices) if (old.dedupeKey === item.dedupeKey) removeNotice(key);
-      for (let i=screenQueue.length-1;i>=0;i--) if (screenQueue[i].dedupeKey===item.dedupeKey) screenQueue.splice(i,1);
-      if (activeScreen?.dedupeKey===item.dedupeKey) activeScreen=null;
-    }
+    if (item.dedupeKey) removeDedupeItems(item.dedupeKey);
     if (definition.presentation === "screen") {
-      if (!activeScreen) activeScreen = item;
-      else if (PRIORITY[definition.priority] < PRIORITY[activeScreen.definition.priority]) {
-        screenQueue.push(activeScreen);
-        activeScreen = item;
-      } else screenQueue.push(item);
+      queueScreen(item);
     } else {
       notices.set(token,item);
       while (notices.size > MAX_NOTICES) {
@@ -241,6 +291,44 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
     render();
     return token;
   }
+  function claimExternalScreen(id, options = {}) {
+    const definition = getEstrelaDefinition(id);
+    if (!definition || definition.presentation !== "screen") {
+      throw new TypeError("External ESTRELA screens require a known screen identifier: " + id);
+    }
+    const dedupeKey = String(options.dedupeKey || "");
+    if (dedupeKey) {
+      const existing = activeScreen?.dedupeKey === dedupeKey
+        ? activeScreen
+        : screenQueue.find(item => item.dedupeKey === dedupeKey);
+      if (existing?.definition.id === definition.id) return existing.token;
+      if (existing) {
+        if (activeScreen === existing) {
+          deactivateScreen(existing, "deduplicated");
+          activeScreen = null;
+        } else {
+          const index = screenQueue.indexOf(existing);
+          if (index >= 0) screenQueue.splice(index,1);
+        }
+      }
+      removeDedupeItems(dedupeKey);
+    }
+    const item = {
+      token: String(++sequence),
+      definition,
+      title: options.title || "",
+      message: options.message || "",
+      createdAt: Date.now(),
+      dedupeKey,
+      external: {
+        onActivate: typeof options.onActivate === "function" ? options.onActivate : null,
+        onDeactivate: typeof options.onDeactivate === "function" ? options.onDeactivate : null
+      }
+    };
+    queueScreen(item, "claimed");
+    render();
+    return item.token;
+  }
   function clearScreen(token) {
     if (token && activeScreen?.token !== token) {
       const index = screenQueue.findIndex(item=>item.token===token);
@@ -252,8 +340,9 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
       return removeNotice(token);
     }
     if (!activeScreen && !token) return false;
+    if (activeScreen) deactivateScreen(activeScreen, "cleared");
     activeScreen = null;
-    promoteScreen();
+    promoteScreen("promoted");
     render();
     return true;
   }
@@ -305,6 +394,7 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
     notices.clear();
     screenQueue.splice(0);
     operations.clear();
+    if (activeScreen) deactivateScreen(activeScreen, "destroyed");
     activeScreen = null;
     host.remove();
   }
@@ -367,7 +457,7 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
       for (const stroke of strokes.children) stroke.classList.toggle("is-active",stroke.dataset.level===next);
     },destroy(){root.remove();}});
   }
-  return Object.freeze({ notify, notifyMessage, setInline, begin, dismiss, clearScreen, renderCapacityIndicator, destroy, getState:()=>({activeScreen:activeScreen?.definition.id || null,queuedScreens:screenQueue.map(item=>item.definition.id),notices:[...notices.values()].map(item=>item.definition.id),visibleNotices:[...notices.values()].sort((a,b)=>PRIORITY[a.definition.priority]-PRIORITY[b.definition.priority]||a.createdAt-b.createdAt).slice(0,MAX_NOTICES).map(item=>item.definition.id),maximumVisible:MAX_NOTICES}) });
+  return Object.freeze({ notify, notifyMessage, setInline, begin, dismiss, clearScreen, claimExternalScreen, renderCapacityIndicator, destroy, getState:()=>({activeScreen:activeScreen?.definition.id || null,activeScreenToken:activeScreen?.token || null,activeScreenExternal:Boolean(activeScreen?.external),queuedScreens:screenQueue.map(item=>item.definition.id),notices:[...notices.values()].map(item=>item.definition.id),visibleNotices:[...notices.values()].sort((a,b)=>PRIORITY[a.definition.priority]-PRIORITY[b.definition.priority]||a.createdAt-b.createdAt).slice(0,MAX_NOTICES).map(item=>item.definition.id),maximumVisible:MAX_NOTICES}) });
 }
 
 let sharedInstance = null;
