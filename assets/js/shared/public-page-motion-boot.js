@@ -73,14 +73,14 @@
       });
       var data = await response.json().catch(function () { return {}; });
       if (!response.ok || data.ok !== true || data.coreReady === false) {
-        window.SouthstabrAvailabilityGate?.show({
+        await window.SouthstabrAvailabilityGate?.show({
           code: data.error || data.reason || "startup_health_unavailable",
           availability: data.availability || null,
           status: response.status
         });
       }
     } catch (error) {
-      window.SouthstabrAvailabilityGate?.show({
+      await window.SouthstabrAvailabilityGate?.show({
         code: error && error.name === "AbortError" ? "startup_health_timeout" : "startup_health_unreachable",
         status: 0
       });
