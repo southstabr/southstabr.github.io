@@ -37,7 +37,7 @@
 .home-page .product-tile>p{max-width:100%;margin:0;color:var(--home-muted);font-size:13px;line-height:1.7;overflow-wrap:normal;word-break:normal;hyphens:none}
 .home-page .tile-link{display:inline-flex;align-items:center;gap:7px;margin-top:auto;padding-top:14px;color:var(--home-green);font-size:12px;font-weight:750;text-decoration:none}
 .home-page .tile-link-muted{color:var(--home-muted);cursor:default}
-.home-page[data-product-showcase="directory"] .preview-wrap{display:none}
+
 /* The product directory is Essential content and remains visible in every presentation. */
 .home-page[data-product-showcase="directory"] .home-products{grid-column:2;grid-row:1;align-self:center}
 .home-page[data-product-showcase="directory"] .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
