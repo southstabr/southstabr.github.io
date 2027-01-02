@@ -70,3 +70,21 @@ test("the availability gate's seven-second confirmation is a decision barrier, n
   assert.ok(gate.includes("outageTimer = setTimeout(commitOutageIfStable, STATE_CONFIRMATION_MS);\n  return decision;"));
   assert.ok(gate.includes("lockBackground();\n    settleOutageDecision(true);"));
 });
+
+
+test("parallel Core failures cannot bypass the startup availability decision", async () => {
+  const boot = await read("assets/js/shared/public-page-motion-boot.js");
+  const gate = await read("assets/js/shared/availability-gate.js");
+  assert.ok(boot.includes("await window.SouthstabrAvailabilityGate.waitForDecision?.();"));
+  assert.ok(boot.includes("if (window.SouthstabrAvailabilityGate?.isActive?.())"));
+  assert.ok(gate.includes("function waitForAvailabilityDecision()"));
+  assert.ok(gate.includes("waitForDecision: waitForAvailabilityDecision"));
+});
+
+test("the final interface reveal rechecks availability after the star cooldown", async () => {
+  const boot = await read("assets/js/shared/public-page-motion-boot.js");
+  const cooldown = boot.indexOf("window.setTimeout(resolve, 1500);");
+  const barrier = boot.indexOf("await window.SouthstabrAvailabilityGate?.waitForDecision?.();", cooldown);
+  const reveal = boot.indexOf('root.dataset.southstabrRevealing = "true";', cooldown);
+  assert.ok(cooldown >= 0 && barrier > cooldown && reveal > barrier);
+});
