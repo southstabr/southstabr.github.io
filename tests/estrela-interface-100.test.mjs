@@ -84,3 +84,38 @@ test("capacity indicators expose normal, regulated and blocked states per area",
   assert.equal(mount.children.length,1);
   estrela.destroy();
 });
+
+test("ESTRELA keeps only three visible notices and lets critical screens pre-empt lower priority states",async()=>{
+  const {createEstrela}=await import("../assets/js/estrela/interface-100.mjs");
+  const {doc,win}=fakeEnvironment();
+  const estrela=createEstrela({documentRef:doc,windowRef:win});
+  estrela.notifyMessage("one","information");
+  estrela.notifyMessage("two","information");
+  estrela.notifyMessage("three","information");
+  estrela.notifyMessage("four","information");
+  assert.equal(estrela.getState().visibleNotices.length,3);
+  assert.equal(estrela.getState().notices.length,3);
+  const ordinary=estrela.begin("ER-023",{operation:"screen-test"});
+  const critical=estrela.notify("ER-041",{message:"Critical data dependency unavailable"});
+  assert.equal(estrela.getState().activeScreen,"ER-041");
+  assert.equal(estrela.clearScreen(critical),true);
+  assert.equal(estrela.getState().activeScreen,"ER-023");
+  ordinary.cancel();
+  estrela.destroy();
+});
+
+test("newer operations invalidate stale asynchronous results and inline messages carry accessible state",async()=>{
+  const {createEstrela}=await import("../assets/js/estrela/interface-100.mjs");
+  const {doc,win}=fakeEnvironment();
+  const estrela=createEstrela({documentRef:doc,windowRef:win});
+  const first=estrela.begin("ER-023",{operation:"same-login"});
+  const second=estrela.begin("ER-023",{operation:"same-login"});
+  assert.equal(await first.succeed("ER-096","stale","stale",0),false);
+  assert.equal(await second.succeed("ER-096","current","current",0),true);
+  const node=doc.createElement("p");
+  assert.equal(estrela.setInline(node,"Credentials were rejected","error","ER-024"),true);
+  assert.equal(node.getAttribute("role"),"alert");
+  assert.equal(node.getAttribute("aria-live"),"assertive");
+  assert.equal(node.dataset.estrelaState,"ER-024");
+  estrela.destroy();
+});
