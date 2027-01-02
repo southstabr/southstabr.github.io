@@ -112,8 +112,8 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "home-experience.js?v=20270101-home-auth-unavailable-r25", "public-page-motion.mjs?v=southstabr-motion-v6"]],
     ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "auth-app.mjs?v=20270102-interface100-r4"]],
     ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "auth-app.mjs?v=20270102-interface100-r4"]],
-    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "dashboard.js?v=customer-renewal-reminder-r8"]],
-    ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "renewal.js?v=southstabr-renewal-core-v9"]],
+    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "dashboard.js?v=customer-renewal-reminder-r9"]],
+    ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "renewal.js?v=southstabr-renewal-core-v10"]],
     ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "public-page-motion.mjs?v=southstabr-motion-v6"]],
     ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "public-page-motion.mjs?v=southstabr-motion-v6"]],
     ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "admin.mjs?v=console-workspace-r25"]]
