@@ -16,9 +16,30 @@ let backgroundObserver = null;
 let recoveryGeneration = 0;
 
 const COPY = {
-  "pt-BR": { title: "Estamos enfrentando problemas.", body: "Nossos serviços estão temporariamente indisponíveis. Tente novamente em instantes.", reload: "Recarregar página" },
-  "es-AR": { title: "Estamos teniendo problemas.", body: "Nuestros servicios no están disponibles temporalmente. Volvé a intentarlo en unos instantes.", reload: "Recargar página" },
-  "en-CA": { title: "We’re experiencing problems.", body: "Our services are temporarily unavailable. Please try again in a moment.", reload: "Reload page" }
+  "pt-BR": {
+    unavailable: { title: "Estamos enfrentando problemas.", body: "Nossos serviços estão temporariamente indisponíveis. Tente novamente em instantes." },
+    capacity: { title: "Estamos com alta demanda.", body: "Muitas pessoas estão utilizando nossos serviços. Estamos protegendo a capacidade do sistema e verificando quando o acesso pode ser retomado." },
+    dependency: { title: "Um serviço necessário está indisponível.", body: "Uma parte da infraestrutura não respondeu como esperado. Estamos verificando o serviço antes de liberar o acesso." },
+    connection: { title: "Não conseguimos confirmar a conexão.", body: "A resposta do serviço não chegou de forma confiável. Estamos verificando novamente antes de liberar o acesso." },
+    maintenance: { title: "Estamos realizando uma manutenção.", body: "Este serviço está temporariamente limitado enquanto uma manutenção é concluída." },
+    reload: "Recarregar página"
+  },
+  "es-AR": {
+    unavailable: { title: "Estamos teniendo problemas.", body: "Nuestros servicios no están disponibles temporalmente. Volvé a intentarlo en unos instantes." },
+    capacity: { title: "Estamos recibiendo mucha demanda.", body: "Muchas personas están utilizando nuestros servicios. Estamos protegiendo la capacidad del sistema y verificando cuándo se puede restablecer el acceso." },
+    dependency: { title: "Un servicio necesario no está disponible.", body: "Una parte de la infraestructura no respondió como se esperaba. Estamos verificando el servicio antes de habilitar el acceso." },
+    connection: { title: "No pudimos confirmar la conexión.", body: "La respuesta del servicio no llegó de forma confiable. Estamos verificando nuevamente antes de habilitar el acceso." },
+    maintenance: { title: "Estamos realizando mantenimiento.", body: "Este servicio está temporalmente limitado mientras finaliza el mantenimiento." },
+    reload: "Recargar página"
+  },
+  "en-CA": {
+    unavailable: { title: "We’re experiencing problems.", body: "Our services are temporarily unavailable. Please try again in a moment." },
+    capacity: { title: "We’re experiencing high demand.", body: "Many people are using our services. We’re protecting system capacity and checking when access can safely resume." },
+    dependency: { title: "A required service is unavailable.", body: "Part of the infrastructure did not respond as expected. We’re checking the service before restoring access." },
+    connection: { title: "We couldn’t confirm the connection.", body: "The service response did not arrive reliably. We’re checking again before restoring access." },
+    maintenance: { title: "Maintenance is in progress.", body: "This service is temporarily limited while maintenance is completed." },
+    reload: "Reload page"
+  }
 };
 
 function locale() {
@@ -68,16 +89,26 @@ function makeGate() {
 
 function renderCopy() {
   if (!gate) return;
-  const copy = COPY[locale()];
-  const pairs = [
-    ["[data-availability-title]", "title"],
-    ["[data-availability-body]", "body"],
-    ["[data-availability-reload]", "reload"]
-  ];
-  for (const [selector, key] of pairs) {
-    const node = gate.querySelector(selector);
-    if (node) node.textContent = copy[key];
-  }
+  const language = COPY[locale()];
+  const code = String(gate.dataset.reason || "").toLowerCase();
+  const level = String(gate.dataset.level || "").toLowerCase();
+  const category = level === "capacity_limited" ||
+    /capacity|rate_limit|queue_full|queue_wait|p0_rate|p1_rate|overload|too_many/.test(code)
+      ? "capacity"
+      : /maintenance|scheduled_maintenance/.test(code)
+        ? "maintenance"
+        : /database|provider|routing|coordinator|gateway|storage/.test(code)
+          ? "dependency"
+          : /timeout|unreachable|network|connection/.test(code)
+            ? "connection"
+            : "unavailable";
+  const copy = language[category] || language.unavailable;
+  const title = gate.querySelector("[data-availability-title]");
+  const body = gate.querySelector("[data-availability-body]");
+  const reload = gate.querySelector("[data-availability-reload]");
+  if (title) title.textContent = copy.title;
+  if (body) body.textContent = copy.body;
+  if (reload) reload.textContent = language.reload;
 }
 
 function hideBackgroundChild(element) {
@@ -250,6 +281,10 @@ export function showAvailabilityGate(details = {}) {
   const previousCode = gate.dataset.reason || "";
   const alreadyActive = isGateActive();
   gate.dataset.reason = code;
+  const level = String(details.availability?.level || "").slice(0, 64);
+  if (level) gate.dataset.level = level;
+  else delete gate.dataset.level;
+  renderCopy();
 
   // Repeated copies of the same failure must not restart the recovery window.
   // A genuinely new failure invalidates an in-flight positive probe and starts
