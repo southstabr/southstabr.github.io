@@ -1,0 +1,287 @@
+/**
+ * ESTRELA Interface 100: one visual state catalogue and one presentation arbiter.
+ * Domain services own facts and permissions; this module owns only their visual communication.
+ */
+const ROWS = [
+  ["ER-001","commercial","checkout_incomplete","error","P2","notice",0,true,true],
+  ["ER-002","commercial","payment_processing","pending","P2","screen",0,false,false],
+  ["ER-003","commercial","payment_declined","error","P2","notice",0,true,true],
+  ["ER-004","commercial","plan_expired","restriction","P2","screen",0,false,false],
+  ["ER-005","commercial","plan_unidentified","error","P2","notice",0,true,true],
+  ["ER-006","commercial","plan_unavailable","restriction","P2","notice",0,true,true],
+  ["ER-007","commercial","plan_change_pending","pending","P2","notice",0,false,false],
+  ["ER-008","commercial","charge_unrecognized","warning","P3","notice",0,true,true],
+  ["ER-009","commercial","renewal_pending","pending","P2","notice",0,false,false],
+  ["ER-010","commercial","plan_incompatible","error","P2","notice",0,true,true],
+  ["ER-011","penalties","fine_applied","restriction","P3","screen",0,false,false],
+  ["ER-012","penalties","fine_unpaid","restriction","P3","screen",0,false,false],
+  ["ER-013","penalties","fine_contestable","warning","P3","notice",0,true,true],
+  ["ER-014","penalties","contestation_submitted","pending","P3","notice",0,false,false],
+  ["ER-015","penalties","contestation_review","pending","P3","notice",0,false,false],
+  ["ER-016","penalties","obsidian_decision_pending","pending","P3","notice",0,false,false],
+  ["ER-017","penalties","appeal_approved","success","P3","notice",1800,true,true],
+  ["ER-018","penalties","appeal_denied","warning","P3","notice",0,true,true],
+  ["ER-019","penalties","fine_paid","success","P3","notice",1800,true,true],
+  ["ER-020","penalties","administrative_review","pending","P3","notice",0,false,false],
+  ["ER-021","identity","session_expired","restriction","P1","screen",0,false,false],
+  ["ER-022","identity","invalid_session","error","P1","screen",0,false,false],
+  ["ER-023","identity","login_processing","pending","P1","screen",0,false,false],
+  ["ER-024","identity","invalid_credentials","error","P1","notice",0,true,true],
+  ["ER-025","identity","account_temporarily_locked","restriction","P1","screen",0,false,false],
+  ["ER-026","identity","identity_verification_required","security","P1","screen",0,false,false],
+  ["ER-027","identity","unknown_device_confirmation","security","P1","screen",0,false,false],
+  ["ER-028","identity","recovery_unavailable","error","P1","notice",0,true,true],
+  ["ER-029","identity","conflicting_sessions","security","P1","screen",0,false,false],
+  ["ER-030","identity","account_under_review","pending","P1","screen",0,false,false],
+  ["ER-031","family","family_not_found","error","P2","notice",0,true,true],
+  ["ER-032","family","invalid_invitation","error","P2","notice",0,true,true],
+  ["ER-033","family","invitation_expired","warning","P2","notice",0,true,true],
+  ["ER-034","family","invitation_revoked","warning","P2","notice",0,true,true],
+  ["ER-035","family","participant_limit_reached","restriction","P2","notice",0,true,true],
+  ["ER-036","family","principal_profile_protected","restriction","P1","notice",0,true,true],
+  ["ER-037","family","guest_without_family","restriction","P2","screen",0,false,false],
+  ["ER-038","family","family_join_processing","pending","P2","screen",0,false,false],
+  ["ER-039","family","guest_conversion_unavailable","error","P2","notice",0,true,true],
+  ["ER-040","family","guest_conversion_processing","pending","P2","screen",0,false,false],
+  ["ER-041","data","database_unavailable","error","P0","screen",0,false,false],
+  ["ER-042","data","read_failed","error","P1","notice",0,true,true],
+  ["ER-043","data","write_failed","error","P1","notice",0,true,true],
+  ["ER-044","data","data_conflict","warning","P1","notice",0,true,true],
+  ["ER-045","data","sync_pending","pending","P2","notice",0,false,false],
+  ["ER-046","data","storage_insufficient","restriction","P2","notice",0,true,true],
+  ["ER-047","data","integrity_unconfirmed","security","P0","screen",0,false,false],
+  ["ER-048","data","recovery_required","security","P0","screen",0,false,false],
+  ["ER-049","data","backup_unavailable","warning","P2","notice",0,true,true],
+  ["ER-050","data","write_interrupted","warning","P1","notice",0,true,true],
+  ["ER-051","availability","system_unavailable","error","P0","screen",0,false,false],
+  ["ER-052","availability","connection_lost","error","P1","notice",0,true,true],
+  ["ER-053","availability","offline","warning","P1","notice",0,true,true],
+  ["ER-054","availability","unstable_connection","warning","P2","notice",0,true,true],
+  ["ER-055","availability","request_timeout","error","P1","notice",0,true,true],
+  ["ER-056","availability","service_limited","restriction","P1","screen",0,false,false],
+  ["ER-057","availability","maintenance","information","P2","screen",0,false,false],
+  ["ER-058","availability","service_recovering","pending","P1","screen",0,false,false],
+  ["ER-059","availability","dependency_unavailable","error","P0","screen",0,false,false],
+  ["ER-060","availability","invalid_server_response","error","P1","notice",0,true,true],
+  ["ER-061","navigation","page_not_found","error","P2","screen",0,true,true],
+  ["ER-062","navigation","page_unavailable","error","P1","screen",0,true,true],
+  ["ER-063","navigation","interface_load_failed","error","P1","screen",0,true,true],
+  ["ER-064","navigation","initialization_pending","pending","P1","screen",0,false,false],
+  ["ER-065","navigation","incompatible_version","restriction","P1","screen",0,false,false],
+  ["ER-066","navigation","update_required","warning","P2","screen",0,true,true],
+  ["ER-067","navigation","language_unavailable","warning","P3","notice",0,true,true],
+  ["ER-068","navigation","theme_unavailable","warning","P3","notice",0,true,true],
+  ["ER-069","navigation","navigation_processing","pending","P1","screen",0,false,false],
+  ["ER-070","navigation","presentation_controller_unavailable","error","P0","screen",0,false,false],
+  ["ER-071","security","request_blocked","security","P1","screen",0,false,false],
+  ["ER-072","security","suspicious_activity","security","P1","screen",0,false,false],
+  ["ER-073","security","attempt_limit_reached","security","P1","screen",0,false,false],
+  ["ER-074","security","security_verification_unavailable","error","P1","notice",0,true,true],
+  ["ER-075","security","request_integrity_invalid","security","P0","screen",0,false,false],
+  ["ER-076","security","origin_not_authorized","security","P0","screen",0,false,false],
+  ["ER-077","security","csrf_protection_triggered","security","P0","screen",0,false,false],
+  ["ER-078","security","abuse_protection_triggered","security","P1","screen",0,false,false],
+  ["ER-079","security","protected_admin_operation","security","P1","screen",0,false,false],
+  ["ER-080","security","security_state_unconfirmed","security","P0","screen",0,false,false],
+  ["ER-081","administration","admin_access_required","restriction","P1","screen",0,false,false],
+  ["ER-082","administration","admin_session_expired","restriction","P1","screen",0,false,false],
+  ["ER-083","administration","operation_awaiting_approval","pending","P3","notice",0,false,false],
+  ["ER-084","administration","admin_operation_rejected","warning","P3","notice",0,true,true],
+  ["ER-085","administration","operation_forwarded_to_obsidian","pending","P3","notice",0,false,false],
+  ["ER-086","administration","obsidian_decision_pending","pending","P3","notice",0,false,false],
+  ["ER-087","administration","obsidian_approved","success","P3","notice",1800,true,true],
+  ["ER-088","administration","obsidian_denied","warning","P3","notice",0,true,true],
+  ["ER-089","administration","decision_recording_failed","error","P1","notice",0,true,true],
+  ["ER-090","administration","audit_required","warning","P2","notice",0,true,true],
+  ["ER-091","special","resource_not_found","error","P2","notice",0,true,true],
+  ["ER-092","special","resource_unavailable","warning","P2","notice",0,true,true],
+  ["ER-093","special","operation_incompatible","error","P2","notice",0,true,true],
+  ["ER-094","special","operation_interrupted","warning","P1","notice",0,true,true],
+  ["ER-095","special","inconsistent_state","security","P0","screen",0,false,false],
+  ["ER-096","special","operation_completed","success","P4","notice",1800,true,true],
+  ["ER-097","special","usage_limit_reached","restriction","P2","notice",0,true,true],
+  ["ER-098","special","area_capacity_restricted","restriction","P1","screen",0,false,false],
+  ["ER-099","special","confirmation_required","warning","P2","screen",0,false,false],
+  ["ER-100","special","general_operation_notice","information","P4","notice",3000,true,true]
+];
+
+export const ESTRELA_CATALOGUE = Object.freeze(ROWS.map(([id,group,key,kind,priority,presentation,duration,dismissible,persistent]) =>
+  Object.freeze({ id, group, key, kind, priority, presentation, duration, dismissible, persistent })
+));
+const BY_ID = new Map(ESTRELA_CATALOGUE.map(item => [item.id,item]));
+const PRIORITY = Object.freeze({ P0:0, P1:1, P2:2, P3:3, P4:4 });
+const MAX_NOTICES = 3;
+
+export function getEstrelaDefinition(id) { return BY_ID.get(String(id || "")) || null; }
+
+export function createEstrela({ documentRef = globalThis.document, windowRef = globalThis.window } = {}) {
+  if (!documentRef?.createElement || !windowRef) throw new TypeError("ESTRELA requires a document and window.");
+  let sequence = 0;
+  let activeScreen = null;
+  const screenQueue = [];
+  const notices = new Map();
+  const timers = new Map();
+  const operations = new Map();
+  const host = documentRef.createElement("section");
+  host.id = "southstabr-estrela";
+  host.className = "estrela-host";
+  host.setAttribute("aria-label","Southstabr notifications");
+  host.setAttribute("aria-live","off");
+  host.setAttribute("aria-relevant","additions text");
+  (documentRef.body || documentRef.documentElement).append(host);
+
+  function clearTimer(key) {
+    const timer = timers.get(key);
+    if (timer) windowRef.clearTimeout(timer);
+    timers.delete(key);
+  }
+  function promoteScreen() {
+    if (activeScreen || !screenQueue.length) return;
+    screenQueue.sort((a,b)=>PRIORITY[a.definition.priority]-PRIORITY[b.definition.priority] || a.createdAt-b.createdAt);
+    activeScreen = screenQueue.shift();
+  }
+  function render() {
+    host.replaceChildren();
+    if (activeScreen) {
+      const card = documentRef.createElement("div");
+      card.className = "estrela-screen estrela-screen--" + activeScreen.definition.kind;
+      card.setAttribute("role",activeScreen.definition.kind === "security" || activeScreen.definition.kind === "error" ? "alert" : "status");
+      card.setAttribute("aria-live",activeScreen.definition.kind === "error" || activeScreen.definition.kind === "security" ? "assertive" : "polite");
+      const mark = documentRef.createElement("span");
+      mark.className = "estrela-mark";
+      mark.setAttribute("aria-hidden","true");
+      mark.textContent = activeScreen.definition.kind === "pending" ? "…" : activeScreen.definition.kind === "success" ? "✓" : "!";
+      const title = documentRef.createElement("strong");
+      title.textContent = activeScreen.title || activeScreen.definition.key.replaceAll("_"," ");
+      const message = documentRef.createElement("p");
+      message.textContent = activeScreen.message || "";
+      card.append(mark,title,message);
+      host.append(card);
+    }
+    const list = documentRef.createElement("div");
+    list.className = "estrela-notices";
+    list.setAttribute("aria-label","Notificações");
+    for (const item of [...notices.values()].sort((a,b) => PRIORITY[a.definition.priority]-PRIORITY[b.definition.priority] || a.createdAt-b.createdAt).slice(0,MAX_NOTICES)) {
+      const card = documentRef.createElement("article");
+      card.className = "estrela-notice estrela-notice--" + item.definition.kind;
+      card.setAttribute("role",item.definition.kind === "error" || item.definition.kind === "security" ? "alert" : "status");
+      const copy = documentRef.createElement("div");
+      const title = documentRef.createElement("strong");
+      title.textContent = item.title || item.definition.key.replaceAll("_"," ");
+      const message = documentRef.createElement("p");
+      message.textContent = item.message || "";
+      copy.append(title,message);
+      card.append(copy);
+      if (item.definition.dismissible) {
+        const close = documentRef.createElement("button");
+        close.type = "button";
+        close.className = "estrela-dismiss";
+        close.setAttribute("aria-label","Dismiss notification");
+        close.textContent = "×";
+        close.addEventListener("click",() => dismiss(item.token));
+        card.append(close);
+      }
+      list.append(card);
+    }
+    if (list.childNodes.length) host.append(list);
+  }
+  function dismiss(token) {
+    const item = notices.get(token);
+    if (!item || !item.definition.dismissible) return false;
+    clearTimer(token);
+    notices.delete(token);
+    render();
+    return true;
+  }
+  function notify(id, options = {}) {
+    const definition = getEstrelaDefinition(id);
+    if (!definition) throw new TypeError("Unknown ESTRELA Interface 100 identifier: " + id);
+    const token = String(++sequence);
+    const item = { token,definition,title:options.title || "",message:options.message || "",createdAt:Date.now(),dedupeKey:options.dedupeKey || "" };
+    if (definition.presentation === "screen") {
+      if (!activeScreen) activeScreen = item;
+      else if (PRIORITY[definition.priority] < PRIORITY[activeScreen.definition.priority]) {
+        screenQueue.push(activeScreen);
+        activeScreen = item;
+      } else screenQueue.push(item);
+    } else {
+      if (item.dedupeKey) {
+        for (const [key,old] of notices) if (old.dedupeKey === item.dedupeKey) { clearTimer(key); notices.delete(key); }
+      }
+      notices.set(token,item);
+      while (notices.size > MAX_NOTICES) {
+        const removable = [...notices.values()].filter(value => value.definition.dismissible).sort((a,b)=>PRIORITY[b.definition.priority]-PRIORITY[a.definition.priority])[0];
+        if (!removable) break;
+        clearTimer(removable.token); notices.delete(removable.token);
+      }
+      scheduleExpiry(item);
+    }
+    render();
+    return token;
+  }
+  function clearScreen(token) {
+    if (token && activeScreen?.token !== token) {
+      const index = screenQueue.findIndex(item=>item.token===token);
+      if (index < 0) return false;
+      screenQueue.splice(index,1);
+      render();
+      return true;
+    }
+    activeScreen = null;
+    promoteScreen();
+    render();
+    return true;
+  }
+  function begin(id, options = {}) {
+    const operationKey = String(options.operation || "default");
+    const previous = operations.get(operationKey);
+    if (previous) clearScreen(previous);
+    const token = notify(id,{...options,dedupeKey:options.dedupeKey || "operation:" + operationKey});
+    operations.set(operationKey,token);
+    const target = options.target;
+    if (target?.setAttribute) target.setAttribute("aria-busy","true");
+    let settled = false;
+    const isCurrent = () => operations.get(operationKey) === token;
+    const release = () => {
+      if (target?.isConnected) target.removeAttribute("aria-busy");
+      if (isCurrent()) operations.delete(operationKey);
+    };
+    return {
+      token,
+      fail(nextId, message, title) {
+        if (settled || !isCurrent()) return false;
+        settled = true;
+        release();
+        clearScreen(token);
+        return notify(nextId,{message,title});
+      },
+      async succeed(nextId, message, title, delay) {
+        if (settled || !isCurrent()) return false;
+        settled = true;
+        release();
+        clearScreen(token);
+        const successToken = notify(nextId,{message,title});
+        const definition = getEstrelaDefinition(nextId);
+        const wait = Number.isFinite(delay) ? Math.max(0,delay) : definition?.duration || 0;
+        if (wait) await new Promise(resolve => windowRef.setTimeout(resolve,wait));
+        clearScreen(successToken);
+        return true;
+      },
+      cancel() {
+        if (settled || !isCurrent()) return false;
+        settled = true;
+        release();
+        return clearScreen(token);
+      }
+    };
+  }
+  function destroy() {
+    for (const key of timers.keys()) clearTimer(key);
+    notices.clear();
+    screenQueue.splice(0);
+    operations.clear();
+    activeScreen = null;
+    host.remove();
+  }
+  return Object.freeze({ notify, begin, dismiss, clearScreen, destroy, getState:()=>({activeScreen:activeScreen?.definition.id || null,queuedScreens:screenQueue.map(item=>item.definition.id),notices:[...notices.values()].map(item=>item.definition.id),maximumVisible:MAX_NOTICES}) });
+}

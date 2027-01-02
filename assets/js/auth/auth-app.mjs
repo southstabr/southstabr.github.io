@@ -1,4 +1,7 @@
 import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v19";
+import { createEstrela } from "../estrela/interface-100.mjs?v=20270102-interface100-r1";
+
+const estrela = createEstrela();
 
 const root = document.querySelector("#auth-app");
 
@@ -219,6 +222,12 @@ function login() {
 
     setMessage("");
     setSubmitting(form, true, "Signing in…");
+    const loginOperation = estrela.begin("ER-023", {
+      target: form.closest(".auth-card"),
+      title: "Verificando sua conta",
+      message: "Estamos confirmando suas credenciais e preparando seu acesso.",
+      operation: "account-login"
+    });
     try {
       const result = await api("/auth/login", {
         method: "POST",
@@ -235,17 +244,21 @@ function login() {
         if (result.user.role === "admin") {
           passwordField.value = "";
           await establishAdminSession(username, password);
+          await loginOperation.succeed("ER-096", "Identidade confirmada. Abrindo o ambiente administrativo.", "Acesso confirmado", 850);
           navigate("/admin/", true);
           return;
         }
         if (pendingInvitationCode) {
+          loginOperation.cancel();
           await familyInvitationConfirmation(result.user, pendingInvitationCode);
           return;
         }
+        await loginOperation.succeed("ER-096", "Acesso confirmado. Estamos abrindo sua área.", "Login confirmado", 850);
         navigate("/dashboard/", true);
       };
 
       if (result.recoveryCode) {
+        loginOperation.cancel();
         revealRecoveryCode(result.recoveryCode, continueAfterLogin);
         return;
       }
@@ -255,16 +268,20 @@ function login() {
         try {
           passwordField.value = "";
           await establishAdminSession(username, password);
+          await loginOperation.succeed("ER-096", "Identidade confirmada. Abrindo o ambiente administrativo.", "Acesso confirmado", 850);
           navigate("/admin/", true);
           return;
         } catch (adminError) {
           passwordField.value = "";
-          setMessage(adminError.message || "A sessão administrativa não pôde ser confirmada.", "error");
+          loginOperation.fail("ER-026", adminError.message || "A sessão administrativa não pôde ser confirmada.", "Verificação administrativa necessária");
+
           return;
         }
       }
-      setMessage(error.message || "Your username or password is incorrect.", "error");
+      loginOperation.fail("ER-024", error.message || "Your username or password is incorrect.", "Não foi possível entrar");
+
     } finally {
+      loginOperation.cancel();
       setSubmitting(form, false, "Sign in");
     }
   });
