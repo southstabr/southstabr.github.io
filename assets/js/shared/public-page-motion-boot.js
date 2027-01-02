@@ -54,6 +54,8 @@
 
   var releaseStarted = false;
   var releasePromise = null;
+  var startupHealthPromise = null;
+  var startupTimedOut = false;
 
 
   async function verifyServiceBeforeReveal() {
@@ -90,11 +92,15 @@
         });
       }
     } catch (error) {
-      // A transport timeout or browser-level network error is inconclusive.
-      // Do not turn a single delayed probe into a blocking outage screen.
-      // Explicit unhealthy HTTP/JSON responses remain authoritative; the Core
-      // request layer can raise the shared gate when a real operation fails.
-      if (window.navigator?.onLine === false) {
+      // Only the explicit seven-second abort triggers the dedicated timeout
+      // screen. Other transport failures remain inconclusive unless offline.
+      startupTimedOut = Boolean(error && error.name === "AbortError");
+      if (startupTimedOut) {
+        await window.SouthstabrAvailabilityGate?.show({
+          code: "startup_health_timeout",
+          status: 0
+        });
+      } else if (window.navigator?.onLine === false) {
         await window.SouthstabrAvailabilityGate?.show({
           code: "startup_health_offline",
           status: 0
@@ -119,7 +125,7 @@
       root.dataset.southstabrResolving = "true";
       // Health verification runs alongside the star exit. A slow or
       // inconclusive probe must never extend the visual loading sequence.
-      void verifyServiceBeforeReveal();
+      startupHealthPromise = verifyServiceBeforeReveal();
       delete root.dataset.southstabrResolving;
       root.dataset.southstabrFading = "true";
       // Keep the document hidden until the star's actual exit animation ends.
@@ -147,8 +153,17 @@
         window.setTimeout(resolve, 1500);
       });
 
-      // Final atomic boundary: honour any outage already committed by the
-      // shared gate, without waiting for an unfinished transport probe.
+      // Final atomic boundary: the initial health decision must settle before
+      // the destination interface is authorised to appear.
+      await startupHealthPromise;
+      if (startupTimedOut) {
+        delete root.dataset.southstabrBooting;
+        delete root.dataset.southstabrFading;
+        delete root.dataset.southstabrReducedMotion;
+        window.SouthstabrAvailabilityGate?.revealPending?.();
+        window.dispatchEvent(new CustomEvent("southstabr:preloader-released"));
+        return true;
+      }
       await window.SouthstabrAvailabilityGate?.waitForDecision?.();
 
       delete root.dataset.southstabrBooting;
