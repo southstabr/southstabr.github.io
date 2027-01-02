@@ -104,6 +104,66 @@ test("ESTRELA keeps only three visible notices and lets critical screens pre-emp
   estrela.destroy();
 });
 
+test("ESTRELA arbitrates external blocking screens without rendering duplicate overlays",async()=>{
+  const {createEstrela}=await import("../assets/js/estrela/interface-100.mjs");
+  const {doc,win}=fakeEnvironment();
+  const estrela=createEstrela({documentRef:doc,windowRef:win});
+  const lifecycle=[];
+  const ordinary=estrela.begin("ER-023",{operation:"login"});
+  const external=estrela.claimExternalScreen("ER-051",{
+    dedupeKey:"availability:global",
+    onActivate:state=>lifecycle.push("activate:"+state.reason),
+    onDeactivate:state=>lifecycle.push("deactivate:"+state.reason)
+  });
+  assert.equal(estrela.getState().activeScreen,"ER-051");
+  assert.equal(estrela.getState().activeScreenToken,external);
+  assert.equal(estrela.getState().activeScreenExternal,true);
+  assert.deepEqual(estrela.getState().queuedScreens,["ER-023"]);
+  assert.deepEqual(lifecycle,["activate:preempted"]);
+  const host=doc.body.children[0];
+  assert.equal(host.children.length,0,"ESTRELA must not render a second screen for an externally presented gate.");
+
+  assert.equal(estrela.clearScreen(external),true);
+  assert.equal(estrela.getState().activeScreen,"ER-023");
+  assert.equal(estrela.getState().activeScreenExternal,false);
+  assert.deepEqual(lifecycle,["activate:preempted","deactivate:cleared"]);
+  ordinary.cancel();
+  estrela.destroy();
+});
+
+test("external blocking screen claims are idempotent and queued presenters activate only when promoted",async()=>{
+  const {createEstrela}=await import("../assets/js/estrela/interface-100.mjs");
+  const {doc,win}=fakeEnvironment();
+  const estrela=createEstrela({documentRef:doc,windowRef:win});
+  const lifecycle=[];
+  const first=estrela.claimExternalScreen("ER-051",{
+    dedupeKey:"availability:global",
+    onActivate:state=>lifecycle.push("global:activate:"+state.reason),
+    onDeactivate:state=>lifecycle.push("global:deactivate:"+state.reason)
+  });
+  const repeated=estrela.claimExternalScreen("ER-051",{
+    dedupeKey:"availability:global",
+    onActivate:()=>lifecycle.push("duplicate:activate"),
+    onDeactivate:()=>lifecycle.push("duplicate:deactivate")
+  });
+  assert.equal(repeated,first);
+  const queued=estrela.claimExternalScreen("ER-056",{
+    dedupeKey:"area:finance",
+    onActivate:state=>lifecycle.push("finance:activate:"+state.reason),
+    onDeactivate:state=>lifecycle.push("finance:deactivate:"+state.reason)
+  });
+  assert.equal(estrela.getState().activeScreen,"ER-051");
+  assert.deepEqual(estrela.getState().queuedScreens,["ER-056"]);
+  assert.deepEqual(lifecycle,["global:activate:claimed"]);
+  assert.equal(estrela.clearScreen(first),true);
+  assert.equal(estrela.getState().activeScreen,"ER-056");
+  assert.equal(estrela.getState().activeScreenToken,queued);
+  assert.deepEqual(lifecycle,["global:activate:claimed","global:deactivate:cleared","finance:activate:promoted"]);
+  assert.equal(estrela.clearScreen(queued),true);
+  assert.deepEqual(lifecycle,["global:activate:claimed","global:deactivate:cleared","finance:activate:promoted","finance:deactivate:cleared"]);
+  estrela.destroy();
+});
+
 test("newer operations invalidate stale asynchronous results and inline messages carry accessible state",async()=>{
   const {createEstrela}=await import("../assets/js/estrela/interface-100.mjs");
   const {doc,win}=fakeEnvironment();
