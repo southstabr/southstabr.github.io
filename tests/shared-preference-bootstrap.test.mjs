@@ -111,7 +111,7 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
   const checks = [
     ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "home-experience.js?v=20270101-home-auth-unavailable-r24", "public-page-motion.mjs?v=southstabr-motion-v6"]],
     ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "auth-app.mjs?v=20270102-interface100-r2"]],
-    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "auth-app.mjs?v=20270101-family-response-contract-r12"]],
+    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "auth-app.mjs?v=20270102-interface100-r2"]],
     ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "dashboard.js?v=customer-renewal-reminder-r7"]],
     ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "renewal.js?v=southstabr-renewal-core-v9"]],
     ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v24", "global-compatibility.js?v=southstabr-availability-gate-r21", "public-page-motion.mjs?v=southstabr-motion-v6"]],

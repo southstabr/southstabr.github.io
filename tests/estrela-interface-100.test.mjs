@@ -30,7 +30,7 @@ test("each definition has valid priority, presentation and group metadata",()=>{
   }
 });
 
-test("shared ESTRELA runtime is exposed as one instance for importing areas",()=>{
+test("shared ESTRELA runtime is exposed as one instance for importing areas",async()=>{
   const source = await readFile(new URL("../assets/js/estrela/interface-100.mjs",import.meta.url),"utf8");
   assert.match(source,/export function getEstrela\(/);
   assert.match(source,/windowRef\.SouthstabrEstrela = sharedInstance/);
