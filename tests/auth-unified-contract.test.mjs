@@ -18,7 +18,7 @@ const centralizer = await readFile(new URL("../assets/js/centralizer/auth-centra
 const catalogue = await readFile(new URL("../assets/js/centralizer/auth-catalogue.mjs", import.meta.url), "utf8");
 const globalCompatibility = await readFile(new URL("../assets/js/global-compatibility.js", import.meta.url), "utf8");
 
-test("homepage account actions hide during a confirmed Core outage and recover safely", () => {
+test("homepage preserves last verified account navigation during a Core outage", () => {
   const visibilityFunction = homeExperience.match(/function applyHomeAuthState\(state\) \{[\s\S]*?\n  \}/)?.[0];
   assert.ok(visibilityFunction, "the homepage exposes a testable auth visibility controller");
 
@@ -53,12 +53,12 @@ test("homepage account actions hide during a confirmed Core outage and recover s
   ui.apply("pending");
   assertVisible({ register: true, signin: true, dashboard: false });
   ui.apply("unavailable");
-  assertVisible({ register: false, signin: false, dashboard: false });
+  assertVisible({ register: true, signin: true, dashboard: false });
   assert.equal(ui.authStatus.hidden, false);
   assert.match(ui.authStatus.textContent, /temporariamente indisponível/);
   ui.apply("network-error");
   ui.apply("timeout");
-  assertVisible({ register: false, signin: false, dashboard: false });
+  assertVisible({ register: true, signin: true, dashboard: false });
   assert.equal(ui.authStatus.hidden, false);
 
   ui.apply("authenticated");
