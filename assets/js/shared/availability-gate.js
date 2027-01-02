@@ -10,6 +10,8 @@ let gate = null;
 let retryTimer = null;
 let outageTimer = null;
 let outageGeneration = 0;
+let outageDecisionPromise = null;
+let resolveOutageDecision = null;
 let recoveryController = null;
 let recoveryConfirmStartedAt = 0;
 let recoveryConfirmSuccesses = 0;
@@ -103,6 +105,13 @@ function isGateActive() {
     gate.dataset.pendingConfirm === "true"));
 }
 
+function settleOutageDecision(result) {
+  const resolve = resolveOutageDecision;
+  resolveOutageDecision = null;
+  outageDecisionPromise = null;
+  resolve?.(result);
+}
+
 function resetRecoveryConfirmation() {
   recoveryConfirmStartedAt = 0;
   recoveryConfirmSuccesses = 0;
@@ -176,6 +185,7 @@ function lockBackground() {
 }
 
 function unlockBackground() {
+  settleOutageDecision(false);
   recoveryGeneration += 1;
   outageGeneration += 1;
   if (outageTimer) clearTimeout(outageTimer);
@@ -249,9 +259,9 @@ function commitAvailabilityRecovery() {
 }
 
 export function showAvailabilityGate(details = {}) {
-  if (isExempt()) return;
+  if (isExempt()) return Promise.resolve(false);
   makeGate();
-  if (!gate) return;
+  if (!gate) return Promise.resolve(false);
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
   gate.dataset.reason = code;
 
@@ -263,7 +273,7 @@ export function showAvailabilityGate(details = {}) {
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
     scheduleRecoveryCheck();
-    return;
+    return Promise.resolve(true);
   }
   if (gate.dataset.pendingConfirm === "true") {
     // A newer failure invalidates any recovery candidate without restarting
@@ -271,9 +281,13 @@ export function showAvailabilityGate(details = {}) {
     cancelRecoveryProbe();
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = null;
-    return;
+    return outageDecisionPromise || Promise.resolve(false);
   }
 
+  const decision = new Promise(resolve => {
+    outageDecisionPromise = decision;
+    resolveOutageDecision = resolve;
+  });
   const generation = ++outageGeneration;
   gate.dataset.pendingConfirm = "true";
   const commitOutageIfStable = () => {
@@ -293,9 +307,11 @@ export function showAvailabilityGate(details = {}) {
     delete gate.dataset.pendingConfirm;
     outageTimer = null;
     lockBackground();
+    settleOutageDecision(true);
     if (!retryTimer) scheduleRecoveryCheck(true);
   };
   outageTimer = setTimeout(commitOutageIfStable, STATE_CONFIRMATION_MS);
+  return decision;
 }
 
 export function clearAvailabilityGate() {
