@@ -1,216 +1,115 @@
-/* Southstabr service availability: a focused, high-contrast interruption state. */
+/* Minimal service interruption screen. Pure monochrome surfaces follow the shared theme. */
 .availability-gate[hidden] { display: none !important; }
 .availability-gate {
-  --gate-canvas: #f4f6f3;
-  --gate-ink: #14221b;
-  --gate-muted: #42564a;
-  --gate-subtle: #53685b;
-  --gate-line: rgba(24, 54, 37, .2);
-  --gate-panel: #e5ece6;
-  --gate-panel-ink: #172c20;
-  --gate-accent: #276a4a;
-  --gate-alert: #79511e;
   position: fixed;
   z-index: 2147483000;
   inset: 0;
   display: grid;
   place-items: center;
   overflow-y: auto;
-  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
-  color: var(--gate-ink);
-  background: radial-gradient(ellipse at 50% 18%, rgba(75, 130, 94, .12), transparent 48%), var(--gate-canvas);
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  color: #111111;
+  background: #ffffff;
   font-family: Manrope, Inter, system-ui, sans-serif;
   isolation: isolate;
   -webkit-font-smoothing: antialiased;
 }
 html[data-theme="dark"] .availability-gate {
-  --gate-canvas: #080c0a;
-  --gate-ink: #f1f5f1;
-  --gate-muted: #c1cec5;
-  --gate-subtle: #aab9ae;
-  --gate-line: rgba(206, 225, 211, .2);
-  --gate-panel: #17231b;
-  --gate-panel-ink: #edf4ee;
-  --gate-accent: #9bd4ae;
-  --gate-alert: #edc98e;
-  background: radial-gradient(ellipse at 50% 18%, rgba(75, 130, 94, .16), transparent 48%), var(--gate-canvas);
+  color: #ffffff;
+  background: #000000;
 }
-.availability-gate__shell {
-  width: min(100%, 48rem);
-  min-height: min(100%, 40rem);
+.availability-gate__content {
+  width: min(100%, 34rem);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(1.75rem, 5vh, 3.25rem);
-  padding: clamp(.5rem, 2vw, 1.5rem) 0;
-}
-.availability-gate__brand {
-  display: flex;
-  align-items: center;
-  gap: .7rem;
-  color: var(--gate-ink);
-  font-size: .82rem;
-  font-weight: 800;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-}
-.availability-gate__brand-mark {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border: 1px solid var(--gate-line);
-  border-radius: 50%;
-  color: var(--gate-accent);
-  font-size: 1.15rem;
-}
-.availability-gate__content {
-  width: min(100%, 40rem);
   text-align: center;
-  animation: availability-arrive .42s cubic-bezier(.2,.75,.25,1) both;
+  animation: availability-arrive .35s ease-out both;
 }
-.availability-gate__art { width: min(100%, 11rem); margin: 0 auto 1.5rem; }
-.availability-gate__art svg { display: block; width: 100%; height: auto; overflow: visible; }
-.availability-gate__orbit { stroke: var(--gate-line); stroke-width: 1.2; stroke-dasharray: 3 7; transform-origin: 120px 85px; animation: availability-orbit 22s linear infinite; }
-.availability-gate__signal { fill: rgba(185, 120, 109, .08); stroke: #b9786d; stroke-width: 1.7; }
-.availability-gate__signal-mark { stroke: #b9786d; stroke-width: 3; stroke-linecap: round; }
-.availability-gate__spark { fill: none; stroke: var(--gate-accent); stroke-width: 1.5; stroke-linecap: round; }
-.availability-gate__eyebrow {
+.availability-gate__icon {
+  width: clamp(4.5rem, 11vw, 6rem);
+  height: clamp(4.5rem, 11vw, 6rem);
+  margin-bottom: clamp(1.75rem, 4vh, 2.75rem);
+  color: currentColor;
+}
+.availability-gate__icon svg {
   display: block;
-  margin: 0 0 .85rem;
-  color: var(--gate-accent);
-  font: 750 .7rem/1.5 "DM Mono", ui-monospace, monospace;
-  letter-spacing: .16em;
-}
-.availability-gate__status {
-  display: inline-flex;
-  align-items: center;
-  gap: .6rem;
-  padding: .5rem .85rem;
-  border: 1px solid color-mix(in srgb, var(--gate-alert) 45%, transparent);
-  border-radius: 999px;
-  color: var(--gate-alert);
-  background: color-mix(in srgb, var(--gate-alert) 10%, transparent);
-  font-size: .8rem;
-  font-weight: 750;
-}
-.availability-gate__status i {
-  width: .48rem;
-  height: .48rem;
-  flex: 0 0 .48rem;
-  border-radius: 50%;
-  background: #b9786d;
-  box-shadow: 0 0 0 .22rem rgba(185, 120, 109, .15);
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .availability-gate h1 {
-  max-width: 17ch;
-  margin: 1.25rem auto .9rem;
-  color: var(--gate-ink);
-  font-size: clamp(2.15rem, 6vw, 3.7rem);
-  font-weight: 760;
-  letter-spacing: -.06em;
-  line-height: 1.04;
+  max-width: 18ch;
+  margin: 0;
+  color: inherit;
+  font-size: clamp(2rem, 5.5vw, 3.35rem);
+  font-weight: 720;
+  letter-spacing: -.055em;
+  line-height: 1.08;
   text-wrap: balance;
 }
 .availability-gate__description {
-  max-width: 38rem;
-  margin: 0 auto;
-  color: var(--gate-muted);
-  font-size: clamp(1rem, 1.7vw, 1.12rem);
-  font-weight: 480;
-  line-height: 1.75;
+  max-width: 30rem;
+  margin: 1rem 0 0;
+  color: inherit;
+  opacity: .72;
+  font-size: clamp(1rem, 1.8vw, 1.12rem);
+  font-weight: 450;
+  line-height: 1.65;
   text-wrap: pretty;
 }
-.availability-gate__assurance {
-  display: flex;
-  align-items: flex-start;
-  gap: .9rem;
-  max-width: 35rem;
-  margin: 1.7rem auto 1.25rem;
-  padding: 1.1rem 1.2rem;
-  border: 1px solid var(--gate-line);
-  border-radius: .9rem;
-  text-align: left;
-  background: var(--gate-panel);
-}
-.availability-gate__assurance-mark {
-  display: grid;
-  flex: 0 0 1.8rem;
-  width: 1.8rem;
-  height: 1.8rem;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--gate-accent);
-  background: color-mix(in srgb, var(--gate-accent) 16%, transparent);
-  font-size: .95rem;
-  font-weight: 850;
-}
-.availability-gate__assurance strong {
-  display: block;
-  margin: 0 0 .25rem;
-  color: var(--gate-panel-ink);
+.availability-gate__reload {
+  min-width: 9.5rem;
+  min-height: 3rem;
+  margin-top: 2rem;
+  padding: .8rem 1.5rem;
+  border: 1px solid currentColor;
+  border-radius: .45rem;
+  color: #ffffff;
+  background: #111111;
+  font: inherit;
   font-size: .94rem;
-  font-weight: 800;
-  line-height: 1.4;
+  font-weight: 650;
+  cursor: pointer;
+  transition: opacity .16s ease, transform .16s ease;
 }
-.availability-gate__assurance p {
-  margin: 0;
-  color: var(--gate-panel-ink);
-  font-size: .88rem;
-  line-height: 1.65;
+html[data-theme="dark"] .availability-gate__reload {
+  color: #000000;
+  background: #ffffff;
+}
+.availability-gate__reload:hover { opacity: .82; }
+.availability-gate__reload:active { transform: scale(.98); }
+.availability-gate__reload:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
 }
 .availability-gate__waiting {
-  min-height: 1.4rem;
-  margin: .85rem 0 0;
-  color: var(--gate-subtle);
+  min-height: 1.25rem;
+  margin: 1.15rem 0 0;
+  color: inherit;
+  opacity: .58;
   font-size: .82rem;
   line-height: 1.5;
 }
-.availability-gate__footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .6rem;
-  max-width: 38rem;
-  color: var(--gate-subtle);
-  font-size: .78rem;
-  line-height: 1.5;
-  text-align: center;
-}
-.availability-gate__footer-mark { color: var(--gate-accent); font-size: 1rem; }
-@keyframes availability-orbit { to { transform: rotate(360deg); } }
 @keyframes availability-arrive {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @media (max-width: 560px) {
-  .availability-gate { padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); }
-  .availability-gate__shell { min-height: calc(100svh - 2rem); gap: 1.4rem; }
-  .availability-gate__art { width: min(38vw, 8.5rem); margin-bottom: 1.1rem; }
-  .availability-gate__eyebrow { margin-bottom: .7rem; }
-  .availability-gate h1 { max-width: 15ch; margin-top: 1rem; font-size: clamp(2rem, 9vw, 2.7rem); }
-  .availability-gate__description { font-size: 1rem; line-height: 1.65; }
-  .availability-gate__assurance { margin-top: 1.25rem; padding: .95rem; }
-  .availability-gate__footer { max-width: 28rem; }
-}
-@media (max-height: 680px) and (min-width: 561px) {
-  .availability-gate__shell { min-height: 0; gap: 1.25rem; }
-  .availability-gate__art { width: 7rem; margin-bottom: .8rem; }
-  .availability-gate h1 { margin-top: .9rem; font-size: clamp(2rem, 4vw, 2.8rem); }
-  .availability-gate__assurance { margin-top: 1rem; }
+  .availability-gate { padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem max(1.25rem, env(safe-area-inset-bottom)); }
+  .availability-gate__icon { margin-bottom: 1.75rem; }
+  .availability-gate__description { line-height: 1.6; }
+  .availability-gate__reload { margin-top: 1.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .availability-gate__content { animation: none; }
-  .availability-gate__orbit { animation: none; }
+  .availability-gate__content, .availability-gate__reload { animation: none; transition: none; }
 }
-
-/* A critical availability notice owns the screen. Keep every other body-level
-   surface out of view, including content mounted after the outage was detected. */
 html[data-service-unavailable="true"] body > :not(#southstabr-availability-gate):not(script):not(style) {
   visibility: hidden !important;
 }
-
 html[data-service-unavailable="true"] #southstabr-availability-gate {
   visibility: visible !important;
 }
