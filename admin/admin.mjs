@@ -1,4 +1,4 @@
-import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr-core-api-v16";
+import { coreRequest as api } from "../assets/js/shared/core-api.js?v=southstabr-core-api-v17";
 import { initialiseLanguage, resolveInitialLanguage } from "../assets/js/shared/language-runtime.js?v=southstabr-first-paint-r2";
 import { readSharedPreferences, writeSharedPreferences } from "../assets/js/shared/preferences-cookie.js?v=southstabr-cookie-preferences-v3";
 import { executeObsidianScript, parseObsidianScript, LANGUAGE_COMMANDS } from "./obsidian-language.mjs?v=obsidian-script-r5";
