@@ -39,6 +39,7 @@ on:
       - 'scripts/check-public-language.mjs'
       - 'assets/js/shared/**'
       - 'tests/**'
+      - 'backend/hub-api/tests/**'
       - 'index.html'
       - 'privacy/index.html'
       - 'terms/index.html'
