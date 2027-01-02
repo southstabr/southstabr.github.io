@@ -204,7 +204,7 @@ async function initialiseMotion() {
   if (typeof window.__southstabrReleasePreloader === "function") {
     await nextFrame();
     await nextFrame();
-    window.__southstabrReleasePreloader();
+    await window.__southstabrReleasePreloader();
   }
 
   window.dispatchEvent(new CustomEvent("southstabr:interface-ready", {
