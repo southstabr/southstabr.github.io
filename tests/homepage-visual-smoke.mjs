@@ -52,6 +52,20 @@ async function openHome({
     deviceScaleFactor: phone || desktopRequestedPhone ? 3 : 1
   });
 
+  await page.addInitScript(() => {
+    window.__centralizerEvents = [];
+    document.addEventListener("southstar:centralizerchange", event => {
+      const target = event.target;
+      window.__centralizerEvents.push({
+        activeExtensions: event.detail?.activeExtensions || [],
+        groups: event.detail?.groups || {},
+        productShowcase: target?.dataset?.productShowcase || null,
+        previewHidden: target?.querySelector?.(".preview-wrap")?.hidden ?? null,
+        fallback: target?.dataset?.centralizerFallback || null
+      });
+    }, true);
+  });
+
   if (phone || desktopRequestedPhone) {
     await page.addInitScript(({ desktopMode }) => {
       Object.defineProperty(navigator, "userAgent", {
@@ -185,7 +199,8 @@ async function snapshot(page) {
           fallback: page?.dataset.centralizerFallback || null,
           centralizerState: page?.dataset.centralizerState || null,
           centralizerValidation: page?.dataset.centralizerValidation || null,
-          revision: page?.dataset.centralizerRevision || null
+          revision: page?.dataset.centralizerRevision || null,
+          centralizerEvents: window.__centralizerEvents || []
         };
       })(),
       directoryVisible: visible(".home-products"),
