@@ -74,7 +74,7 @@ test("the star preloader waits for the selected Centralizer composition and a 50
   assert.ok(boot.includes('fetch("https://southstabr-core-ingress.southstabr-api.workers.dev/health"'));
   assert.ok(boot.includes('data.coreReady === false'));
   assert.ok(boot.includes("releaseStarted ||"));
-  assert.ok(boot.includes(String.raw`replace(/\\/+$/, "")`));
+  assert.ok(boot.includes(String.raw`replace(/\/+$/, "")`));
   assert.ok(motion.includes('body.dataset.centralizerReady === "true"'));
 });
 
