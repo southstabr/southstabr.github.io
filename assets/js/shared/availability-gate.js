@@ -11,9 +11,9 @@ let backgroundObserver = null;
 let recoveryGeneration = 0;
 
 const COPY = {
-  "pt-BR": { title: "Estamos enfrentando problemas.", body: "Nossos serviços estão temporariamente indisponíveis. Tente novamente em instantes.", reload: "Recarregar página", checking: "Verificando a conexão…" },
-  "es-AR": { title: "Estamos tendo problemas.", body: "Nuestros servicios no están disponibles temporalmente. Volvé a intentarlo en unos instantes.", reload: "Recargar página", checking: "Comprobando la conexión…" },
-  "en-CA": { title: "We’re experiencing problems.", body: "Our services are temporarily unavailable. Please try again in a moment.", reload: "Reload page", checking: "Checking the connection…" }
+  "pt-BR": { title: "Estamos enfrentando problemas.", body: "Nossos serviços estão temporariamente indisponíveis. Tente novamente em instantes.", reload: "Recarregar página" },
+  "es-AR": { title: "Estamos teniendo problemas.", body: "Nuestros servicios no están disponibles temporalmente. Volvé a intentarlo en unos instantes.", reload: "Recargar página" },
+  "en-CA": { title: "We’re experiencing problems.", body: "Our services are temporarily unavailable. Please try again in a moment.", reload: "Reload page" }
 };
 
 function locale() {
@@ -31,7 +31,7 @@ function makeGate() {
   if (!document.querySelector('link[data-southstabr-availability-style]')) {
     const stylesheet = document.createElement("link");
     stylesheet.rel = "stylesheet";
-    stylesheet.href = "/assets/css/availability-gate.css?v=availability-gate-r8";
+    stylesheet.href = "/assets/css/availability-gate.css?v=availability-gate-r9";
     stylesheet.dataset.southstabrAvailabilityStyle = "true";
     document.head.append(stylesheet);
   }
