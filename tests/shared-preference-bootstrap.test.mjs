@@ -29,8 +29,8 @@ test("the shared runtime persists display preferences only through cookies",asyn
   assert.ok(cookie.includes("__Host-southstar.preferences.v2"));
   assert.ok(cookie.includes("BroadcastChannel"));
   assert.equal(cookie.includes("localStorage.setItem"),false);
-  assert.ok(dashboard.includes("core-api.js?v=southstabr-core-api-v8"));
-  assert.ok(account.includes("core-api.js?v=southstabr-core-api-v8"));
+  assert.ok(dashboard.includes("core-api.js?v=southstabr-core-api-v9"));
+  assert.ok(account.includes("core-api.js?v=southstabr-core-api-v9"));
 });
 
 test("the service availability screen is minimal, reloadable, monochrome and recovers safely",async()=>{
@@ -42,6 +42,13 @@ test("the service availability screen is minimal, reloadable, monochrome and rec
   assert.ok(gate.includes('window.location.reload()'));
   assert.equal(gate.includes("data-availability-waiting"),false);
   assert.ok(gate.includes("const RETRY_INTERVAL_MS = 30000"));
+  assert.ok(gate.includes("const STATE_CONFIRMATION_MS = 7000"));
+  assert.ok(gate.includes("const RECOVERY_CONFIRMATION_MS = 7000"));
+  assert.ok(gate.includes("const RECOVERY_CONFIRMATION_POLL_MS = 2000"));
+  assert.ok(gate.includes('gate.dataset.pendingConfirm = "true"'));
+  assert.ok(gate.includes("recoveryConfirmSuccesses >= 3"));
+  assert.ok(gate.includes("A successful auth/identity response is only a recovery hint"));
+  assert.ok(gate.includes("state?.state === \"ready\" && isGateActive()"));
   assert.ok(gate.includes("scheduleRecoveryCheck(true)"));
   assert.ok(gate.includes("? 8000 + Math.floor(Math.random() * 3000)"));
   assert.ok(gate.includes("Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1)))"));
@@ -49,7 +56,7 @@ test("the service availability screen is minimal, reloadable, monochrome and rec
   assert.ok(gate.includes("scheduleRecoveryCheck"));
   assert.ok(gate.includes("Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1)))"));
   assert.ok(gate.includes('fetch("https://southstabr-core-ingress.southstabr-api.workers.dev/health"'));
-  assert.ok(gate.includes('data?.ok === true && data?.coreReady !== false'));
+  assert.match(gate, /data\?\.ok === true\s*&&\s*data\?\.coreReady !== false/);
   assert.ok(gate.includes("southstabr:availability-restoring"));
   assert.ok(gate.includes("southstabr:availability-restored"));
   assert.ok(styles.includes("background: #ffffff"));
@@ -95,13 +102,13 @@ test("the star preloader waits for the selected Centralizer composition and a 1.
 
 test("all customer and owner entrypoints use current runtime cache revisions", async () => {
   const checks = [
-    ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r8", "home-experience.js?v=20270101-home-auth-unavailable-r16", "public-page-motion.mjs?v=southstabr-motion-v5"]],
-    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r8", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
-    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r8", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
-    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r8", "dashboard.js?v=customer-renewal-reminder-r4"]],
-    ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r8", "renewal.js?v=southstabr-renewal-core-v8"]],
-    ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r8", "public-page-motion.mjs?v=southstabr-motion-v5"]],
-    ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r8", "public-page-motion.mjs?v=southstabr-motion-v5"]],
+    ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r9", "home-experience.js?v=20270101-home-auth-unavailable-r16", "public-page-motion.mjs?v=southstabr-motion-v5"]],
+    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r9", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
+    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r9", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
+    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r9", "dashboard.js?v=customer-renewal-reminder-r4"]],
+    ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r9", "renewal.js?v=southstabr-renewal-core-v8"]],
+    ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r9", "public-page-motion.mjs?v=southstabr-motion-v5"]],
+    ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r9", "public-page-motion.mjs?v=southstabr-motion-v5"]],
     ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "admin.mjs?v=console-workspace-r22"]]
   ];
   for (const [path, references] of checks) {
@@ -109,19 +116,19 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     for (const reference of references) assert.ok(html.includes(reference), path + " must load " + reference);
   }
   const moduleChecks = [
-    ["../assets/js/shared/core-api.js", "availability-gate.js?v=availability-gate-r11"],
-    ["../assets/js/global-compatibility.js", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/auth/auth-app.mjs", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/dashboard.js", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/system/home-experience.js", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/renewal.js", "core-api.js?v=southstabr-core-api-v8"],
+    ["../assets/js/shared/core-api.js", "availability-gate.js?v=availability-gate-r12"],
+    ["../assets/js/global-compatibility.js", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/auth/auth-app.mjs", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/dashboard.js", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/system/home-experience.js", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/renewal.js", "core-api.js?v=southstabr-core-api-v9"],
     ["../assets/js/renewal.js", "window.__southstabrReleasePreloader?.()"],
-    ["../admin/admin.mjs", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/account.js", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/register/api.js", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/register/config.js", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/shared/hub-api.js", "core-api.js?v=southstabr-core-api-v8"],
-    ["../assets/js/shared/studio-api.js", "core-api.js?v=southstabr-core-api-v8"],
+    ["../admin/admin.mjs", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/account.js", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/register/api.js", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/register/config.js", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/shared/hub-api.js", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/shared/studio-api.js", "core-api.js?v=southstabr-core-api-v9"],
     ["../assets/js/system/home-experience.js", "centralizer.mjs?v=20261231-essential-content-r3"],
     ["../assets/js/centralizer/centralizer.mjs", 'page.dataset.centralizerValidation = "awaiting-interface-reveal";'],
     ["../assets/js/centralizer/centralizer.mjs", 'windowRef.addEventListener("southstabr:interface-ready", handleInterfaceReady);']
