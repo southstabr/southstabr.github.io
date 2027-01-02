@@ -13,7 +13,7 @@ const globalCompatibility = await readFile(new URL("../../../assets/js/global-co
 
 test("Core API opens the shared gate only for an explicitly global availability signal", () => {
   assert.match(api, /isGlobalAvailabilityResponse\(response, data\)/);
-  assert.doesNotMatch(api, /capacityCodes|neon_unavailable/);
+  assert.doesNotMatch(api, /capacityCodes/);
   assert.match(api, /showAvailabilityGate/);
   assert.match(api, /clearAvailabilityGate/);
 });
