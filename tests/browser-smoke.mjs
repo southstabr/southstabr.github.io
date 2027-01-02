@@ -1419,7 +1419,7 @@ try {
     await malformedLogin.locator("#auth-username").fill("browser-smoke-malformed");
     await malformedLogin.locator("#auth-password").fill("browser-smoke-password");
     await malformedLogin.locator('#login-form button[type="submit"]').click();
-    await malformedLogin.waitForFunction(()=>document.querySelector("[data-message]")?.textContent.includes("could not confirm"));
+    await malformedLogin.waitForFunction(()=>document.querySelector("#southstabr-estrela .estrela-notice")?.textContent.toLowerCase().includes("could not confirm"));
     assert.equal(await malformedLogin.locator("#login-form").count(),1);
     assert.equal(new URL(malformedLogin.url()).pathname,"/account/");
     await malformedLogin.close();
