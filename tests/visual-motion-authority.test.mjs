@@ -84,16 +84,16 @@ test("parallel Core failures cannot bypass the startup availability decision", a
   assert.ok(gate.includes("waitForDecision: waitForAvailabilityDecision"));
 });
 
-test("startup health uses a seven-second hard deadline and immediately reveals the shared timeout screen", async () => {
+test("an inconclusive startup transport timeout never creates a false blocking outage", async () => {
   const boot = await read("assets/js/shared/public-page-motion-boot.js");
   const gate = await read("assets/js/shared/availability-gate.js");
-  assert.ok(boot.includes("}, 7000);"));
-  assert.equal(boot.includes("}, 8000);"), false);
-  assert.ok(boot.includes("if (startupTimedOut)"));
-  assert.ok(boot.includes("window.SouthstabrAvailabilityGate?.revealPending?.();"));
-  assert.ok(gate.includes("startup_health_timeout"));
-  assert.ok(gate.includes("timeout: { title:"));
-  assert.ok(gate.includes("Não recebemos uma resposta do serviço dentro de 7 segundos."));
+  assert.ok(boot.includes("var timeout = window.setTimeout(function () { controller.abort(); }, 7000);"));
+  assert.ok(boot.includes("A transport timeout or browser-level network error is not proof"));
+  assert.ok(boot.includes("if (window.navigator?.onLine === false)"));
+  assert.equal(boot.includes("startupTimedOut"), false);
+  assert.equal(boot.includes("startup_health_timeout"), false);
+  assert.equal(gate.includes("startup_health_timeout"), false);
+  assert.ok(gate.includes("startup_health_offline") || boot.includes('code: "startup_health_offline"'));
 });
 
 test("the final interface reveal rechecks availability after the star cooldown", async () => {
@@ -102,4 +102,14 @@ test("the final interface reveal rechecks availability after the star cooldown",
   const barrier = boot.indexOf("await window.SouthstabrAvailabilityGate?.waitForDecision?.();", cooldown);
   const reveal = boot.indexOf('root.dataset.southstabrRevealing = "true";', cooldown);
   assert.ok(cooldown >= 0 && barrier > cooldown && reveal > barrier);
+});
+
+
+test("late Core failures cannot reopen the gate after a newer confirmed recovery", async () => {
+  const gate = await read("assets/js/shared/availability-gate.js");
+  const core = await read("assets/js/shared/core-api.js");
+  assert.ok(gate.includes("let lastConfirmedRecoveryAt = 0;"));
+  assert.ok(gate.includes("requestStartedAt <= lastConfirmedRecoveryAt"));
+  assert.ok(core.includes("const requestStartedAt=Date.now();"));
+  assert.ok(core.includes("requestStartedAt})"));
 });
