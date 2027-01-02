@@ -1,4 +1,4 @@
-import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v17";
+import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v18";
 await window.SouthstarLanguage?.ready;
 
 const params = new URLSearchParams(window.location.search);
