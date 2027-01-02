@@ -88,7 +88,7 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v10", "global-compatibility.js?v=southstabr-availability-gate-r7", "auth-app.mjs?v=20270101-family-response-contract-r9"]],
     ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v10", "global-compatibility.js?v=southstabr-availability-gate-r7", "auth-app.mjs?v=20270101-family-response-contract-r9"]],
     ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v10", "global-compatibility.js?v=southstabr-availability-gate-r7", "dashboard.js?v=customer-renewal-reminder-r3"]],
-    ["renewal/index.html", ["global-compatibility.js?v=southstabr-availability-gate-r7", "renewal.js?v=southstabr-renewal-core-v6"]],
+    ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v10", "global-compatibility.js?v=southstabr-availability-gate-r7", "renewal.js?v=southstabr-renewal-core-v6"]],
     ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v10", "global-compatibility.js?v=southstabr-availability-gate-r7", "public-page-motion.mjs?v=southstabr-motion-v3"]],
     ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v10", "global-compatibility.js?v=southstabr-availability-gate-r7", "public-page-motion.mjs?v=southstabr-motion-v3"]],
     ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v10", "admin.mjs?v=console-workspace-r21"]]
@@ -104,6 +104,7 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     ["../assets/js/dashboard.js", "core-api.js?v=southstabr-core-api-v7"],
     ["../assets/js/system/home-experience.js", "core-api.js?v=southstabr-core-api-v7"],
     ["../assets/js/renewal.js", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/renewal.js", "window.__southstabrReleasePreloader?.()"],
     ["../admin/admin.mjs", "core-api.js?v=southstabr-core-api-v7"],
     ["../assets/js/account.js", "core-api.js?v=southstabr-core-api-v7"],
     ["../assets/js/register/api.js", "core-api.js?v=southstabr-core-api-v7"],
