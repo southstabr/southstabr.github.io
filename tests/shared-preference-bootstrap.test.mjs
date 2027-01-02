@@ -123,7 +123,7 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     for (const reference of references) assert.ok(html.includes(reference), path + " must load " + reference);
   }
   const moduleChecks = [
-    ["../assets/js/shared/core-api.js", "availability-gate.js?v=availability-gate-r17"],
+    ["../assets/js/shared/core-api.js", "availability-gate.js?v=availability-gate-r18"],
     ["../assets/js/global-compatibility.js", "core-api.js?v=southstabr-core-api-v15"],
     ["../assets/js/auth/auth-app.mjs", "core-api.js?v=southstabr-core-api-v15"],
     ["../assets/js/dashboard.js", "core-api.js?v=southstabr-core-api-v15"],
