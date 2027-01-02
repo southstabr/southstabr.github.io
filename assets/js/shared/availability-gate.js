@@ -11,11 +11,6 @@ let inertSnapshot = [];
 const COPY = {
   "pt-BR": {
     eyebrow: "SOUTHSTABR · DISPONIBILIDADE",
-    preferences: "PREFERÊNCIAS DA INTERFACE",
-    languageLabel: "Idioma",
-    themeLabel: "Tema",
-    lightTheme: "Tema claro",
-    darkTheme: "Tema escuro",
     title: "Estamos cuidando de uma pausa temporária nos nossos serviços.",
     body: "Neste momento, não conseguimos confirmar o acesso aos serviços centrais da Southstabr. Por segurança, esta área ficará em pausa até que a conexão esteja estável novamente. Isso não significa que sua conta ou seus dados foram perdidos.",
     noteTitle: "Seus dados continuam protegidos",
@@ -27,11 +22,6 @@ const COPY = {
   },
   "es-AR": {
     eyebrow: "SOUTHSTABR · DISPONIBILIDAD",
-    preferences: "PREFERENCIAS DE LA INTERFAZ",
-    languageLabel: "Idioma",
-    themeLabel: "Tema",
-    lightTheme: "Tema claro",
-    darkTheme: "Tema oscuro",
     title: "Estamos atendiendo una pausa temporal en nuestros servicios.",
     body: "En este momento no podemos confirmar el acceso a los servicios centrales de Southstabr. Por seguridad, esta área permanecerá en pausa hasta que la conexión vuelva a estar estable. Esto no significa que tu cuenta o tus datos se hayan perdido.",
     noteTitle: "Tus datos siguen protegidos",
@@ -43,11 +33,6 @@ const COPY = {
   },
   "en-CA": {
     eyebrow: "SOUTHSTABR · SERVICE AVAILABILITY",
-    preferences: "INTERFACE PREFERENCES",
-    languageLabel: "Language",
-    themeLabel: "Theme",
-    lightTheme: "Light theme",
-    darkTheme: "Dark theme",
     title: "We’re taking care of a temporary service pause.",
     body: "We can’t currently confirm access to Southstabr’s central services. For your protection, this area will remain paused until the connection is stable again. This does not mean your account or data has been lost.",
     noteTitle: "Your data remains protected",
@@ -112,17 +97,6 @@ function makeGate() {
         </div>
         <p class="availability-gate__waiting" data-availability-waiting></p>
       </div>
-      <div class="availability-gate__preferences" aria-label="Interface preferences">
-        <span class="availability-gate__preferences-heading" data-availability-preferences></span>
-        <label><span data-availability-language-label></span>
-          <select data-availability-language aria-label="Interface language">
-            <option value="pt-BR">Português (Brasil)</option>
-            <option value="en-CA">English (Canada)</option>
-            <option value="es-AR">Español (Argentina)</option>
-          </select>
-        </label>
-        <button type="button" data-availability-theme></button>
-      </div>
       <footer class="availability-gate__footer"><span class="availability-gate__footer-mark" aria-hidden="true">✳</span><span data-availability-footer></span></footer>
     </div>`;
   document.body.append(gate);
@@ -135,8 +109,6 @@ function renderCopy() {
   const copy = COPY[locale()];
   const pairs = [
     ["[data-availability-eyebrow]", "eyebrow"],
-    ["[data-availability-preferences]", "preferences"],
-    ["[data-availability-language-label]", "languageLabel"],
     ["[data-availability-status]", "status"],
     ["[data-availability-title]", "title"],
     ["[data-availability-body]", "body"],
@@ -148,15 +120,6 @@ function renderCopy() {
   for (const [selector, key] of pairs) {
     const node = gate.querySelector(selector);
     if (node) node.textContent = copy[key];
-  }
-  const language = gate.querySelector("[data-availability-language]");
-  if (language && language.value !== locale()) language.value = locale();
-  const themeButton = gate.querySelector("[data-availability-theme]");
-  if (themeButton) {
-    const currentTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-    themeButton.textContent = currentTheme === "dark" ? copy.lightTheme : copy.darkTheme;
-    themeButton.setAttribute("aria-label", copy.themeLabel + ": " + themeButton.textContent);
-    themeButton.setAttribute("aria-pressed", String(currentTheme === "dark"));
   }
 }
 
@@ -282,23 +245,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     window.addEventListener("southstar:languagechange", renderCopy);
     window.addEventListener("southstar:themechange", renderCopy);
     window.addEventListener("southstar:preferenceschange", renderCopy);
-    gate.querySelector("[data-availability-language]")?.addEventListener("change", async event => {
-      const runtime = window.SouthstarLanguage;
-      const next = String(event.currentTarget?.value || "");
-      if (!runtime || typeof runtime.setLanguage !== "function" || !["pt-BR", "en-CA", "es-AR"].includes(next)) {
-        renderCopy();
-        return;
-      }
-      const applied = await runtime.setLanguage(next).catch(() => false);
-      if (!applied) renderCopy();
-    });
-    gate.querySelector("[data-availability-theme]")?.addEventListener("click", async () => {
-      const runtime = window.SouthstarLanguage;
-      if (!runtime || typeof runtime.setTheme !== "function") return;
-      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-      const applied = await runtime.setTheme(next).catch(() => false);
-      if (!applied) renderCopy();
-    });
     renderCopy();
   };
   window.addEventListener("storage", event => {
