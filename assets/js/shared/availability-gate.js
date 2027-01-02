@@ -284,10 +284,10 @@ export function showAvailabilityGate(details = {}) {
     return outageDecisionPromise || Promise.resolve(false);
   }
 
-  const decision = new Promise(resolve => {
-    outageDecisionPromise = decision;
+  outageDecisionPromise = new Promise(resolve => {
     resolveOutageDecision = resolve;
   });
+  const decision = outageDecisionPromise;
   const generation = ++outageGeneration;
   gate.dataset.pendingConfirm = "true";
   const commitOutageIfStable = () => {
