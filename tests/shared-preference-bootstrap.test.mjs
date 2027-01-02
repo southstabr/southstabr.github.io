@@ -90,7 +90,8 @@ test("the star preloader waits for the selected Centralizer composition and a 1.
   assert.ok(motion.includes("const FONT_READY_TIMEOUT_MS = 1500"));
   assert.ok(motion.includes("link.disabled = true"));
   assert.ok(motion.includes("Promise.race(["));
-  assert.ok(motion.includes('windowRef.addEventListener("southstabr:interface-ready", handleInterfaceReady)')===false);
+  const centralizer=await readFile(new URL("../assets/js/centralizer/centralizer.mjs",import.meta.url),"utf8");
+  assert.ok(centralizer.includes('windowRef.addEventListener("southstabr:interface-ready", handleInterfaceReady)'));
   assert.equal(boot.includes("event.pseudoElement"), false);
   assert.ok(boot.includes("window.SouthstabrAvailabilityGate?.revealPending?.();"));
   assert.ok(boot.includes('body *{visibility:hidden!important;pointer-events:none!important}'));
