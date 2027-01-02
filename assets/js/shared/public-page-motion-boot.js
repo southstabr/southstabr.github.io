@@ -192,7 +192,9 @@
       // The next interface remains concealed for 1.5 seconds after the star
       // has actually finished disappearing, not merely after a guessed timer.
       await new Promise(function (resolve) {
-        window.setTimeout(resolve, 1500);
+        // Add a small scheduling guard so the observable reveal boundary is
+        // never measured before the full 1,500 ms post-animation cooldown.
+        window.setTimeout(resolve, 1535);
       });
 
       // Final boundary honours an outage already committed by the gate,
