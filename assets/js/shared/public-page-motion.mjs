@@ -26,6 +26,13 @@ async function waitForRuntime() {
       ["ready", "late-fallback"].includes(root.dataset.legalFirstPaint) &&
       ["ready", "fallback"].includes(body.dataset.legalCentralizer)
     );
+  } else if (body.dataset.centralizerPage) {
+    // CENTRALIZER owns the final CSS composition. Never reveal the page while
+    // it is still evaluating or loading its selected stylesheets.
+    await waitUntil(() =>
+      body.dataset.centralizerReady === "true" ||
+      body.dataset.centralizerState === "fallback"
+    );
   }
 }
 
