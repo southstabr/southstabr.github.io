@@ -2,6 +2,7 @@ await window.SouthstarLanguage?.ready;
 import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v19";
 import { formatFinanceCapacity } from "./shared/finance-capacity-presentation.mjs?v=finance-capacity-r1";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
+let financeCapacityIndicator = null;
 const fmtDate=value=>{
  if(!value)return "Not set";
  const date=new Date(value);if(Number.isNaN(date.getTime()))return "Not set";
@@ -235,9 +236,22 @@ async function renderStorageOverview(profile){
   const capacityNode=document.querySelector("#storage-finance-capacity");
   if(capacityNode){
    const presentation=formatFinanceCapacity(capacity,interfaceLocale());
-   capacityNode.textContent=presentation.text;
    capacityNode.dataset.capacityState=presentation.state;
    capacityNode.hidden=false;
+   if(presentation.state==="unknown"){
+    financeCapacityIndicator?.destroy();
+    financeCapacityIndicator=null;
+    capacityNode.textContent=presentation.text;
+   }else{
+    const visualState=presentation.state==="normal"?"normal":presentation.state==="critical"?"blocked":"regulated";
+    const estrela=window.SouthstabrEstrela;
+    if(typeof estrela?.renderCapacityIndicator==="function"){
+     if(!financeCapacityIndicator||!financeCapacityIndicator.element.isConnected){
+      capacityNode.replaceChildren();
+      financeCapacityIndicator=estrela.renderCapacityIndicator(capacityNode,{area:"Finance",state:visualState,label:presentation.text});
+     }else financeCapacityIndicator.update(visualState,presentation.text);
+    }else capacityNode.textContent=presentation.text;
+   }
   }
   const legacyPending=Boolean(localStorage.getItem("finance.local-legacy-pending.v1"));
   if(legacyPending){
