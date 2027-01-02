@@ -54,8 +54,6 @@
 
   var releaseStarted = false;
   var releasePromise = null;
-  var startupHealthPromise = null;
-  var startupTimedOut = false;
 
 
   async function verifyServiceBeforeReveal() {
@@ -92,15 +90,9 @@
         });
       }
     } catch (error) {
-      // Only the explicit seven-second abort triggers the dedicated timeout
-      // screen. Other transport failures remain inconclusive unless offline.
-      startupTimedOut = Boolean(error && error.name === "AbortError");
-      if (startupTimedOut) {
-        await window.SouthstabrAvailabilityGate?.show({
-          code: "startup_health_timeout",
-          status: 0
-        });
-      } else if (window.navigator?.onLine === false) {
+      // A transport timeout or browser-level network error is inconclusive.
+      // It must not become a false blocking outage or extend the star loader.
+      if (window.navigator?.onLine === false) {
         await window.SouthstabrAvailabilityGate?.show({
           code: "startup_health_offline",
           status: 0
@@ -125,7 +117,7 @@
       root.dataset.southstabrResolving = "true";
       // Health verification runs alongside the star exit. A slow or
       // inconclusive probe must never extend the visual loading sequence.
-      startupHealthPromise = verifyServiceBeforeReveal();
+      void verifyServiceBeforeReveal();
       delete root.dataset.southstabrResolving;
       root.dataset.southstabrFading = "true";
       // Keep the document hidden until the star's actual exit animation ends.
@@ -153,17 +145,8 @@
         window.setTimeout(resolve, 1500);
       });
 
-      // Final atomic boundary: the initial health decision must settle before
-      // the destination interface is authorised to appear.
-      await startupHealthPromise;
-      if (startupTimedOut) {
-        delete root.dataset.southstabrBooting;
-        delete root.dataset.southstabrFading;
-        delete root.dataset.southstabrReducedMotion;
-        window.SouthstabrAvailabilityGate?.revealPending?.();
-        window.dispatchEvent(new CustomEvent("southstabr:preloader-released"));
-        return true;
-      }
+      // Final boundary honours an outage already committed by the gate,
+      // without waiting for an unfinished transport probe.
       await window.SouthstabrAvailabilityGate?.waitForDecision?.();
 
       delete root.dataset.southstabrBooting;
