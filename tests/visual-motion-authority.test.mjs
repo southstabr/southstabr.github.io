@@ -58,7 +58,7 @@ test("startup preloader awaits the availability decision before beginning the st
   const boot = await read("assets/js/shared/public-page-motion-boot.js");
   const gate = await read("assets/js/shared/availability-gate.js");
   assert.match(boot, /await window\\.SouthstabrAvailabilityGate\\?\\.show\\(\\{/);
-  assert.match(gate, /const decision = new Promise\\(resolve =>/);
+  assert.match(gate, /outageDecisionPromise = new Promise\\(resolve =>/);
   assert.match(gate, /settleOutageDecision\\(true\\);/);
   assert.match(gate, /function unlockBackground\\(\\) \\{\\s*settleOutageDecision\\(false\\);/);
   assert.ok(boot.indexOf("await verifyServiceBeforeReveal();") < boot.indexOf('root.dataset.southstabrFading = "true";'));
