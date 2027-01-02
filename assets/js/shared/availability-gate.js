@@ -1,10 +1,19 @@
 const EXEMPT_PATHS = new Set(["/terms", "/terms/index.html", "/privacy", "/privacy/index.html"]);
 const RETRY_INTERVAL_MS = 30000;
+const STATE_CONFIRMATION_MS = 7000;
+const RECOVERY_CONFIRMATION_MS = 7000;
+const RECOVERY_CONFIRMATION_POLL_MS = 2000;
 const PROBE_STORAGE_KEY = "southstabr.availability.probe.v1";
 const PROBE_COOLDOWN_MS = 45000;
 let retryAttempt = 0;
 let gate = null;
 let retryTimer = null;
+let outageTimer = null;
+let outageGeneration = 0;
+let recoveryTimer = null;
+let recoveryController = null;
+let recoveryConfirmStartedAt = 0;
+let recoveryConfirmSuccesses = 0;
 let focusReturn = null;
 let inertSnapshot = [];
 let backgroundObserver = null;
@@ -90,7 +99,22 @@ function hideBackgroundChild(element) {
 }
 
 function isGateActive() {
-  return Boolean(gate && (!gate.hidden || gate.dataset.pendingReveal === "true"));
+  return Boolean(gate && (!gate.hidden ||
+    gate.dataset.pendingReveal === "true" ||
+    gate.dataset.pendingConfirm === "true"));
+}
+
+function resetRecoveryConfirmation() {
+  recoveryConfirmStartedAt = 0;
+  recoveryConfirmSuccesses = 0;
+}
+
+function cancelRecoveryProbe() {
+  recoveryGeneration += 1;
+  if (recoveryController) recoveryController.abort();
+  recoveryController = null;
+  if (gate) gate.dataset.checking = "false";
+  resetRecoveryConfirmation();
 }
 
 function revealPendingAvailabilityGate() {
@@ -154,6 +178,12 @@ function lockBackground() {
 
 function unlockBackground() {
   recoveryGeneration += 1;
+  outageGeneration += 1;
+  if (outageTimer) clearTimeout(outageTimer);
+  outageTimer = null;
+  if (recoveryController) recoveryController.abort();
+  recoveryController = null;
+  resetRecoveryConfirmation();
   if (!gate) return;
   if (backgroundObserver) {
     backgroundObserver.disconnect();
@@ -186,10 +216,8 @@ function unlockBackground() {
 function claimRecoveryProbe() {
   try {
     const previous = JSON.parse(localStorage.getItem(PROBE_STORAGE_KEY) || "null");
-    if (previous && Number(previous.at) > Date.now() - PROBE_COOLDOWN_MS) {
-      if (previous.state === "ready") clearAvailabilityGate();
-      return false;
-    }
+    if (previous && Number(previous.at) > Date.now() - PROBE_COOLDOWN_MS &&
+      previous.state !== "ready") return false;
     localStorage.setItem(PROBE_STORAGE_KEY, JSON.stringify({ at: Date.now(), state: "checking" }));
   } catch {}
   return true;
@@ -199,12 +227,25 @@ function publishRecoveryProbe(state) {
   try { localStorage.setItem(PROBE_STORAGE_KEY, JSON.stringify({ at: Date.now(), state })); } catch {}
 }
 
-function scheduleRecoveryCheck(initial = false) {
+function scheduleRecoveryCheck(initial = false, overrideDelay = null) {
   if (retryTimer) clearTimeout(retryTimer);
-  const delay = initial
-    ? 8000 + Math.floor(Math.random() * 3000)
-    : Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1))) + Math.floor(Math.random() * 5000);
+  const delay = Number.isFinite(overrideDelay)
+    ? Math.max(0, overrideDelay)
+    : initial
+      ? 8000 + Math.floor(Math.random() * 3000)
+      : Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1))) + Math.floor(Math.random() * 5000);
   retryTimer = setTimeout(checkRecovery, delay);
+}
+
+function commitAvailabilityRecovery() {
+  const wasActive = isGateActive();
+  if (wasActive) {
+    try { window.dispatchEvent(new CustomEvent("southstabr:availability-restoring")); } catch {}
+  }
+  unlockBackground();
+  if (wasActive) {
+    try { window.dispatchEvent(new CustomEvent("southstabr:availability-restored")); } catch {}
+  }
 }
 
 export function showAvailabilityGate(details = {}) {
@@ -213,20 +254,36 @@ export function showAvailabilityGate(details = {}) {
   if (!gate) return;
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
   gate.dataset.reason = code;
-  lockBackground();
-  if (!retryTimer) scheduleRecoveryCheck(true);
+
+  // A fresh failure invalidates any in-flight recovery result. Once the gate is
+  // visible, preserve it; while hidden, hold the current page for seven seconds
+  // before committing the outage presentation.
+  if (!gate.hidden || gate.dataset.pendingReveal === "true") {
+    cancelRecoveryProbe();
+    if (!retryTimer) scheduleRecoveryCheck();
+    return;
+  }
+  if (gate.dataset.pendingConfirm === "true") return;
+
+  const generation = ++outageGeneration;
+  gate.dataset.pendingConfirm = "true";
+  outageTimer = setTimeout(() => {
+    if (generation !== outageGeneration || !gate ||
+        gate.dataset.pendingConfirm !== "true") return;
+    delete gate.dataset.pendingConfirm;
+    outageTimer = null;
+    lockBackground();
+    if (!retryTimer) scheduleRecoveryCheck(true);
+  }, STATE_CONFIRMATION_MS);
 }
 
 export function clearAvailabilityGate() {
-  const wasActive = isGateActive();
-  if (wasActive) {
-    // Let page-level readiness finish while its background is still concealed.
-    try { window.dispatchEvent(new CustomEvent("southstabr:availability-restoring")); } catch {}
-  }
-  unlockBackground();
-  if (wasActive) {
-    try { window.dispatchEvent(new CustomEvent("southstabr:availability-restored")); } catch {}
-  }
+  // A successful auth/identity response is only a recovery hint. It must never
+  // remove the outage screen directly; the shared health probe confirms recovery.
+  if (!isGateActive()) return;
+  cancelRecoveryProbe();
+  if (gate?.dataset.pendingConfirm === "true") return;
+  void checkRecovery(true);
 }
 
 async function checkRecovery(force = false) {
@@ -244,26 +301,44 @@ async function checkRecovery(force = false) {
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
   gate.dataset.checking = "true";
+  const controller = new AbortController();
+  recoveryController = controller;
+  let response;
+  let data = {};
   try {
-    const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
-    let response;
     try {
       response = await fetch("https://southstabr-core-ingress.southstabr-api.workers.dev/health", {
         method: "GET", credentials: "omit", cache: "no-store", signal: controller.signal,
         headers: { "Accept": "application/json" }
       });
     } finally { clearTimeout(timer); }
-    const data = await response.json().catch(() => ({}));
-    if (generation !== recoveryGeneration || !isGateActive()) return;
-    if (response.ok && data?.ok === true && data?.coreReady !== false) {
-      retryAttempt = 0;
-      publishRecoveryProbe("ready");
-      clearAvailabilityGate();
+    data = await response.json().catch(() => ({}));
+  } catch {}
+  if (recoveryController === controller) recoveryController = null;
+  if (generation !== recoveryGeneration || !isGateActive()) return;
+
+  const healthy = Boolean(response?.ok && data?.ok === true &&
+    data?.coreReady !== false && data?.availability?.status !== "unavailable");
+  if (healthy) {
+    retryAttempt = 0;
+    publishRecoveryProbe("ready");
+    if (!recoveryConfirmStartedAt) recoveryConfirmStartedAt = Date.now();
+    recoveryConfirmSuccesses += 1;
+    gate.dataset.checking = "false";
+
+    // Require repeated successful probes spanning the complete seven-second
+    // window. A single positive response can never uncover the page.
+    if (Date.now() - recoveryConfirmStartedAt >= RECOVERY_CONFIRMATION_MS &&
+        recoveryConfirmSuccesses >= 3) {
+      commitAvailabilityRecovery();
       return;
     }
-  } catch {}
-  if (generation !== recoveryGeneration || !isGateActive()) return;
+    scheduleRecoveryCheck(false, RECOVERY_CONFIRMATION_POLL_MS);
+    return;
+  }
+
+  resetRecoveryConfirmation();
   publishRecoveryProbe("unavailable");
   gate.dataset.checking = "false";
   retryAttempt = Math.min(3, retryAttempt + 1);
@@ -283,7 +358,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     if (event.key !== PROBE_STORAGE_KEY || !event.newValue) return;
     try {
       const state = JSON.parse(event.newValue);
-      if (state?.state === "ready") clearAvailabilityGate();
+      // A different tab's success is a hint only. This tab must independently
+      // confirm the health endpoint for the full recovery window.
+      if (state?.state === "ready" && isGateActive()) clearAvailabilityGate();
     } catch {}
   });
   window.SouthstabrAvailabilityGate = Object.freeze({
