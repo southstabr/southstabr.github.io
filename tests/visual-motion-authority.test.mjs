@@ -54,21 +54,24 @@ test("Centralizer waits for the real preloader release before measuring rendered
 });
 
 
-test("startup preloader awaits the availability decision before beginning the star exit", async () => {
+test("startup preloader receives an immediate availability decision before the star exit", async () => {
   const boot = await read("assets/js/shared/public-page-motion-boot.js");
   const gate = await read("assets/js/shared/availability-gate.js");
   assert.ok(boot.includes("await window.SouthstabrAvailabilityGate?.show({"));
-  assert.ok(gate.includes("outageDecisionPromise = new Promise("));
-  assert.ok(gate.includes("settleOutageDecision(true);"));
-  assert.ok(gate.includes("function unlockBackground() {\n  settleOutageDecision(false);"));
+  assert.ok(gate.includes("function waitForAvailabilityDecision()"));
+  assert.ok(gate.includes("return Promise.resolve(isGateActive());"));
+  assert.ok(gate.includes("lockBackground();\n  scheduleRecoveryCheck(true, 0);"));
   assert.ok(boot.indexOf("await verifyServiceBeforeReveal();") < boot.indexOf('root.dataset.southstabrFading = "true";'));
 });
 
-test("the availability gate's seven-second confirmation is a decision barrier, not a background timer", async () => {
+test("the seven-second window confirms recovery silently and never delays the outage notice", async () => {
   const gate = await read("assets/js/shared/availability-gate.js");
-  assert.ok(gate.includes("const STATE_CONFIRMATION_MS = 7000;"));
-  assert.ok(gate.includes("outageTimer = setTimeout(commitOutageIfStable, STATE_CONFIRMATION_MS);\n  return decision;"));
-  assert.ok(gate.includes("lockBackground();\n    settleOutageDecision(true);"));
+  assert.ok(gate.includes("const RECOVERY_CONFIRMATION_MS = 7000;"));
+  assert.ok(gate.includes("const RECOVERY_CONFIRMATION_POLL_MS = 2000;"));
+  assert.ok(gate.includes("recoveryConfirmSuccesses >= 3"));
+  assert.ok(gate.includes("lockBackground();\n  scheduleRecoveryCheck(true, 0);"));
+  assert.equal(gate.includes("STATE_CONFIRMATION_MS"), false);
+  assert.equal(gate.includes("pendingConfirm"), false);
 });
 
 
