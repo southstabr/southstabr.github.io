@@ -54,8 +54,6 @@
 
   var releaseStarted = false;
   var releasePromise = null;
-  var startupHealthPromise = null;
-  var startupTimedOut = false;
 
 
   async function verifyServiceBeforeReveal() {
@@ -92,16 +90,11 @@
         });
       }
     } catch (error) {
-      // The explicit seven-second abort is a startup deadline, not evidence
-      // that Core is globally down. Show the dedicated timeout state without
-      // converting ordinary transient network errors into an outage decision.
-      startupTimedOut = Boolean(error && error.name === "AbortError");
-      if (startupTimedOut) {
-        await window.SouthstabrAvailabilityGate?.show({
-          code: "startup_health_timeout",
-          status: 0
-        });
-      } else if (window.navigator?.onLine === false) {
+      // A transport timeout or browser-level network error is inconclusive.
+      // Do not turn a single delayed probe into a blocking outage screen.
+      // Explicit unhealthy HTTP/JSON responses remain authoritative; the Core
+      // request layer can raise the shared gate when a real operation fails.
+      if (window.navigator?.onLine === false) {
         await window.SouthstabrAvailabilityGate?.show({
           code: "startup_health_offline",
           status: 0
@@ -124,9 +117,9 @@
     releaseStarted = true;
     releasePromise = (async function () {
       root.dataset.southstabrResolving = "true";
-      // Health verification overlaps the star animation, but its decision
-      // is joined at the final reveal barrier. The 7-second abort is absolute.
-      startupHealthPromise = verifyServiceBeforeReveal();
+      // Health verification runs alongside the star exit. A slow or
+      // inconclusive probe must never extend the visual loading sequence.
+      void verifyServiceBeforeReveal();
       delete root.dataset.southstabrResolving;
       root.dataset.southstabrFading = "true";
       // Keep the document hidden until the star's actual exit animation ends.
@@ -154,17 +147,8 @@
         window.setTimeout(resolve, 1500);
       });
 
-      // Final atomic boundary: the initial health decision must settle before
-      // the destination interface is authorised to appear.
-      await startupHealthPromise;
-      if (startupTimedOut) {
-        delete root.dataset.southstabrBooting;
-        delete root.dataset.southstabrFading;
-        delete root.dataset.southstabrReducedMotion;
-        window.SouthstabrAvailabilityGate?.revealPending?.();
-        window.dispatchEvent(new CustomEvent("southstabr:preloader-released"));
-        return true;
-      }
+      // Final atomic boundary: honour any outage already committed by the
+      // shared gate, without waiting for an unfinished transport probe.
       await window.SouthstabrAvailabilityGate?.waitForDecision?.();
 
       delete root.dataset.southstabrBooting;
