@@ -126,6 +126,8 @@
     delete root.dataset.southstabrFading;
     delete root.dataset.southstabrReducedMotion;
     root.dataset.southstabrRevealing = "true";
+    // A pending availability notice is revealed only after the same cooldown.
+    window.SouthstabrAvailabilityGate?.revealPending?.();
     window.setTimeout(function () {
       delete root.dataset.southstabrRevealing;
     }, 1100);
