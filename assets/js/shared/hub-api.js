@@ -4,4 +4,4 @@ export {
   coreRequest as hubRequest,
   CoreRequestError as HubRequestError,
   clearCoreIdentitySnapshot as clearHubIdentitySnapshot
-} from "./core-api.js?v=southstabr-core-api-v17";
+} from "./core-api.js?v=southstabr-core-api-v18";
