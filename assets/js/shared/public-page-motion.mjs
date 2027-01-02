@@ -2,6 +2,8 @@ const root = document.documentElement;
 const body = document.body;
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
 
+const STYLESHEET_SETTLE_TIMEOUT_MS = 7000;
+const FONT_READY_TIMEOUT_MS = 1500;
 const pause = ms => new Promise(resolve => window.setTimeout(resolve, ms));
 const nextFrame = () => new Promise(resolve => window.requestAnimationFrame(() => resolve()));
 
@@ -52,18 +54,31 @@ async function waitForStylesheets() {
     }
     return new Promise(resolve => {
       let done = false;
-      const finish = state => {
+      let timeoutId = 0;
+      const finish = (state, timedOut = false) => {
         if (done) return;
         done = true;
+        if (timeoutId) window.clearTimeout(timeoutId);
         link.removeEventListener("load", onLoad);
         link.removeEventListener("error", onError);
-        if (href && states instanceof Map) states.set(href, state);
+        if (timedOut) {
+          // A stylesheet that never settles cannot hold the entire interface
+          // behind the preloader indefinitely or apply a late, unsynchronised
+          // visual change after the approved composition has been revealed.
+          link.disabled = true;
+          link.dataset.southstabrLoadState = "timed-out";
+        }
+        if (href && states instanceof Map) states.set(href, timedOut ? "failed" : state);
         resolve(state);
       };
       const onLoad = () => finish("loaded");
       const onError = () => finish("failed");
       link.addEventListener("load", onLoad, { once: true });
       link.addEventListener("error", onError, { once: true });
+      timeoutId = window.setTimeout(
+        () => finish("timed-out", true),
+        STYLESHEET_SETTLE_TIMEOUT_MS
+      );
       const currentState = href && states instanceof Map ? states.get(href) : null;
       if (currentState) finish(currentState);
       else {
@@ -74,7 +89,12 @@ async function waitForStylesheets() {
 
   const results = await Promise.all(links.map(settle));
   root.dataset.southstabrStylesheets = results.every(state => state === "loaded") ? "ready" : "degraded";
-  if (document.fonts?.ready) await document.fonts.ready.catch(() => {});
+  if (document.fonts?.ready) {
+    await Promise.race([
+      document.fonts.ready.catch(() => {}),
+      pause(FONT_READY_TIMEOUT_MS)
+    ]);
+  }
 }
 
 const legalSelector = [
