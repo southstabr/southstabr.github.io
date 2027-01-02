@@ -1,1 +1,1 @@
-export { CORE_API_BASE } from "../shared/core-api.js?v=southstabr-core-api-v14";
+export { CORE_API_BASE } from "../shared/core-api.js?v=southstabr-core-api-v15";
