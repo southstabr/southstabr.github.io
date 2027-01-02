@@ -41,7 +41,10 @@ test("the service availability screen is minimal, reloadable, monochrome and rec
   assert.ok(gate.includes('data-availability-reload'));
   assert.ok(gate.includes('window.location.reload()'));
   assert.equal(gate.includes("data-availability-waiting"),false);
-  assert.ok(gate.includes("const RETRY_INTERVAL_MS = 180000"));
+  assert.ok(gate.includes("const RETRY_INTERVAL_MS = 30000"));
+  assert.ok(gate.includes("scheduleRecoveryCheck(true)"));
+  assert.ok(gate.includes("initial ? 8000 + Math.floor(Math.random() * 3000)"));
+  assert.ok(gate.includes("Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1)))"));
   assert.ok(gate.includes("const PROBE_COOLDOWN_MS = 45000"));
   assert.ok(gate.includes("scheduleRecoveryCheck"));
   assert.ok(gate.includes("Math.min(300000, RETRY_INTERVAL_MS * (2 ** Math.min(retryAttempt, 2)))"));
@@ -59,4 +62,40 @@ test("the service availability screen is minimal, reloadable, monochrome and rec
   assert.equal(styles.includes("availability-gate__waiting"),false);
   assert.equal(gate.includes("data-availability-language"),false);
   assert.equal(gate.includes("data-availability-theme"),false);
+});
+
+
+test("all customer and owner entrypoints use current runtime cache revisions", async () => {
+  const checks = [
+    ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v7", "global-compatibility.js?v=southstabr-availability-gate-r7", "home-experience.js?v=20270101-home-auth-unavailable-r14", "public-page-motion.mjs?v=southstabr-motion-v2"]],
+    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v7", "global-compatibility.js?v=southstabr-availability-gate-r7", "auth-app.mjs?v=20270101-family-response-contract-r9"]],
+    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v7", "global-compatibility.js?v=southstabr-availability-gate-r7", "auth-app.mjs?v=20270101-family-response-contract-r9"]],
+    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v7", "global-compatibility.js?v=southstabr-availability-gate-r7", "dashboard.js?v=customer-renewal-reminder-r3"]],
+    ["renewal/index.html", ["global-compatibility.js?v=southstabr-availability-gate-r7", "renewal.js?v=southstabr-renewal-core-v6"]],
+    ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v7", "global-compatibility.js?v=southstabr-availability-gate-r7", "public-page-motion.mjs?v=southstabr-motion-v2"]],
+    ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v7", "global-compatibility.js?v=southstabr-availability-gate-r7", "public-page-motion.mjs?v=southstabr-motion-v2"]],
+    ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v7", "admin.mjs?v=console-workspace-r21"]]
+  ];
+  for (const [path, references] of checks) {
+    const html = await readFile(new URL("../" + path, import.meta.url), "utf8");
+    for (const reference of references) assert.ok(html.includes(reference), path + " must load " + reference);
+  }
+  const moduleChecks = [
+    ["../assets/js/shared/core-api.js", "availability-gate.js?v=availability-gate-r10"],
+    ["../assets/js/global-compatibility.js", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/auth/auth-app.mjs", "core-api.js?v=southstabr-core-api-v11"],
+    ["../assets/js/dashboard.js", "core-api.js?v=southstabr-core-api-v5"],
+    ["../assets/js/system/home-experience.js", "core-api.js?v=southstabr-session-routing-v8"],
+    ["../assets/js/renewal.js", "core-api.js?v=southstabr-core-api-v3"],
+    ["../admin/admin.mjs", "core-api.js?v=southstabr-core-api-v12"],
+    ["../assets/js/account.js", "core-api.js?v=southstabr-core-api-v5"],
+    ["../assets/js/register/api.js", "core-api.js?v=southstabr-core-api-v6"],
+    ["../assets/js/register/config.js", "core-api.js?v=southstabr-core-api-v6"],
+    ["../assets/js/shared/hub-api.js", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/shared/studio-api.js", "core-api.js?v=southstabr-core-api-v7"]
+  ];
+  for (const [path, reference] of moduleChecks) {
+    const source = await readFile(new URL(path, import.meta.url), "utf8");
+    assert.ok(source.includes(reference), path + " must import " + reference);
+  }
 });
