@@ -2219,7 +2219,7 @@ async function start() {
     startInProgress = false;
     const retryButton = accessError.querySelector(".access-error__retry");
     if (retryButton) retryButton.disabled = false;
-    window.__southstabrReleasePreloader?.();
+    await window.__southstabrReleasePreloader?.();
   }
 }
 window.addEventListener("southstabr:availability-restored", () => {
