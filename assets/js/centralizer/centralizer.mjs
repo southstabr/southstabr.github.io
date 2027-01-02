@@ -303,6 +303,15 @@ export function createCentralizer({
 
   function validateRenderedComposition(selection, context) {
     if (!running) return;
+    const root = documentRef.documentElement;
+    if (root.dataset.southstabrBooting === "true" || root.dataset.southstabrRevealing === "true") {
+      page.dataset.centralizerValidation = "awaiting-interface-reveal";
+      currentDiagnostics = {
+        ...currentDiagnostics,
+        validation: { state: "awaiting-interface-reveal", reason: "global-preloader-active" }
+      };
+      return;
+    }
     const issues = [];
     const active = new Set(selection.activeIds);
     const footer = page.querySelector(".site-footer");
@@ -476,6 +485,11 @@ export function createCentralizer({
     });
   }
 
+  function handleInterfaceReady() {
+    if (!running) return;
+    schedule();
+  }
+
   function registerGroup(id, options) {
     registry.registerGroup(id, options);
     if (running) schedule();
@@ -494,6 +508,7 @@ export function createCentralizer({
     page.dataset.centralizerState = "evaluating";
     auditMode = documentRef.documentElement.dataset.centralizerAudit === "true" || new URLSearchParams(windowRef.location?.search || "").get("centralizerAudit") === "1";
     if (auditMode) windowRef.__SOUTHSTABR_CENTRALIZER__ = api;
+    windowRef.addEventListener("southstabr:interface-ready", handleInterfaceReady);
     observer.start();
     schedule();
     return api;
@@ -534,6 +549,7 @@ export function createCentralizer({
       cancelFrame?.call(windowRef, animationFrame);
     }
     observer.destroy();
+    windowRef.removeEventListener("southstabr:interface-ready", handleInterfaceReady);
     if (windowRef.__SOUTHSTABR_CENTRALIZER__ === api) delete windowRef.__SOUTHSTABR_CENTRALIZER__;
     scheduled = false;
     page.dataset.centralizerState = "stopped";
