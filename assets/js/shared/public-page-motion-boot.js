@@ -104,6 +104,7 @@
       window.setTimeout(function () {
         delete root.dataset.southstabrBooting;
         delete root.dataset.southstabrFading;
+        delete root.dataset.southstabrReducedMotion;
         root.dataset.southstabrRevealing = "true";
         window.setTimeout(function () {
           delete root.dataset.southstabrRevealing;
