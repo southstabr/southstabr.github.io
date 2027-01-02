@@ -129,6 +129,7 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     ["../assets/js/register/config.js", "core-api.js?v=southstabr-core-api-v10"],
     ["../assets/js/shared/hub-api.js", "core-api.js?v=southstabr-core-api-v10"],
     ["../assets/js/shared/studio-api.js", "core-api.js?v=southstabr-core-api-v10"],
+    ["../tests/hub-api.test.mjs", "core-api.js?v=southstabr-core-api-v10"],
     ["../assets/js/auth/auth-app.mjs", "await window.__southstabrReleasePreloader?.();"],
     ["../assets/js/dashboard.js", "await window.__southstabrReleasePreloader?.();"],
     ["../admin/admin.mjs", "await window.__southstabrReleasePreloader?.();"],
