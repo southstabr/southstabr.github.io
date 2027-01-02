@@ -101,7 +101,7 @@ test("startup health timeout is inconclusive and never delays the star exit or c
 
 test("the final interface reveal rechecks availability after the star cooldown", async () => {
   const boot = await read("assets/js/shared/public-page-motion-boot.js");
-  const cooldown = boot.indexOf("window.setTimeout(resolve, 1500);");
+  const cooldown = boot.indexOf("window.setTimeout(resolve, 1535);");
   const barrier = boot.indexOf("await window.SouthstabrAvailabilityGate?.waitForDecision?.();", cooldown);
   const reveal = boot.indexOf('root.dataset.southstabrRevealing = "true";', cooldown);
   assert.ok(cooldown >= 0 && barrier > cooldown && reveal > barrier);
