@@ -1,6 +1,6 @@
 import { createCentralizer } from "../centralizer/centralizer.mjs?v=20261231-essential-content-r3";
 import { registerHomePresentation } from "./home-presentation.mjs?v=20261231-essential-directory-r3";
-import { coreRequest, clearCoreIdentitySnapshot } from "../shared/core-api.js?v=southstabr-core-api-v15";
+import { coreRequest, clearCoreIdentitySnapshot } from "../shared/core-api.js?v=southstabr-core-api-v16";
 import { getSessionState } from "../shared/auth-routing.js?v=southstabr-session-routing-v7";
 
 const page = document.querySelector(".home-page");
