@@ -489,16 +489,21 @@ try {
       const root = document.documentElement;
       return root.dataset.handheldLandscape === "true" && root.dataset.southstabrBooting !== "true";
     });
-    await phone.waitForFunction(() => {
-      const root = document.documentElement;
+    const orientationDiagnostic = await phone.evaluate(() => {
       const gate = document.getElementById("southstar-orientation-gate");
-      if (root.dataset.handheldLandscape !== "true" || !gate || gate.hidden) return false;
-      const gateStyle = getComputedStyle(gate);
+      const gateStyle = gate ? getComputedStyle(gate) : null;
       const bodyStyle = getComputedStyle(document.body);
-      return gateStyle.display !== "none" && gateStyle.visibility !== "hidden" &&
-        bodyStyle.visibility !== "hidden";
+      return {
+        rootAttributes: Array.from(document.documentElement.attributes).map(attribute => [attribute.name,attribute.value]),
+        gateExists: Boolean(gate),
+        gateHidden: gate?.hidden ?? null,
+        gateDisplay: gateStyle?.display ?? null,
+        gateVisibility: gateStyle?.visibility ?? null,
+        bodyVisibility: bodyStyle.visibility
+      };
     });
-    assert.equal(await phone.locator("#southstar-orientation-gate").isVisible(),true);
+    assert.equal(await phone.locator("#southstar-orientation-gate").isVisible(),true,
+      JSON.stringify(orientationDiagnostic));
     assert.equal(await phone.locator("#southstar-orientation-title").textContent(),"Keep your screen upright");
     assert.equal(await phone.locator("main").first().evaluate(element=>element.inert),true);
     await phone.evaluate(() => {
