@@ -83,14 +83,14 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
   const moduleChecks = [
     ["../assets/js/shared/core-api.js", "availability-gate.js?v=availability-gate-r10"],
     ["../assets/js/global-compatibility.js", "core-api.js?v=southstabr-core-api-v7"],
-    ["../assets/js/auth/auth-app.mjs", "core-api.js?v=southstabr-core-api-v11"],
-    ["../assets/js/dashboard.js", "core-api.js?v=southstabr-core-api-v5"],
-    ["../assets/js/system/home-experience.js", "core-api.js?v=southstabr-session-routing-v8"],
-    ["../assets/js/renewal.js", "core-api.js?v=southstabr-core-api-v3"],
-    ["../admin/admin.mjs", "core-api.js?v=southstabr-core-api-v12"],
-    ["../assets/js/account.js", "core-api.js?v=southstabr-core-api-v5"],
-    ["../assets/js/register/api.js", "core-api.js?v=southstabr-core-api-v6"],
-    ["../assets/js/register/config.js", "core-api.js?v=southstabr-core-api-v6"],
+    ["../assets/js/auth/auth-app.mjs", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/dashboard.js", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/system/home-experience.js", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/renewal.js", "core-api.js?v=southstabr-core-api-v7"],
+    ["../admin/admin.mjs", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/account.js", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/register/api.js", "core-api.js?v=southstabr-core-api-v7"],
+    ["../assets/js/register/config.js", "core-api.js?v=southstabr-core-api-v7"],
     ["../assets/js/shared/hub-api.js", "core-api.js?v=southstabr-core-api-v7"],
     ["../assets/js/shared/studio-api.js", "core-api.js?v=southstabr-core-api-v7"]
   ];
