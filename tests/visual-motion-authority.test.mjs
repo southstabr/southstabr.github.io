@@ -39,3 +39,16 @@ test("homepage preview visibility is controlled by Centralizer state, not a comp
   assert.match(html, /class=["']preview-wrap["'][^>]*hidden/);
   assert.ok(centralizer.includes("change.element.hidden = protectedContent ? false : !change.enabled;"));
 });
+
+test("Centralizer waits for the real preloader release before measuring rendered visibility", async () => {
+  const boot = await read("assets/js/shared/public-page-motion-boot.js");
+  const motion = await read("assets/js/shared/public-page-motion.mjs");
+  const centralizer = await read("assets/js/centralizer/centralizer.mjs");
+  assert.ok(boot.includes("var releasePromise = null;"));
+  assert.ok(boot.includes("return releasePromise;"));
+  assert.ok(boot.includes('southstabr:preloader-released'));
+  assert.ok(motion.includes("await window.__southstabrReleasePreloader();"));
+  assert.ok(motion.includes('"awaiting-interface-reveal"'));
+  assert.ok(centralizer.includes('page.dataset.centralizerValidation = "awaiting-interface-reveal";'));
+  assert.ok(centralizer.includes('windowRef.addEventListener("southstabr:interface-ready", handleInterfaceReady);'));
+});
