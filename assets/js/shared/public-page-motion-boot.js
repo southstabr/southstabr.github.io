@@ -163,18 +163,29 @@
       var dismissDuration = reducedMotion ? 180 : 520;
       await new Promise(function (resolve) {
         var settled = false;
-        var fallback = window.setTimeout(finish, dismissDuration + 120);
+        // The initial guard must not beat a delayed animation start. Once the
+        // browser confirms the real animation start, the fallback is anchored
+        // to that event instead of the earlier preloader-release timestamp.
+        var fallback = window.setTimeout(finish, reducedMotion ? dismissDuration + 120 : 1500);
         function finish() {
           if (settled) return;
           settled = true;
+          root.removeEventListener("animationstart", onAnimationStart);
           root.removeEventListener("animationend", onAnimationEnd);
           window.clearTimeout(fallback);
           resolve();
+        }
+        function onAnimationStart(event) {
+          if (event.target !== root ||
+              event.animationName !== "southstabr-star-dismiss") return;
+          window.clearTimeout(fallback);
+          fallback = window.setTimeout(finish, dismissDuration + 250);
         }
         function onAnimationEnd(event) {
           if (event.target === root &&
               event.animationName === "southstabr-star-dismiss") finish();
         }
+        root.addEventListener("animationstart", onAnimationStart);
         root.addEventListener("animationend", onAnimationEnd);
       });
 
