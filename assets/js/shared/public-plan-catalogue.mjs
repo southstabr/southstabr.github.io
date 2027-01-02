@@ -1,4 +1,4 @@
-import {coreRequest as api} from "./core-api.js?v=southstabr-core-api-v4";
+import {coreRequest as api} from "./core-api.js?v=southstabr-core-api-v12";
 
 await window.SouthstarLanguage?.ready;
 
