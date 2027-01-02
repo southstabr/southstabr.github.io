@@ -56,6 +56,7 @@ export async function coreRequest(path, options = {}) {
   if(snapshotRequest&&meSnapshotPromise)return copyJson(await meSnapshotPromise);
 
   const execute=async()=>{
+    const requestStartedAt=Date.now();
     const controller=new AbortController();
     let timedOut=false;
     const timer=setTimeout(()=>{
@@ -104,7 +105,7 @@ export async function coreRequest(path, options = {}) {
       if (!response.ok) {
         const code=data.error||data.reason||"hub_request_failed";
         const capacityCodes = new Set(["AUTHORIZATION_UNAVAILABLE","DECISION_TIMEOUT","COORDINATOR_TIMEOUT","COORDINATOR_UNAVAILABLE","GLOBAL_CAPACITY_LIMIT","SERVICE_CAPACITY_LIMIT","SERVICE_RATE_LIMIT","QUEUE_FULL","QUEUE_WAIT_EXPIRED","P0_RATE_LIMIT","P1_RATE_LIMIT","central_gateway_unavailable","database_unavailable","database_connection_unavailable","neon_unavailable","provider_unavailable","service_capacity_limited","resource_capacity_limited","routing_unavailable","authorization_unavailable","decision_timeout","coordinator_timeout","coordinator_unavailable","provider_operation_result_missing","capacity_policy_unconfigured","global_capacity_limit","service_capacity_limit","service_rate_limit","queue_full","queue_wait_expired"]);
-        if (response.headers?.get("x-southstabr-availability") === "unavailable" || data.availability?.status === "unavailable" || capacityCodes.has(code)) showAvailabilityGate({code,availability:data.availability||null,status:response.status});
+        if (response.headers?.get("x-southstabr-availability") === "unavailable" || data.availability?.status === "unavailable" || capacityCodes.has(code)) showAvailabilityGate({code,availability:data.availability||null,status:response.status,requestStartedAt});
         const genericServerFailure=response.status>=500&&(!data.message||/could not complete this request/i.test(data.message));
         const message=genericServerFailure
           ? "Southstabr Core returned a temporary service error (HTTP "+response.status+", "+code+"). Your sign-in was not confirmed; retry after the service recovers."
