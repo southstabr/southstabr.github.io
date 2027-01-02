@@ -165,6 +165,7 @@ function unlockBackground() {
   gate.style.pointerEvents = "none";
   gate.style.removeProperty("visibility");
   gate.dataset.checking = "false";
+  delete gate.dataset.pendingReveal;
   document.documentElement.removeAttribute("data-service-unavailable");
 
   for (const [element, wasInert, previousVisibility, previousPriority] of inertSnapshot) {
