@@ -116,7 +116,7 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "renewal.js?v=southstabr-renewal-core-v10"]],
     ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "public-page-motion.mjs?v=southstabr-motion-v6"]],
     ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "global-compatibility.js?v=southstabr-availability-gate-r24", "public-page-motion.mjs?v=southstabr-motion-v6"]],
-    ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "admin.mjs?v=console-workspace-r25"]]
+    ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v26", "admin.mjs?v=console-workspace-r26"]]
   ];
   for (const [path, references] of checks) {
     const html = await readFile(new URL("../" + path, import.meta.url), "utf8");
