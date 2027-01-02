@@ -18,6 +18,17 @@ test("Core API opens the shared gate only for an explicitly global availability 
   assert.match(api, /clearAvailabilityGate/);
 });
 
+test("the global availability screen is arbitrated by ESTRELA while its own recovery probe stays specialised", () => {
+  assert.match(gate, /import \{ getEstrela \} from "\.\.\/estrela\/interface-100\.mjs\?v=20270102-interface100-r4"/);
+  assert.match(gate, /claimExternalScreen\("ER-051"/);
+  assert.match(gate, /onActivate: lockBackground/);
+  assert.match(gate, /onDeactivate: unlockBackground/);
+  assert.match(gate, /function isGatePresented\(/);
+  assert.match(gate, /function checkRecovery\(/);
+  assert.match(gate, /RECOVERY_CONFIRMATION_MS = 7000/);
+  assert.match(gate, /externalScreenToken/);
+});
+
 test("the shared gate protects all product routes but exempts both legal documents", () => {
   assert.match(gate, /new Set\(\["\/terms", "\/terms\/index\.html", "\/privacy", "\/privacy\/index\.html"\]\)/);
   assert.match(gate, /aria-modal/);
