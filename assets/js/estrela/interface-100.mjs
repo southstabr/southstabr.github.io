@@ -144,7 +144,7 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
     host.replaceChildren();
     if (activeScreen) {
       const card = documentRef.createElement("div");
-      card.className = "estrela-screen estrela-screen--" + activeScreen.definition.kind;
+      card.className = "estrela-screen estrela-screen--" + activeScreen.definition.kind + " estrela-group--" + activeScreen.definition.group;
       card.setAttribute("role",activeScreen.definition.kind === "security" || activeScreen.definition.kind === "error" ? "alert" : "status");
       card.setAttribute("aria-live",activeScreen.definition.kind === "error" || activeScreen.definition.kind === "security" ? "assertive" : "polite");
       const mark = documentRef.createElement("span");
@@ -163,7 +163,7 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
     list.setAttribute("aria-label","Notificações");
     for (const item of [...notices.values()].sort((a,b) => PRIORITY[a.definition.priority]-PRIORITY[b.definition.priority] || a.createdAt-b.createdAt).slice(0,MAX_NOTICES)) {
       const card = documentRef.createElement("article");
-      card.className = "estrela-notice estrela-notice--" + item.definition.kind;
+      card.className = "estrela-notice estrela-notice--" + item.definition.kind + " estrela-group--" + item.definition.group;
       card.setAttribute("role",item.definition.kind === "error" || item.definition.kind === "security" ? "alert" : "status");
       const copy = documentRef.createElement("div");
       const title = documentRef.createElement("strong");

@@ -257,7 +257,7 @@ function login() {
           await familyInvitationConfirmation(result.user, pendingInvitationCode);
           return;
         }
-        await loginOperation.succeed("ER-096", estrelaAuthCopy("Acesso confirmado. Estamos abrindo sua área.","Acceso confirmado. Estamos abriendo tu espacio.","Access confirmed. Opening your space."), estrelaAuthCopy("Login confirmado","Inicio de sesión confirmado","Sign-in confirmed"), 850);
+        if (!(await loginOperation.succeed("ER-096", estrelaAuthCopy("Acesso confirmado. Estamos abrindo sua área.","Acceso confirmado. Estamos abriendo tu espacio.","Access confirmed. Opening your space."), estrelaAuthCopy("Login confirmado","Inicio de sesión confirmado","Sign-in confirmed"), 850))) return;
         navigate("/dashboard/", true);
       };
 
@@ -272,7 +272,7 @@ function login() {
         try {
           passwordField.value = "";
           await establishAdminSession(username, password);
-          await loginOperation.succeed("ER-096", "Identidade confirmada. Abrindo o ambiente administrativo.", "Acesso confirmado", 850);
+          if (!(await loginOperation.succeed("ER-096", estrelaAuthCopy("Identidade confirmada. Abrindo o ambiente administrativo.","Identidad confirmada. Abriendo el entorno administrativo.","Identity confirmed. Opening the administration area."), estrelaAuthCopy("Acesso confirmado","Acceso confirmado","Access confirmed"), 850))) return;
           navigate("/admin/", true);
           return;
         } catch (adminError) {
