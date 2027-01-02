@@ -283,7 +283,10 @@ export function showAvailabilityGate(details = {}) {
   // confirmed recovery. Late responses must not resurrect a stale outage.
   const requestStartedAt = Number(details.requestStartedAt);
   if (Number.isFinite(requestStartedAt) && requestStartedAt > 0 &&
-      requestStartedAt <= lastConfirmedRecoveryAt) return Promise.resolve(false);
+      (requestStartedAt <= lastConfirmedRecoveryAt ||
+       (recoveryConfirmStartedAt > 0 && requestStartedAt <= recoveryConfirmStartedAt))) {
+    return Promise.resolve(false);
+  }
   makeGate();
   if (!gate) return Promise.resolve(false);
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
