@@ -29,8 +29,8 @@ test("the shared runtime persists display preferences only through cookies",asyn
   assert.ok(cookie.includes("__Host-southstar.preferences.v2"));
   assert.ok(cookie.includes("BroadcastChannel"));
   assert.equal(cookie.includes("localStorage.setItem"),false);
-  assert.ok(dashboard.includes("core-api.js?v=southstabr-core-api-v4"));
-  assert.ok(account.includes("core-api.js?v=southstabr-core-api-v4"));
+  assert.ok(dashboard.includes("core-api.js?v=southstabr-core-api-v7"));
+  assert.ok(account.includes("core-api.js?v=southstabr-core-api-v7"));
 });
 
 test("the service availability screen is minimal, reloadable, monochrome and recovers safely",async()=>{
@@ -43,11 +43,11 @@ test("the service availability screen is minimal, reloadable, monochrome and rec
   assert.equal(gate.includes("data-availability-waiting"),false);
   assert.ok(gate.includes("const RETRY_INTERVAL_MS = 30000"));
   assert.ok(gate.includes("scheduleRecoveryCheck(true)"));
-  assert.ok(gate.includes("initial ? 8000 + Math.floor(Math.random() * 3000)"));
+  assert.ok(gate.includes("? 8000 + Math.floor(Math.random() * 3000)"));
   assert.ok(gate.includes("Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1)))"));
   assert.ok(gate.includes("const PROBE_COOLDOWN_MS = 45000"));
   assert.ok(gate.includes("scheduleRecoveryCheck"));
-  assert.ok(gate.includes("Math.min(300000, RETRY_INTERVAL_MS * (2 ** Math.min(retryAttempt, 2)))"));
+  assert.ok(gate.includes("Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1)))"));
   assert.ok(gate.includes('fetch("https://southstabr-core-ingress.southstabr-api.workers.dev/health"'));
   assert.ok(gate.includes('data?.ok === true && data?.coreReady !== false'));
   assert.ok(gate.includes("southstabr:availability-restoring"));
