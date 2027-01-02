@@ -96,21 +96,39 @@
     await verifyServiceBeforeReveal();
     delete root.dataset.southstabrResolving;
     root.dataset.southstabrFading = "true";
-    // Keep the document hidden until the star and backdrop have fully faded.
+    // Keep the document hidden until the star's actual exit animation ends.
     var dismissDuration = reducedMotion ? 180 : 520;
+    await new Promise(function (resolve) {
+      var settled = false;
+      var fallback = window.setTimeout(finish, dismissDuration + 120);
+      function finish() {
+        if (settled) return;
+        settled = true;
+        root.removeEventListener("animationend", onAnimationEnd);
+        window.clearTimeout(fallback);
+        resolve();
+      }
+      function onAnimationEnd(event) {
+        if (event.target === root &&
+            event.pseudoElement === "::after" &&
+            event.animationName === "southstabr-star-dismiss") finish();
+      }
+      root.addEventListener("animationend", onAnimationEnd);
+    });
+
+    // The next interface remains concealed for 1.5 seconds after the star
+    // has actually finished disappearing, not merely after a guessed timer.
+    await new Promise(function (resolve) {
+      window.setTimeout(resolve, 1500);
+    });
+
+    delete root.dataset.southstabrBooting;
+    delete root.dataset.southstabrFading;
+    delete root.dataset.southstabrReducedMotion;
+    root.dataset.southstabrRevealing = "true";
     window.setTimeout(function () {
-      // The star must be completely gone before the selected interface can
-      // become visible. Keep the document concealed for a further 1.5 seconds.
-      window.setTimeout(function () {
-        delete root.dataset.southstabrBooting;
-        delete root.dataset.southstabrFading;
-        delete root.dataset.southstabrReducedMotion;
-        root.dataset.southstabrRevealing = "true";
-        window.setTimeout(function () {
-          delete root.dataset.southstabrRevealing;
-        }, 1100);
-      }, 1500);
-    }, dismissDuration);
+      delete root.dataset.southstabrRevealing;
+    }, 1100);
   }
 
   window.__southstabrReleasePreloader = releasePreloader;
