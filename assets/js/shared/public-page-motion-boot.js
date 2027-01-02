@@ -18,6 +18,45 @@
   }
   document.addEventListener("load", recordStylesheetState, true);
   document.addEventListener("error", recordStylesheetState, true);
+  function restoreEssentialHomeAfterModuleFailure(event) {
+    var target = event && event.target;
+    var source = target && (target.src || target.getAttribute && target.getAttribute("src")) || "";
+    if (target && target.tagName && String(target.tagName).toUpperCase() !== "SCRIPT") return;
+    if (!/\/assets\/js\/system\/home-experience\.js(?:[?#]|$)/.test(String(source))) return;
+
+    var body = document.body;
+    if (!body || !body.classList.contains("home-page")) return;
+    var preview = body.querySelector(".preview-wrap");
+    var directory = body.querySelector(".home-products");
+    if (preview) preview.hidden = true;
+    if (directory) {
+      directory.hidden = false;
+      directory.dataset.contentMode = "compact";
+      delete directory.dataset.extensionActive;
+    }
+
+    body.dataset.productShowcase = "directory";
+    body.dataset.centralizerReady = "true";
+    body.dataset.centralizerValidation = "essential-fallback";
+    body.dataset.centralizerState = "fallback";
+    body.dataset.centralizerFallback = "home-experience-module-failed";
+    body.dataset.centralizerActive = "";
+
+    // The optional experience module has failed to load. Publish a stable
+    // fallback state so public-page-motion can release the star without
+    // waiting forever for a Centralizer that cannot start.
+    body.dispatchEvent(new CustomEvent("southstar:centralizerchange", {
+      detail: { activeExtensions: [], groups: {}, fallback: true }
+    }));
+  }
+  // Capture module load errors before they can strand the boot sequence.
+  // This runs in the synchronous head bootstrap, before the deferred module.
+  document.addEventListener("error", restoreEssentialHomeAfterModuleFailure, true);
+  window.addEventListener("error", function (event) {
+    if (String(event && event.filename || "").includes("/assets/js/system/home-experience.js")) {
+      restoreEssentialHomeAfterModuleFailure({ target: { tagName: "SCRIPT", src: event.filename } });
+    }
+  }, true);
 
   var reducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 

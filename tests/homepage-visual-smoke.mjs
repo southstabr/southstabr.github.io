@@ -431,6 +431,12 @@ try {
       phone: true,
       blockedAsset: /home-experience\.js/
     });
+    await page.waitForFunction(() =>
+      document.body.dataset.centralizerState === "fallback" &&
+      document.body.dataset.centralizerValidation === "essential-fallback" &&
+      window.__southstabrInterfaceReady === true &&
+      window.__southstabrPreloaderReleased === true
+    , null, { timeout: 10000 });
     const view = await snapshot(page);
     assert.equal(view.previewVisible, false);
     assert.equal(view.directoryVisible, true);
