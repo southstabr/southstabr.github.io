@@ -66,11 +66,21 @@ async function openHome({
     }, { desktopMode: desktopRequestedPhone });
   }
 
-  await page.route(apiOrigin + "/**", route => route.fulfill({
-    status: 401,
-    contentType: "application/json; charset=utf-8",
-    body: JSON.stringify({ error: "unauthenticated", message: "No active customer session." })
-  }));
+  await page.route(apiOrigin + "/**", route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === "/health") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json; charset=utf-8",
+        body: JSON.stringify({ ok: true, coreReady: true })
+      });
+    }
+    return route.fulfill({
+      status: 401,
+      contentType: "application/json; charset=utf-8",
+      body: JSON.stringify({ error: "unauthenticated", message: "No active customer session." })
+    });
+  });
   let assetBlocked = Boolean(blockedAsset);
   if (blockedAsset) {
     await page.route(blockedAsset, route => assetBlocked ? route.abort() : route.continue());
@@ -228,29 +238,13 @@ try {
     assert.equal(assetErrors.length, 0, "All local homepage assets must load: " + JSON.stringify(assetErrors));
 
     const dictionaryTab = page.locator('[data-preview-tab="dictionary"]');
-    await page.evaluate(() => {
-      window.__previewKeyboardTrace = [];
-      document.querySelectorAll("[data-preview-tab]").forEach(tab => {
-        tab.addEventListener("keydown", event => {
-          window.__previewKeyboardTrace.push({
-            key: event.key,
-            tab: tab.dataset.previewTab,
-            activeElement: document.activeElement?.dataset?.previewTab || null
-          });
-        }, true);
-      });
-    });
     await dictionaryTab.focus();
-    const focusConfirmed = await dictionaryTab.evaluate(element => document.activeElement === element);
     await page.keyboard.press("ArrowRight");
-    const keyboardState = await page.evaluate(() => ({
-      selected: document.querySelector('[data-preview-tab="moneta"]')?.getAttribute("aria-selected"),
-      activeElement: document.activeElement?.dataset?.previewTab || null,
-      trace: window.__previewKeyboardTrace || [],
-      centralizerRevision: document.querySelector(".home-page")?.dataset.centralizerRevision || null,
-      activeExtensions: document.querySelector(".home-page")?.dataset.centralizerActive || ""
-    }));
-    assert.equal(keyboardState.selected, "true", "ArrowRight must advance the focused preview tab: " + JSON.stringify({ focusConfirmed, keyboardState }));
+    assert.equal(
+      await page.locator('[data-preview-tab="moneta"]').getAttribute("aria-selected"),
+      "true",
+      "ArrowRight must advance the focused preview tab."
+    );
     assert.equal(await page.locator('[data-preview-panel="moneta"]').isVisible(), true);
 
     const themeControls=page.locator(".language-switcher-host");
