@@ -103,13 +103,13 @@ test("the star preloader waits for the selected Centralizer composition and a 1.
 test("all customer and owner entrypoints use current runtime cache revisions", async () => {
   const checks = [
     ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "home-experience.js?v=20270101-home-auth-unavailable-r16", "public-page-motion.mjs?v=southstabr-motion-v5"]],
-    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
-    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
-    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "dashboard.js?v=customer-renewal-reminder-r4"]],
+    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "auth-app.mjs?v=20270101-family-response-contract-r11"]],
+    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "auth-app.mjs?v=20270101-family-response-contract-r11"]],
+    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "dashboard.js?v=customer-renewal-reminder-r5"]],
     ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "renewal.js?v=southstabr-renewal-core-v8"]],
     ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "public-page-motion.mjs?v=southstabr-motion-v5"]],
     ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "global-compatibility.js?v=southstabr-availability-gate-r10", "public-page-motion.mjs?v=southstabr-motion-v5"]],
-    ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "admin.mjs?v=console-workspace-r22"]]
+    ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v19", "admin.mjs?v=console-workspace-r23"]]
   ];
   for (const [path, references] of checks) {
     const html = await readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -129,6 +129,9 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     ["../assets/js/register/config.js", "core-api.js?v=southstabr-core-api-v9"],
     ["../assets/js/shared/hub-api.js", "core-api.js?v=southstabr-core-api-v9"],
     ["../assets/js/shared/studio-api.js", "core-api.js?v=southstabr-core-api-v9"],
+    ["../assets/js/auth/auth-app.mjs", "await window.__southstabrReleasePreloader?.();"],
+    ["../assets/js/dashboard.js", "await window.__southstabrReleasePreloader?.();"],
+    ["../admin/admin.mjs", "await window.__southstabrReleasePreloader?.();"]
     ["../assets/js/system/home-experience.js", "centralizer.mjs?v=20261231-essential-content-r3"],
     ["../assets/js/centralizer/centralizer.mjs", 'page.dataset.centralizerValidation = "awaiting-interface-reveal";'],
     ["../assets/js/centralizer/centralizer.mjs", 'windowRef.addEventListener("southstabr:interface-ready", handleInterfaceReady);']
