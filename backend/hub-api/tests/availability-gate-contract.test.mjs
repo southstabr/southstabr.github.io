@@ -28,7 +28,7 @@ test("the shared gate protects all product routes but exempts both legal documen
 
 test("availability screen has responsive, accessible and reduced-motion styling", () => {
   assert.match(styles, /\.availability-gate\[hidden\]/);
-  assert.match(styles, /@media \(max-width: 560px\)/);
+  assert.match(styles, /@media \(max-width: 380px\)/);
   assert.match(styles, /prefers-reduced-motion: reduce/);
 });
 
@@ -65,7 +65,7 @@ test("the outage screen is minimal, reloadable, monochrome and follows shared pr
   assert.match(gate, /We’re experiencing problems\./);
   assert.match(gate, /Estamos teniendo problemas\./);
   assert.match(styles, /background: #fff/);
-  assert.match(styles, /background: #000000/);
+  assert.match(styles, /background: #080808/);
   assert.match(styles, /html\[data-theme="dark"\] \.availability-gate/);
   assert.match(styles, /\.availability-gate__reload/);
   assert.doesNotMatch(styles, /availability-gate__waiting|radial-gradient|#276a4a|#9bd4ae/);
