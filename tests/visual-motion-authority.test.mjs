@@ -30,3 +30,12 @@ test("the public motion runtime waits for availability recovery before preparing
   assert.ok(runtime.includes("async function waitForAvailabilityRestore()"));
   assert.ok(runtime.includes("await waitForAvailabilityRestore();"));
 });
+
+test("homepage preview visibility is controlled by Centralizer state, not a competing CSS data-attribute rule", async () => {
+  const css = await read("assets/css/essential/home.css");
+  const html = await read("index.html");
+  const centralizer = await read("assets/js/centralizer/centralizer.mjs");
+  assert.doesNotMatch(css, /data-product-showcase=["']directory["']\\]\\s*\\.preview-wrap\\s*\\{[^}]*display\\s*:\\s*none/);
+  assert.match(html, /class=["']preview-wrap["'][^>]*hidden/);
+  assert.match(centralizer, /change\\.element\\.hidden\\s*=\\s*protectedContent\\s*\\?\\s*false\\s*:\\s*!change\\.enabled/);
+});
