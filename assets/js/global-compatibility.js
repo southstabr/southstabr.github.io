@@ -1,8 +1,19 @@
 import { initialiseLanguage, resolveInitialLanguage } from "./shared/language-runtime.js?v=southstabr-first-paint-r4";
+import { getEstrela } from "./estrela/interface-100.mjs?v=20270102-interface100-r3";
 import { readSharedPreferences } from "./shared/preferences-cookie.js?v=southstabr-first-paint-r1";
 import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v19";
 import "./shared/studio-api.js?v=southstabr-studio-ingress-v9";
 import { guardPublicRoute, guardOwnerRoute, isGuardedPublicRoute, isOwnerRedirectRoute } from "./shared/auth-routing.js?v=southstabr-owner-route-guard-v9";
+
+const estrela = getEstrela();
+const estrelaStyle = document.createElement("link");
+estrelaStyle.rel = "stylesheet";
+estrelaStyle.href = new URL("./css/system/estrela-interface-100.css?v=20270102-interface100-r3",import.meta.url).href;
+if (!document.querySelector('link[href*="estrela-interface-100.css"]')) document.head.append(estrelaStyle);
+window.addEventListener("southstabr:notice",event=>{
+  const detail = event.detail;
+  if (detail && typeof detail.message === "string") estrela.notifyMessage(detail.message,detail.kind || "information",detail.options || {});
+});
 
 const LANGUAGE_CATALOG_MODULES = Object.freeze({
   "pt-BR": "./shared/language-catalog.pt-BR.js?v=southstabr-home-copy-r4",
