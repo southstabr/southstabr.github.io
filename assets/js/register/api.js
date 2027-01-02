@@ -1,4 +1,4 @@
-import { coreRequest, CoreRequestError } from "../shared/core-api.js?v=southstabr-core-api-v17";
+import { coreRequest, CoreRequestError } from "../shared/core-api.js?v=southstabr-core-api-v18";
 
 export { coreRequest, CoreRequestError };
 
