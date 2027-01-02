@@ -110,7 +110,6 @@
       }
       function onAnimationEnd(event) {
         if (event.target === root &&
-            event.pseudoElement === "::after" &&
             event.animationName === "southstabr-star-dismiss") finish();
       }
       root.addEventListener("animationend", onAnimationEnd);
