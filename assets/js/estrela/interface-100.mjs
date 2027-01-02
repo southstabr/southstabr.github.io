@@ -312,6 +312,7 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
         }
       }
       removeDedupeItems(dedupeKey);
+      if (!activeScreen) promoteScreen("deduplicated");
     }
     const item = {
       token: String(++sequence),
