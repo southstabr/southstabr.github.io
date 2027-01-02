@@ -119,7 +119,10 @@
     releaseStarted = true;
     releasePromise = (async function () {
       root.dataset.southstabrResolving = "true";
-      await verifyServiceBeforeReveal();
+      // Health verification runs alongside the star exit. It may raise the
+      // shared gate on an explicit unhealthy response, but a slow probe never
+      // becomes an extra loading screen or delays the normal transition.
+      void verifyServiceBeforeReveal();
       delete root.dataset.southstabrResolving;
       root.dataset.southstabrFading = "true";
       // Keep the document hidden until the star's actual exit animation ends.
