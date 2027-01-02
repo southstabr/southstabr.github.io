@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   coreRequest,clearCoreIdentitySnapshot,CORE_API_BASE,CoreRequestError
-} from "../assets/js/shared/core-api.js?v=southstabr-core-api-v19";
+} from "../assets/js/shared/core-api.js?v=southstabr-core-api-v20";
 import {
   hubRequest,clearHubIdentitySnapshot,HUB_API_BASE,HubRequestError
 } from "../assets/js/shared/hub-api.js";
