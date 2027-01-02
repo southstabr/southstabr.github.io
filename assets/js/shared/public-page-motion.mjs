@@ -30,7 +30,8 @@ async function waitForRuntime() {
     // CENTRALIZER owns the final CSS composition. Never reveal the page while
     // it is still evaluating or loading its selected stylesheets.
     await waitUntil(() =>
-      body.dataset.centralizerReady === "true" ||
+      (body.dataset.centralizerReady === "true" &&
+        ["passed", "essential-fallback"].includes(body.dataset.centralizerValidation)) ||
       body.dataset.centralizerState === "fallback"
     );
   }
