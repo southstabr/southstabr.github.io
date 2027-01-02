@@ -48,9 +48,49 @@
   ].join("");
   (document.head || root).appendChild(style);
 
-  function releasePreloader() {
-    if (root.dataset.southstabrBooting !== "true" || root.dataset.southstabrRevealing === "true" ||
-        root.dataset.southstabrFading === "true") return;
+  var releaseStarted = false;
+
+  async function verifyServiceBeforeReveal() {
+    var path = String(window.location && window.location.pathname || "/").replace(/\\/+$/, "") || "/";
+    if (path === "/terms" || path === "/terms/index.html" ||
+        path === "/privacy" || path === "/privacy/index.html") return;
+    if (window.SouthstabrAvailabilityGate && window.SouthstabrAvailabilityGate.isActive()) return;
+
+    var controller = new AbortController();
+    var timeout = window.setTimeout(function () { controller.abort(); }, 8000);
+    try {
+      var response = await fetch("https://southstabr-core-ingress.southstabr-api.workers.dev/health", {
+        method: "GET",
+        credentials: "omit",
+        cache: "no-store",
+        signal: controller.signal,
+        headers: { "Accept": "application/json" }
+      });
+      var data = await response.json().catch(function () { return {}; });
+      if (!response.ok || data.ok !== true || data.coreReady === false) {
+        window.SouthstabrAvailabilityGate?.show({
+          code: data.error || data.reason || "startup_health_unavailable",
+          availability: data.availability || null,
+          status: response.status
+        });
+      }
+    } catch (error) {
+      window.SouthstabrAvailabilityGate?.show({
+        code: error && error.name === "AbortError" ? "startup_health_timeout" : "startup_health_unreachable",
+        status: 0
+      });
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
+  async function releasePreloader() {
+    if (releaseStarted || root.dataset.southstabrBooting !== "true" ||
+        root.dataset.southstabrRevealing === "true" || root.dataset.southstabrFading === "true") return;
+    releaseStarted = true;
+    root.dataset.southstabrResolving = "true";
+    await verifyServiceBeforeReveal();
+    delete root.dataset.southstabrResolving;
     root.dataset.southstabrFading = "true";
     // Keep the document hidden until the star and backdrop have fully faded.
     window.setTimeout(function () {
