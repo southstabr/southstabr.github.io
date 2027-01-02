@@ -34,8 +34,8 @@
   var style = document.createElement("style");
   style.id = "southstabr-motion-bootstrap";
   style.textContent = [
-    'html[data-southstabr-booting="true"]::before{content:"";position:fixed;inset:0;z-index:2147483647;background:#f2f3ef;opacity:1;pointer-events:auto;transition:opacity 520ms cubic-bezier(.22,1,.36,1)}',
-    'html[data-theme="dark"][data-southstabr-booting="true"]::before{background:#050706}',
+    'html[data-southstabr-booting="true"]::before{content:"";position:fixed;inset:0;z-index:2147483647;background:#ffffff;opacity:1;pointer-events:auto;transition:opacity 520ms cubic-bezier(.22,1,.36,1)}',
+    'html[data-theme="dark"][data-southstabr-booting="true"]::before{background:#000000}',
     'html[data-southstabr-booting="true"]::after{content:"";position:fixed;z-index:2147483647;left:50%;top:50%;width:clamp(40px,7vw,58px);height:clamp(40px,7vw,58px);display:grid;place-items:center;color:#fff;font:400 clamp(42px,7vw,58px)/1 Georgia,serif;background:url("/assets/brand/star.svg") center/contain no-repeat;transform:translate3d(-50%,-50%,0) scale(.94);filter:brightness(.22) drop-shadow(0 0 10px rgba(55,75,60,.14));opacity:.72;animation:southstabr-star-breathe 1.42s ease-in-out infinite;transition:opacity 360ms ease,transform 480ms cubic-bezier(.22,1,.36,1),filter 360ms ease}',
     'html[data-theme="dark"][data-southstabr-booting="true"]::after{filter:brightness(1.08) drop-shadow(0 0 17px rgba(255,255,255,.42))}',
     'html[data-southstabr-booting="true"] body{visibility:hidden!important}',
@@ -54,12 +54,16 @@
     root.dataset.southstabrFading = "true";
     // Keep the document hidden until the star and backdrop have fully faded.
     window.setTimeout(function () {
-      delete root.dataset.southstabrBooting;
-      delete root.dataset.southstabrFading;
-      root.dataset.southstabrRevealing = "true";
+      // The star must be completely gone before the selected interface can
+      // become visible. Keep the document concealed for a further 500 ms.
       window.setTimeout(function () {
-        delete root.dataset.southstabrRevealing;
-      }, 1100);
+        delete root.dataset.southstabrBooting;
+        delete root.dataset.southstabrFading;
+        root.dataset.southstabrRevealing = "true";
+        window.setTimeout(function () {
+          delete root.dataset.southstabrRevealing;
+        }, 1100);
+      }, 500);
     }, 520);
   }
 
