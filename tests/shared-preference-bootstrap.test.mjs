@@ -32,3 +32,17 @@ test("the shared runtime persists display preferences only through cookies",asyn
   assert.ok(dashboard.includes("core-api.js?v=southstabr-core-api-v4"));
   assert.ok(account.includes("core-api.js?v=southstabr-core-api-v4"));
 });
+
+test("the service availability screen keeps language and theme controls available while services are paused",async()=>{
+  const gate=await readFile(new URL("../assets/js/shared/availability-gate.js",import.meta.url),"utf8");
+  const styles=await readFile(new URL("../assets/css/availability-gate.css",import.meta.url),"utf8");
+  assert.ok(gate.includes('data-availability-language'));
+  assert.ok(gate.includes('data-availability-theme'));
+  assert.ok(gate.includes('runtime.setLanguage(next)'));
+  assert.ok(gate.includes('runtime.setTheme(next)'));
+  assert.ok(gate.includes('southstar:languagechange'));
+  assert.ok(gate.includes('southstar:themechange'));
+  for(const locale of ['pt-BR','es-AR','en-CA'])assert.ok(gate.includes('"'+locale+'"'));
+  assert.ok(styles.includes('html[data-theme="light"] .availability-gate'));
+  assert.ok(styles.includes('.availability-gate__preferences'));
+});
