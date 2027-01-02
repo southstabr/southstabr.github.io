@@ -69,14 +69,20 @@
     var controller = new AbortController();
     var timeout = window.setTimeout(function () { controller.abort(); }, 7000);
     try {
-      var response = await fetch("https://southstabr-core-ingress.southstabr-api.workers.dev/health", {
-        method: "GET",
-        credentials: "omit",
-        cache: "no-store",
-        signal: controller.signal,
-        headers: { "Accept": "application/json" }
-      });
-      var data = await response.json().catch(function () { return {}; });
+      var response;
+      var data = {};
+      try {
+        response = await fetch("https://southstabr-core-ingress.southstabr-api.workers.dev/health", {
+          method: "GET",
+          credentials: "omit",
+          cache: "no-store",
+          signal: controller.signal,
+          headers: { "Accept": "application/json" }
+        });
+        data = await response.json().catch(function () { return {}; });
+      } finally {
+        window.clearTimeout(timeout);
+      }
       if (!response.ok || data.ok !== true || data.coreReady === false) {
         await window.SouthstabrAvailabilityGate?.show({
           code: data.error || data.reason || "startup_health_unavailable",
@@ -90,8 +96,6 @@
         code: startupTimedOut ? "startup_health_timeout" : "startup_health_unreachable",
         status: 0
       });
-    } finally {
-      window.clearTimeout(timeout);
     }
     // A parallel Core request may have raised the gate while the startup
     // health probe was in flight. Reconcile that decision before proceeding.
