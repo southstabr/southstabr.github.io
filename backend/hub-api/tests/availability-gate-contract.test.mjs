@@ -6,14 +6,14 @@ const shared = new URL("../../../assets/js/shared/", import.meta.url);
 const api = await readFile(new URL("core-api.js", shared), "utf8");
 const gate = await readFile(new URL("availability-gate.js", shared), "utf8");
 const styles = await readFile(new URL("../../../assets/css/availability-gate.css", import.meta.url), "utf8");
-const backend = await readFile(new URL("../index.mjs", import.meta.url), "utf8");
 const admin = await readFile(new URL("../../../admin/admin.mjs", import.meta.url), "utf8");
 const dashboard = await readFile(new URL("../../../assets/js/dashboard.js", import.meta.url), "utf8");
 const auth = await readFile(new URL("../../../assets/js/auth/auth-app.mjs", import.meta.url), "utf8");
 const globalCompatibility = await readFile(new URL("../../../assets/js/global-compatibility.js", import.meta.url), "utf8");
 
-test("Core API opens the shared gate only for an explicit infrastructure availability signal", () => {
-  assert.match(api, /data\.availability\?\.status === "unavailable"/);
+test("Core API opens the shared gate only for an explicitly global availability signal", () => {
+  assert.match(api, /isGlobalAvailabilityResponse\(response, data\)/);
+  assert.doesNotMatch(api, /capacityCodes|neon_unavailable/);
   assert.match(api, /showAvailabilityGate/);
   assert.match(api, /clearAvailabilityGate/);
 });
@@ -32,10 +32,11 @@ test("availability screen has responsive, accessible and reduced-motion styling"
   assert.match(styles, /prefers-reduced-motion: reduce/);
 });
 
-test("Neon connection failures are surfaced as service unavailability, not ordinary login denial", () => {
-  assert.match(backend, /function isDatabaseUnavailable\(error\)/);
-  assert.match(backend, /databaseUnavailable\?503/);
-  assert.match(backend, /error:databaseUnavailable\?"database_unavailable"/);
+test("the browser availability contract accepts only global scopes and known global 503 reasons", async () => {
+  const contract = await readFile(new URL("../../../assets/js/shared/availability-contract.js", import.meta.url), "utf8");
+  assert.match(contract, /response\?\.status === 503/);
+  assert.match(contract, /GLOBAL_SCOPES/);
+  assert.doesNotMatch(contract, /GLOBAL_CAPACITY_LIMIT|QUEUE_FULL|P1_RATE_LIMIT|neon_unavailable/);
 });
 
 test("the administrator workspace resumes its authentication or active view after recovery", () => {
