@@ -73,14 +73,7 @@ async function openPage({ authenticated = false, identityStatus = null, identity
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor, ignoreHTTPSErrors:true });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(20000);
-  // The local browser suite must not depend on external Core availability or
-  // localhost CORS policy. Live API health is covered by the dedicated smoke
-  // steps later in the workflow.
-  await page.route(apiOrigin + "/health", route => route.fulfill({
-    status:200,
-    contentType:"application/json",
-    body:JSON.stringify({ok:true,coreReady:true})
-  }));
+
   page.runtimeDiagnostics=[];
   page.on("pageerror",error=>page.runtimeDiagnostics.push({type:"pageerror",message:error.message}));
   page.on("requestfailed",request=>{
@@ -185,6 +178,10 @@ async function openPage({ authenticated = false, identityStatus = null, identity
     };
     if (request.method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers, body: "" });
+      return;
+    }
+    if (url.pathname === "/health") {
+      await route.fulfill({ status:200, headers, body:JSON.stringify({ok:true,coreReady:true}) });
       return;
     }
     let status = 200;
