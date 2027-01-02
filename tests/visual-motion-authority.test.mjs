@@ -35,7 +35,7 @@ test("homepage preview visibility is controlled by Centralizer state, not a comp
   const css = await read("assets/css/essential/home.css");
   const html = await read("index.html");
   const centralizer = await read("assets/js/centralizer/centralizer.mjs");
-  assert.doesNotMatch(css, /data-product-showcase=["']directory["']\\]\\s*\\.preview-wrap\\s*\\{[^}]*display\\s*:\\s*none/);
+  assert.doesNotMatch(css, /data-product-showcase=["']directory["']\]\s*\.preview-wrap\s*\{[^}]*display\s*:\s*none/);
   assert.match(html, /class=["']preview-wrap["'][^>]*hidden/);
   assert.ok(centralizer.includes("change.element.hidden = protectedContent ? false : !change.enabled;"));
 });
