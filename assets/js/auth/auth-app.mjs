@@ -1,5 +1,5 @@
-import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v20";
-import { getEstrela } from "../estrela/interface-100.mjs?v=20270102-interface100-r2";
+import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v21";
+import { getEstrela } from "../estrela/interface-100.mjs?v=20270102-interface100-r4";
 
 const estrela = getEstrela();
 const estrelaAuthCopy = (pt, es, en) => {
