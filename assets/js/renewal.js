@@ -226,4 +226,6 @@ document.querySelector("#signout-button")?.addEventListener("click", async event
     setStatus(error.message || "We could not verify your membership.", "error");
     planPicker.hidden = true;
   }
-})();
+await })();
+
+window.__southstabrReleasePreloader?.();
