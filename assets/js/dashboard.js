@@ -1,5 +1,5 @@
 await window.SouthstarLanguage?.ready;
-import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v17";
+import { coreRequest as api } from "./shared/core-api.js?v=southstabr-core-api-v18";
 import { formatFinanceCapacity } from "./shared/finance-capacity-presentation.mjs?v=finance-capacity-r1";
 const interfaceLocale=()=>window.SouthstarLanguage?.getLanguage()||document.documentElement.lang||"en-CA";
 const fmtDate=value=>{
