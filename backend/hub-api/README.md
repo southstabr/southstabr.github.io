@@ -26,7 +26,7 @@ The historical implementation, route, migration and payment sections that follow
 
 ## Payment model
 
-The only plan currently available for purchase is Essential: R$ 15.00, one-time payment, 30 days of access, manual renewal. The four other current plans remain visible in the catalogue but are not purchasable. Family Ultimate is retired and is not part of the public five-plan catalogue.
+Historical snapshot: an earlier version made only Essential purchasable. That state is superseded. A read-only production D1 inspection on 2027-01-02 confirmed five active and purchasable plans: Essential (R$ 15), Plus (R$ 25), Premium (R$ 40), Family Premium (R$ 55) and Family Advanced (R$ 70). All five are BRL, manual one-time plans with 30-day access, and each has Stripe product and price IDs recorded. Family Ultimate remains inactive and non-purchasable. This confirms catalogue records only; it does not prove that each Payment Link and webhook path has passed an end-to-end purchase test.
 
 The registration and renewal endpoints read the plan from PostgreSQL and require both `is_active=true` and `is_purchasable=true`. They additionally require the Essential plan code and the exact BRL 1,500 amount. A browser-supplied price or plan label is never trusted.
 
