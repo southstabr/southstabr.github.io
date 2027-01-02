@@ -33,25 +33,18 @@ test("the shared runtime persists display preferences only through cookies",asyn
   assert.ok(account.includes("core-api.js?v=southstabr-core-api-v4"));
 });
 
-test("the service availability screen keeps language and theme controls available while services are paused",async()=>{
+test("the service availability screen follows the site theme without duplicating header preferences",async()=>{
   const gate=await readFile(new URL("../assets/js/shared/availability-gate.js",import.meta.url),"utf8");
   const styles=await readFile(new URL("../assets/css/availability-gate.css",import.meta.url),"utf8");
-  assert.ok(gate.includes('data-availability-language'));
-  assert.ok(gate.includes('data-availability-theme'));
-  assert.ok(gate.includes('runtime.setLanguage(next)'));
-  assert.ok(gate.includes('runtime.setTheme(next)'));
-  assert.ok(gate.includes('southstar:languagechange'));
-  assert.ok(gate.includes('southstar:themechange'));
-  for(const locale of ['pt-BR','es-AR','en-CA'])assert.ok(gate.includes('"'+locale+'"'));
+  assert.equal(gate.includes("data-availability-language"),false,"The gate must not create a second language selector");
+  assert.equal(gate.includes("data-availability-theme"),false,"The gate must not create a second theme selector");
+  assert.ok(gate.includes('window.addEventListener("southstar:languagechange", renderCopy)'));
+  assert.ok(gate.includes('window.addEventListener("southstar:themechange", renderCopy)'));
   assert.ok(styles.includes('html[data-theme="light"] .availability-gate'));
-  assert.ok(styles.includes('html[data-theme="light"] .availability-gate__preferences'));
+  assert.ok(styles.includes('html[data-theme="light"] .availability-gate h1'));
   assert.ok(styles.includes('.availability-gate {'));
-  const gateFactory = gate.match(/gate\.style\.cssText\s*=\s*"([^"]+)"/);
+  const gateFactory = gate.match(/gate\\.style\\.cssText\\s*=\\s*"([^"]+)"/);
   assert.ok(gateFactory, "The availability gate must have a layout-only inline style");
-  assert.doesNotMatch(gateFactory[1], /(?:^|;)\s*(?:color|background(?:-color)?)\s*:/i,
+  assert.doesNotMatch(gateFactory[1], /(?:^|;)\\s*(?:color|background(?:-color)?)\\s*:/i,
     "Inline colours must not override the shared theme stylesheet");
-  assert.ok(gate.includes('runtime.setTheme(next)'),
-    "Theme changes must use the shared preference authority");
-  assert.ok(gate.includes('window.addEventListener("southstar:themechange", renderCopy)'),
-    "The gate must refresh its controls when another interface changes the theme");
 });
