@@ -54,7 +54,6 @@ function makeGate() {
       <h1 id="southstabr-availability-title" data-availability-title></h1>
       <p class="availability-gate__description" id="southstabr-availability-description" data-availability-body></p>
       <button class="availability-gate__reload" type="button" data-availability-reload></button>
-      <p class="availability-gate__waiting" data-availability-waiting aria-live="polite"></p>
     </div>`
   document.body.append(gate);
   gate.querySelector("[data-availability-reload]")?.addEventListener("click", () => window.location.reload());
@@ -215,9 +214,6 @@ async function checkRecovery(force = false) {
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
   gate.dataset.checking = "true";
-  const waiting = gate.querySelector("[data-availability-waiting]");
-  const copy = COPY[locale()];
-  if (waiting) waiting.textContent = copy.checking;
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
@@ -239,7 +235,6 @@ async function checkRecovery(force = false) {
   } catch {}
   if (generation !== recoveryGeneration || !gate || gate.hidden) return;
   publishRecoveryProbe("unavailable");
-  if (waiting) waiting.textContent = copy.waiting;
   gate.dataset.checking = "false";
   retryAttempt = Math.min(3, retryAttempt + 1);
   scheduleRecoveryCheck();
