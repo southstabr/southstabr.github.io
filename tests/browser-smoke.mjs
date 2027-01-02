@@ -73,6 +73,14 @@ async function openPage({ authenticated = false, identityStatus = null, identity
   const page = await browser.newPage({ viewport, hasTouch, deviceScaleFactor, ignoreHTTPSErrors:true });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(20000);
+  // The local browser suite must not depend on external Core availability or
+  // localhost CORS policy. Live API health is covered by the dedicated smoke
+  // steps later in the workflow.
+  await page.route(apiOrigin + "/health", route => route.fulfill({
+    status:200,
+    contentType:"application/json",
+    body:JSON.stringify({ok:true,coreReady:true})
+  }));
   page.runtimeDiagnostics=[];
   page.on("pageerror",error=>page.runtimeDiagnostics.push({type:"pageerror",message:error.message}));
   page.on("requestfailed",request=>{
@@ -489,21 +497,13 @@ try {
       const root = document.documentElement;
       return root.dataset.handheldLandscape === "true" && root.dataset.southstabrBooting !== "true";
     });
-    const orientationDiagnostic = await phone.evaluate(() => {
+    await phone.waitForFunction(() => {
       const gate = document.getElementById("southstar-orientation-gate");
-      const gateStyle = gate ? getComputedStyle(gate) : null;
-      const bodyStyle = getComputedStyle(document.body);
-      return {
-        rootAttributes: Array.from(document.documentElement.attributes).map(attribute => [attribute.name,attribute.value]),
-        gateExists: Boolean(gate),
-        gateHidden: gate?.hidden ?? null,
-        gateDisplay: gateStyle?.display ?? null,
-        gateVisibility: gateStyle?.visibility ?? null,
-        bodyVisibility: bodyStyle.visibility
-      };
+      return document.documentElement.dataset.handheldLandscape === "true" &&
+        document.documentElement.dataset.southstabrBooting !== "true" &&
+        gate && !gate.hidden && getComputedStyle(gate).visibility !== "hidden";
     });
-    assert.equal(await phone.locator("#southstar-orientation-gate").isVisible(),true,
-      JSON.stringify(orientationDiagnostic));
+    assert.equal(await phone.locator("#southstar-orientation-gate").isVisible(),true);
     assert.equal(await phone.locator("#southstar-orientation-title").textContent(),"Keep your screen upright");
     assert.equal(await phone.locator("main").first().evaluate(element=>element.inert),true);
     await phone.evaluate(() => {
