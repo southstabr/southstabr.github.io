@@ -89,18 +89,43 @@ function hideBackgroundChild(element) {
   style?.setProperty("visibility", "hidden", "important");
 }
 
+function isGateActive() {
+  return Boolean(gate && (!gate.hidden || gate.dataset.pendingReveal === "true"));
+}
+
+function revealPendingAvailabilityGate() {
+  if (!gate || gate.dataset.pendingReveal !== "true") return false;
+  delete gate.dataset.pendingReveal;
+  gate.hidden = false;
+  gate.style.display = "grid";
+  gate.style.pointerEvents = "auto";
+  gate.style.setProperty("visibility", "visible", "important");
+  requestAnimationFrame(() => { if (gate && !gate.hidden) gate.focus({ preventScroll: true }); });
+  return true;
+}
+
 function lockBackground() {
   if (!gate || !document.body) return;
-  const firstActivation = gate.hidden;
+  const firstActivation = !isGateActive();
+  const deferReveal = document.documentElement.dataset.southstabrBooting === "true";
   if (firstActivation) {
     focusReturn = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     inertSnapshot = [];
   }
 
-  gate.hidden = false;
-  gate.style.display = "grid";
-  gate.style.pointerEvents = "auto";
-  gate.style.setProperty("visibility", "visible", "important");
+  if (deferReveal) {
+    gate.hidden = true;
+    gate.dataset.pendingReveal = "true";
+    gate.style.display = "none";
+    gate.style.pointerEvents = "none";
+    gate.style.removeProperty("visibility");
+  } else {
+    delete gate.dataset.pendingReveal;
+    gate.hidden = false;
+    gate.style.display = "grid";
+    gate.style.pointerEvents = "auto";
+    gate.style.setProperty("visibility", "visible", "important");
+  }
   document.documentElement.dataset.serviceUnavailable = "true";
 
   for (const child of [...document.body.children]) hideBackgroundChild(child);
@@ -118,9 +143,11 @@ function lockBackground() {
 
   renderCopy();
   if (firstActivation) {
-    requestAnimationFrame(() => { if (gate && !gate.hidden) gate.focus({ preventScroll: true }); });
-    // Replace the star with the higher-priority service notice, never with the
-    // underlying page. The page remains visually hidden until recovery.
+    if (!deferReveal) {
+      requestAnimationFrame(() => { if (gate && !gate.hidden) gate.focus({ preventScroll: true }); });
+    }
+    // The preloader owns the transition. If it is active, the gate is held
+    // hidden until the star exit and the complete 1.5-second cooldown finish.
     window.__southstabrReleasePreloader?.();
   }
 }
@@ -190,7 +217,7 @@ export function showAvailabilityGate(details = {}) {
 }
 
 export function clearAvailabilityGate() {
-  const wasActive = Boolean(gate && !gate.hidden);
+  const wasActive = isGateActive();
   if (wasActive) {
     // Let page-level readiness finish while its background is still concealed.
     try { window.dispatchEvent(new CustomEvent("southstabr:availability-restoring")); } catch {}
@@ -202,14 +229,14 @@ export function clearAvailabilityGate() {
 }
 
 async function checkRecovery(force = false) {
-  if (!gate || gate.hidden || gate.dataset.checking === "true") return;
+  if (!isGateActive() || gate.dataset.checking === "true") return;
   const generation = recoveryGeneration;
   if (document.visibilityState !== "visible") {
     scheduleRecoveryCheck();
     return;
   }
   if (!force && !claimRecoveryProbe()) {
-    if (!gate || gate.hidden) return;
+    if (!isGateActive()) return;
     scheduleRecoveryCheck();
     return;
   }
@@ -227,7 +254,7 @@ async function checkRecovery(force = false) {
       });
     } finally { clearTimeout(timer); }
     const data = await response.json().catch(() => ({}));
-    if (generation !== recoveryGeneration || !gate || gate.hidden) return;
+    if (generation !== recoveryGeneration || !isGateActive()) return;
     if (response.ok && data?.ok === true && data?.coreReady !== false) {
       retryAttempt = 0;
       publishRecoveryProbe("ready");
@@ -235,7 +262,7 @@ async function checkRecovery(force = false) {
       return;
     }
   } catch {}
-  if (generation !== recoveryGeneration || !gate || gate.hidden) return;
+  if (generation !== recoveryGeneration || !isGateActive()) return;
   publishRecoveryProbe("unavailable");
   gate.dataset.checking = "false";
   retryAttempt = Math.min(3, retryAttempt + 1);
@@ -261,7 +288,8 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   window.SouthstabrAvailabilityGate = Object.freeze({
     show: showAvailabilityGate,
     clear: clearAvailabilityGate,
-    isActive: () => Boolean(gate && !gate.hidden)
+    isActive: isGateActive,
+    revealPending: revealPendingAvailabilityGate
   });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
