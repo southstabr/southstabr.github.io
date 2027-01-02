@@ -97,6 +97,8 @@ jobs:
         run: node --check assets/js/auth/auth-app.mjs && node --input-type=module --check < assets/js/dashboard.js
       - name: Verify the active Obsidian Core integration boundary
         run: node --test tests/active-core-contract.test.mjs
+      - name: Verify resource-scoped availability does not block the whole customer interface
+        run: node --test backend/hub-api/tests/availability-contract.test.mjs backend/hub-api/tests/availability-gate-contract.test.mjs
       - name: Test shared first-paint preference bootstrap across Core pages
         run: node --test tests/shared-preference-bootstrap.test.mjs tests/workflow-production-gates.test.mjs
       - name: Verify live ADMIN setup status and fail-closed session routes
