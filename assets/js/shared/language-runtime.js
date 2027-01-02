@@ -563,13 +563,19 @@ export async function setTheme(value) {
   const next = normaliseTheme(value);
   if (!next) throw new TypeError("Unsupported SOUTHSTAR theme.");
   if (next === theme) return true;
+  const previous = theme;
   if (!await animateThemeChange(next)) return false;
-  return persistLocalTheme(next);
+  if (persistLocalTheme(next)) return true;
+  // A preference is not successful until it is durably stored. Restore the
+  // previous palette if the secure shared cookie could not be written.
+  await animateThemeChange(previous);
+  return false;
 }
 export async function setLanguage(value) {
   const next = normaliseLanguage(value);
   if (!next) throw new TypeError("Unsupported SOUTHSTAR language.");
   if (next === locale) return true;
+  const previous = locale;
   const revision = ++manualVersion;
   try {
     if (catalogLoader) await catalogLoader(next);
@@ -578,8 +584,13 @@ export async function setLanguage(value) {
   }
   if (revision !== manualVersion) return false;
   const applied = await applyLanguageWithTransition(next);
-  if (!applied || revision !== manualVersion) return true;
-  return persistLocal(next);
+  if (!applied || revision !== manualVersion) return false;
+  if (persistLocal(next)) return true;
+  // Do not leave the page displaying an unsaved language choice.
+  if (revision === manualVersion && locale === next) {
+    await applyLanguageWithTransition(previous);
+  }
+  return false;
 }
 export function initialiseLanguage(initialCatalogs = {}, initialProduct = "hub") {
   if (ready) return ready;
