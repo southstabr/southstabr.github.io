@@ -86,17 +86,18 @@ test("parallel Core failures cannot bypass the startup availability decision", a
   assert.ok(gate.includes("waitForDecision: waitForAvailabilityDecision"));
 });
 
-test("startup health verification runs concurrently and inconclusive timeouts do not block or falsely gate the page", async () => {
+test("startup health joins the seven-second deadline before reveal and keeps generic network failures non-authoritative", async () => {
   const boot = await read("assets/js/shared/public-page-motion-boot.js");
   const gate = await read("assets/js/shared/availability-gate.js");
   assert.ok(boot.includes("var timeout = window.setTimeout(function () { controller.abort(); }, 7000);"));
-  assert.ok(boot.includes("void verifyServiceBeforeReveal();"));
-  assert.equal(boot.includes("await verifyServiceBeforeReveal();"), false);
-  assert.equal(boot.includes("startupTimedOut"), false);
-  assert.ok(boot.includes("A transport timeout or browser-level network error is not proof"));
-  assert.ok(boot.includes('code: "startup_health_offline"'));
-  assert.equal(gate.includes("startup_health_timeout"), false);
-  assert.equal(gate.includes("Não recebemos uma resposta do serviço dentro de 7 segundos."), false);
+  assert.ok(boot.includes("startupHealthPromise = verifyServiceBeforeReveal();"));
+  assert.ok(boot.includes("await startupHealthPromise;"));
+  assert.ok(boot.includes('code: "startup_health_timeout"'));
+  assert.ok(boot.includes("if (startupTimedOut)"));
+  assert.ok(boot.includes("window.SouthstabrAvailabilityGate?.revealPending?.();"));
+  assert.ok(boot.includes("if (window.navigator?.onLine === false)"));
+  assert.ok(gate.includes("startup_health_timeout"));
+  assert.ok(gate.includes("timeout: { title:"));
 });
 
 test("the final interface reveal rechecks availability after the star cooldown", async () => {
