@@ -56,6 +56,7 @@ export async function coreRequest(path, options = {}) {
   if(snapshotRequest&&meSnapshotPromise)return copyJson(await meSnapshotPromise);
 
   const execute=async()=>{
+    // Preserve request age so delayed failures cannot resurrect an older outage.
     const requestStartedAt=Date.now();
     const controller=new AbortController();
     let timedOut=false;
