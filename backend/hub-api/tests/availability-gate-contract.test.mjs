@@ -64,7 +64,7 @@ test("the outage screen is minimal, reloadable, monochrome and follows shared pr
   assert.match(gate, /Estamos enfrentando problemas\./);
   assert.match(gate, /We’re experiencing problems\./);
   assert.match(gate, /Estamos teniendo problemas\./);
-  assert.match(styles, /background: #ffffff/);
+  assert.match(styles, /background: #fff/);
   assert.match(styles, /background: #000000/);
   assert.match(styles, /html\[data-theme="dark"\] \.availability-gate/);
   assert.match(styles, /\.availability-gate__reload/);
