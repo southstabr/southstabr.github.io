@@ -7,6 +7,9 @@ on:
       - "admin/**"
       - "tests/admin-workspace-contract.test.mjs"
       - "tests/obsidian-language.test.mjs"
+      - "tests/shared-preference-bootstrap.test.mjs"
+      - "assets/js/shared/public-page-motion-boot.js"
+      - "assets/js/shared/public-page-motion.mjs"
       - "admin/obsidian-language.mjs"
       - "admin/obsidian-reference.mjs"
       - "index.html"
@@ -59,7 +62,9 @@ jobs:
           node --check admin/obsidian-language.mjs
           node --check admin/obsidian-reference.mjs
           node --check assets/js/shared/language-runtime.js
+          node --check assets/js/shared/public-page-motion-boot.js
+          node --check assets/js/shared/public-page-motion.mjs
           node --check assets/js/auth/auth-app.mjs
           node --check assets/js/centralizer/auth-catalogue.mjs
       - name: Run public page journey regression tests
-        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs tests/admin-workspace-contract.test.mjs tests/obsidian-language.test.mjs
+        run: node --test tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs tests/admin-workspace-contract.test.mjs tests/obsidian-language.test.mjs tests/shared-preference-bootstrap.test.mjs
