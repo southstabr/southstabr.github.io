@@ -7,7 +7,7 @@ on:
       - "admin/**"
       - "tests/admin-workspace-contract.test.mjs"
       - "tests/obsidian-language.test.mjs"
-      - "tests/shared-preference-bootstrap.test.mjs"
+      - "tests/shared-preference-bootstrap.test.mjs tests/estrela-interface-100.test.mjs"
       - "assets/js/shared/public-page-motion-boot.js"
       - "assets/js/shared/public-page-motion.mjs"
       - "assets/css/essential/public-page-motion.css"
@@ -25,6 +25,9 @@ on:
       - "assets/js/shared/public-page-journey.mjs"
       - "assets/css/essential/public-page-journey.css"
       - "assets/js/auth/auth-app.mjs"
+      - "assets/js/estrela/**"
+      - "assets/css/system/estrela-interface-100.css"
+      - "tests/estrela-interface-100.test.mjs"
       - "assets/js/centralizer/auth-centralizer.mjs"
       - "assets/js/centralizer/auth-catalogue.mjs"
       - "assets/js/global-compatibility.js"
@@ -67,6 +70,7 @@ jobs:
           node --check assets/js/shared/public-page-motion-boot.js
           node --check assets/js/shared/public-page-motion.mjs
           node --check assets/js/auth/auth-app.mjs
+          node --check assets/js/estrela/interface-100.mjs
           node --check assets/js/centralizer/auth-catalogue.mjs
       - name: Run public page journey regression tests
         run: node --test tests/visual-motion-authority.test.mjs tests/public-page-journey.test.mjs tests/tv-access.test.mjs tests/auth-unified-contract.test.mjs tests/admin-workspace-contract.test.mjs tests/obsidian-language.test.mjs tests/shared-preference-bootstrap.test.mjs

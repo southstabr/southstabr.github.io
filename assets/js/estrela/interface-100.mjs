@@ -285,3 +285,13 @@ export function createEstrela({ documentRef = globalThis.document, windowRef = g
   }
   return Object.freeze({ notify, begin, dismiss, clearScreen, destroy, getState:()=>({activeScreen:activeScreen?.definition.id || null,queuedScreens:screenQueue.map(item=>item.definition.id),notices:[...notices.values()].map(item=>item.definition.id),maximumVisible:MAX_NOTICES}) });
 }
+
+let sharedInstance = null;
+export function getEstrela(options = {}) {
+  const windowRef = options.windowRef || globalThis.window;
+  if (windowRef?.SouthstabrEstrela) return windowRef.SouthstabrEstrela;
+  if (sharedInstance) return sharedInstance;
+  sharedInstance = createEstrela(options);
+  if (windowRef) windowRef.SouthstabrEstrela = sharedInstance;
+  return sharedInstance;
+}
