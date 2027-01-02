@@ -64,6 +64,15 @@ test("the service availability screen is minimal, reloadable, monochrome and rec
   assert.equal(gate.includes("data-availability-theme"),false);
 });
 
+test("the star preloader waits for the selected Centralizer composition and a 500 ms post-exit hold", async () => {
+  const boot = await readFile(new URL("../assets/js/shared/public-page-motion-boot.js", import.meta.url), "utf8");
+  const motion = await readFile(new URL("../assets/js/shared/public-page-motion.mjs", import.meta.url), "utf8");
+  assert.ok(boot.includes("background:#ffffff"));
+  assert.ok(boot.includes("background:#000000"));
+  assert.ok(boot.includes("}, 500);"));
+  assert.ok(motion.includes('body.dataset.centralizerReady === "true"'));
+});
+
 
 test("all customer and owner entrypoints use current runtime cache revisions", async () => {
   const checks = [
