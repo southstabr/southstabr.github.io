@@ -265,7 +265,14 @@ export function showAvailabilityGate(details = {}) {
     scheduleRecoveryCheck();
     return;
   }
-  if (gate.dataset.pendingConfirm === "true") return;
+  if (gate.dataset.pendingConfirm === "true") {
+    // A newer failure invalidates any recovery candidate without restarting
+    // the original seven-second outage window.
+    cancelRecoveryProbe();
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = null;
+    return;
+  }
 
   const generation = ++outageGeneration;
   gate.dataset.pendingConfirm = "true";
