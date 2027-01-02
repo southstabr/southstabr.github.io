@@ -33,33 +33,25 @@ test("the shared runtime persists display preferences only through cookies",asyn
   assert.ok(account.includes("core-api.js?v=southstabr-core-api-v4"));
 });
 
-test("the service availability screen follows the site theme without duplicating header preferences",async()=>{
+test("the service availability screen is minimal, reloadable and strictly monochrome",async()=>{
   const gate=await readFile(new URL("../assets/js/shared/availability-gate.js",import.meta.url),"utf8");
   const styles=await readFile(new URL("../assets/css/availability-gate.css",import.meta.url),"utf8");
-  assert.equal(gate.includes("data-availability-language"),false,"The gate must not create a second language selector");
-  assert.equal(gate.includes("data-availability-theme"),false,"The gate must not create a second theme selector");
-  assert.ok(gate.includes('window.addEventListener("southstar:languagechange", renderCopy)'));
-  assert.ok(gate.includes('window.addEventListener("southstar:themechange", renderCopy)'));
-  assert.ok(styles.includes('.availability-gate {'));
+  assert.ok(gate.includes('data-availability-title'));
+  assert.ok(gate.includes('data-availability-body'));
+  assert.ok(gate.includes('data-availability-reload'));
+  assert.ok(gate.includes('window.location.reload()'));
+  assert.equal(gate.includes('data-availability-eyebrow'),false);
+  assert.equal(gate.includes('data-availability-status'),false);
+  assert.equal(gate.includes('data-availability-note'),false);
+  assert.equal(gate.includes('data-availability-footer'),false);
+  assert.equal(gate.includes('data-availability-language'),false);
+  assert.equal(gate.includes('data-availability-theme'),false);
+  assert.ok(styles.includes('background: #ffffff'));
+  assert.ok(styles.includes('background: #000000'));
   assert.ok(styles.includes('html[data-theme="dark"] .availability-gate'));
-  assert.ok(styles.includes('--gate-ink: #f1f5f1'));
-  assert.ok(styles.includes('--gate-muted: #c1cec5'));
-  assert.ok(styles.includes('--gate-panel-ink: #edf4ee'));
-  assert.ok(styles.includes('font-weight: 760'));
-  assert.ok(styles.includes('line-height: 1.75'));
-  const gateFactory = gate.match(/gate\.style\.cssText\s*=\s*"([^"]+)"/);
-  assert.ok(gateFactory, "The availability gate must have a layout-only inline style");
-  assert.doesNotMatch(gateFactory[1], /(?:^|;)\s*(?:color|background(?:-color)?)\s*:/i,
-    "Inline colours must not override the shared theme stylesheet");
-  assert.ok(gate.includes('style?.setProperty("visibility", "hidden", "important")'),
-    "Every background surface must be visually concealed while the outage notice is active");
-  assert.ok(gate.includes('gate.style.setProperty("visibility", "visible", "important")'),
-    "The outage notice must remain visible over a hidden preloader body");
-  assert.ok(gate.includes('gate.dataset.checking = "false"'),
-    "A later outage must be allowed to start a fresh recovery probe");
-  assert.ok(gate.includes('southstabr:availability-restoring'),
-    "The background must finish its readiness work before it becomes visible again");
-  assert.ok(styles.includes('html[data-service-unavailable="true"] body > :not(#southstabr-availability-gate)'));
+  assert.ok(styles.includes('.availability-gate__reload'));
+  assert.ok(styles.includes('html[data-service-unavailable="true"] #southstabr-availability-gate'));
+  assert.equal(/#(?:080c0a|17231b|276a4a|9bd4ae)/i.test(styles),false,"No green-tinted outage palette");
 });
 
 test("the star preloader waits for actual runtime, stylesheets, fonts and service recovery", async () => {
