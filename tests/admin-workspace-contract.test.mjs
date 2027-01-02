@@ -237,3 +237,10 @@ test("administrator session failure renders a dedicated accessible recovery scre
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.doesNotMatch(script, /accessError\.textContent = isCapacityDenial/);
 });
+
+test("administrator operation feedback is routed through the shared ESTRELA message controller", async () => {
+  const source = await readFile(new URL("../admin/admin.mjs", import.meta.url), "utf8");
+  assert.match(source,/window\.SouthstabrEstrela/);
+  assert.match(source,/estrela\.notifyMessage\(value/);
+  assert.match(source,/admin-dashboard-message/);
+});

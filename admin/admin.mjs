@@ -1257,9 +1257,20 @@ function requestErrorMessage(error, fallback) {
   return error?.message || t(fallback);
 }
 function setDashboardMessage(message, kind = "") {
-  dashboardMessage.textContent = message || "";
+  const value = String(message || "");
+  const estrela = window.SouthstabrEstrela;
+  if (value && typeof estrela?.notifyMessage === "function") {
+    dashboardMessage.textContent = "";
+    dashboardMessage.hidden = true;
+    estrela.notifyMessage(value,kind === "error" ? "error" : kind === "success" ? "success" : "information",{
+      dedupeKey:"admin-dashboard-message",
+      duration:kind === "success" ? 3200 : 0
+    });
+    return;
+  }
+  dashboardMessage.textContent = value;
   dashboardMessage.dataset.kind = kind;
-  dashboardMessage.hidden = !message;
+  dashboardMessage.hidden = !value;
 }
 function setSystemState(state, label) {
   systemState.dataset.state = state || "unknown";
