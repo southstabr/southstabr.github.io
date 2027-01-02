@@ -14,6 +14,7 @@ let focusReturn = null;
 let inertSnapshot = [];
 let backgroundObserver = null;
 let recoveryGeneration = 0;
+let lastConfirmedRecoveryAt = 0;
 
 const COPY = {
   "pt-BR": {
@@ -269,6 +270,7 @@ function scheduleRecoveryCheck(force = false, overrideDelay = null) {
 
 function commitAvailabilityRecovery() {
   const wasActive = isGateActive();
+  lastConfirmedRecoveryAt = Date.now();
   if (wasActive) {
     try { window.dispatchEvent(new CustomEvent("southstabr:availability-restoring")); } catch {}
   }
@@ -280,6 +282,11 @@ function commitAvailabilityRecovery() {
 
 export function showAvailabilityGate(details = {}) {
   if (isExempt()) return Promise.resolve(false);
+  // Ignore failures from requests that began before a later, independently
+  // confirmed recovery. Late responses must not resurrect a stale outage.
+  const requestStartedAt = Number(details.requestStartedAt);
+  if (Number.isFinite(requestStartedAt) && requestStartedAt > 0 &&
+      requestStartedAt <= lastConfirmedRecoveryAt) return Promise.resolve(false);
   makeGate();
   if (!gate) return Promise.resolve(false);
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
