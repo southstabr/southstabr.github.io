@@ -489,6 +489,15 @@ try {
       const root = document.documentElement;
       return root.dataset.handheldLandscape === "true" && root.dataset.southstabrBooting !== "true";
     });
+    await phone.waitForFunction(() => {
+      const root = document.documentElement;
+      const gate = document.getElementById("southstar-orientation-gate");
+      if (root.dataset.handheldLandscape !== "true" || !gate || gate.hidden) return false;
+      const gateStyle = getComputedStyle(gate);
+      const bodyStyle = getComputedStyle(document.body);
+      return gateStyle.display !== "none" && gateStyle.visibility !== "hidden" &&
+        bodyStyle.visibility !== "hidden";
+    });
     assert.equal(await phone.locator("#southstar-orientation-gate").isVisible(),true);
     assert.equal(await phone.locator("#southstar-orientation-title").textContent(),"Keep your screen upright");
     assert.equal(await phone.locator("main").first().evaluate(element=>element.inert),true);
