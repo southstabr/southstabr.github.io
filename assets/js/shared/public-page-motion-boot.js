@@ -55,7 +55,6 @@
   var releaseStarted = false;
   var releasePromise = null;
 
-  var startupTimedOut = false;
 
   async function verifyServiceBeforeReveal() {
     var path = String(window.location && window.location.pathname || "/").replace(/\/+$/, "") || "/";
@@ -91,11 +90,18 @@
         });
       }
     } catch (error) {
-      startupTimedOut = Boolean(error && error.name === "AbortError");
-      await window.SouthstabrAvailabilityGate?.show({
-        code: startupTimedOut ? "startup_health_timeout" : "startup_health_unreachable",
-        status: 0
-      });
+      // A transport timeout or browser-level network error is not proof that
+      // Core is unavailable. Mobile radios, captive portals, DNS and transient
+      // edge delays can all fail this single probe while the service is healthy.
+      // Do not manufacture a blocking outage screen from an inconclusive probe.
+      // Explicit unhealthy HTTP/JSON responses above remain authoritative, and
+      // real Core request failures are handled by the shared Core API gate.
+      if (window.navigator?.onLine === false) {
+        await window.SouthstabrAvailabilityGate?.show({
+          code: "startup_health_offline",
+          status: 0
+        });
+      }
     }
     // A parallel Core request may have raised the gate while the startup
     // health probe was in flight. Reconcile that decision before proceeding.
@@ -115,15 +121,6 @@
       root.dataset.southstabrResolving = "true";
       await verifyServiceBeforeReveal();
       delete root.dataset.southstabrResolving;
-      if (startupTimedOut) {
-        // The hard startup deadline bypasses the ordinary star exit and cooldown.
-        delete root.dataset.southstabrBooting;
-        delete root.dataset.southstabrFading;
-        delete root.dataset.southstabrReducedMotion;
-        window.SouthstabrAvailabilityGate?.revealPending?.();
-        window.dispatchEvent(new CustomEvent("southstabr:preloader-released"));
-        return true;
-      }
       root.dataset.southstabrFading = "true";
       // Keep the document hidden until the star's actual exit animation ends.
       var dismissDuration = reducedMotion ? 180 : 520;
