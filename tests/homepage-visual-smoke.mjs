@@ -101,6 +101,13 @@ async function waitForCentralizer(page) {
   , null, { timeout: 12000 });
 }
 
+async function waitForHomeAuth(page) {
+  await page.waitForFunction(() => {
+    const actions = document.querySelector(".hero-actions");
+    return actions && actions.dataset.authState && actions.dataset.authState !== "pending";
+  }, null, { timeout: 12000 });
+}
+
 async function snapshot(page) {
   return page.evaluate(() => {
     const bounds = selector => {
@@ -200,6 +207,7 @@ try {
   {
     const { page, pageErrors, assetErrors } = await openHome({ viewport: { width: 1440, height: 900 }, audit: true });
     await waitForCentralizer(page);
+    await waitForHomeAuth(page);
     const view = await snapshot(page);
     assert.equal(view.device, "computer");
     assert.equal(view.activeExtensions.includes("A1"), true, "A1 should be selected on a spacious desktop");
@@ -245,6 +253,7 @@ try {
       phone: true
     });
     await waitForCentralizer(page);
+    await waitForHomeAuth(page);
     const view = await snapshot(page);
     assert.equal(view.device, "handheld");
     assert.equal(view.layoutFlow, "vertical");
@@ -277,6 +286,7 @@ try {
       desktopRequestedPhone: true
     });
     await waitForCentralizer(page);
+    await waitForHomeAuth(page);
     const view = await snapshot(page);
     assert.equal(view.device, "handheld");
     assert.equal(view.layoutFlow, "vertical");
@@ -302,6 +312,7 @@ try {
       blockedAsset: /home-experience\.css/
     });
     await waitForCentralizer(page);
+    await waitForHomeAuth(page);
     const view = await snapshot(page);
     assert.equal(view.activeExtensions.includes("A1"), false);
     assert.equal(view.activeExtensions.includes("A2"), true);
