@@ -58,7 +58,7 @@ function makeGate() {
   if (!document.querySelector('link[data-southstabr-availability-style]')) {
     const stylesheet = document.createElement("link");
     stylesheet.rel = "stylesheet";
-    stylesheet.href = "/assets/css/availability-gate.css?v=availability-gate-r14";
+    stylesheet.href = "/assets/css/availability-gate.css?v=availability-gate-r15";
     stylesheet.dataset.southstabrAvailabilityStyle = "true";
     document.head.append(stylesheet);
   }
