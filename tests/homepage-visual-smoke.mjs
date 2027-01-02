@@ -6,7 +6,7 @@ import { chromium } from "playwright";
 
 const root = resolve(process.cwd());
 const origin = "http://127.0.0.1:4174";
-const apiOrigin = "https://br-wild-sun-bmuy3nn2-hubapi.compute.c-18.us-east-1.aws.neon.tech";
+const apiOrigin = "https://southstabr-core-ingress.southstabr-api.workers.dev";
 const mime = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
