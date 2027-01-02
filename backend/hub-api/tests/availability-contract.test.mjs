@@ -9,38 +9,44 @@ function response(status, headers = {}) {
   };
 }
 
-test("429 capacity and queue refusals stay local", () => {
+test("all 429 capacity and queue refusals stay operation-scoped", () => {
   for (const code of [
     "GLOBAL_CAPACITY_LIMIT", "SERVICE_CAPACITY_LIMIT", "SERVICE_RATE_LIMIT",
     "QUEUE_FULL", "QUEUE_WAIT_EXPIRED", "P0_RATE_LIMIT", "P1_RATE_LIMIT"
   ]) {
-    assert.equal(isGlobalAvailabilityResponse(response(429), { error: code }), false, code);
+    assert.equal(isGlobalAvailabilityResponse(response(429, {
+      "x-southstabr-availability": "unavailable",
+      "x-southstabr-availability-scope": "identity_and_data"
+    }), {
+      error: code,
+      availability: { status: "unavailable", scope: "identity_and_data" }
+    }), false, code);
   }
 });
 
-test("provider-local failures do not become a global outage", () => {
+test("provider-local 503 failures do not become a global outage", () => {
   assert.equal(isGlobalAvailabilityResponse(response(503), { error: "database_unavailable" }), false);
   assert.equal(isGlobalAvailabilityResponse(response(503), {
-    availability: { status: "unavailable", scope: "finance-provider", code: "FINANCE_D1_UNAVAILABLE" }
+    availability: { status: "unavailable", scope: "resource:finance_d1", code: "COORDINATOR_TIMEOUT" }
   }), false);
 });
 
-test("known global coordinator and identity failures remain visible", () => {
-  for (const code of [
-    "COORDINATOR_TIMEOUT", "COORDINATOR_UNAVAILABLE", "COORDINATOR_TRANSPORT_FAILED",
-    "DURABLE_OBJECT_DAILY_ROW_LIMIT_REACHED", "AUTHORIZATION_UNAVAILABLE"
-  ]) assert.equal(isGlobalAvailabilityResponse(response(503), { error: code }), true, code);
-});
-
-test("an explicitly scoped global signal is accepted from the Obsidian response", () => {
+test("global coordinator failures require an explicit global scope", () => {
+  assert.equal(isGlobalAvailabilityResponse(response(503), { error: "COORDINATOR_TIMEOUT" }), false);
   assert.equal(isGlobalAvailabilityResponse(response(503, {
     "x-southstabr-availability": "unavailable",
     "x-southstabr-availability-scope": "identity_and_authorization_gateway"
-  }), {}), true);
-  assert.equal(isGlobalAvailabilityResponse(response(429, {
-    "x-southstabr-availability": "unavailable",
-    "x-southstabr-availability-scope": "global"
-  }), {}), true);
+  }), { error: "COORDINATOR_TIMEOUT" }), true);
+});
+
+test("an explicitly scoped global body signal is accepted", () => {
+  assert.equal(isGlobalAvailabilityResponse(response(503), {
+    availability: {
+      status: "unavailable",
+      scope: "identity_and_authorization_gateway",
+      code: "COORDINATOR_UNAVAILABLE"
+    }
+  }), true);
 });
 
 test("an unscoped availability header is insufficient to block the application", () => {
