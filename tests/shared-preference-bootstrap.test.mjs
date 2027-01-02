@@ -85,7 +85,6 @@ test("the star preloader waits for the selected Centralizer composition and a 1.
   assert.equal(boot.includes('matches) return;'), false);
   assert.ok(boot.includes('event.animationName === "southstabr-star-dismiss"'));
   assert.ok(boot.includes("window.setTimeout(resolve, 1500);"));
-  const motion=await readFile(new URL("../assets/js/shared/public-page-motion.mjs",import.meta.url),"utf8");
   assert.ok(motion.includes("const STYLESHEET_SETTLE_TIMEOUT_MS = 7000"));
   assert.ok(motion.includes("const FONT_READY_TIMEOUT_MS = 1500"));
   assert.ok(motion.includes("link.disabled = true"));
