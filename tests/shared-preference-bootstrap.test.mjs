@@ -40,9 +40,13 @@ test("the service availability screen follows the site theme without duplicating
   assert.equal(gate.includes("data-availability-theme"),false,"The gate must not create a second theme selector");
   assert.ok(gate.includes('window.addEventListener("southstar:languagechange", renderCopy)'));
   assert.ok(gate.includes('window.addEventListener("southstar:themechange", renderCopy)'));
-  assert.ok(styles.includes('html[data-theme="light"] .availability-gate'));
-  assert.ok(styles.includes('html[data-theme="light"] .availability-gate h1'));
   assert.ok(styles.includes('.availability-gate {'));
+  assert.ok(styles.includes('html[data-theme="dark"] .availability-gate'));
+  assert.ok(styles.includes('--gate-ink: #f1f5f1'));
+  assert.ok(styles.includes('--gate-muted: #c1cec5'));
+  assert.ok(styles.includes('--gate-panel-ink: #edf4ee'));
+  assert.ok(styles.includes('font-weight: 760'));
+  assert.ok(styles.includes('line-height: 1.75'));
   const gateFactory = gate.match(/gate\\.style\\.cssText\\s*=\\s*"([^"]+)"/);
   assert.ok(gateFactory, "The availability gate must have a layout-only inline style");
   assert.doesNotMatch(gateFactory[1], /(?:^|;)\\s*(?:color|background(?:-color)?)\\s*:/i,
