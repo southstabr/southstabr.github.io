@@ -95,9 +95,7 @@ function hideBackgroundChild(element) {
 }
 
 function isGateActive() {
-  return Boolean(gate && (!gate.hidden ||
-    gate.dataset.pendingReveal === "true" ||
-  ));
+  return Boolean(gate && (!gate.hidden || gate.dataset.pendingReveal === "true"));
 }
 
 function waitForAvailabilityDecision() {
@@ -225,12 +223,12 @@ function publishRecoveryProbe(state) {
   try { localStorage.setItem(PROBE_STORAGE_KEY, JSON.stringify({ at: Date.now(), state })); } catch {}
 }
 
-function scheduleRecoveryCheck(_initial = false, overrideDelay = null) {
+function scheduleRecoveryCheck(force = false, overrideDelay = null) {
   if (retryTimer) clearTimeout(retryTimer);
   const delay = Number.isFinite(overrideDelay)
     ? Math.max(0, overrideDelay)
     : Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1)));
-  retryTimer = setTimeout(checkRecovery, delay);
+  retryTimer = setTimeout(() => checkRecovery(force), delay);
 }
 
 function commitAvailabilityRecovery() {
@@ -249,7 +247,22 @@ export function showAvailabilityGate(details = {}) {
   makeGate();
   if (!gate) return Promise.resolve(false);
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
+  const previousCode = gate.dataset.reason || "";
+  const alreadyActive = isGateActive();
   gate.dataset.reason = code;
+
+  // Repeated copies of the same failure must not restart the recovery window.
+  // A genuinely new failure invalidates an in-flight positive probe and starts
+  // a fresh, immediate check while keeping the existing notice on screen.
+  if (alreadyActive) {
+    if (previousCode !== code) {
+      cancelRecoveryProbe();
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = null;
+      scheduleRecoveryCheck(true, 0);
+    }
+    return Promise.resolve(true);
+  }
 
   // Commit the outage immediately. During the star preloader the notice remains
   // pending behind the normal transition. Seven seconds are used only to verify
@@ -258,7 +271,7 @@ export function showAvailabilityGate(details = {}) {
   if (retryTimer) clearTimeout(retryTimer);
   retryTimer = null;
   lockBackground();
-  scheduleRecoveryCheck(false, 0);
+  scheduleRecoveryCheck(true, 0);
   return Promise.resolve(true);
 }
 
