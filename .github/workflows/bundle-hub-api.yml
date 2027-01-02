@@ -1,14 +1,9 @@
-name: Bundle Southstabr Core API
+name: Southstabr Core integration validation
 
 on:
   push:
     branches: [main]
     paths:
-      - 'backend/hub-api/index.mjs'
-      - 'backend/hub-api/package.json'
-      - 'backend/hub-api/modules/**'
-      - 'backend/hub-api/migrations/**'
-      - 'backend/hub-api/tests/**'
       - 'account/index.html'
       - 'register/index.html'
       - 'renewal/index.html'
@@ -17,7 +12,6 @@ on:
       - 'assets/js/shared/auth-routing.js'
       - 'assets/js/shared/legal-first-paint.js'
       - 'assets/js/shared/language-catalog.*.js'
-      - 'backend/hub-api/bootstrap/**'
       - 'assets/css/essential/**'
       - 'assets/css/extensions/**'
       - 'assets/js/centralizer/**'
@@ -48,7 +42,6 @@ on:
       - 'index.html'
       - 'privacy/index.html'
       - 'terms/index.html'
-      - 'backend/hub-api/tests/language-preference-contract.test.mjs'
       - '.github/workflows/bundle-hub-api.yml'
 
   workflow_dispatch:
@@ -59,17 +52,17 @@ on:
         default: false
         type: boolean
       run_admin_live_checks:
-        description: "Separately authorize legacy ADMIN production diagnostics; these are not part of customer D1 readiness."
+        description: "Run read-only D1 owner setup and fail-closed ADMIN session checks; this does not enable MFA or bootstrap an administrator."
         required: true
         default: false
         type: boolean
 
 concurrency:
-  group: bundle-core-api-main
+  group: southstabr-core-validation-main
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   bundle:
@@ -102,10 +95,8 @@ jobs:
         run: node --test tests/auth-routing.test.mjs tests/auth-unified-contract.test.mjs
       - name: Check new browser modules
         run: node --check assets/js/auth/auth-app.mjs && node --input-type=module --check < assets/js/dashboard.js
-      - name: Test commercial plan, enforcement and owner-control contracts
-        run: node --test backend/hub-api/tests/commercial-operations.test.mjs backend/hub-api/tests/admin-commercial-control.test.mjs backend/hub-api/tests/recurring-billing.test.mjs backend/hub-api/tests/recurring-registration.test.mjs
-      - name: Test Hub area access and capacity contracts
-        run: node --test backend/hub-api/tests/area-access-contract.test.mjs
+      - name: Verify the active Obsidian Core integration boundary
+        run: node --test tests/active-core-contract.test.mjs
       - name: Test shared first-paint preference bootstrap across Core pages
         run: node --test tests/shared-preference-bootstrap.test.mjs tests/workflow-production-gates.test.mjs
       - name: Verify live ADMIN setup status and fail-closed session routes
@@ -122,37 +113,38 @@ jobs:
           console.log("LIVE_ADMIN_SETUP_STATUS", response.status, body.slice(0, 1800));
           if (!response.ok) throw new Error("Live ADMIN setup status unavailable: " + response.status);
           const state = JSON.parse(body);
-          if (state.ok !== true || typeof state.ownerConfigured !== "boolean" ||
+          if (state.ok !== true ||
+              typeof state.ownerConfigured !== "boolean" ||
               typeof state.ownerIdentityReady !== "boolean" ||
-              typeof state.setupAvailable !== "boolean" ||
-              typeof state.primaryPasswordRotationRequired !== "boolean" ||
-              state.databases?.directory !== "connected" ||
-              ["A", "B", "C"].some(shard => state.databases?.accounts?.[shard] !== "connected")) {
-            throw new Error("ADMIN setup status or one of its four database connections is unavailable.");
+              typeof state.mfaConfigured !== "boolean" ||
+              typeof state.authenticationReady !== "boolean" ||
+              typeof state.eligibleAdminAccounts !== "number" ||
+              state.setupAvailable !== false) {
+            throw new Error("D1 owner setup status does not match the current fail-closed contract: " + JSON.stringify(state));
           }
-          async function assertFailClosed(response, label) {
-            const body = await response.json().catch(() => ({}));
-            const capacityDenied = response.status === 429 &&
-              body.status === "DENIED" &&
-              body.effect === "AUTHORIZATION_ONLY" &&
-              ["GLOBAL_CAPACITY_LIMIT", "SERVICE_CAPACITY_LIMIT", "SERVICE_RATE_LIMIT", "QUEUE_FULL", "QUEUE_WAIT_EXPIRED"].includes(body.reason);
-            if (response.status !== 401 && !capacityDenied) {
-              throw new Error(label + " must reject missing ADMIN sessions; got HTTP " + response.status + " " + JSON.stringify(body).slice(0, 600));
-            }
-            console.log("ADMIN_FAIL_CLOSED", label, response.status, body.reason || body.error || "unauthorized");
+          if (state.authenticationReady &&
+              (!state.ownerConfigured || !state.ownerIdentityReady || !state.mfaConfigured)) {
+            throw new Error("ADMIN authentication cannot be ready without the single pinned owner identity and configured MFA.");
           }
-          for (const route of ["/admin/auth/me", "/admin/overview", "/admin/commercial"]) {
-            const denied = await fetch(base + route, { headers, signal: AbortSignal.timeout(15000) });
-            await assertFailClosed(denied, route);
+          const session = await fetch(base + "/admin/auth/me", {
+            headers, signal: AbortSignal.timeout(15000)
+          });
+          const sessionBody = await session.json().catch(() => ({}));
+          if (session.status !== 401 || sessionBody.error !== "unauthorized") {
+            throw new Error("ADMIN session validation must reject a missing owner cookie; got " + session.status + " " + JSON.stringify(sessionBody));
           }
-          const mutation = await fetch(base + "/commercial/occurrences/void", {
-            signal: AbortSignal.timeout(15000),
+          const login = await fetch(base + "/admin/auth/login", {
             method: "POST",
             headers: { ...headers, "Content-Type": "application/json" },
-            body: JSON.stringify({ occurrenceId: "00000000-0000-4000-8000-000000000000", shardId: "A", reason: "Unauthenticated route safety check" })
+            body: JSON.stringify({ username: "", password: "" }),
+            signal: AbortSignal.timeout(15000)
           });
-          await assertFailClosed(mutation, "POST /commercial/occurrences/void");
-          console.log("Live ADMIN status and fail-closed unauthenticated route protections passed.");
+          const loginBody = await login.json().catch(() => ({}));
+          if (!state.authenticationReady &&
+              (login.status !== 503 || loginBody.error !== "admin_mfa_required")) {
+            throw new Error("ADMIN login must remain unavailable until the D1 MFA flow is ready; got " + login.status + " " + JSON.stringify(loginBody));
+          }
+          console.log("D1 owner status inspected without reading credentials; missing ADMIN session rejected; login remains fail-closed while MFA is unavailable.");
           NODE
       - name: Install Chromium for browser smoke tests
         run: |
@@ -235,7 +227,7 @@ jobs:
           ! grep -q 'register-form' account/index.html register/index.html
           grep -q 'assets/css/system/access.css' account/index.html register/index.html
           grep -q 'assets/css/system/auth-unified.css' account/index.html register/index.html
-          ! grep -q 'SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/dashboard.js backend/hub-api/index.mjs
+          ! grep -q 'SPANTIAL' account/index.html register/index.html dashboard/index.html assets/js/dashboard.js
       - name: Smoke-test the live Southstabr Core API
         if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
         env:
@@ -514,12 +506,6 @@ jobs:
           name: published-legal-pages
           path: artifacts/legal-pages/
           if-no-files-found: ignore
-      - name: Install dependencies
-        working-directory: backend/hub-api
-        run: npm install --no-package-lock --no-fund
-      - name: Test Core backend modules and typed audit statements
-        working-directory: backend/hub-api
-        run: npm test
   live-language-preference-route:
     if: github.event_name == 'workflow_dispatch' && inputs.run_live_checks == true
     needs: [live-data-infrastructure]
