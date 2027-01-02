@@ -1,7 +1,7 @@
 import { initialiseLanguage, resolveInitialLanguage } from "./shared/language-runtime.js?v=southstabr-first-paint-r4";
 import { getEstrela } from "./estrela/interface-100.mjs?v=20270102-interface100-r3";
 import { readSharedPreferences } from "./shared/preferences-cookie.js?v=southstabr-first-paint-r1";
-import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v19";
+import { coreRequest } from "./shared/core-api.js?v=southstabr-core-api-v20";
 import "./shared/studio-api.js?v=southstabr-studio-ingress-v9";
 import { guardPublicRoute, guardOwnerRoute, isGuardedPublicRoute, isOwnerRedirectRoute } from "./shared/auth-routing.js?v=southstabr-owner-route-guard-v9";
 
