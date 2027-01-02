@@ -55,6 +55,8 @@
   var releaseStarted = false;
   var releasePromise = null;
 
+  var startupTimedOut = false;
+
   async function verifyServiceBeforeReveal() {
     var path = String(window.location && window.location.pathname || "/").replace(/\/+$/, "") || "/";
     if (path === "/terms" || path === "/terms/index.html" ||
@@ -65,7 +67,7 @@
     }
 
     var controller = new AbortController();
-    var timeout = window.setTimeout(function () { controller.abort(); }, 8000);
+    var timeout = window.setTimeout(function () { controller.abort(); }, 7000);
     try {
       var response = await fetch("https://southstabr-core-ingress.southstabr-api.workers.dev/health", {
         method: "GET",
@@ -83,8 +85,9 @@
         });
       }
     } catch (error) {
+      startupTimedOut = Boolean(error && error.name === "AbortError");
       await window.SouthstabrAvailabilityGate?.show({
-        code: error && error.name === "AbortError" ? "startup_health_timeout" : "startup_health_unreachable",
+        code: startupTimedOut ? "startup_health_timeout" : "startup_health_unreachable",
         status: 0
       });
     } finally {
@@ -108,6 +111,15 @@
       root.dataset.southstabrResolving = "true";
       await verifyServiceBeforeReveal();
       delete root.dataset.southstabrResolving;
+      if (startupTimedOut) {
+        // The hard startup deadline bypasses the ordinary star exit and cooldown.
+        delete root.dataset.southstabrBooting;
+        delete root.dataset.southstabrFading;
+        delete root.dataset.southstabrReducedMotion;
+        window.SouthstabrAvailabilityGate?.revealPending?.();
+        window.dispatchEvent(new CustomEvent("southstabr:preloader-released"));
+        return true;
+      }
       root.dataset.southstabrFading = "true";
       // Keep the document hidden until the star's actual exit animation ends.
       var dismissDuration = reducedMotion ? 180 : 520;
