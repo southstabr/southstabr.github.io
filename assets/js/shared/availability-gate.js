@@ -1,5 +1,5 @@
 const EXEMPT_PATHS = new Set(["/terms", "/terms/index.html", "/privacy", "/privacy/index.html"]);
-const RETRY_INTERVAL_MS = 180000;
+const RETRY_INTERVAL_MS = 30000;
 const PROBE_STORAGE_KEY = "southstabr.availability.probe.v1";
 const PROBE_COOLDOWN_MS = 45000;
 let retryAttempt = 0;
@@ -171,9 +171,11 @@ function publishRecoveryProbe(state) {
   try { localStorage.setItem(PROBE_STORAGE_KEY, JSON.stringify({ at: Date.now(), state })); } catch {}
 }
 
-function scheduleRecoveryCheck() {
+function scheduleRecoveryCheck(initial = false) {
   if (retryTimer) clearTimeout(retryTimer);
-  const delay = Math.min(300000, RETRY_INTERVAL_MS * (2 ** Math.min(retryAttempt, 2))) + Math.floor(Math.random() * 20000);
+  const delay = initial
+    ? 8000 + Math.floor(Math.random() * 3000)
+    : Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1))) + Math.floor(Math.random() * 5000);
   retryTimer = setTimeout(checkRecovery, delay);
 }
 
@@ -184,7 +186,7 @@ export function showAvailabilityGate(details = {}) {
   const code = String(details.code || details.error || "service_unavailable").slice(0, 80);
   gate.dataset.reason = code;
   lockBackground();
-  if (!retryTimer) scheduleRecoveryCheck();
+  if (!retryTimer) scheduleRecoveryCheck(true);
 }
 
 export function clearAvailabilityGate() {

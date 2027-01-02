@@ -3,8 +3,6 @@
 
   var root = document.documentElement;
   if (!root || root.dataset.tvMode === "true") return;
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
   // Record stylesheet completion before the parser reaches the page's CSS links.
   // "error" is a settled resource too; failed optional CSS must not masquerade
   // as a still-loading page.
@@ -20,6 +18,8 @@
   }
   document.addEventListener("load", recordStylesheetState, true);
   document.addEventListener("error", recordStylesheetState, true);
+
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   // The star preloader also runs on page-journey arrivals. The destination
   // interface stays hidden until its own readiness checks release this layer.

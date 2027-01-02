@@ -41,6 +41,15 @@ test("the service availability screen is minimal, reloadable and strictly monoch
   assert.ok(gate.includes('data-availability-reload'));
   assert.ok(gate.includes('window.location.reload()'));
   assert.equal(gate.includes("data-availability-waiting"),false,"The interruption screen contains only the icon, message and reload action");
+  assert.ok(gate.includes("const RETRY_INTERVAL_MS = 30000"));
+  assert.ok(gate.includes("scheduleRecoveryCheck(true)"));
+  assert.ok(gate.includes("initial ? 8000 + Math.floor(Math.random() * 3000)"));
+  assert.ok(gate.includes("Math.min(120000, RETRY_INTERVAL_MS * (2 ** Math.max(0, retryAttempt - 1)))"));
+  assert.ok(gate.includes('style?.setProperty("visibility", "hidden", "important")'));
+  assert.ok(gate.includes('gate.style.setProperty("visibility", "visible", "important")'));
+  assert.ok(gate.includes('gate.dataset.checking = "false"'));
+  assert.ok(gate.includes("southstabr:availability-restoring"));
+  assert.ok(styles.includes('html[data-service-unavailable="true"] body > :not(#southstabr-availability-gate)'));
   assert.equal(gate.includes('data-availability-eyebrow'),false);
   assert.equal(gate.includes('data-availability-status'),false);
   assert.equal(gate.includes('data-availability-note'),false);
@@ -65,4 +74,6 @@ test("the star preloader waits for actual runtime, stylesheets, fonts and servic
   assert.equal(motion.includes("Promise.race([Promise.all(links.map(settle)), pause(1500)])"), false);
   assert.equal(boot.includes("setTimeout(releasePreloader, 32000)"), false);
   assert.ok(boot.includes(":not(#southstabr-availability-gate)"));
+  assert.ok(boot.indexOf('document.addEventListener("load", recordStylesheetState') <
+    boot.indexOf('prefers-reduced-motion'));
 });
