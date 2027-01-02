@@ -100,7 +100,7 @@
     var dismissDuration = reducedMotion ? 180 : 520;
     window.setTimeout(function () {
       // The star must be completely gone before the selected interface can
-      // become visible. Keep the document concealed for a further 500 ms.
+      // become visible. Keep the document concealed for a further 1.5 seconds.
       window.setTimeout(function () {
         delete root.dataset.southstabrBooting;
         delete root.dataset.southstabrFading;
@@ -109,7 +109,7 @@
         window.setTimeout(function () {
           delete root.dataset.southstabrRevealing;
         }, 1100);
-      }, 500);
+      }, 1500);
     }, dismissDuration);
   }
 
