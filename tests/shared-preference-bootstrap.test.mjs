@@ -131,7 +131,7 @@ test("all customer and owner entrypoints use current runtime cache revisions", a
     ["../assets/js/shared/studio-api.js", "core-api.js?v=southstabr-core-api-v10"],
     ["../assets/js/auth/auth-app.mjs", "await window.__southstabrReleasePreloader?.();"],
     ["../assets/js/dashboard.js", "await window.__southstabrReleasePreloader?.();"],
-    ["../admin/admin.mjs", "await window.__southstabrReleasePreloader?.();"]
+    ["../admin/admin.mjs", "await window.__southstabrReleasePreloader?.();"],
     ["../assets/js/system/home-experience.js", "centralizer.mjs?v=20261231-essential-content-r3"],
     ["../assets/js/centralizer/centralizer.mjs", 'page.dataset.centralizerValidation = "awaiting-interface-reveal";'],
     ["../assets/js/centralizer/centralizer.mjs", 'windowRef.addEventListener("southstabr:interface-ready", handleInterfaceReady);']
