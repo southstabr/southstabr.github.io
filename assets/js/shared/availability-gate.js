@@ -11,39 +11,9 @@ let backgroundObserver = null;
 let recoveryGeneration = 0;
 
 const COPY = {
-  "pt-BR": {
-    eyebrow: "SOUTHSTABR · DISPONIBILIDADE",
-    title: "Estamos cuidando de uma pausa temporária nos nossos serviços.",
-    body: "Neste momento, não conseguimos confirmar o acesso aos serviços centrais da Southstabr. Por segurança, esta área ficará em pausa até que a conexão esteja estável novamente. Isso não significa que sua conta ou seus dados foram perdidos.",
-    noteTitle: "Seus dados continuam protegidos",
-    note: "Seus dados não foram apagados. Operações sem confirmação não serão consideradas concluídas. Para evitar duplicidade, não repita um cadastro ou pagamento que já tenha iniciado.",
-    status: "Uma pausa temporária nos serviços",
-    checking: "Estamos verificando a conexão…",
-    waiting: "A verificação acontece automaticamente. Se precisar, tente novamente daqui a alguns minutos.",
-    footer: "Você não precisa limpar cookies, sair da conta ou redefinir sua senha."
-  },
-  "es-AR": {
-    eyebrow: "SOUTHSTABR · DISPONIBILIDAD",
-    title: "Estamos atendiendo una pausa temporal en nuestros servicios.",
-    body: "En este momento no podemos confirmar el acceso a los servicios centrales de Southstabr. Por seguridad, esta área permanecerá en pausa hasta que la conexión vuelva a estar estable. Esto no significa que tu cuenta o tus datos se hayan perdido.",
-    noteTitle: "Tus datos siguen protegidos",
-    note: "Tus datos no fueron eliminados. Las operaciones sin confirmación no se considerarán completadas. Para evitar duplicados, no repitas un registro o pago que ya hayas iniciado.",
-    status: "Una pausa temporal en los servicios",
-    checking: "Estamos comprobando la conexión…",
-    waiting: "La comprobación se realiza automáticamente. Si lo necesitás, volvé a intentarlo dentro de unos minutos.",
-    footer: "No necesitás borrar cookies, cerrar sesión ni restablecer tu contraseña."
-  },
-  "en-CA": {
-    eyebrow: "SOUTHSTABR · SERVICE AVAILABILITY",
-    title: "We’re taking care of a temporary service pause.",
-    body: "We can’t currently confirm access to Southstabr’s central services. For your protection, this area will remain paused until the connection is stable again. This does not mean your account or data has been lost.",
-    noteTitle: "Your data remains protected",
-    note: "Your data has not been deleted. Unconfirmed operations will not be treated as completed. To avoid duplicates, please don’t repeat a registration or payment you’ve already started.",
-    status: "A temporary pause in service",
-    checking: "We’re checking the connection…",
-    waiting: "We’ll check automatically. If needed, please try again in a few minutes.",
-    footer: "There’s no need to clear cookies, sign out, or reset your password."
-  }
+  "pt-BR": { title: "Estamos enfrentando problemas.", body: "Nossos serviços estão temporariamente indisponíveis. Tente novamente em instantes.", reload: "Recarregar página", checking: "Verificando a conexão…" },
+  "es-AR": { title: "Estamos tendo problemas.", body: "Nuestros servicios no están disponibles temporalmente. Volvé a intentarlo en unos instantes.", reload: "Recargar página", checking: "Comprobando la conexión…" },
+  "en-CA": { title: "We’re experiencing problems.", body: "Our services are temporarily unavailable. Please try again in a moment.", reload: "Reload page", checking: "Checking the connection…" }
 };
 
 function locale() {
@@ -77,31 +47,17 @@ function makeGate() {
   gate.setAttribute("aria-labelledby", "southstabr-availability-title");
   gate.setAttribute("aria-describedby", "southstabr-availability-description");
   gate.innerHTML = `
-    <div class="availability-gate__shell">
-      <div class="availability-gate__brand"><span class="availability-gate__brand-mark" aria-hidden="true">✳</span><span>Southstabr</span></div>
-      <div class="availability-gate__content">
-        <div class="availability-gate__art" aria-hidden="true">
-          <svg viewBox="0 0 240 164" fill="none">
-            <path class="availability-gate__orbit" d="M31 85c0-39 32-71 71-71m36 0c39 0 71 32 71 71m0 0c0 39-32 71-71 71m-36 0c-39 0-71-32-71-71"/>
-            <path class="availability-gate__orbit" d="M51 85h18m102 0h18M120 34v17m0 62v17"/>
-            <circle class="availability-gate__signal" cx="120" cy="85" r="31"/>
-            <path class="availability-gate__signal-mark" d="M120 68v21m0 10v1"/>
-            <path class="availability-gate__spark" d="M120 4v8m-4-4h8M216 37v8m-4-4h8M24 121v8m-4-4h8"/>
-          </svg>
-        </div>
-        <span class="availability-gate__eyebrow" data-availability-eyebrow></span>
-        <span class="availability-gate__status"><i aria-hidden="true"></i><span data-availability-status></span></span>
-        <h1 id="southstabr-availability-title" data-availability-title></h1>
-        <p class="availability-gate__description" id="southstabr-availability-description" data-availability-body></p>
-        <div class="availability-gate__assurance">
-          <span class="availability-gate__assurance-mark" aria-hidden="true">✓</span>
-          <div><strong data-availability-note-title></strong><p data-availability-note></p></div>
-        </div>
-        <p class="availability-gate__waiting" data-availability-waiting></p>
+    <div class="availability-gate__content">
+      <div class="availability-gate__icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="25"/><path d="M32 18v17m0 11h.01"/></svg>
       </div>
-      <footer class="availability-gate__footer"><span class="availability-gate__footer-mark" aria-hidden="true">✳</span><span data-availability-footer></span></footer>
-    </div>`;
+      <h1 id="southstabr-availability-title" data-availability-title></h1>
+      <p class="availability-gate__description" id="southstabr-availability-description" data-availability-body></p>
+      <button class="availability-gate__reload" type="button" data-availability-reload></button>
+      <p class="availability-gate__waiting" data-availability-waiting aria-live="polite"></p>
+    </div>`
   document.body.append(gate);
+  gate.querySelector("[data-availability-reload]")?.addEventListener("click", () => window.location.reload());
   renderCopy();
   return gate;
 }
@@ -110,14 +66,9 @@ function renderCopy() {
   if (!gate) return;
   const copy = COPY[locale()];
   const pairs = [
-    ["[data-availability-eyebrow]", "eyebrow"],
-    ["[data-availability-status]", "status"],
     ["[data-availability-title]", "title"],
     ["[data-availability-body]", "body"],
-    ["[data-availability-note-title]", "noteTitle"],
-    ["[data-availability-note]", "note"],
-    ["[data-availability-waiting]", "waiting"],
-    ["[data-availability-footer]", "footer"]
+    ["[data-availability-reload]", "reload"]
   ];
   for (const [selector, key] of pairs) {
     const node = gate.querySelector(selector);
