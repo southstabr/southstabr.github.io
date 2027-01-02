@@ -1,4 +1,4 @@
-import { coreRequest, CORE_API_BASE } from "./core-api.js?v=southstabr-core-api-v20";
+import { coreRequest, CORE_API_BASE } from "./core-api.js?v=southstabr-core-api-v21";
 
 export const STUDIO_API_BASE = CORE_API_BASE;
 const ACCESS_PATH = "/access/check";
