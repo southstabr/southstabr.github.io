@@ -1,4 +1,4 @@
-import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v17";
+import { coreRequest as api } from "../shared/core-api.js?v=southstabr-core-api-v18";
 
 const root = document.querySelector("#auth-app");
 
