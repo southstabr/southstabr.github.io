@@ -12,7 +12,7 @@ const [accountMigration,directoryMigration,capacityMigration,areaModule,index,co
  readFile(new URL("../modules/family-management.mjs",import.meta.url),"utf8"),
  readFile(new URL("../../../assets/js/dashboard.js",import.meta.url),"utf8"),
  readFile(new URL("../../../dashboard/index.html",import.meta.url),"utf8"),
- readFile(new URL("../../../.github/workflows/build-hub-function.yml",import.meta.url),"utf8")
+ readFile(new URL("../../../.github/workflows/bundle-hub-api.yml",import.meta.url),"utf8")
 ]);
 
 test("every registered area receives a stable access key and structured metadata",()=>{
@@ -114,5 +114,5 @@ test("area and global operations routes are restricted to the configured admin o
  assert.match(index,/areaOperationsHandlers\.setOperations/);
 });
 test("the function build runs the keyed area access contract suite",()=>{
- assert.match(workflow,/run: npm test/);
+ assert.match(workflow,/area-access-contract\.test\.mjs/);
 });
