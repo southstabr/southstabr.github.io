@@ -40,6 +40,7 @@ test("the service availability screen is minimal, reloadable and strictly monoch
   assert.ok(gate.includes('data-availability-body'));
   assert.ok(gate.includes('data-availability-reload'));
   assert.ok(gate.includes('window.location.reload()'));
+  assert.equal(gate.includes("data-availability-waiting"),false,"The interruption screen contains only the icon, message and reload action");
   assert.equal(gate.includes('data-availability-eyebrow'),false);
   assert.equal(gate.includes('data-availability-status'),false);
   assert.equal(gate.includes('data-availability-note'),false);
