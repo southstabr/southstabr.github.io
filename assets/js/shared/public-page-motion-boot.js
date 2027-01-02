@@ -59,7 +59,10 @@
     var path = String(window.location && window.location.pathname || "/").replace(/\/+$/, "") || "/";
     if (path === "/terms" || path === "/terms/index.html" ||
         path === "/privacy" || path === "/privacy/index.html") return;
-    if (window.SouthstabrAvailabilityGate && window.SouthstabrAvailabilityGate.isActive()) return;
+    if (window.SouthstabrAvailabilityGate && window.SouthstabrAvailabilityGate.isActive()) {
+      await window.SouthstabrAvailabilityGate.waitForDecision?.();
+      return;
+    }
 
     var controller = new AbortController();
     var timeout = window.setTimeout(function () { controller.abort(); }, 8000);
@@ -86,6 +89,11 @@
       });
     } finally {
       window.clearTimeout(timeout);
+    }
+    // A parallel Core request may have raised the gate while the startup
+    // health probe was in flight. Reconcile that decision before proceeding.
+    if (window.SouthstabrAvailabilityGate?.isActive?.()) {
+      await window.SouthstabrAvailabilityGate.waitForDecision?.();
     }
   }
 
@@ -125,6 +133,10 @@
       await new Promise(function (resolve) {
         window.setTimeout(resolve, 1500);
       });
+
+      // Final atomic boundary: no asynchronous availability decision may be
+      // pending when the destination interface is authorised to appear.
+      await window.SouthstabrAvailabilityGate?.waitForDecision?.();
 
       delete root.dataset.southstabrBooting;
       delete root.dataset.southstabrFading;
