@@ -113,6 +113,7 @@ test("late Core failures cannot reopen the gate after a newer confirmed recovery
   const core = await read("assets/js/shared/core-api.js");
   assert.ok(gate.includes("let lastConfirmedRecoveryAt = 0;"));
   assert.ok(gate.includes("requestStartedAt <= lastConfirmedRecoveryAt"));
+  assert.ok(gate.includes("requestStartedAt <= recoveryConfirmStartedAt"));
   assert.ok(core.includes("const requestStartedAt=Date.now();"));
   assert.ok(core.includes("requestStartedAt})"));
 });
