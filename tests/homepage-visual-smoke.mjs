@@ -54,6 +54,14 @@ async function openHome({
 
   await page.addInitScript(() => {
     window.__centralizerEvents = [];
+    window.__southstabrInterfaceReady = false;
+    window.__southstabrPreloaderReleased = false;
+    window.addEventListener("southstabr:interface-ready", () => {
+      window.__southstabrInterfaceReady = true;
+    });
+    window.addEventListener("southstabr:preloader-released", () => {
+      window.__southstabrPreloaderReleased = true;
+    });
     document.addEventListener("southstar:centralizerchange", event => {
       const target = event.target;
       window.__centralizerEvents.push({
@@ -127,6 +135,17 @@ async function waitForCentralizer(page) {
   await page.waitForFunction(() =>
     document.querySelector(".home-page")?.dataset.centralizerReady === "true"
   , null, { timeout: 12000 });
+  // The layout may be evaluated while the star still owns the viewport.
+  // Assert only after the preloader has completed and Centralizer has
+  // revalidated the same composition against the revealed DOM.
+  await page.waitForFunction(() => {
+    const page = document.querySelector(".home-page");
+    const released = window.__southstabrInterfaceReady === true &&
+      window.__southstabrPreloaderReleased === true;
+    const validation = page?.dataset.centralizerValidation;
+    const fallback = page?.dataset.centralizerState === "fallback";
+    return released && (validation === "passed" || validation === "essential-fallback" || fallback);
+  }, null, { timeout: 20000 });
 }
 
 async function waitForHomeAuth(page) {
