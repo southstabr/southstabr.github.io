@@ -93,14 +93,14 @@ test("the star preloader waits for the selected Centralizer composition and a 1.
 
 test("all customer and owner entrypoints use current runtime cache revisions", async () => {
   const checks = [
-    ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v17", "global-compatibility.js?v=southstabr-availability-gate-r8", "home-experience.js?v=20270101-home-auth-unavailable-r15", "public-page-motion.mjs?v=southstabr-motion-v4"]],
-    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v17", "global-compatibility.js?v=southstabr-availability-gate-r8", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
-    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v17", "global-compatibility.js?v=southstabr-availability-gate-r8", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
-    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v17", "global-compatibility.js?v=southstabr-availability-gate-r8", "dashboard.js?v=customer-renewal-reminder-r4"]],
-    ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v17", "global-compatibility.js?v=southstabr-availability-gate-r8", "renewal.js?v=southstabr-renewal-core-v8"]],
-    ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v17", "global-compatibility.js?v=southstabr-availability-gate-r8", "public-page-motion.mjs?v=southstabr-motion-v4"]],
-    ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v17", "global-compatibility.js?v=southstabr-availability-gate-r8", "public-page-motion.mjs?v=southstabr-motion-v4"]],
-    ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v17", "admin.mjs?v=console-workspace-r22"]]
+    ["index.html", ["public-page-motion-boot.js?v=southstabr-motion-v18", "global-compatibility.js?v=southstabr-availability-gate-r8", "home-experience.js?v=20270101-home-auth-unavailable-r15", "public-page-motion.mjs?v=southstabr-motion-v4"]],
+    ["account/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v18", "global-compatibility.js?v=southstabr-availability-gate-r8", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
+    ["register/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v18", "global-compatibility.js?v=southstabr-availability-gate-r8", "auth-app.mjs?v=20270101-family-response-contract-r10"]],
+    ["dashboard/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v18", "global-compatibility.js?v=southstabr-availability-gate-r8", "dashboard.js?v=customer-renewal-reminder-r4"]],
+    ["renewal/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v18", "global-compatibility.js?v=southstabr-availability-gate-r8", "renewal.js?v=southstabr-renewal-core-v8"]],
+    ["terms/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v18", "global-compatibility.js?v=southstabr-availability-gate-r8", "public-page-motion.mjs?v=southstabr-motion-v4"]],
+    ["privacy/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v18", "global-compatibility.js?v=southstabr-availability-gate-r8", "public-page-motion.mjs?v=southstabr-motion-v4"]],
+    ["admin/index.html", ["public-page-motion-boot.js?v=southstabr-motion-v18", "admin.mjs?v=console-workspace-r22"]]
   ];
   for (const [path, references] of checks) {
     const html = await readFile(new URL("../" + path, import.meta.url), "utf8");
