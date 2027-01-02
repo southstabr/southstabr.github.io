@@ -371,8 +371,8 @@ try {
     assert.equal(view.cardHeights.length, 4);
     assert.equal(view.documentWidth <= view.viewportWidth + 1, true);
     assert.deepEqual(view.footerLinks, ["Privacy Notice", "Terms of Service"]);
-    assert.equal(await page.locator(".hero-actions .button-primary").getAttribute("href"), "/register/");
-    assert.equal(await page.locator(".hero-actions .button-text").getAttribute("href"), "/account/");
+    assert.equal(await page.locator('[data-home-auth-action="register"]').getAttribute("href"), "/register/");
+    assert.equal(await page.locator('[data-home-auth-action="signin"]').getAttribute("href"), "/account/");
     assert.equal(view.essentialVisible, true);
     assert.equal(view.hasExploreButton, false);
     assert.equal(pageErrors.length, 0);
