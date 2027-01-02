@@ -53,6 +53,7 @@
   (document.head || root).appendChild(style);
 
   var releaseStarted = false;
+  var releasePromise = null;
 
   async function verifyServiceBeforeReveal() {
     var path = String(window.location && window.location.pathname || "/").replace(/\/+$/, "") || "/";
@@ -88,48 +89,59 @@
     }
   }
 
-  async function releasePreloader() {
-    if (releaseStarted || root.dataset.southstabrBooting !== "true" ||
-        root.dataset.southstabrRevealing === "true" || root.dataset.southstabrFading === "true") return;
+  function releasePreloader() {
+    if (releasePromise) return releasePromise;
+    if (!releaseStarted && (root.dataset.southstabrBooting !== "true" ||
+        root.dataset.southstabrRevealing === "true" || root.dataset.southstabrFading === "true")) {
+      return Promise.resolve(false);
+    }
     releaseStarted = true;
-    root.dataset.southstabrResolving = "true";
-    await verifyServiceBeforeReveal();
-    delete root.dataset.southstabrResolving;
-    root.dataset.southstabrFading = "true";
-    // Keep the document hidden until the star's actual exit animation ends.
-    var dismissDuration = reducedMotion ? 180 : 520;
-    await new Promise(function (resolve) {
-      var settled = false;
-      var fallback = window.setTimeout(finish, dismissDuration + 120);
-      function finish() {
-        if (settled) return;
-        settled = true;
-        root.removeEventListener("animationend", onAnimationEnd);
-        window.clearTimeout(fallback);
-        resolve();
-      }
-      function onAnimationEnd(event) {
-        if (event.target === root &&
-            event.animationName === "southstabr-star-dismiss") finish();
-      }
-      root.addEventListener("animationend", onAnimationEnd);
-    });
+    releasePromise = (async function () {
+      root.dataset.southstabrResolving = "true";
+      await verifyServiceBeforeReveal();
+      delete root.dataset.southstabrResolving;
+      root.dataset.southstabrFading = "true";
+      // Keep the document hidden until the star's actual exit animation ends.
+      var dismissDuration = reducedMotion ? 180 : 520;
+      await new Promise(function (resolve) {
+        var settled = false;
+        var fallback = window.setTimeout(finish, dismissDuration + 120);
+        function finish() {
+          if (settled) return;
+          settled = true;
+          root.removeEventListener("animationend", onAnimationEnd);
+          window.clearTimeout(fallback);
+          resolve();
+        }
+        function onAnimationEnd(event) {
+          if (event.target === root &&
+              event.animationName === "southstabr-star-dismiss") finish();
+        }
+        root.addEventListener("animationend", onAnimationEnd);
+      });
 
-    // The next interface remains concealed for 1.5 seconds after the star
-    // has actually finished disappearing, not merely after a guessed timer.
-    await new Promise(function (resolve) {
-      window.setTimeout(resolve, 1500);
-    });
+      // The next interface remains concealed for 1.5 seconds after the star
+      // has actually finished disappearing, not merely after a guessed timer.
+      await new Promise(function (resolve) {
+        window.setTimeout(resolve, 1500);
+      });
 
-    delete root.dataset.southstabrBooting;
-    delete root.dataset.southstabrFading;
-    delete root.dataset.southstabrReducedMotion;
-    root.dataset.southstabrRevealing = "true";
-    // A pending availability notice is revealed only after the same cooldown.
-    window.SouthstabrAvailabilityGate?.revealPending?.();
-    window.setTimeout(function () {
+      delete root.dataset.southstabrBooting;
+      delete root.dataset.southstabrFading;
+      delete root.dataset.southstabrReducedMotion;
+      root.dataset.southstabrRevealing = "true";
+      // A pending availability notice is revealed only after the same cooldown.
+      window.SouthstabrAvailabilityGate?.revealPending?.();
+
+      // Resolve only after the interface entrance animation has completed.
+      await new Promise(function (resolve) {
+        window.setTimeout(resolve, reducedMotion ? 180 : 1100);
+      });
       delete root.dataset.southstabrRevealing;
-    }, 1100);
+      window.dispatchEvent(new CustomEvent("southstabr:preloader-released"));
+      return true;
+    })();
+    return releasePromise;
   }
 
   window.__southstabrReleasePreloader = releasePreloader;
