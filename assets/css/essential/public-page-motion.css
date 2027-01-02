@@ -111,7 +111,7 @@ html[data-southstabr-motion-ready="true"] [data-motion-item].is-motion-visible {
 }
 
 /* Whole-interface reveal used only after the star prelude has completed. */
-html[data-southstabr-revealing="true"] body.home-page > :not(script):not(style):not(#tv-experience) {
+html[data-southstabr-revealing="true"] body.home-page > :not(script):not(style):not(#tv-experience):not(#southstabr-availability-gate) {
   animation: southstabr-interface-reveal 700ms var(--southstabr-motion-ease) both;
 }
 html[data-southstabr-revealing="true"] body.legal-page > .sitebar {
