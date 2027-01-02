@@ -1,5 +1,5 @@
 import { getOrCreateBrowserDeviceId } from "./device-id.mjs";
-import { showAvailabilityGate, clearAvailabilityGate } from "./availability-gate.js?v=availability-gate-r21";
+import { showAvailabilityGate, clearAvailabilityGate } from "./availability-gate.js?v=availability-gate-r22";
 export const CORE_API_BASE = "https://southstabr-core-ingress.southstabr-api.workers.dev";
 export class CoreRequestError extends Error {
   constructor(message,status,code,data={}) {
