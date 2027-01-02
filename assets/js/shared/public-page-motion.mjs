@@ -31,7 +31,7 @@ async function waitForRuntime() {
     // it is still evaluating or loading its selected stylesheets.
     await waitUntil(() =>
       (body.dataset.centralizerReady === "true" &&
-        ["passed", "essential-fallback"].includes(body.dataset.centralizerValidation)) ||
+        ["passed", "essential-fallback", "awaiting-interface-reveal"].includes(body.dataset.centralizerValidation)) ||
       body.dataset.centralizerState === "fallback"
     );
   }
