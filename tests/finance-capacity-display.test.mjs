@@ -36,5 +36,6 @@ test("dashboard binds the Finance capacity indicator only to the Obsidian Financ
   assert.match(html,/id="storage-finance-capacity"/);
   assert.match(js,/item\.capacity/);
   assert.match(js,/formatFinanceCapacity/);
+  assert.match(css,/storage-capacity-indicator\[hidden\]\{display:none;\}/);
   assert.match(css,/storage-capacity-indicator/);
 });
