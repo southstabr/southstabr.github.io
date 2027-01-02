@@ -117,3 +117,11 @@ test("late Core failures cannot reopen the gate after a newer confirmed recovery
   assert.ok(core.includes("const requestStartedAt=Date.now();"));
   assert.ok(core.includes("requestStartedAt})"));
 });
+
+test("the 1.5-second post-star cooldown fallback is anchored to the real animation start", async () => {
+  const boot = await read("assets/js/shared/public-page-motion-boot.js");
+  assert.ok(boot.includes('root.addEventListener("animationstart", onAnimationStart);'));
+  assert.ok(boot.includes("fallback = window.setTimeout(finish, dismissDuration + 250);"));
+  assert.ok(boot.includes("reducedMotion ? dismissDuration + 120 : 1500"));
+  assert.ok(boot.includes('root.removeEventListener("animationstart", onAnimationStart);'));
+});
