@@ -61,7 +61,8 @@ test("startup preloader receives an immediate availability decision before the s
   assert.ok(gate.includes("function waitForAvailabilityDecision()"));
   assert.ok(gate.includes("return Promise.resolve(isGateActive());"));
   assert.ok(gate.includes("lockBackground();\n  scheduleRecoveryCheck(true, 0);"));
-  assert.ok(boot.includes("void verifyServiceBeforeReveal();"));
+  assert.ok(boot.includes("startupHealthPromise = verifyServiceBeforeReveal();"));
+  assert.ok(boot.includes("await startupHealthPromise;"));
   assert.equal(boot.includes("await verifyServiceBeforeReveal();"), false);
 });
 
